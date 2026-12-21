@@ -30,9 +30,12 @@ const KINDS := {
 	"hero": {"side": 0, "hp": 6000, "speed": 7.0, "dmg": 140, "reach": 2.6, "every": 0.75, "how": "punch", "gold": 0, "wind": 0.2},
 	"leader": {"side": 0, "hp": 4000, "speed": 4.0, "dmg": 26, "reach": 60.0, "every": 1.1, "how": "gun", "gold": 0},
 	"ally": {"side": 0, "hp": 220, "speed": 3.9, "dmg": 16, "reach": 60.0, "every": 1.4, "how": "gun", "gold": 0},
+	# ---- the monster hunt: Polish monsters out of the old stories
+	"strzyga": {"side": 1, "hp": 400, "speed": 6.2, "dmg": 13, "reach": 2.2, "every": 1.15, "how": "claw", "gold": 40, "wind": 0.35},
+	"poludnica": {"side": 1, "hp": 700, "speed": 5.2, "dmg": 30, "reach": 3.3, "every": 1.4, "how": "cut", "gold": 80, "wind": 0.5},
 }
 const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest",
-	"drone", "robot", "hero", "leader", "ally"]
+	"drone", "robot", "hero", "leader", "ally", "strzyga", "poludnica"]
 const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot"]          # not people
 const FLIES := 14.0                # how high a drone keeps
 

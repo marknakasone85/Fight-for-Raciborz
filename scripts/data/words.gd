@@ -410,6 +410,45 @@ const PL := {
 	"WHAT'S TRUE\nNone of this war has happened. The people at the end are real: Copernicus, Skłodowska-Curie, Łukasiewicz, Funk, Modrzejewski, Rejewski, Chopin, Banach, Pilecki, Sendler, John Paul II, Solidarity, and Eichendorff, born at Łubowice near Racibórz. So are the Polish Americans, the Polish British and 303 Squadron.\n\n":
 		"CO JEST PRAWDĄ\nTa wojna się nie wydarzyła. Ludzie z końca są prawdziwi: Kopernik, Skłodowska-Curie, Łukasiewicz, Funk, Modrzejewski, Rejewski, Chopin, Banach, Pilecki, Sendlerowa, Jan Paweł II, Solidarność i Eichendorff, urodzony w Łubowicach koło Raciborza. Prawdziwi są też Polacy w Ameryce i w Wielkiej Brytanii, i Dywizjon 303.\n\n",
 	"Stay at the table as long as you like. Esc to leave.": "Zostań przy stole, ile chcesz. Esc, żeby wyjść.",
+	# ---- the monster hunt
+	"Monster hunt:  the drowned, the strzyga and the noon lady": "Polowanie na potwory:  topielce, strzyga i południca", "the drowned": "topielce", "the strzyga": "strzyga", "the noon lady": "południca",
+	"The drowned": "Topielce", "The strzyga": "Strzyga", "The noon lady": "Południca", "The południca": "Południca",
+	"A monster hunt: the Oder at night": "Polowanie na potwory: Odra nocą", "The old hospital on ul. Bema": "Stary szpital przy ulicy Bema", "Midday, in the fields": "Południe, w polu",
+	"the old woman on the bridge has bread": "staruszka na moście ma chleb", "spikes to scatter (G): hurt and slow them": "kolce do rozsypania (G): ranią i spowalniają",
+	"My mother sold bread to the hunters on this bridge. So do I.": "Moja matka sprzedawała chleb myśliwym na tym moście. I ja też.",
+	"The monster hunt": "Polowanie na potwory",
+	"The old stories of this land are full of things that wait in rivers, in empty houses and in the fields at noon. In wartime, people say, they come out.":
+		"Stare opowieści tej ziemi są pełne istot, które czekają w rzekach, w pustych domach i w polu w samo południe. Mówią, że w czasie wojny wychodzą.",
+	"Born with two hearts and two souls, the old people say. When she dies, one soul goes, and the other stays and hunts by night. You have to put her down twice.":
+		"Rodzi się z dwoma sercami i dwiema duszami, mówią starzy ludzie. Kiedy umiera, jedna dusza odchodzi, a druga zostaje i poluje nocą. Trzeba ją położyć dwa razy.",
+	"The noon lady walks the fields at midday in white, with a scythe. She asks the reapers riddles. Answer well and she goes. Answer badly, and she doesn't.":
+		"Południca chodzi w południe po polach, w bieli, z kosą. Zadaje żniwiarzom zagadki. Odpowiesz dobrze, to odejdzie. Odpowiesz źle, to nie.",
+	"The first hunt": "Pierwsze polowanie",
+	"The drowned, the strzyga and the noon lady. The old stories have more: the leszy in the woods, the bies, and a dragon under the Wawel.":
+		"Topielce, strzyga i południca. Stare opowieści mają więcej: leszego w lesie, biesa i smoka pod Wawelem.",
+	"Hunting, are you? They come up on this side, where the water turns. Don't let them get hold of you: they're cold, and they don't let go.":
+		"Polujesz? Wychodzą po tej stronie, gdzie woda zakręca. Nie daj się złapać: są zimni i nie puszczają.",
+	"The light's in the window again. Second floor.": "W oknie znowu świeci. Drugie piętro.", "Midday. Not a breath of wind. The rye's gone quiet.": "Południe. Ani podmuchu. Żyto ucichło.",
+	"What stands in the field on one leg, wears a golden head, and bows lower the fuller it gets?": "Co stoi w polu na jednej nodze, ma złotą głowę i kłania się tym niżej, im jest pełniejsze?",
+	"A scarecrow": "Strach na wróble", "Rye": "Żyto", "A stork": "Bocian",
+	"What runs all day and never leaves its bed?": "Co biegnie cały dzień, a nigdy nie wychodzi z łóżka?", "The Oder": "Odra", "A dog on a chain": "Pies na łańcuchu", "A clock": "Zegar",
+	"What can you put in a bucket to make it lighter?": "Co można włożyć do wiadra, żeby było lżejsze?", "Feathers": "Pierze", "A hole": "Dziurę", "Water from the Oder": "Wodę z Odry",
+	"Hm. A reaper who thinks.": "Hm. Żniwiarz, który myśli.", "So. The river. You've been listening to your grandmother.": "No proszę. Rzeka. Słuchałeś babci.", "A hole. ... Yes.": "Dziurę. ... Tak.",
+	"Wrong.": "Źle.", "1  %s     2  %s     3  %s": "1  %s     2  %s     3  %s", "Answer her: 1, 2 or 3": "Odpowiedz jej: 1, 2 albo 3",
+	"The drowned are coming up by the bridge: twelve of them": "Topielce wychodzą przy moście: dwunastu", "%d down of 12": "Pokonanych: %d z 12",
+	"The drowned are back in the river": "Topielce wróciły do rzeki",
+	"That's them. Now, the old hospital on ul. Bema. Something's been lighting candles in there since the war started.": "To oni. Teraz stary szpital na Bema. Coś zapala tam świeczki, odkąd zaczęła się wojna.",
+	"Go to the old hospital on ul. Bema": "Idź do starego szpitala przy ulicy Bema", "The candle goes out. Something comes down the stairs, fast.": "Świeca gaśnie. Coś schodzi po schodach, szybko.",
+	"The strzyga: put her down twice": "Strzyga: położyć ją dwa razy", "She's getting up. The other soul. Again!": "Wstaje. Druga dusza. Jeszcze raz!",
+	"The strzyga is gone": "Strzygi już nie ma", "The window's dark. For good, this time.": "Okno jest ciemne. Tym razem na dobre.",
+	"The fields by the allotments, at noon": "Pola przy działkach, w południe", "She's coming. Fight her, or run till the sun moves": "Idzie. Walcz albo uciekaj, aż słońce się przesunie",
+	"The sun's moved. ... You may go.": "Słońce się przesunęło. ... Możesz iść.", "You may go. And the rye with you.": "Możesz iść. I żyto z tobą.", "The noon lady is gone": "Południca odeszła",
+	"Next in the old stories: the leszy, the bies, and the dragon": "Dalej w starych opowieściach: leszy, bies i smok",
+	"%d riddles answered, %d monsters put down.\nIt took you %s.\n\n": "Odpowiedzianych zagadek: %d, pokonanych potworów: %d.\nZajęło ci to: %s.\n\n",
+	"WHAT'S TRUE\nUtopce (the drowned), strzygi and the południca are real Polish and Silesian folklore. The strzyga's two souls, and the noon lady's riddles in the fields at midday, are how the old stories tell it. The hunt isn't.\n\n":
+		"CO JEST PRAWDĄ\nUtopce, strzygi i południca to prawdziwy polski i śląski folklor. Dwie dusze strzygi i zagadki południcy w polu w południe są takie, jak w starych opowieściach. Polowanie nie.\n\n",
+	"Esc to leave.": "Esc, żeby wyjść.",
+	"Bullets barely slow her. The old stories say iron, up close: the axe!": "Kule ledwie ją spowalniają. Stare opowieści mówią: żelazo, z bliska. Siekiera!",
 }
 
 static var _patterns: Array = []          # [regex, Polish] for the keys with numbers or names in them

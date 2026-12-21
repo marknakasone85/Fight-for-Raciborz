@@ -209,6 +209,10 @@ func _view_changed(_was: Dictionary) -> void:     # something in the view has ch
 	pass
 
 
+func _number(_n: int) -> bool:            # a number key, when no shop is open: true if the level used it
+	return false
+
+
 ## The words on the panel at the end
 func end_words(_e: Dictionary) -> String:
 	return ""
@@ -487,6 +491,8 @@ func interact() -> void:
 
 
 func number(n: int) -> void:
+	if shop == "" and _number(n):           # (the level's own use for 1, 2, 3: answering a riddle)
+		return
 	if shop == "" or n < 1 or n > SHOPS[shop]["goods"].size():
 		return
 	var item: String = SHOPS[shop]["goods"][n - 1]
@@ -848,6 +854,11 @@ func _strike(who: int, id: int, arm: int, from: Vector3, head: bool) -> void:
 	if head:
 		dmg *= 1.7
 	dmg *= 1.0 + _rage_of(who) * 0.005                  # rage: up to half as much again
+	if f.kind in ["strzyga", "poludnica"] and w["kind"] in ["shot", "auto", "bolt"]:          # (bullets barely slow what's already dead: iron, up close)
+		dmg *= 0.3
+		if _tip_t <= 0.0:
+			_tip_t = 30.0
+			_tell(who, "", "Bullets barely slow her. The old stories say iron, up close: the axe!")
 	if f.d.has("armour") and not w.has("pierce"):
 		dmg *= float(f.d["armour"])
 	if f.kind == "ram":

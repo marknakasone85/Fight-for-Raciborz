@@ -95,7 +95,7 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 
 - More cut-scenes: the key people, the buildings close up
 - The next phase: 1648, the Cossacks and the Tatars
-- A monster hunt with Polish monsters, and team fights with friends
+- More monster hunts (the first is in: the drowned, the strzyga and the noon lady, [LEVEL-HUNT.md](LEVEL-HUNT.md)), and team fights with friends
 - Shops, food, and the same gold złoty in every century
 - A side quest about the Polish soldiers who changed sides and helped free Haiti
 - Downloads for Mac, Windows and Linux, so nobody needs Godot

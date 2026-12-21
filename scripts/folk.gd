@@ -85,6 +85,7 @@ func setup(k: String, n: int) -> void:
 		"soldier": hold("ak")
 		"trooper", "ally", "leader": hold("grot")
 		"hero": _wings()
+		"poludnica": hold("kosa")
 		"priest":
 			hold("lantern")
 			_held.position = Vector3(0, -0.05, -0.05)
@@ -212,10 +213,12 @@ static func parts(k: String, n: int) -> Dictionary:
 	if _made.has(key):
 		return _made[key]
 	var mongol := k in ["raider", "archer", "heavy", "rider", "chief"]
-	var dead := k == "utopek"
+	var dead := k in ["utopek", "strzyga"]
 	var skin: Color = TAN if mongol else SKIN
 	if dead:
 		skin = [Color(0.42, 0.50, 0.42, 0.25), Color(0.38, 0.46, 0.44, 0.25), Color(0.46, 0.50, 0.40, 0.25)][v % 3]
+		if k == "strzyga":                                # grey-white, as if she'd never seen the sun
+			skin = Color(0.78, 0.78, 0.76, 0.25)
 	var coat: Color = DEEL[v] if mongol else WOOL[(v + (2 if k == "woman" else 0)) % WOOL.size()]
 	var legs := Color(0.26, 0.21, 0.16)
 	var now_ := k in ["today", "today_w"]
@@ -257,6 +260,10 @@ static func parts(k: String, n: int) -> Dictionary:
 	elif k == "ally":                                     # American, British, Japanese: by who they are (n % 3)
 		coat = [Color(0.52, 0.47, 0.36), Color(0.40, 0.38, 0.28), Color(0.29, 0.35, 0.25)][n % 3]
 		legs = coat.darkened(0.06)
+	elif k == "poludnica":                                # the noon lady: white, to the ground
+		coat = Color(0.94, 0.93, 0.88)
+		legs = coat
+		skin = Color(0.90, 0.86, 0.80)
 	elif k in ["hero", "leader"]:                         # a dark suit
 		coat = Color(0.07, 0.08, 0.12) if k == "hero" else Color(0.10, 0.11, 0.15)
 		legs = coat
@@ -265,7 +272,7 @@ static func parts(k: String, n: int) -> Dictionary:
 	# ---- the body
 	var t := _new()
 	var belt := Color(0.22, 0.13, 0.08)
-	var hem: float = {"woman": 0.10, "monk": 0.12, "priest": 0.08, "guard": 0.52, "captain": 0.48, "heavy": 0.42, "today": 0.84, "today_w": 0.50, "soldier": 0.82, "trooper": 0.82,
+	var hem: float = {"woman": 0.10, "monk": 0.12, "priest": 0.08, "poludnica": 0.04, "strzyga": 0.30, "guard": 0.52, "captain": 0.48, "heavy": 0.42, "today": 0.84, "today_w": 0.50, "soldier": 0.82, "trooper": 0.82,
 		"ally": 0.82, "hero": 0.80, "leader": 0.80}.get(k, 0.50 if mongol else 0.60)
 	var flare := 0.30 if k in ["woman", "monk"] else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader"] else (0.24 if k == "priest" else 0.225))
 	var chest: Color = coat
@@ -331,7 +338,7 @@ static func parts(k: String, n: int) -> Dictionary:
 	var h := _new()
 	_loft(h, [_y(-0.03, 0.058, 0.060, skin), _y(0.03, 0.055, 0.062, skin, 0, -0.012), _y(0.065, 0.066, 0.080, skin, 0, -0.018), _y(0.115, 0.080, 0.096, skin, 0, -0.010), _y(0.165, 0.084, 0.100, skin, 0, -0.004), _y(0.215, 0.078, 0.094, skin), _y(0.255, 0.052, 0.064, skin), _y(0.272, 0.012, 0.014, skin)], 14)
 	_loft(h, [[Vector3(0, 0.170, -0.100), Vector3(0.010, 0, 0), Vector3(0, 0.004, -0.006), skin], [Vector3(0, 0.122, -0.112), Vector3(0.017, 0, 0), Vector3(0, 0.006, -0.018), skin.darkened(0.06)]], 6)
-	var eye := Color(0.06, 0.05, 0.05) if not dead else Color(0.85, 0.88, 0.70, 0.25)
+	var eye := Color(0.06, 0.05, 0.05) if not dead else (Color(0.85, 0.88, 0.70, 0.25) if k != "strzyga" else Color(0.9, 0.05, 0.03, 0.25))
 	for s: float in [-1.0, 1.0]:
 		_ball(h, Vector3(0.033 * s, 0.163, -0.094), Vector3(0.011, 0.008, 0.008), eye, 6)
 		_loft(h, [[Vector3(0.018 * s, 0.183, -0.101), Vector3(0, 0.005, 0), Vector3(0, 0, -0.006), FUR.darkened(0.3)], [Vector3(0.052 * s, 0.182, -0.090), Vector3(0, 0.004, 0), Vector3(0, 0, -0.006), FUR.darkened(0.3)]], 4)
