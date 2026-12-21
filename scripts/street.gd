@@ -18,6 +18,118 @@ func build() -> void:
 	_crossing_signs()
 	_corners()
 	_stops()
+	_people()
+
+
+# ------------------------------------------------------------------ people out walking
+var _strollers := []              # [figure, where to, how fast, standing still for]
+var _walkers := []                # [figure, the line it walks, where along it, which way, how fast, which side]
+
+
+## About seventy people on the pavements, walking up and down the real streets. Only this computer's: decoration.
+func _people() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 1989
+	var names: Array = town.head["streets"].keys()
+	var tries := 0
+	while _walkers.size() < 72 and tries < 900:
+		tries += 1
+		var line: Array = town.head["streets"][names[r.randi() % names.size()]].pick_random()
+		var mid: Array = line[line.size() / 2]
+		if Vector2(mid[0], mid[1]).length() > 650.0 or line.size() < 2:
+			continue
+		var pts := PackedVector2Array()
+		for q in line:
+			pts.append(Vector2(q[0], q[1]))
+		var side := 4.6 if r.randf() < 0.5 else -4.6
+		var f: Node3D = load("res://scripts/folk.gd").new()
+		f.setup("today_w" if r.randf() < 0.5 else "today", r.randi() % 997)
+		f.hold("")
+		add_child(f)
+		_walkers.append([f, pts, r.randf() * _length(pts), 1.0 if r.randf() < 0.5 else -1.0, r.randf_range(1.1, 1.55), side])
+	for i in 20:                       # and people strolling about the Rynek
+		var f: Node3D = load("res://scripts/folk.gd").new()
+		f.setup("today_w" if i % 2 == 0 else "today", 500 + i * 37)
+		f.hold("")
+		add_child(f)
+		var p := _on_square(r)
+		f.position = Vector3(p.x, town.height(p.x, p.y), p.y)
+		_strollers.append([f, _on_square(r), r.randf_range(0.9, 1.35), 0.0])
+
+
+## Somewhere on the Rynek, not in the column's fence
+func _on_square(r: RandomNumberGenerator) -> Vector2:
+	while true:
+		var p := Vector2(r.randf_range(-30, 34), r.randf_range(-12, 52))
+		if p.distance_to(Vector2(-1, 3.5)) > 7.0 and town.pixel(3, p.x, p.y).r < 0.02:
+			return p
+	return Vector2.ZERO
+
+
+func _length(p: PackedVector2Array) -> float:
+	var l := 0.0
+	for i in p.size() - 1:
+		l += p[i].distance_to(p[i + 1])
+	return l
+
+
+func _process(dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var me := Vector2(cam.global_position.x, cam.global_position.z)
+	if me.distance_to(Vector2(2, 20)) < 220.0:
+		var r := RandomNumberGenerator.new()
+		r.randomize()
+		for s: Array in _strollers:
+			var f: Node3D = s[0]
+			var at := f_pos(f)
+			if float(s[3]) > 0.0:                          # stopped to look at something
+				s[3] = float(s[3]) - dt
+				f.pace = 0.0
+				continue
+			var to: Vector2 = s[1]
+			if at.distance_to(to) < 0.6:
+				s[1] = _on_square(r)
+				s[3] = r.randf_range(0.0, 6.0)
+				continue
+			var d := (to - at).normalized()
+			at += d * float(s[2]) * dt
+			f.global_position = Vector3(at.x, town.height(at.x, at.y), at.y)
+			f.rotation.y = lerp_angle(f.rotation.y, atan2(-d.x, -d.y), minf(1.0, dt * 5.0))
+			f.pace = float(s[2])
+	for w: Array in _walkers:
+		var f: Node3D = w[0]
+		var pts: PackedVector2Array = w[1]
+		var near_ := me.distance_to(pts[0]) < 260.0 or me.distance_to(pts[pts.size() - 1]) < 260.0 or me.distance_to(f_pos(f)) < 160.0
+		f.visible = near_
+		if not near_:
+			continue
+		var total := _length(pts)
+		w[2] = float(w[2]) + float(w[3]) * float(w[4]) * dt
+		if float(w[2]) > total or float(w[2]) < 0.0:          # at the end of the street: turn round
+			w[3] = -float(w[3])
+			w[2] = clampf(float(w[2]), 0.0, total)
+		var at := float(w[2])
+		var i := 0
+		while i < pts.size() - 2 and at > pts[i].distance_to(pts[i + 1]):
+			at -= pts[i].distance_to(pts[i + 1])
+			i += 1
+		var a := pts[i]
+		var b := pts[i + 1]
+		var d := (b - a).normalized()
+		var p := a.lerp(b, clampf(at / maxf(a.distance_to(b), 0.01), 0.0, 1.0)) + d.orthogonal() * float(w[5])
+		var y: float = town.height(p.x, p.y)
+		if town.pixel(3, p.x, p.y).r > 0.05:                    # a house in the way: through the middle of the street instead
+			p -= d.orthogonal() * float(w[5]) * 0.6
+		f.global_position = Vector3(p.x, y, p.y)
+		var go := d * float(w[3])
+		f.rotation.y = lerp_angle(f.rotation.y, atan2(-go.x, -go.y), minf(1.0, dt * 6.0))
+		f.pace = float(w[4])
+
+
+func f_pos(f: Node3D) -> Vector2:
+	return Vector2(f.global_position.x, f.global_position.z)
 
 
 # ------------------------------------------------------------------ cars
@@ -97,7 +209,7 @@ func _car_mesh(b: Dictionary) -> ArrayMesh:
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var glass: StandardMaterial3D = town._paintbox(Color(0.018, 0.021, 0.024), 0.12)
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var white: StandardMaterial3D = town._paintbox(Color(0.85, 0.87, 0.88), 0.15)
+	var white: StandardMaterial3D = town._paintbox(Color(0.72, 0.74, 0.75), 0.55)          # (shiny ones caught the sun like a torch)
 	white.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var tail: StandardMaterial3D = town._paintbox(Color(0.42, 0.02, 0.02), 0.2)
 	tail.cull_mode = BaseMaterial3D.CULL_DISABLED

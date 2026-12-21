@@ -205,6 +205,10 @@ static func parts(k: String, n: int) -> Dictionary:
 		skin = [Color(0.42, 0.50, 0.42, 0.25), Color(0.38, 0.46, 0.44, 0.25), Color(0.46, 0.50, 0.40, 0.25)][v % 3]
 	var coat: Color = DEEL[v] if mongol else WOOL[(v + (2 if k == "woman" else 0)) % WOOL.size()]
 	var legs := Color(0.26, 0.21, 0.16)
+	var now_ := k in ["today", "today_w"]
+	if now_:                                              # people of today: jackets and coats, jeans
+		coat = [Color(0.10, 0.12, 0.18), Color(0.55, 0.12, 0.10), Color(0.30, 0.31, 0.33), Color(0.62, 0.52, 0.38), Color(0.14, 0.26, 0.22), Color(0.07, 0.07, 0.08), Color(0.48, 0.20, 0.32)][(n / 5) % 7]
+		legs = [Color(0.20, 0.26, 0.40), Color(0.13, 0.13, 0.15), Color(0.32, 0.30, 0.27)][(n / 3) % 3]
 	var out := {}
 	if k == "shield":
 		var s := _new()
@@ -231,8 +235,8 @@ static func parts(k: String, n: int) -> Dictionary:
 	# ---- the body
 	var t := _new()
 	var belt := Color(0.22, 0.13, 0.08)
-	var hem: float = {"woman": 0.10, "monk": 0.12, "guard": 0.52, "captain": 0.48, "heavy": 0.42}.get(k, 0.50 if mongol else 0.60)
-	var flare := 0.30 if k in ["woman", "monk"] else 0.225
+	var hem: float = {"woman": 0.10, "monk": 0.12, "guard": 0.52, "captain": 0.48, "heavy": 0.42, "today": 0.84, "today_w": 0.50}.get(k, 0.50 if mongol else 0.60)
+	var flare := 0.30 if k in ["woman", "monk"] else (0.19 if k == "today" else 0.225)
 	var chest: Color = coat
 	var skirt: Color = coat.darkened(0.08)
 	if k == "guard":
@@ -291,8 +295,14 @@ static func parts(k: String, n: int) -> Dictionary:
 		for s: float in [-1.0, 1.0]:
 			_loft(h, [[Vector3(0.004 * s, 0.104, -0.106), Vector3(0, 0.006, 0), Vector3(0, 0, -0.005), hair], [Vector3(0.042 * s, 0.080, -0.090), Vector3(0, 0.004, 0), Vector3(0, 0, -0.004), hair]], 5)
 			_loft(h, [[Vector3(0.080 * s, 0.13, 0.03), Vector3(0.014, 0, 0), Vector3(0, 0, 0.014), hair], [Vector3(0.105 * s, -0.10, 0.02), Vector3(0.010, 0, 0), Vector3(0, 0, 0.010), hair]], 6)
+	elif k == "today_w":                                 # long hair
+		_loft(h, [_y(0.10, 0.082, 0.070, hair, 0, 0.040), _y(0.17, 0.094, 0.094, hair, 0, 0.022), _y(0.235, 0.088, 0.098, hair, 0, 0.010), _y(0.282, 0.050, 0.060, hair, 0, 0.006), _y(0.292, 0.010, 0.012, hair)], 12)
+		_loft(h, [_y(0.20, 0.090, 0.050, hair, 0, 0.060), _y(0.02, 0.095, 0.050, hair, 0, 0.075), _y(-0.14, 0.080, 0.040, hair, 0, 0.070)], 10)
 	elif not (k in ["woman", "guard"]):
 		_loft(h, [_y(0.10, 0.082, 0.070, hair, 0, 0.040), _y(0.17, 0.092, 0.092, hair, 0, 0.024), _y(0.235, 0.086, 0.096, hair, 0, 0.010), _y(0.278, 0.050, 0.060, hair, 0, 0.006), _y(0.290, 0.010, 0.012, hair)], 12)
+		if k == "today" and v % 3 == 0:                  # a woolly hat
+			var c := coat.lightened(0.25)
+			_loft(h, [_y(0.17, 0.094, 0.104, c), _y(0.25, 0.088, 0.098, c), _y(0.30, 0.050, 0.058, c), _y(0.315, 0.012, 0.012, c)], 12)
 		if k in ["captain", "smith", "monk"] or (k in ["man", "bowman", "player"] and v % 2 == 0):       # a beard
 			var bc: Color = Color(0.55, 0.53, 0.50) if k == "captain" else hair
 			_loft(h, [_y(0.100, 0.074, 0.050, bc, 0, -0.050), _y(0.055, 0.066, 0.052, bc, 0, -0.048), _y(0.005, 0.040, 0.032, bc, 0, -0.062), _y(-0.030, 0.012, 0.012, bc, 0, -0.066)], 10)
