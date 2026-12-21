@@ -821,6 +821,8 @@ func _process(dt: float) -> void:
 	var w := minf(1.0, dt * (22.0 if _swing > 0.0 else 11.0))
 	_arm[0].rotation = _arm[0].rotation.lerp(right, w)
 	_arm[1].rotation = _arm[1].rotation.lerp(left, w)
+	if _held and kind in ["soldier", "trooper", "ally", "leader"]:          # a rifle points where they look, whatever the arm's doing
+		_held.rotation = Vector3(-_arm[0].rotation.x + aim + (0.55 if _swing > 0.0 else -0.12), -_arm[0].rotation.y, -_arm[0].rotation.z)
 
 
 func _ride(_dt: float) -> void:
