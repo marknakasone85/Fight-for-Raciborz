@@ -1023,11 +1023,14 @@ func _shots(folder: String) -> void:
 			print("AUDIT %02d %s at %d %d" % [list.size() - 1, nm, a.x, a.y])
 	if Settings.has_arg("lineup"):          # one of everybody, side by side
 		var x := 0.0
-		for k in ["raider", "archer", "heavy", "utopek", "utopek", "guard", "bowman", "captain", "man", "woman", "smith", "monk", "player", "rider", "chief"]:
+		var who: Array = ["raider", "archer", "heavy", "utopek", "utopek", "guard", "bowman", "captain", "man", "woman", "smith", "monk", "player", "rider", "chief"]
+		if Settings.arg("lineup") == "today":
+			who = ["soldier", "trooper", "priest", "ally", "ally", "ally", "leader", "hero", "strzyga", "poludnica", "today", "today_w"]
+		for k in who:
 			var f: Node3D = load("res://scripts/folk.gd").new()
 			f.setup(k, int(x * 3.0) + 1)
 			add_child(f)
-			x += 1.9 if k in ["rider", "chief", "player"] else 1.15
+			x += 1.9 if k in ["rider", "chief", "player", "hero", "poludnica"] else 1.15
 			f.position = Vector3(-14.0 + x, height(-14.0 + x, 30.0), 30.0)
 			f.rotation.y = PI + 0.35
 		list = [["line1", -11.0, 34.4, 1.55, -2, -4], ["line2", -6.3, 34.4, 1.55, 0, -4], ["line3", 0.6, 34.8, 1.65, 4, -2], ["line4", 4.6, 35.6, 1.8, 6, -2]]

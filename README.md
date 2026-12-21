@@ -38,6 +38,8 @@ Americans, the British and the Japanese, take the burned town back. Then 15 Augu
 |---|---|
 | ![The camp](previews/2032-the-camp.jpg) | ![The Prime Minister of Poland](previews/2032-the-prime-minister.jpg) |
 
+![Today's people: the soldiers with no flag, the Polish army, the priest, the allies, the President, the Prime Minister, the strzyga and the noon lady](previews/people-today.jpg)
+
 ## 1241
 
 Four stages and a feast: hold the market, get the people over the bridge, hold the castle gate through the night, and take the one shot that matters.
