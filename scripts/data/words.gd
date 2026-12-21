@@ -458,6 +458,13 @@ const PL := {
 	"The market square, laid out in the 1200s. The column of Our Lady in the middle went up in 1727, when the plague left the town.":
 		"Rynek, wytyczony w XIII wieku. Kolumna Maryjna pośrodku stanęła w 1727 roku, kiedy zaraza opuściła miasto.",
 	"Bullets barely slow her. The old stories say iron, up close: the axe!": "Kule ledwie ją spowalniają. Stare opowieści mówią: żelazo, z bliska. Siekiera!",
+	# ---- team fights
+	"Team fight:  the castle against the Rynek": "Walka drużyn:  zamek przeciw Rynkowi", "team fight": "walka drużyn", "Team fight": "Walka drużyn",
+	"The castle against the Rynek": "Zamek przeciw Rynkowi", "The Whites": "Biali", "The Reds": "Czerwoni",
+	"there's no food in a team fight; you'll get up again": "w walce drużyn nie ma jedzenia; i tak wstaniesz",
+	"Put the other team down: first to %d": "Pokonaj drugą drużynę: kto pierwszy do %d", "%s against %s. The bridge is between you.": "%s przeciw %s. Między wami jest most.",
+	"%s: %d   ·   %s: %d": "%s: %d   ·   %s: %d", "%s win.": "Wygrywają %s.", "%s win": "Wygrywają %s", "%d to %d": "%d do %d",
+	"%s %d  ·  %s %d   ·   %d:%02d": "%s %d  ·  %s %d   ·   %d:%02d", "%s %d, %s %d.\n\n": "%s %d, %s %d.\n\n", "+45 food, +35 health": "+45 sytości, +35 zdrowia",
 }
 
 static var _patterns: Array = []          # [regex, Polish] for the keys with numbers or names in them

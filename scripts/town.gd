@@ -14,7 +14,8 @@ const OldTown := preload("res://scripts/old_town.gd")
 const WarTown := preload("res://scripts/war_town.gd")
 ## The levels: name -> [the year it's played in, its script]. (Year 0 is today's town, to walk round.)
 const LEVELS := {"fall": [2027, "res://scripts/level_fall.gd"], "allotment": [2027, "res://scripts/level_allotment.gd"], "1241": [1241, "res://scripts/level_1241.gd"],
-	"pocket": [2032, "res://scripts/level_pocket.gd"], "hunt": [2027, "res://scripts/level_hunt.gd"]}
+	"pocket": [2032, "res://scripts/level_pocket.gd"], "hunt": [2027, "res://scripts/level_hunt.gd"],
+	"teams": [2027, "res://scripts/level_teams.gd"]}
 const Grass := preload("res://scripts/grass.gd")
 
 ## Places to jump to: name, x, z, which way to look (degrees, 0 = north), up or down

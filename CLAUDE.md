@@ -45,6 +45,8 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - `tests/level.sh` (about 60 s, needs the computer to itself): a computer player plays the four stages of 1241 at once, faster than real time; each must say ALL GOOD.
   `tests/fall.sh` (about 100 s, alone too): the same for the Fall (`play2027.gd`). `tests/wififall.sh` (40 s): a friend in the Fall loads the handcart, shoots,
   gets angry, carries a wounded man, goes down and gets up. `tests/probe.gd` is a scratch test for looking into one thing.
+- **Team fights** (asked): `scripts/level_teams.gd` ("teams"): team by the order people came (host White); `target_body.gd` gives each player of the other
+  team a body to hit; `pvp()` -> host `_pvp()`; down 5 s, up at your base; first to 15 or ten minutes. `tests/wifiteams.sh` (40 s).
 - **The monster hunt** (`LEVEL-HUNT.md`): `scripts/level_hunt.gd` ("hunt", 2027); fighters strzyga and poludnica; a level's `_number(n)` takes 1-3 outside shops.
   `tests/hunt.sh` (about 60 s, alone).
   `tests/pocket.sh` (about 60 s, alone): the computer player plays 2032 (`play_pocket.gd`).
