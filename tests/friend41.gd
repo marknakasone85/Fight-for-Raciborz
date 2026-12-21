@@ -54,6 +54,21 @@ func _ready() -> void:
 		say(await until(func() -> bool: return town.gold >= 27, 6), "the host paid me for it (%d)" % town.gold)
 	say(await until(func() -> bool: return lv.down, 15), "a hard blow put me down")
 	say(await until(func() -> bool: return not lv.down and lv.hp > 0.0, 20), "somebody helped me up (%d health)" % int(lv.hp))
-	await get_tree().create_timer(1.0).timeout
+	var horse: Array[Node3D] = []
+	for f: Node3D in lv.fighters.values():
+		if f.kind == "horse":
+			horse.append(f)
+	say(horse.size() > 0, "I see the horses in the market")
+	if horse.size() > 0:
+		town.walker.place(horse[0].global_position + Vector3(1.2, 0.3, 0), 0.0)
+		await get_tree().create_timer(0.5).timeout
+		lv.interact()
+		say(await until(func() -> bool: return town.walker.ride == "horse", 6), "F put me on a horse")
+		town.walker.auto = Vector2(0, 1)
+		await get_tree().create_timer(2.0).timeout
+		town.walker.auto = Vector2.INF
+		await get_tree().create_timer(2.5).timeout
+	lv.interact()
+	await get_tree().create_timer(1.5).timeout
 	print("RESULT friend 1241: %d BAD" % bad)
 	get_tree().quit()

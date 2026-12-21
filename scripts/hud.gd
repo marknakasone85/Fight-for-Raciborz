@@ -104,7 +104,7 @@ func show_arm(w: Dictionary) -> void:
 
 ## In a level there's nowhere to jump to and nothing to fly over
 func for_level() -> void:
-	_help.text = "W A S D  walk     Shift  run     Space  jump     left button  fight     right button  hold them off\nmouse wheel or Q E  another weapon     R  eat     F  talk, buy, use     H  hide this     Esc  menu"
+	_help.text = "W A S D  walk     Shift  run     Space  jump     left button  fight     right button  hold them off\nmouse wheel or Q E  another weapon     R  eat     F  talk, buy, use, ride     G  set a trap     T  another trap     H  hide this     Esc  menu"
 	_help.offset_bottom = -78
 	_help.offset_top = -78
 
@@ -122,14 +122,20 @@ func _process(dt: float) -> void:
 	if _next > 0.0:
 		return
 	_next = 0.25
+	var say := ""
 	if Net.is_online():
 		var names := []
 		for id: int in Net.players:
 			if id != multiplayer.get_unique_id():
 				names.append(Net.player_name(id))
-		_with.text = "with " + ", ".join(names) if names.size() > 0 else "nobody has joined yet"
+		say = "with " + ", ".join(names) if names.size() > 0 else "nobody has joined yet"
 		if Net.silence() > 3.0:
-			_with.text = "NO WORD FROM THE HOST for %d s" % int(Net.silence())
+			say = "NO WORD FROM THE HOST for %d s" % int(Net.silence())
+	if town.level == null and town.walker.ride == "car":
+		say = "F  get out     W S  faster, slower     A D  steer     Shift  floor it"
+	elif town.level == null and town.street_car() >= 0:
+		say = "F  get into the car"
+	_with.text = say
 	var p: Vector3 = town.walker.global_position
 	var nm: String = town.street_at(p.x, p.z)
 	if Vector2(p.x, p.z).length() < 48.0:

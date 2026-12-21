@@ -480,6 +480,63 @@ func mount() -> void:
 	_body.position = Vector3(0, 0.40, 0.04)
 
 
+## A horse with nobody on it (the body is there, hidden, so the same code moves it)
+func only_horse() -> void:
+	if not riding:
+		mount()
+	hold("")
+	_body.visible = false
+
+
+func unmount() -> void:
+	if horse:
+		horse.queue_free()
+	horse = null
+	riding = false
+	_hlegs.clear()
+	_hshins.clear()
+	_body.position = Vector3.ZERO
+	_body.rotation = Vector3.ZERO
+	_body.visible = true
+
+
+## A wagon behind the horse, for a friend driving one or for one standing in the street
+func add_wagon(load_col: Color) -> void:
+	var w: Node3D = load("res://scripts/folk.gd").wagon(load_col)
+	w.name = "Wagon"
+	add_child(w)
+
+
+static var _wagon_mesh: Mesh
+static func wagon(load_col: Color) -> Node3D:
+	if _wagon_mesh == null:
+		var st := _new()
+		var wood := Color(0.46, 0.36, 0.25)
+		var dark := Color(0.30, 0.22, 0.16)
+		var bx := func(at: Vector3, size: Vector3, c: Color) -> void:
+			_loft(st, [_y(at.y - size.y * 0.5, size.x * 0.5, size.z * 0.5, c, at.x, at.z), _y(at.y + size.y * 0.5, size.x * 0.5, size.z * 0.5, c, at.x, at.z)], 4)
+		bx.call(Vector3(0, 0.80, 2.6), Vector3(1.45, 0.10, 2.9), wood)                  # the bed, the sides, the seat
+		for s: float in [-1.0, 1.0]:
+			bx.call(Vector3(0.74 * s, 1.05, 2.6), Vector3(0.07, 0.45, 2.9), wood.darkened(0.1))
+			_loft(st, [[Vector3(0.36 * s, 0.95, 1.2), Vector3(0.035, 0, 0), Vector3(0, 0.035, 0), dark], [Vector3(0.34 * s, 1.05, -0.35), Vector3(0.03, 0, 0), Vector3(0, 0.03, 0), dark]], 6)
+			for z: float in [1.6, 3.6]:
+				var c := Vector3(0.86 * s, 0.56, z)
+				for i in 12:
+					var a := TAU * i / 12.0
+					var b := TAU * (i + 1) / 12.0
+					_loft(st, [[c + Vector3(0, sin(a), cos(a)) * 0.56, Vector3(0.04, 0, 0), Vector3(0, 0.04, 0), dark], [c + Vector3(0, sin(b), cos(b)) * 0.56, Vector3(0.04, 0, 0), Vector3(0, 0.04, 0), dark]], 4, false)
+					if i % 3 == 0:
+						_loft(st, [[c, Vector3(0.025, 0, 0), Vector3(0, 0.025, 0), wood], [c + Vector3(0, sin(a), cos(a)) * 0.54, Vector3(0.02, 0, 0), Vector3(0, 0.02, 0), wood]], 4, false)
+		bx.call(Vector3(0, 1.22, 1.35), Vector3(1.4, 0.10, 0.45), wood.lightened(0.05))
+		for i in 6:
+			_ball(st, Vector3(0.38 * (float(i % 3) - 1.0), 1.02, 2.6 + 0.5 * float(i / 3) + 0.4), Vector3(0.30, 0.22, 0.28), load_col.darkened(0.06 * float(i % 4)), 8)
+		_wagon_mesh = _done(st)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _wagon_mesh
+	mi.visibility_range_end = 340.0
+	return mi
+
+
 # ------------------------------------------------------------------ moving
 ## wind: the arm goes up and waits this long before the blow lands, so you can see it coming
 func strike(how := "cut", secs := 0.55, wind := 0.0) -> void:
@@ -499,11 +556,11 @@ func fall(dir: Vector3) -> void:
 	pace = 0.0
 	var d := (global_basis.inverse() * dir).normalized()
 	var t := create_tween().set_parallel()
-	if riding:
+	if riding:                                # the rider comes off; the horse is left standing (a new one, there to be taken)
+		horse.visible = false
+		_body.position = Vector3(0, 0.95, 0)
 		t.tween_property(_body, "position", Vector3(0.9, 0.12, 0.2), 0.45).set_ease(Tween.EASE_IN)
 		t.tween_property(_body, "rotation", Vector3(0.3, 0.4, -PI * 0.49), 0.5)
-		t.tween_property(horse, "rotation", Vector3(0, 0, PI * 0.47), 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		t.tween_property(horse, "position", Vector3(-0.4, 0.22, 0), 0.65)
 	else:
 		t.tween_property(_body, "rotation", Vector3(d.z, 0, -d.x).normalized() * PI * 0.48, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		t.tween_property(_body, "position", Vector3(0, 0.14, 0), 0.55)

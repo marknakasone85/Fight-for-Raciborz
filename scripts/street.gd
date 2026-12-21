@@ -270,9 +270,15 @@ func _plate() -> StandardMaterial3D:
 	return m
 
 
+## Every parked car: kind, where, colour, where it's drawn, its bumpers ("node" once somebody has driven it)
+var parked: Array[Dictionary] = []
+var _meshes: Array[Mesh] = []
+
+
 func _cars() -> void:
 	var spots := [[] as Array[Transform3D], [] as Array[Transform3D], [] as Array[Transform3D]]
 	var cols := [PackedColorArray(), PackedColorArray(), PackedColorArray()]
+	var mine := [[], [], []]
 	var body := StaticBody3D.new()          # (filled before it goes into the world: one shape at a time in it is very slow)
 	for c in town.head["cars"]:
 		var k := int(c[3])
@@ -288,24 +294,104 @@ func _cars() -> void:
 		var t := Transform3D(Basis(up.cross(z).normalized(), up, z), Vector3(c[0], (y0 + y1) * 0.5 + 0.02, c[1]))
 		spots[k].append(t)
 		var h := absi(hash(Vector2(c[0], c[1])))
-		cols[k].append(PAINT[0] if k == 2 and h % 3 > 0 else PAINT[h % PAINT.size()])
-		var low := CollisionShape3D.new()
-		var bx := BoxShape3D.new()
-		var l: float = -BODIES[k]["rings"][0][0] * 2.0
-		bx.size = Vector3(1.75, 0.95 if k < 2 else 2.0, l)
-		low.shape = bx
-		low.transform = t.translated_local(Vector3(0, bx.size.y * 0.5, 0))
-		body.add_child(low)
-		if k < 2:
-			var top := CollisionShape3D.new()
-			var bt := BoxShape3D.new()
-			bt.size = Vector3(1.4, 0.5, l * 0.52)
-			top.shape = bt
-			top.transform = t.translated_local(Vector3(0, 1.2, l * 0.09))
-			body.add_child(top)
+		var col: Color = PAINT[0] if k == 2 and h % 3 > 0 else PAINT[h % PAINT.size()]
+		cols[k].append(col)
+		var shapes := _bumpers(k, t)
+		for q in shapes:
+			body.add_child(q)
+		mine[k].append(parked.size())
+		parked.append({"k": k, "t": t, "col": col, "shapes": shapes})
 	add_child(body)
 	for k in 3:
-		_mine(func() -> void: town._many(_car_mesh(BODIES[k]), spots[k], 120.0, 420.0, cols[k]))
+		_meshes.append(_car_mesh(BODIES[k]))
+		var where: Array = []
+		_mine(func() -> void: where.append_array(town._many(_meshes[k], spots[k], 120.0, 420.0, cols[k])))
+		for j in mine[k].size():
+			parked[mine[k][j]]["drawn"] = where[j]
+
+
+func _bumpers(k: int, t: Transform3D) -> Array[CollisionShape3D]:
+	var out: Array[CollisionShape3D] = []
+	var low := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	var l: float = -BODIES[k]["rings"][0][0] * 2.0
+	bx.size = Vector3(1.75, 0.95 if k < 2 else 2.0, l)
+	low.shape = bx
+	low.transform = t.translated_local(Vector3(0, bx.size.y * 0.5, 0))
+	out.append(low)
+	if k < 2:
+		var top := CollisionShape3D.new()
+		var bt := BoxShape3D.new()
+		bt.size = Vector3(1.4, 0.5, l * 0.52)
+		top.shape = bt
+		top.transform = t.translated_local(Vector3(0, 1.2, l * 0.09))
+		out.append(top)
+	return out
+
+
+## The car you could get into from here (3 m), or -1
+func near_car(p: Vector3) -> int:
+	var best := -1
+	var far := 3.2
+	for i in parked.size():
+		var d: float = (parked[i]["t"] as Transform3D).origin.distance_to(p)
+		if d < far and not parked[i].get("taken", false):
+			far = d
+			best = i
+	return best
+
+
+## Somebody's driving it: it's no longer where it was
+func take(i: int) -> void:
+	var p: Dictionary = parked[i]
+	p["taken"] = true
+	for q: CollisionShape3D in p["shapes"]:
+		q.disabled = true
+	if p.has("node"):
+		p["node"].visible = false
+	else:
+		var d: Array = p["drawn"]
+		(d[0] as MultiMeshInstance3D).multimesh.set_instance_transform(d[1], Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3.ZERO))
+
+
+## Parked again, wherever they left it (from now on it's a car of its own, not one of the many)
+func leave(i: int, t: Transform3D) -> void:
+	var p: Dictionary = parked[i]
+	p["taken"] = false
+	p["t"] = t
+	if not p.has("node"):
+		var n := car_model(i, false)
+		add_child(n)
+		p["node"] = n
+		var body := StaticBody3D.new()
+		var shapes := _bumpers(p["k"], Transform3D())
+		for q in shapes:
+			body.add_child(q)
+		n.add_child(body)
+		p["shapes"] = shapes
+	(p["node"] as Node3D).global_transform = t
+	p["node"].visible = true
+	for q: CollisionShape3D in p["shapes"]:
+		q.disabled = false
+
+
+## One car on its own, in its own colour. seat: as seen from the driver's seat (a little lower, so the bonnet shows)
+func car_model(i: int, seat: bool) -> Node3D:
+	var p: Dictionary = parked[i]
+	var mi := MeshInstance3D.new()
+	mi.mesh = _meshes[p["k"]]
+	var m: StandardMaterial3D = mi.mesh.surface_get_material(0).duplicate()
+	m.vertex_color_use_as_albedo = false
+	m.albedo_color = p["col"]
+	mi.set_surface_override_material(0, m)
+	if seat:                               # from the driver's seat the glass is glass
+		var g := StandardMaterial3D.new()
+		g.albedo_color = Color(0.55, 0.62, 0.66, 0.12)
+		g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		g.roughness = 0.05
+		g.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mi.set_surface_override_material(1, g)
+	return mi
 
 
 ## Whatever `make` adds to the town is moved under this node

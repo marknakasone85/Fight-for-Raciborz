@@ -22,6 +22,7 @@ var stuck_at := Vector3.ZERO
 var stuck := 0
 var limit := 420.0
 var frame := 0
+var meal := 0.0
 var started := Time.get_ticks_msec()
 var after := 0.0
 
@@ -106,8 +107,10 @@ func owns(arm: int) -> bool:
 
 
 func play(dt: float) -> void:
-	if lv.hp < 48.0:
+	meal -= dt
+	if (lv.hp < 48.0 or lv.hunger < 30.0) and meal <= 0.0 and lv._has_food():          # (its own timer: trying to eat mustn't hold up a blow)
 		lv.eat()
+		meal = 2.0
 	if _shopping(dt):
 		return
 	var foe := _foe()

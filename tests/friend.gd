@@ -52,6 +52,19 @@ func _ready() -> void:
 	else:
 		say(await until(func() -> bool: return town.men[0].down, 12), "I saw straw man 1 go down")
 	say(await until(func() -> bool: return town.men[1].down, 15), "I saw the host knock straw man 2 down")
+	if Settings.has_arg("fighter"):           # and drive off in a parked car
+		var s: Node = town.get_node("Street")
+		var spot: Transform3D = s.parked[0]["t"]
+		town.walker.place(spot.origin + spot.basis.x * 1.6 + Vector3.UP * 0.3, 0.0)
+		await get_tree().create_timer(0.3).timeout
+		town.car_door()
+		say(town.walker.ride == "car", "I got into a parked car")
+		town.walker.auto = Vector2(0, 1)
+		await get_tree().create_timer(2.5).timeout
+		town.walker.auto = Vector2.INF
+		await get_tree().create_timer(1.2).timeout
+		town.car_door()
+		await get_tree().create_timer(1.0).timeout
 	await _end()
 
 

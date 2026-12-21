@@ -48,6 +48,8 @@ func _ready() -> void:
 	lv.blow(hitter, id, 500.0)
 	say(await until(func() -> bool: return lv._downs.has(id), 10), "they went down when hit hard")
 	say(await until(func() -> bool: return not lv._downs.has(id), 20), "and got up again")
+	say(await until(func() -> bool: return lv._riders.has(id) and t.people.has(id) and t.people[id].riding >= 1000 and t.people[id].riding < 2000, 20), "I see them riding a horse")
+	say(await until(func() -> bool: return not lv._riders.has(id), 15), "and getting down again, leaving the horse")
 	await get_tree().create_timer(2.0).timeout
 	_end()
 

@@ -34,6 +34,11 @@ func _ready() -> void:
 	say(town.gold == 0, "their gold isn't mine")
 	t.strike(1, 3, Vector3.FORWARD)
 	say(town.men[1].down and town.gold == 1, "I knocked straw man 2 down and got my gold")
+	if want == 1:
+		var s: Node = town.get_node("Street")
+		say(await until(func() -> bool: return t.people.values().any(func(p: Node3D) -> bool: return p.riding >= 3000), 20), "I see a friend driving a car")
+		say(s.parked[0].get("taken", false), "and the car they took isn't parked any more on my screen")
+		say(await until(func() -> bool: return s.parked[0].has("node") and not s.parked[0].get("taken", true), 20), "they left it where they stopped")
 	say(await until(func() -> bool: return t.people.is_empty(), 40), "everybody left, and nobody's ghost stayed behind")
 	if Settings.has_arg("again"):
 		say(await until(func() -> bool: return t.people.size() == 1, 40), "the friend came back")

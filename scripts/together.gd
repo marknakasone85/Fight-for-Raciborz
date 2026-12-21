@@ -24,9 +24,15 @@ func seat(id: int) -> int:
 	return maxi(0, Net.players.keys().find(id))          # (in the order they came: everybody has the same list)
 
 
+## What I'm riding, as one number: 0 on foot, 1000 + n a horse, 2000 a wagon, 3000 + n car n
+func riding_code() -> int:
+	var w: Node3D = town.walker
+	return {"": 0, "horse": 1000, "cart": 2000, "car": 3000}[w.ride] + (w.look if w.ride in ["horse", "car"] else 0)
+
+
 func _me() -> Array:
 	var w: Node3D = town.walker
-	return [w.global_position, w.rotation.y, w.cam.rotation.x, w.arms.now, w.pace()]
+	return [w.global_position, w.rotation.y, w.cam.rotation.x, w.arms.now, w.pace(), riding_code()]
 
 
 func _physics_process(dt: float) -> void:
@@ -48,13 +54,13 @@ func _physics_process(dt: float) -> void:
 		_show(_moves)
 	elif _welcomed:
 		var m := _me()
-		_c_move.rpc_id(1, m[0], m[1], m[2], m[3], m[4])
+		_c_move.rpc_id(1, m[0], m[1], m[2], m[3], m[4], m[5])
 
 
 func _show(all: Dictionary) -> void:
 	var mine := multiplayer.get_unique_id()
 	for id: Variant in all:
-		if typeof(id) != TYPE_INT or id == mine or typeof(all[id]) != TYPE_ARRAY or all[id].size() != 5 or people.size() > 8:
+		if typeof(id) != TYPE_INT or id == mine or typeof(all[id]) != TYPE_ARRAY or all[id].size() != 6 or people.size() > 8:
 			continue
 		var m: Array = all[id]
 		if not people.has(id):
@@ -70,6 +76,7 @@ func _show(all: Dictionary) -> void:
 		q.pitch = m[2]
 		q.pace = m[4]
 		q.hold(m[3])
+		q.ride(int(m[5]))
 	for id: int in people.keys():
 		if not all.has(id):
 			people[id].queue_free()
@@ -104,6 +111,62 @@ func _purse() -> int:
 	return 40 if town.year == 1241 else 0
 
 
+# ---------------------------------------------------------------- today's cars, driven by anybody
+var _drivers := {}                   # the host: car -> who's in it
+
+
+func _cars_known() -> int:
+	var s: Node = town.get_node_or_null("Street")
+	return s.parked.size() if s else 0
+
+
+## I've got into car i (on), or left it at t
+func car(i: int, t: Transform3D, on: bool) -> void:
+	if not Net.is_online():
+		return
+	if multiplayer.is_server():
+		_car_news(1, i, t, on)
+	else:
+		_c_car.rpc_id(1, i, t, on)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _c_car(i: int, t: Transform3D, on: bool) -> void:
+	if not is_inside_tree() or not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if _here.has(id) and i >= 0 and i < _cars_known() and t.origin.is_finite() and (not _drivers.has(i) or _drivers[i] == id):
+		_car_news(id, i, t, on)
+
+
+func _car_news(who: int, i: int, t: Transform3D, on: bool) -> void:
+	if on:
+		_drivers[i] = who
+	else:
+		_drivers.erase(i)
+	if who != 1:
+		_seen_car(i, t, on)
+	for id: int in _here:
+		if id != who:
+			_s_car.rpc_id(id, i, t, on)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_car(i: int, t: Transform3D, on: bool) -> void:
+	if is_inside_tree():
+		_seen_car(i, t, on)
+
+
+func _seen_car(i: int, t: Transform3D, on: bool) -> void:
+	var s: Node = town.get_node_or_null("Street")
+	if s == null or i < 0 or i >= s.parked.size():
+		return
+	if on:
+		s.take(i)
+	else:
+		s.leave(i, t)
+
+
 # ---------------------------------------------------------------- from friends to the host
 @rpc("any_peer", "call_remote", "reliable")
 func _c_hello() -> void:
@@ -117,17 +180,22 @@ func _c_hello() -> void:
 	for m in town.men:
 		men.append([m.hp, m.down])
 	_s_welcome.rpc_id(id, int(_gold.get(Net.player_pid(id), _purse())), men)
+	var s: Node = town.get_node_or_null("Street")
+	if s:                              # cars somebody has moved, or is driving
+		for i in s.parked.size():
+			if s.parked[i].has("node") or s.parked[i].get("taken", false):
+				_s_car.rpc_id(id, i, s.parked[i]["t"], s.parked[i].get("taken", false))
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
-func _c_move(p: Vector3, yaw: float, pitch: float, arm: int, pace: float) -> void:
+func _c_move(p: Vector3, yaw: float, pitch: float, arm: int, pace: float, ride: int) -> void:
 	if not is_inside_tree() or not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if not _here.has(id) or not p.is_finite() or not is_finite(yaw) or not is_finite(pitch) or not is_finite(pace):
 		return
 	Net.heard(id)
-	_moves[id] = [p.clamp(Vector3(-town.half, -20, -town.half), Vector3(town.half, 400, town.half)), yaw, clampf(pitch, -1.6, 1.6), clampi(arm, 0, Arms.LIST.size() - 1), clampf(pace, 0.0, 12.0)]
+	_moves[id] = [p.clamp(Vector3(-town.half, -20, -town.half), Vector3(town.half, 400, town.half)), yaw, clampf(pitch, -1.6, 1.6), clampi(arm, 0, Arms.LIST.size() - 1), clampf(pace, 0.0, 30.0), ride if ride in [0, 2000] or (ride >= 1000 and ride < 1005) or (ride >= 3000 and ride < 3000 + _cars_known()) else 0]
 
 
 ## I've used what I'm holding (so the others see it)
@@ -161,8 +229,8 @@ func _tell_used(who: int, arm: int) -> void:
 func strike(n: int, arm: int, from: Vector3) -> void:
 	if Net.is_online() and not multiplayer.is_server():
 		_c_hit.rpc_id(1, n, arm, from)
-	else:
-		_hit(1, n, arm, from)
+		return
+	_hit(1, n, arm, from)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -170,10 +238,10 @@ func _c_hit(n: int, arm: int, from: Vector3) -> void:
 	if not is_inside_tree() or not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
-	if not _here.has(id) or not _moves.has(id) or n < 0 or n >= town.men.size() or arm < 0 or arm >= Arms.LIST.size() or not from.is_finite():
+	if not _here.has(id) or not _moves.has(id) or n < 0 or n >= town.men.size() or arm < -2 or arm == -1 or arm >= Arms.LIST.size() or not from.is_finite():
 		return
 	# (they must really be near enough to reach it; two metres' grace for the Wi-Fi)
-	if (_moves[id][0] as Vector3).distance_to(town.men[n].global_position) <= float(Arms.LIST[arm]["reach"]) + 2.5:
+	if (_moves[id][0] as Vector3).distance_to(town.men[n].global_position) <= (6.0 if arm == -2 else float(Arms.LIST[arm]["reach"]) + 2.5):
 		_hit(id, n, arm, from)
 
 
@@ -181,7 +249,7 @@ func _hit(who: int, n: int, arm: int, from: Vector3) -> void:
 	var m: Node3D = town.men[n]
 	if m.down:
 		return
-	var hp: float = m.hp - float(Arms.LIST[arm]["dmg"])
+	var hp: float = m.hp - (150.0 if arm == -2 else float(Arms.LIST[arm]["dmg"]))          # (-2: hit by somebody driving)
 	m.show_hit(hp, from)
 	for id: int in _here:
 		_s_man.rpc_id(id, n, hp, from)

@@ -7,6 +7,7 @@ var _list := VBoxContainer.new()
 var _status := Label.new()
 var _again := Button.new()
 var _from := OptionButton.new()
+var _hard := OptionButton.new()
 
 
 func _ready() -> void:
@@ -95,6 +96,15 @@ func _build() -> void:
 	_from.select(_from.item_count - 1)
 	_from.add_theme_font_size_override("font_size", 17)
 	left.add_child(_from)
+	for q: Array in [["Easy: for younger players", "easy"], ["Normal", "normal"], ["Hard", "hard"]]:
+		_hard.add_item(q[0])
+		_hard.set_item_metadata(_hard.item_count - 1, q[1])
+	_hard.select(["easy", "normal", "hard"].find(str(Profile.data.get("difficulty", "normal"))))
+	_hard.item_selected.connect(func(i: int) -> void:
+		Profile.data["difficulty"] = _hard.get_item_metadata(i)
+		Profile.save())
+	_hard.add_theme_font_size_override("font_size", 17)
+	left.add_child(_hard)
 	if int(l.get("won", 0)) > 0 or float(Profile.data["bank"]) > 0.0:
 		var w := _text("Won %d times.  In the castle well: %d gold złoty" % [int(l.get("won", 0)), int(Profile.data["bank"])], 16)
 		w.modulate = Color(1, 0.86, 0.5)
@@ -166,7 +176,7 @@ func _say(t: String) -> void:
 
 
 func _level() -> Dictionary:
-	return {"year": 1241, "stage": _from.get_selected_id() if _from.visible and _from.item_count > 0 else 1}
+	return {"year": 1241, "stage": _from.get_selected_id() if _from.visible and _from.item_count > 0 else 1, "difficulty": _hard.get_item_metadata(maxi(0, _hard.selected))}
 
 
 func _host(c := {}) -> void:

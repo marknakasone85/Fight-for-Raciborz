@@ -106,6 +106,16 @@ func finish() -> void:
 		_job = -1
 
 
+## A stake fence: the squares along it shut (or open again)
+func block(ends: Array, on: bool) -> void:
+	var a: Vector3 = ends[0]
+	var b: Vector3 = ends[1]
+	for i in 13:
+		var p := a.lerp(b, i / 12.0)
+		for o: Vector3 in [Vector3.ZERO, Vector3(0.6, 0, 0), Vector3(-0.6, 0, 0), Vector3(0, 0, 0.6), Vector3(0, 0, -0.6)]:
+			grid.set_point_solid(cell(p + o), on)
+
+
 ## Inside the castle's fence
 static func inside(p: Vector3) -> bool:
 	return p.x < 121.0 and p.x > -30.0 and p.z < -375.0 and p.z > -530.0

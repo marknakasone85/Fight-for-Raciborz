@@ -15,10 +15,12 @@ const KINDS := {
 	"bowman": {"side": 0, "hp": 110, "speed": 3.2, "dmg": 22, "reach": 44.0, "every": 2.9, "how": "bow", "gold": 0},
 	"captain": {"side": 0, "hp": 400, "speed": 3.4, "dmg": 34, "reach": 2.3, "every": 1.0, "how": "cut", "gold": 0, "armour": 0.6},
 	"ram": {"side": 1, "hp": 600, "speed": 1.15, "dmg": 130, "reach": 3.0, "every": 4.2, "how": "ram", "gold": 0},
+	"horse": {"side": 0, "hp": 9999, "speed": 2.0, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
+	"cart": {"side": 0, "hp": 9999, "speed": 2.0, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 	"man": {"side": 0, "hp": 45, "speed": 3.7, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 	"woman": {"side": 0, "hp": 45, "speed": 3.6, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 }
-const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram"]
+const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart"]
 
 var level: Node
 var id := 0                       # below zero, so it can't be mistaken for a player
@@ -52,6 +54,7 @@ var _last := Vector3.ZERO
 var _apart := Vector3.ZERO
 var _side := 1.0                  # which way to circle
 var _held := 0.0                  # a hit holds them still for a moment
+var slow := 0.0                   # caught in iron garlic: slower for a while
 
 
 func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
@@ -65,7 +68,11 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	collision_layer = 4
 	collision_mask = 0
 	folk = Folk.new()
-	folk.setup(k if k != "ram" else "man", absi(i))
+	folk.setup(k if not k in ["ram", "horse", "cart"] else "man", absi(i))
+	if k in ["horse", "cart"]:          # waiting for somebody to get on
+		folk.only_horse()
+		if k == "cart":
+			folk.add_wagon(Color(0.66, 0.56, 0.36))
 	if k == "ram":
 		folk._body.visible = false
 		folk.add_child(l.town.era.ram_mesh())
@@ -162,6 +169,10 @@ func think(dt: float) -> void:
 		return
 	_cool -= dt
 	_look_t -= dt
+	slow = maxf(0.0, slow - dt)
+	if has_meta("aboard"):             # riding on somebody's wagon: the level moves them
+		speed_now = 0.0
+		return
 	if _held > 0.0:
 		_held -= dt
 		return
@@ -362,6 +373,8 @@ func _go(to: Vector3, speed: float, dt: float) -> bool:
 	dir = dir.normalized() + level.apart(self)
 	if dir.length() > 1.0:
 		dir = dir.normalized()
+	if slow > 0.0:
+		speed *= 0.42
 	_move(dir * speed * dt)
 	speed_now = speed * dir.length()
 	_turn(dir, dt, 6.0 if not folk.riding else 3.6)

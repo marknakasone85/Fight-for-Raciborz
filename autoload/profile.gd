@@ -3,7 +3,7 @@ extends Node
 
 var path := "user://profile.json"
 ## "rejoin": the game this computer was last in; "host_code": the join code it last gave out; "ask_code": it asks friends for one
-var data := {"name": "", "id": "", "rejoin": {}, "host_code": {}, "ask_code": false, "levels": {}, "bank": 0.0}
+var data := {"name": "", "id": "", "rejoin": {}, "host_code": {}, "ask_code": false, "levels": {}, "bank": 0.0, "difficulty": "normal"}
 
 
 func _ready() -> void:

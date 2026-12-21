@@ -16,16 +16,21 @@ const START_GOLD := 40
 const GOODS := {
 	"spear": ["Spear", 15, "long reach"], "bow": ["Hunting bow", 25, "from far away"], "mace": ["Mace", 35, "goes through armour"], "sword": ["Knight's sword", 40, "quick"],
 	"hat": ["Kettle hat", 25, "14% less harm"], "shield": ["Shield with the Silesian eagle", 30, "hold the right button behind it"], "mail": ["Mail shirt", 80, "38% less harm"],
-	"bread": ["Bread", 3, "+30 health"], "cheese": ["Smoked cheese", 5, "+45"], "honey": ["Honey", 8, "+70"], "beer": ["Beer", 4, "+15, and courage for a minute"], "herbs": ["Healer's herbs", 10, "+100"],
+	"bread": ["Bread", 3, "fills you up (+40 food, +22 health)"], "cheese": ["Smoked cheese", 5, "+30 food, +35 health"], "honey": ["Honey", 8, "+15 food, +60 health"],
+	"beer": ["Beer", 4, "+10 food, and courage for a minute"], "herbs": ["Healer's herbs", 10, "+80 health, no food"],
+	"garlic": ["Iron garlic", 6, "spikes to scatter (G): hurt, slow, throw riders"], "fence": ["Stake fence", 12, "sharp stakes, 3 m (G): go round or hack through"],
+	"pitch": ["Pot of burning pitch", 10, "throw it (G): fire on the ground for ten seconds"],
 }
-const FOOD := {"bread": 30.0, "cheese": 45.0, "honey": 70.0, "beer": 15.0, "herbs": 100.0}
+## [food, health]: what each fills. Hunger drains as you go; you heal when you're fed, and starve slowly when you're not
+const FOOD := {"bread": [40.0, 22.0], "cheese": [30.0, 35.0], "honey": [15.0, 60.0], "beer": [10.0, 12.0], "herbs": [0.0, 80.0]}
+const TRAPS := ["garlic", "fence", "pitch"]
 ## where, who stands there [kind, x, z, facing], what they say, what they sell, in which stages
 const SHOPS := {
-	"smith": {"name": "Bolko the smith, ul. Długa", "at": Vector2(-24.6, 28), "who": ["smith", -28.6, 28.0, 90.0], "say": "Iron first, talking after.", "goods": ["spear", "hat", "shield", "mace", "sword", "mail"], "from": 1, "to": 1},
+	"smith": {"name": "Bolko the smith, ul. Długa", "at": Vector2(-24.6, 28), "who": ["smith", -28.6, 28.0, 90.0], "say": "Iron first, talking after.", "goods": ["spear", "hat", "shield", "mace", "sword", "mail", "garlic", "fence"], "from": 1, "to": 1},
 	"hunter": {"name": "Lasota the hunter", "at": Vector2(-7.0, 16.2), "who": ["bowman", -8.5, 12.8, 205.0], "say": "A bow is for people who like to stay alive.", "goods": ["bow", "spear"], "from": 1, "to": 1},
 	"market": {"name": "The market women", "at": Vector2(6.7, 22.2), "who": ["woman", 5.6, 18.8, 163.0], "say": "Eat. Nobody ever won anything hungry.", "goods": ["bread", "cheese", "honey", "beer"], "from": 1, "to": 1},
 	"healer": {"name": "Ofka the healer, by St James's", "at": Vector2(29.5, 2.8), "who": ["woman", 32.6, 0.8, 238.0], "say": "Tastes like a ditch. Works.", "goods": ["herbs", "bread"], "from": 1, "to": 1},
-	"fletcher": {"name": "The castle armoury", "at": Vector2(62.6, -393.6), "who": ["bowman", 63.2, -389.6, 8.0], "say": "Whatever we've got. Pay if you live.", "goods": ["spear", "hat", "shield", "mace", "sword", "mail"], "from": 2, "to": 4},
+	"fletcher": {"name": "The castle armoury", "at": Vector2(62.6, -393.6), "who": ["bowman", 63.2, -389.6, 8.0], "say": "Whatever we've got. Pay if you live.", "goods": ["spear", "hat", "shield", "mace", "sword", "mail", "garlic", "fence", "pitch"], "from": 2, "to": 4},
 	"kitchen": {"name": "The castle kitchen", "at": Vector2(71.6, -393.6), "who": ["woman", 72.2, -389.6, 8.0], "say": "The soup's gone. There's bread.", "goods": ["bread", "cheese", "honey", "beer", "herbs"], "from": 2, "to": 4},
 }
 const WELL := Vector2(47.0, -431.0)
@@ -44,7 +49,9 @@ var down := false
 var blocking := false
 var courage := 0.0
 var bolts := 0
-var kit := {"arms": [8], "hat": false, "shield": false, "mail": false, "food": {"bread": 1}}
+var kit := {"arms": [8], "hat": false, "shield": false, "mail": false, "food": {"bread": 2}, "traps": {}}
+var hunger := 85.0                # 100 full .. 0 starving
+var trap_pick := "garlic"
 var shop := ""
 var bot_block := false
 var god := false                  # (for tests)
@@ -80,6 +87,13 @@ var _gate_sent := 1.0
 var _raised := {}                 # the host: when each player was last stood up
 var _dead := {}                   # a friend: who has fallen (a late snapshot mustn't bring them back)
 var _road_t := 0.0
+var _riders := {}                 # the host: who's riding what ("horse" or "cart")
+var _traps := {}                  # the host: id -> {kind, at, yaw, t, hp, hit, who}
+var _trap_nodes := {}             # everybody: id -> what's drawn
+var _next_trap := 0
+var _trample := {}                # me: when I last rode over each one
+var _hoof := 0.0
+const TRAMPLE := -2
 
 
 func _ready() -> void:
@@ -143,14 +157,15 @@ func sound(nm: String, at: Vector3, db := 0.0) -> void:
 
 func _process(dt: float) -> void:
 	courage = maxf(0.0, courage - dt)
+	_hunger(dt)
 	_tip_t -= dt
 	_beat -= dt
 	if not down and hp < 35.0 and _beat <= 0.0:             # (Fog Apocalypse's heartbeat)
 		_beat = lerpf(0.65, 1.1, hp / 35.0)
 		Sfx.near("heart", -4.0 + (35.0 - hp) * 0.15)
 	_calm += dt
-	if not down and hp < 40.0 and _calm > 6.0:
-		hp = minf(40.0, hp + dt * 2.0)
+	if not down and hunger > 25.0 and _calm > 6.0:          # you heal when you're fed: more when you're full
+		hp = minf(70.0 if hunger > 70.0 else 50.0, maxf(hp, hp + dt * 2.2))
 	blocking = bot_block or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not down
 	var me: Vector3 = town.walker.global_position
 	if shop != "" and (down or Vector2(me.x, me.z).distance_to(SHOPS[shop]["at"]) > 4.5):
@@ -181,6 +196,8 @@ func _physics_process(dt: float) -> void:
 	_budget = 2
 	var c0 := Time.get_ticks_usec()
 	_queue_up()
+	_tick_traps(dt)
+	_carry()
 	for id: int in fighters.keys():
 		if fighters.has(id):               # (somebody may have fallen a moment ago)
 			fighters[id].think(dt)
@@ -249,19 +266,56 @@ func get_up(at: Vector3, health: float) -> void:
 	town.walker.place(at, town.walker.rotation.y)
 
 
-## R: eat whatever fits best what you're missing
+var _hungry_said := false
+func _hunger(dt: float) -> void:
+	if down or view["party"] or int(view["stage"]) == 0:
+		return
+	var w: CharacterBody3D = town.walker
+	var rate := 0.15 * (2.4 if w.ride == "" and w.pace() > 4.0 else (0.6 if w.ride != "" else 1.0))
+	hunger = maxf(0.0, hunger - rate * dt)
+	if hunger <= 0.0 and hp > 15.0:
+		hp -= dt * 0.35                      # starving: slowly, never all the way
+	if hunger < 25.0 and not _hungry_said:
+		_hungry_said = true
+		screen.say("", "You're hungry. R to eat" + ("" if _has_food() else "; the market women sell bread") + ".")
+	elif hunger > 35.0:
+		_hungry_said = false
+
+
+func _has_food() -> bool:
+	for f: String in kit["food"]:
+		if int(kit["food"][f]) > 0:
+			return true
+	return false
+
+
+## Too hungry to run
+func weary() -> bool:
+	return hunger <= 0.0
+
+
+## R: eat whatever does most good now (food for hunger, health for wounds), wasting least
 func eat() -> void:
-	if down or hp >= 100.0 and courage > 0.0:
+	if down:
 		return
 	var best := ""
+	var score := 6.0
 	for f: String in kit["food"]:
-		if int(kit["food"][f]) > 0 and (best == "" or absf(FOOD[f] - (100.0 - hp)) < absf(FOOD[best] - (100.0 - hp))):
+		if int(kit["food"][f]) <= 0:
+			continue
+		var q: Array = FOOD[f]
+		var good := minf(q[0], 100.0 - hunger) + minf(q[1], 100.0 - hp) * 1.3 - maxf(0.0, q[0] - (100.0 - hunger)) * 0.2
+		if f == "beer" and courage <= 0.0:
+			good += 4.0
+		if good > score:
+			score = good
 			best = f
-	if best == "" or (hp >= 100.0 and best != "beer"):
-		screen.say("", "Nothing to eat. The market sells bread." if best == "" else "You're not hungry.")
+	if best == "":
+		screen.say("", "Nothing to eat. The market sells bread." if not _has_food() else "You're not hungry.")
 		return
 	kit["food"][best] = int(kit["food"][best]) - 1
-	hp = minf(100.0, hp + FOOD[best])
+	hunger = minf(100.0, hunger + float(FOOD[best][0]))
+	hp = minf(100.0, hp + float(FOOD[best][1]))
 	if best == "beer":
 		courage = 60.0
 	Sfx.near("eat")
@@ -277,6 +331,12 @@ func offer() -> Array:
 		return []
 	var p := Vector2(town.walker.global_position.x, town.walker.global_position.z)
 	var s: int = view["stage"]
+	if town.walker.ride != "":
+		return ["getoff", "F   Get down" if town.walker.ride == "horse" else "F   Get off the wagon"]
+	for id: int in fighters:
+		var f: Fighter = fighters[id]
+		if f.kind in ["horse", "cart"] and not f.down and p.distance_to(Vector2(f.global_position.x, f.global_position.z)) < (2.8 if f.kind == "horse" else 4.2):
+			return ["mount:%d" % id, "F   Ride the horse" if f.kind == "horse" else "F   Drive the wagon (people can ride in the back)"]
 	for k: String in SHOPS:
 		if s >= SHOPS[k]["from"] and s <= SHOPS[k]["to"] and p.distance_to(SHOPS[k]["at"]) < 3.2 and town.walker.global_position.y < town.height(p.x, p.y) + 2.0:
 			return ["shop:" + k, "F   " + SHOPS[k]["name"]]
@@ -293,6 +353,23 @@ func interact() -> void:
 		return
 	var o := offer()
 	if o.is_empty():
+		return
+	if o[0] == "getoff":
+		var w: CharacterBody3D = town.walker
+		var at := w.global_position
+		var yaw := w.rotation.y
+		w.get_off()
+		w.global_position += w.global_basis.x * -1.4
+		if _host():
+			_getoff(1, at, yaw)
+		else:
+			_c_getoff.rpc_id(1, at, yaw)
+		return
+	if o[0].begins_with("mount:"):
+		if _host():
+			_mount(1, int(o[0].substr(6)))
+		else:
+			_c_mount.rpc_id(1, int(o[0].substr(6)))
 		return
 	if o[0].begins_with("shop:"):
 		shop = o[0].substr(5)
@@ -341,7 +418,7 @@ func _dress(now := -1) -> void:
 func strike(id: int, arm: int, from: Vector3, head: bool) -> void:
 	if fighters.has(id):
 		var f: Fighter = fighters[id]
-		var iron: bool = f.d.has("armour") and not Arms.LIST[arm].has("pierce")
+		var iron: bool = f.d.has("armour") and arm >= 0 and not Arms.LIST[arm].has("pierce")
 		sound("clang" if iron else "hit", f.heart())
 		puff(f.heart(), Folk.DEEL[absi(id) % 5] if f.d["side"] == 1 and f.kind != "utopek" else Color(0.45, 0.50, 0.42), 9)
 		screen.hit(false)
@@ -420,7 +497,7 @@ func choose(f: Fighter) -> int:
 				best = k
 	for id: int in fighters:
 		var o: Fighter = fighters[id]
-		if o.down or o.d["side"] == f.d["side"] or o.kind == "ram":
+		if o.down or o.d["side"] == f.d["side"] or o.kind in ["ram", "horse", "cart"]:
 			continue
 		var d := here.distance_to(o.global_position) * (1.0 if f.d["side"] == 0 else (1.7 if o.d["how"] == "" else 1.2))
 		if d < far:
@@ -513,7 +590,14 @@ func _act(id: int, how: String) -> void:
 			sound("swing", fighters[id].heart())
 
 
+const GD := preload("res://scripts/data/game_data.gd")
+func _hard() -> Dictionary:
+	return GD.DIFFICULTY.get(str(Settings.arg("difficulty", Net.cfg.get("difficulty", "normal"))), GD.DIFFICULTY["normal"])
+
+
 func blow(f: Fighter, key: int, dmg: float) -> void:
+	if key > 0:
+		dmg *= float(_hard()["hurt"])
 	if int(view["stage"]) == 4 and _step >= 50:          # it's over
 		return
 	if key > 0:
@@ -575,8 +659,15 @@ func _strike(who: int, id: int, arm: int, from: Vector3, head: bool) -> void:
 	if not fighters.has(id) or fighters[id].down or fighters[id].d["side"] == 0:
 		return
 	var f: Fighter = fighters[id]
+	if arm == TRAMPLE:                    # ridden down by a horse or a wagon
+		if f.kind in ["chief", "ram"]:
+			return
+		_take(id, 55.0 if _riders.get(who, "") == "cart" else 38.0, from, who)
+		return
 	var w: Dictionary = Arms.LIST[arm]
 	var dmg := float(w["dmg"])
+	if arm == 9 and _riders.get(who, "") == "horse":          # a spear from horseback, at the gallop
+		dmg *= 1.6
 	if head:
 		dmg *= 1.7
 	if f.d.has("armour") and not w.has("pierce"):
@@ -617,6 +708,9 @@ func _take(id: int, dmg: float, dir: Vector3, who: int) -> void:
 	if f.kind == "chief":
 		_step = 50
 		_t = 0.0
+	if f.kind == "rider" and randf() < 0.75:          # the horse runs a little way, and stands
+		var h := _make(_new_id(), "horse", paths.place(paths.nearest(f.global_position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)))), false)
+		h.yaw = f.yaw
 
 
 func _fell(id: int, dir: Vector3) -> void:
@@ -664,6 +758,8 @@ func _gate_event(broken: bool, dmg: float) -> void:
 # ------------------------------------------------------------------ the host: players down and up
 func _down(who: int) -> void:
 	_downs[who] = 9.0
+	if _riders.has(who):                  # the horse is left where you fell
+		_getoff(who, place_of(who), 0.0)
 	_show({"downs": _downs.keys()})
 
 
@@ -716,7 +812,7 @@ func _kit_of(who: int) -> Dictionary:
 	if who == 1:
 		_kits[pid] = kit
 	if not _kits.has(pid):
-		_kits[pid] = {"arms": [8], "hat": false, "shield": false, "mail": false, "food": {"bread": 1}}
+		_kits[pid] = {"arms": [8], "hat": false, "shield": false, "mail": false, "food": {"bread": 2}, "traps": {}}
 	return _kits[pid]
 
 
@@ -745,6 +841,10 @@ func _buy(who: int, k: String, item: String) -> void:
 		return
 	if arm >= 0:
 		mine["arms"].append(arm)
+	elif item in TRAPS:
+		if not mine.has("traps"):
+			mine["traps"] = {}
+		mine["traps"][item] = int(mine["traps"].get(item, 0)) + 1
 	elif FOOD.has(item):
 		mine["food"][item] = int(mine["food"].get(item, 0)) + 1
 	else:
@@ -812,6 +912,11 @@ func _show(d: Dictionary) -> void:
 		_s_view.rpc_id(p, view)
 
 
+func _new_id() -> int:
+	_next -= 1
+	return _next
+
+
 func _spawn(k: String, at: Vector2, spread := 5.0) -> Fighter:
 	_next -= 1
 	var p := Vector3(at.x + randf_range(-spread, spread), 0, at.y + randf_range(-spread, spread))
@@ -829,7 +934,7 @@ func _make(id: int, k: String, at: Vector3, puppet: bool) -> Fighter:
 
 ## Some of each kind, from one side; more of them when there are more of you
 func _wave(who: Dictionary, at: Vector2, spread := 7.0) -> void:
-	var more := 1.0 + 0.55 * (standing().size() + _downs.keys().filter(func(k: int) -> bool: return k > 0 and (k == 1 or town.together._here.has(k))).size() - 1)
+	var more := float(_hard()["many"]) + 0.55 * (standing().size() + _downs.keys().filter(func(k: int) -> bool: return k > 0 and (k == 1 or town.together._here.has(k))).size() - 1)
 	for k: String in who:
 		for i in int(roundf(int(who[k]) * more)):
 			_spawn(k, at, spread)
@@ -853,6 +958,13 @@ func _clear(all: bool) -> void:
 
 func _begin(s: int) -> void:
 	_clear(true)
+	_clear_traps()
+	for k: int in _riders.keys():
+		_riders.erase(k)
+		if k == 1:
+			town.walker.get_off()
+		elif town.together._here.has(k):
+			_s_ride.rpc_id(k, "", 0, Vector3.ZERO, 0.0)
 	_step = 0
 	_t = 0.0
 	_chief = 0
@@ -865,9 +977,10 @@ func _begin(s: int) -> void:
 		_saved = 11
 		_alive = 11
 	_shut(s >= 3)
-	_gate = GATE_HP if s < 4 else GATE_HP * 0.45
+	_gate = GATE_HP if s < 4 else GATE_HP * 0.7
 	Profile.reached("1241", s)
 	_show({"stage": s, "goal": "", "mark": null, "note": "", "gate": _gate / GATE_HP if s >= 3 else -1.0, "bell": false, "well": false, "party": false, "hour": ["day", "day", "dusk", "night", "night"][s], "downs": [], "end": {}})
+	_stable(s)
 	match s:
 		1:
 			for i in 14:
@@ -1117,7 +1230,7 @@ func _arrow_stage() -> void:
 			h.hunt = false
 			h.post = h.global_position
 		_hear("horn", Vector3(190, 20, -420))
-		_wave({"raider": 5, "archer": 2, "heavy": 1}, Vector2(170, -419), 7.0)
+		_wave({"raider": 3, "archer": 2}, Vector2(170, -419), 7.0)
 	elif _step == 1 and _t > 5.0:
 		_step = 10
 		_t = 0.0
@@ -1224,6 +1337,7 @@ func _feast() -> void:
 	screen.title("1241.  The castle holds", "Every bell in the town is ringing")
 	Profile.won("1241", town.gold)
 	hp = 100.0
+	hunger = 100.0
 	town.walker.arms.visible = false          # nothing to fight: hands free for bread
 
 
@@ -1238,6 +1352,349 @@ func cheer() -> void:
 			f.folk.hold("")
 	if randf() < 0.35:
 		sound("cheer", Vector3(60, 11, -405))
+
+
+# ------------------------------------------------------------------ horses and the wagon
+## The horses (and in stage 2 the wagon) waiting at the start of each stage
+func _stable(s: int) -> void:
+	var at: Array = [[["horse", Vector2(-21, -6), 0.6], ["horse", Vector2(-17, -9), 0.9]], [["cart", Vector2(22, -76), -0.25], ["horse", Vector2(-4, -54), 0.6]], [["horse", Vector2(70, -409), 1.4], ["horse", Vector2(75, -411), 1.2]], [["horse", Vector2(70, -409), 1.4]]][s - 1]
+	for q: Array in at:                      # (the wagon faces down ul. Odrzańska, the way to the bridge)
+		var f := _make(_new_id(), q[0], paths.place(paths.nearest(Vector3(q[1].x, 0, q[1].y))), false)
+		f.yaw = q[2]
+
+
+func _mount(who: int, id: int) -> void:
+	if not fighters.has(id) or not fighters[id].kind in ["horse", "cart"] or _riders.has(who) or not _near(who, Vector2(fighters[id].global_position.x, fighters[id].global_position.z), 6.0):
+		return
+	var f: Fighter = fighters[id]
+	_riders[who] = f.kind
+	var at := f.global_position
+	var yaw := f.yaw
+	f.queue_free()
+	fighters.erase(id)
+	for p: int in town.together._here:
+		_s_gone.rpc_id(p, id)
+	if who == 1:
+		_ride_now(f.kind, absi(id) % 5, at, yaw)
+	else:
+		_s_ride.rpc_id(who, f.kind, absi(id) % 5, at, yaw)
+
+
+func _getoff(who: int, at: Vector3, yaw: float) -> void:
+	if not _riders.has(who):
+		return
+	var kind: String = _riders[who]
+	_riders.erase(who)
+	if at == Vector3.INF or not at.is_finite():
+		return
+	var f := _make(_new_id(), kind, paths.place(paths.nearest(at)), false)
+	f.yaw = yaw
+	for id: int in fighters:                # whoever was riding in the back climbs down
+		if fighters[id].has_meta("aboard") and fighters[id].get_meta("aboard")[0] == who:
+			fighters[id].remove_meta("aboard")
+
+
+func _ride_now(kind: String, look_: int, at: Vector3, yaw: float) -> void:
+	var w: CharacterBody3D = town.walker
+	if kind == "":
+		w.get_off()
+		return
+	var m := Folk.new()
+	m.setup("man", look_)
+	m.only_horse()
+	if kind == "cart":
+		m.add_wagon(Color(0.66, 0.56, 0.36))
+	w.place(at + Vector3.UP * 0.2, yaw)
+	w.mount_up(kind, look_, m)
+	Sfx.at("hoof", at)
+
+
+## Every physics frame while I ride: hoofbeats, and whoever's in the way goes down
+func ridden(w: CharacterBody3D, dt: float) -> void:
+	_hoof -= dt * absf(w.speed) / 6.0
+	if _hoof < 0.0 and absf(w.speed) > 1.0:
+		_hoof = 0.42
+		sound("hoof", w.global_position)
+	if absf(w.speed) < 3.5:
+		return
+	var ahead: Vector3 = -w.global_basis.z * signf(w.speed)
+	var now := Time.get_ticks_msec()
+	for id: int in fighters:
+		var f: Fighter = fighters[id]
+		if f.down or f.d["side"] != 1 or now - int(_trample.get(id, -9999)) < 1200:
+			continue
+		var to := f.global_position - w.global_position
+		if to.dot(ahead) > -0.3 and to.length() < (2.4 if w.ride == "horse" else 2.8):
+			_trample[id] = now
+			strike(id, TRAMPLE, ahead, false)
+			w.shake(0.25)
+
+
+## The host: people who've climbed into a wagon go where it goes
+const SEATS := [Vector3(-0.42, 0.85, 2.15), Vector3(0.42, 0.85, 2.15), Vector3(-0.42, 0.85, 3.05), Vector3(0.42, 0.85, 3.05)]
+func _carry() -> void:
+	for who: int in _riders:
+		if _riders[who] != "cart":
+			continue
+		var p := place_of(who)
+		if p == Vector3.INF:
+			continue
+		var yaw: float = town.walker.rotation.y if who == 1 else float(town.together._moves[who][1]) if town.together._moves.has(who) else 0.0
+		var b := Basis(Vector3.UP, yaw)
+		var taken: Array[int] = []
+		for id: int in fighters:
+			var f: Fighter = fighters[id]
+			if f.has_meta("aboard") and f.get_meta("aboard")[0] == who:
+				taken.append(f.get_meta("aboard")[1])
+		for id: int in fighters:
+			var f: Fighter = fighters[id]
+			if f.down or f.d["how"] != "" or f.kind in ["horse", "cart"]:
+				continue
+			if f.has_meta("aboard"):
+				if f.get_meta("aboard")[0] != who:
+					continue
+				if inside(p) and inside(f.global_position):       # home: everybody down
+					f.remove_meta("aboard")
+					continue
+				f.global_position = p + b * SEATS[f.get_meta("aboard")[1]]
+				f.yaw = yaw
+			elif taken.size() < 4 and not inside(f.global_position) and f.global_position.distance_to(p + b * Vector3(0, 0, 2.6)) < 4.0 and int(view["stage"]) == 2:
+				for k in 4:
+					if not taken.has(k):
+						f.set_meta("aboard", [who, k])
+						taken.append(k)
+						break
+
+
+# ------------------------------------------------------------------ traps
+## G: put down (or throw) the trap you've chosen
+func set_trap() -> void:
+	if down or view["party"]:
+		return
+	var mine: Dictionary = kit.get("traps", {})
+	if int(mine.get(trap_pick, 0)) <= 0:
+		next_trap()
+		if int(mine.get(trap_pick, 0)) <= 0:
+			screen.say("", "No traps. The smith sells iron garlic and stake fences; the castle armoury has pitch.")
+			return
+	var w: CharacterBody3D = town.walker
+	var fwd := -w.global_basis.z
+	var at := w.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * 2.4
+	if trap_pick == "pitch":                  # thrown where you're looking, up to 15 m
+		var c: Camera3D = w.cam
+		var hit := town.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(c.global_position, c.global_position - c.global_basis.z * 15.0, 1, [w.get_rid()]))
+		at = hit["position"] if not hit.is_empty() else w.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * 9.0
+	at.y = town.floor_at(at.x, at.z)
+	if _host():
+		_trap(1, trap_pick, at, w.rotation.y)
+	else:
+		_c_trap.rpc_id(1, trap_pick, at, w.rotation.y)
+
+
+## T: the next kind of trap you have
+func next_trap() -> void:
+	var mine: Dictionary = kit.get("traps", {})
+	for i in range(1, TRAPS.size() + 1):
+		var k: String = TRAPS[(TRAPS.find(trap_pick) + i) % TRAPS.size()]
+		if int(mine.get(k, 0)) > 0:
+			trap_pick = k
+			return
+
+
+func _trap(who: int, kind: String, at: Vector3, yaw: float) -> void:
+	var mine := _kit_of(who)
+	if not kind in TRAPS or int(mine.get("traps", {}).get(kind, 0)) <= 0 or not at.is_finite() or place_of(who).distance_to(at) > 17.0:
+		return
+	mine["traps"][kind] = int(mine["traps"][kind]) - 1
+	_give(who, mine, -1)
+	_next_trap += 1
+	var id := _next_trap
+	_traps[id] = {"kind": kind, "at": at, "yaw": yaw, "t": 0.0, "hp": 240.0, "hit": {}, "who": who, "tick": 0.0}
+	if kind == "fence":
+		paths.block(_fence_ends(at, yaw), true)
+		paths.join()
+	var from := place_of(who) + Vector3.UP * 1.5
+	_show_trap(id, kind, at, yaw, from)
+	for p: int in town.together._here:
+		_s_trap.rpc_id(p, id, kind, at, yaw, from)
+
+
+func _fence_ends(at: Vector3, yaw: float) -> Array:
+	var x := Basis(Vector3.UP, yaw) * Vector3.RIGHT
+	return [at - x * 1.7, at + x * 1.7]
+
+
+func _tick_traps(dt: float) -> void:
+	for id: int in _traps.keys():
+		var q: Dictionary = _traps[id]
+		q["t"] = float(q["t"]) + dt
+		var at: Vector3 = q["at"]
+		var gone := false
+		match q["kind"]:
+			"garlic":
+				gone = q["t"] > 150.0
+				for fid: int in fighters.keys():
+					var f: Fighter = fighters.get(fid)
+					if f == null or f.down or f.d["side"] != 1 or q["hit"].has(fid) or f.kind == "ram":
+						continue
+					if Vector2(f.global_position.x - at.x, f.global_position.z - at.z).length() < 2.0:
+						q["hit"][fid] = true
+						f.slow = 4.0
+						_take(fid, 75.0 if f.kind == "rider" else 20.0, Vector3.UP, int(q["who"]))
+			"fence":
+				var e: Array = _fence_ends(at, q["yaw"])
+				for fid: int in fighters:
+					var f: Fighter = fighters[fid]
+					if not f.down and f.d["side"] == 1 and f.d["how"] != "bow":
+						var c := Geometry3D.get_closest_point_to_segment(f.global_position, e[0], e[1])
+						if c.distance_to(f.global_position) < 1.5:
+							q["hp"] = float(q["hp"]) - 14.0 * dt
+				gone = float(q["hp"]) <= 0.0
+			"pitch":
+				gone = q["t"] > 10.5
+				q["tick"] = float(q["tick"]) + dt
+				if q["tick"] >= 0.5 and q["t"] > 0.7:
+					q["tick"] = 0.0
+					for fid: int in fighters.keys():
+						var f: Fighter = fighters.get(fid)
+						if f != null and not f.down and f.d["side"] == 1 and f.global_position.distance_to(at) < 3.2:
+							_take(fid, 20.0 if f.kind == "utopek" else 13.0, Vector3.UP, int(q["who"]))
+		if gone:
+			_trap_off(id)
+
+
+func _trap_off(id: int) -> void:
+	if not _traps.has(id):
+		return
+	var q: Dictionary = _traps[id]
+	if q["kind"] == "fence":
+		paths.block(_fence_ends(q["at"], q["yaw"]), false)
+		paths.join()
+	_traps.erase(id)
+	_hide_trap(id)
+	for p: int in town.together._here:
+		_s_trap_gone.rpc_id(p, id)
+
+
+func _clear_traps() -> void:
+	for id: int in _traps.keys():
+		_trap_off(id)
+	for id: int in _trap_nodes.keys():
+		_hide_trap(id)
+
+
+func _show_trap(id: int, kind: String, at: Vector3, yaw: float, from: Vector3) -> void:
+	var n := Node3D.new()
+	town.add_child(n)
+	n.global_position = at
+	n.rotation.y = yaw
+	_trap_nodes[id] = n
+	match kind:
+		"garlic":                           # little four-pointed irons, however they fall one point is up
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			var p := PrismMesh.new()
+			p.size = Vector3(0.07, 0.09, 0.07)
+			p.material = town._paintbox(Color(0.16, 0.16, 0.17), 0.5, 0.6)
+			mm.mesh = p
+			mm.instance_count = 46
+			var r := RandomNumberGenerator.new()
+			r.seed = id
+			for i in 46:
+				var o := Vector2.from_angle(r.randf() * TAU) * sqrt(r.randf()) * 1.9
+				mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(o.x, town.floor_at(at.x + o.x, at.z + o.y) - at.y + 0.03, o.y)))
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(mi)
+		"fence":                            # sharpened stakes crossed over a log
+			var wood: StandardMaterial3D = town._paintbox(Color(0.42, 0.31, 0.21), 0.95)
+			var log_ := CylinderMesh.new()
+			log_.top_radius = 0.12
+			log_.bottom_radius = 0.12
+			log_.height = 3.6
+			log_.material = wood
+			var li := MeshInstance3D.new()
+			li.mesh = log_
+			li.rotation.z = PI / 2
+			li.position.y = 0.55
+			n.add_child(li)
+			for i in 6:
+				for s: float in [-1.0, 1.0]:
+					var st := CylinderMesh.new()
+					st.top_radius = 0.005
+					st.bottom_radius = 0.06
+					st.height = 1.9
+					st.material = wood
+					var sm := MeshInstance3D.new()
+					sm.mesh = st
+					sm.position = Vector3(-1.5 + i * 0.6, 0.55, 0)
+					sm.rotation = Vector3(0.75 * s, 0, 0)
+					n.add_child(sm)
+			var body := StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			var b := BoxShape3D.new()
+			b.size = Vector3(3.6, 1.2, 1.2)
+			cs.shape = b
+			cs.position.y = 0.6
+			body.add_child(cs)
+			n.add_child(body)
+		"pitch":                            # a pot, thrown, and fire where it breaks
+			var pot := MeshInstance3D.new()
+			var sp := SphereMesh.new()
+			sp.radius = 0.16
+			sp.height = 0.3
+			sp.material = town._paintbox(Color(0.48, 0.30, 0.18), 0.9)
+			pot.mesh = sp
+			town.add_child(pot)
+			pot.global_position = from
+			var t := pot.create_tween()
+			var mid := (from + at) * 0.5 + Vector3.UP * 3.0
+			t.tween_method(func(k: float) -> void: pot.global_position = from.lerp(mid, k).lerp(mid.lerp(at, k), k), 0.0, 1.0, 0.65)
+			t.tween_callback(func() -> void:
+				sound("break", at, -8.0)
+				puff(at + Vector3.UP * 0.3, Color(0.3, 0.2, 0.12), 12))
+			t.tween_callback(pot.queue_free)
+			var fire := CPUParticles3D.new()
+			fire.amount = 70
+			fire.lifetime = 0.9
+			fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			fire.emission_sphere_radius = 2.8
+			fire.direction = Vector3.UP
+			fire.spread = 15.0
+			fire.gravity = Vector3(0, 2.0, 0)
+			fire.initial_velocity_min = 0.6
+			fire.initial_velocity_max = 2.0
+			fire.scale_amount_min = 1.0
+			fire.scale_amount_max = 2.6
+			var g := Gradient.new()
+			g.colors = PackedColorArray([Color(1.0, 0.78, 0.35, 0.9), Color(1.0, 0.36, 0.08, 0.7), Color(0.2, 0.08, 0.04, 0.0)])
+			fire.color_ramp = g
+			fire.mesh = town.era._puff(0.6, true)
+			fire.emitting = false
+			n.add_child(fire)
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.55, 0.22)
+			l.omni_range = 11.0
+			l.light_energy = 0.0
+			l.position.y = 1.2
+			n.add_child(l)
+			var go := n.create_tween()
+			go.tween_interval(0.65)
+			go.tween_callback(func() -> void:
+				fire.emitting = true
+				Sfx.burn(n))
+			go.tween_property(l, "light_energy", 3.0, 0.3)
+			go.tween_interval(9.0)
+			go.tween_callback(func() -> void: fire.emitting = false)
+			go.tween_property(l, "light_energy", 0.0, 1.0)
+
+
+func _hide_trap(id: int) -> void:
+	if _trap_nodes.has(id):
+		if is_instance_valid(_trap_nodes[id]):
+			_trap_nodes[id].queue_free()
+		_trap_nodes.erase(id)
 
 
 # ------------------------------------------------------------------ from friends to the host
@@ -1266,9 +1723,12 @@ func _c_ready() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _c_strike(id: int, arm: int, from: Vector3, head: bool) -> void:
 	var who := multiplayer.get_remote_sender_id()
-	if not _ok(who) or not fighters.has(id) or arm < 0 or arm >= Arms.LIST.size() or not from.is_finite() or _downs.has(who):
+	if not _ok(who) or not fighters.has(id) or arm < TRAMPLE or arm >= Arms.LIST.size() or not from.is_finite() or _downs.has(who):
 		return
-	if not _kit_of(who)["arms"].has(arm) or place_of(who).distance_to(fighters[id].global_position) > float(Arms.LIST[arm]["reach"]) + 4.0:
+	if arm == TRAMPLE:
+		if not _riders.has(who) or place_of(who).distance_to(fighters[id].global_position) > 7.0:
+			return
+	elif arm < 0 or not _kit_of(who)["arms"].has(arm) or place_of(who).distance_to(fighters[id].global_position) > float(Arms.LIST[arm]["reach"]) + 4.0:
 		return
 	_strike(who, id, arm, from.limit_length(1.0), head)
 
@@ -1293,6 +1753,27 @@ func _c_use_thing(what: String) -> void:
 	var who := multiplayer.get_remote_sender_id()
 	if _ok(who):
 		_use(who, what)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _c_mount(id: int) -> void:
+	var who := multiplayer.get_remote_sender_id()
+	if _ok(who):
+		_mount(who, id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _c_getoff(at: Vector3, yaw: float) -> void:
+	var who := multiplayer.get_remote_sender_id()
+	if _ok(who) and at.is_finite() and is_finite(yaw) and place_of(who).distance_to(at) < 8.0:
+		_getoff(who, at, yaw)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _c_trap(kind: String, at: Vector3, yaw: float) -> void:
+	var who := multiplayer.get_remote_sender_id()
+	if _ok(who) and is_finite(yaw):
+		_trap(who, kind, at, yaw)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -1390,6 +1871,24 @@ func _s_kit(k: Dictionary, arm: int) -> void:
 		_dress(arm)
 		if arm >= 0:
 			Sfx.near("coin")
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_ride(kind: String, look_: int, at: Vector3, yaw: float) -> void:
+	if is_inside_tree():
+		_ride_now(kind, look_, at, yaw)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_trap(id: int, kind: String, at: Vector3, yaw: float, from: Vector3) -> void:
+	if is_inside_tree():
+		_show_trap(id, kind, at, yaw, from)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_trap_gone(id: int) -> void:
+	if is_inside_tree():
+		_hide_trap(id)
 
 
 @rpc("authority", "call_remote", "reliable")

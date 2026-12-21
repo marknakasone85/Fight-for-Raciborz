@@ -7,5 +7,8 @@ if [[ -z "$G" ]]; then
   read -k1 "?Press any key to close."
   exit 1
 fi
-[[ -d .godot/imported ]] || "$G" --headless --path . --import >/dev/null 2>&1
+# pictures the game uses are converted for it the first time, and again whenever one has changed
+if [[ ! -d .godot/imported || -n "$(find art data -newer .godot/imported -print -quit 2>/dev/null)" ]]; then
+  "$G" --headless --path . --import >/dev/null 2>&1; touch .godot/imported
+fi
 exec "$G" --path .

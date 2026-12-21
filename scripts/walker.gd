@@ -1,5 +1,5 @@
 extends CharacterBody3D
-## You, on foot. W A S D, Shift to run, Space to jump, F to fly about and look.
+## You, on foot, on a horse, on a wagon or in a car. W A S D, Shift to run, Space to jump, F to fly about and look.
 
 const Arms := preload("res://scripts/arms.gd")
 
@@ -13,6 +13,19 @@ var lying := false
 var _pitch := 0.0
 var _bob := 0.0
 var _shake := 0.0
+## Riding and driving: "" on foot, "horse", "cart" (a wagon with its horse) or "car". look: which one, for the others to see
+var ride := ""
+var look := 0
+var seat: Node3D                 # what you sit on, as you see it
+var speed := 0.0                 # forward, when riding or driving
+var auto := Vector2.INF          # a test's steering (x) and throttle (y) instead of the keys
+var _shape: CollisionShape3D
+var _foot: Shape3D
+const RIDES := {                  # top speed, with Shift, how quick to pick up, where your eyes are, the shape that bumps into things
+	"horse": {"top": 7.0, "fast": 11.5, "pick": 4.0, "eye": Vector3(0, 2.14, 0.28), "box": Vector3(0.9, 1.9, 2.3), "mid": Vector3(0, 0.95, -0.05)},
+	"cart": {"top": 5.5, "fast": 7.5, "pick": 2.2, "eye": Vector3(0, 2.25, 1.35), "box": Vector3(2.0, 1.8, 5.6), "mid": Vector3(0, 0.9, 1.3)},
+	"car": {"top": 15.0, "fast": 24.0, "pick": 6.0, "eye": Vector3(-0.36, 1.2, 0.12), "box": Vector3(1.8, 1.25, 4.2), "mid": Vector3(0, 0.625, 0)},
+}
 
 
 func _ready() -> void:
@@ -23,6 +36,8 @@ func _ready() -> void:
 	cs.shape = cap
 	cs.position.y = 0.875
 	add_child(cs)
+	_shape = cs
+	_foot = cap
 	cam.position.y = 1.66
 	cam.fov = Settings.fov
 	cam.far = 3500.0
@@ -62,7 +77,11 @@ func look_from(p: Vector3, yaw: float, pitch: float) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and ride in ["cart", "car"]:
+		cam.rotation.y = clampf(cam.rotation.y - e.relative.x * Settings.mouse, -1.9, 1.9)          # look round; the wheel steers
+		_pitch = clampf(_pitch - e.relative.y * Settings.mouse, -1.2, 1.0)
+		cam.rotation.x = _pitch
+	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotation.y -= e.relative.x * Settings.mouse
 		_pitch = clampf(_pitch - e.relative.y * Settings.mouse, -1.5, 1.5)
 		cam.rotation.x = _pitch
@@ -75,8 +94,16 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F:
 				if town.level != null:
 					town.level.interact()
+				elif ride == "car" or town.street_car() >= 0:
+					town.car_door()
 				else:
 					flying = not flying
+			KEY_G:
+				if town.level != null:
+					town.level.set_trap()
+			KEY_T:
+				if town.level != null:
+					town.level.next_trap()
 			KEY_R:
 				if town.level != null:
 					town.level.eat()
@@ -119,7 +146,86 @@ func lie_down(on: bool) -> void:
 
 
 func pace() -> float:
-	return Vector2(velocity.x, velocity.z).length()
+	return Vector2(velocity.x, velocity.z).length() if ride == "" else absf(speed)
+
+
+## Up onto a horse, a wagon's seat, or into a car. model: what you'll see of it
+func mount_up(kind: String, which: int, model: Node3D) -> void:
+	get_off()
+	ride = kind
+	look = which
+	seat = model
+	add_child(model)
+	var r: Dictionary = RIDES[kind]
+	var b := BoxShape3D.new()
+	b.size = r["box"]
+	_shape.shape = b
+	_shape.position = r["mid"]
+	cam.position = r["eye"]
+	cam.rotation = Vector3.ZERO
+	_pitch = 0.0
+	speed = 0.0
+	arms.visible = kind != "car"
+	flying = false
+
+
+func get_off() -> void:
+	if ride == "":
+		return
+	ride = ""
+	if is_instance_valid(seat):
+		seat.queue_free()
+	seat = null
+	_shape.shape = _foot
+	_shape.position = Vector3(0, 0.875, 0)
+	cam.position = Vector3(0, 1.66, 0)
+	cam.rotation = Vector3(_pitch, 0, 0)
+	arms.visible = not lying
+	speed = 0.0
+
+
+func _ride(dt: float, move: Vector3, fast: bool, still: bool) -> void:
+	var r: Dictionary = RIDES[ride]
+	var throttle := -move.z
+	var steer := -move.x
+	if auto != Vector2.INF:
+		steer = auto.x
+		throttle = auto.y
+	if still:
+		throttle = 0.0
+	var top: float = r["fast"] if fast else r["top"]
+	var want := throttle * (top if throttle > 0.0 else top * 0.35)
+	var rate: float = r["pick"] if absf(want) > absf(speed) else r["pick"] * 2.2
+	speed = move_toward(speed, want, rate * dt)
+	if ride == "horse":                   # a horse goes where you look; A and D sidestep
+		velocity.x = 0.0
+		velocity.z = 0.0
+		var v := -global_basis.z * speed + global_basis.x * (-steer) * 1.6
+		velocity = Vector3(v.x, velocity.y, v.z)
+	else:                                 # wheels: turn more the faster you go, up to a point
+		var turn := steer * clampf(absf(speed) / 4.0, 0.0, 1.0) * (1.5 if ride == "car" else 0.9) * signf(speed if absf(speed) > 0.1 else 1.0)
+		rotation.y += turn * dt
+		var v := -global_basis.z * speed
+		velocity = Vector3(v.x, velocity.y, v.z)
+	velocity.y -= 18.0 * dt
+	move_and_slide()
+	var ahead := (-global_basis.z).dot(get_real_velocity())          # a wall takes the speed off you
+	if absf(ahead) < absf(speed) - 0.5:
+		speed = ahead
+	var edge: float = town.half - 25.0
+	global_position.x = clampf(global_position.x, -edge, edge)
+	global_position.z = clampf(global_position.z, -edge, edge)
+	if global_position.y < town.height(global_position.x, global_position.z) - 3.0:
+		global_position.y = town.height(global_position.x, global_position.z) + 0.2
+	if is_instance_valid(seat) and seat.get("pace") != null:
+		seat.pace = absf(speed)
+	_bob += absf(speed) * dt * 1.2
+	if ride == "horse":
+		cam.position.y = 2.14 + absf(sin(_bob * 1.6)) * 0.06 * minf(1.0, absf(speed) / 5.0)
+	if town.level != null:
+		town.level.ridden(self, dt)
+	elif town.has_method("driven"):
+		town.driven(self, dt)
 
 
 func steps() -> float:
@@ -132,7 +238,10 @@ func _physics_process(dt: float) -> void:
 	var still: bool = town.hud.paused()
 	var k := func(a: Key, b: Key) -> float: return 0.0 if still else float(Input.is_physical_key_pressed(b)) - float(Input.is_physical_key_pressed(a))
 	var move := Vector3(k.call(KEY_A, KEY_D), 0, k.call(KEY_W, KEY_S))
-	var fast := Input.is_physical_key_pressed(KEY_SHIFT)
+	var fast: bool = Input.is_physical_key_pressed(KEY_SHIFT) and (town.level == null or not town.level.weary())
+	if ride != "":
+		_ride(dt, move, fast, still)
+		return
 	if flying:
 		var dir: Vector3 = cam.global_basis * move + Vector3.UP * k.call(KEY_C, KEY_SPACE)
 		global_position += dir.limit_length() * dt * (90.0 if fast else 22.0)

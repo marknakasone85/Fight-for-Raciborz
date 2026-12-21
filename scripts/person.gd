@@ -6,6 +6,8 @@ const COATS := [Color(0.23, 0.27, 0.36), Color(0.40, 0.16, 0.14), Color(0.24, 0.
 
 var town: Node3D
 var folk: Node3D                 # in 1241: somebody of that time
+var riding := 0                   # as together.riding_code()
+var _car: Node3D
 var goal := Vector3.ZERO
 var yaw := 0.0
 var pitch := 0.0
@@ -140,6 +142,45 @@ func use(i: int) -> void:
 	t.tween_interval(0.12)
 
 
+## On foot, on a horse, on a wagon, in a car
+func ride(code: int) -> void:
+	if code == riding:
+		return
+	riding = code
+	if _car:
+		_car.queue_free()
+		_car = null
+	var body: Node3D = folk if folk else self
+	if folk:
+		folk.unmount()
+		var w := folk.get_node_or_null("Wagon")
+		if w:
+			w.queue_free()
+	for c in get_children():
+		if c is MeshInstance3D and c != _car:
+			c.visible = code < 3000
+	if code >= 1000 and code < 2000 and folk:
+		folk.mount()
+	elif code == 2000 and folk:
+		folk.only_horse()
+		folk._body.visible = true
+		folk.add_wagon(Color(0.66, 0.56, 0.36))
+		folk._body.position = Vector3(0, 0.95, 1.35)            # on the wagon's seat
+	elif code >= 3000:
+		var s: Node = town.get_node_or_null("Street") if town else null
+		if s and code - 3000 < s.parked.size():
+			_car = s.car_model(code - 3000, false)
+			add_child(_car)
+		if folk:
+			folk.visible = false
+		_label.position.y = 2.4
+		return
+	if folk:
+		folk.visible = true
+	body.visible = true
+	_label.position.y = 2.15 if code == 0 else 3.0
+
+
 ## Down, or up again
 func lie(on: bool) -> void:
 	if folk and on != (folk.state == "down"):
@@ -159,6 +200,8 @@ func _process(dt: float) -> void:
 	if folk:
 		folk.pace = pace
 		folk.aim = clampf(pitch, -0.7, 0.7)
+		return
+	if riding >= 3000:
 		return
 	_head.rotation.x = clampf(pitch, -0.7, 0.7)
 	_step += pace * dt * 1.9

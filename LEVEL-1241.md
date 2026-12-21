@@ -17,7 +17,15 @@ Four stages, each a few minutes, then a feast. You can stop after any stage: the
 - **The crossbow is the phase's weapon from its own time (asked).** Only it can kill the leader, and only yours: your own bowmen can't steal the moment.
 - **Polish arms:** the castle guard's shield and banners carry the gold Silesian eagle on blue *(filled in: the Piast dukes of Opole and Racibórz used it)*.
 - **Weapons:** axe, sword, spear, mace (goes through armour), hunting bow, crossbow. Armour: kettle hat (-14%), mail (-38%), shield with the eagle (hold the right button: -88% from in front).
-- **Food:** bread, smoked cheese, honey, beer (courage for a minute), the healer's herbs. R eats whatever fits best what you're missing. No potatoes: it's 1241.
+- **Food and hunger (asked: survival):** a food bar drains as you go (faster running, slower riding). Fed, you heal on your own (to 50 health, to 70 when full); hungry,
+  you don't; starving, you can't run and slowly weaken. Bread fills you, cheese and honey heal more, beer gives a minute of courage, the healer's herbs heal
+  without filling. R eats whatever does most good. No potatoes: it's 1241.
+- **Traps (asked):** *iron garlic* (caltrops: hurt, slow, and throw riders), a *stake fence* (sharp stakes: they must go round or hack through it), and a
+  *pot of burning pitch* to throw. Bought from the smith and the castle armoury; G sets one, T picks another.
+- **Horses and a wagon (asked: horses, then wagons, then motor vehicles):** the captain's horses wait in the market and the castle yard, and riders who fall
+  leave theirs. Ride (F), gallop (Shift), fight from the saddle; a spear at the gallop hits 60% harder, and the horse itself rides raiders down. In stage 2 a
+  wagon waits on ul. Odrzańska: drive it, and up to four townspeople climb in the back and ride to the castle.
+- **Easy, normal, hard:** chosen on the first screen. Easy is for younger players: blows land 40% softer and fewer come.
 - **Going down:** twice in a stage the captain hauls you up; the third time the stage starts again. With friends, you're helped up after nine seconds.
 - **With friends on Wi-Fi:** up to four. The host runs the battle; waves grow by 55% for each extra player. Each player has their own gold, weapons and food.
 
@@ -33,12 +41,12 @@ although in 1241 they'd have been smaller or wooden *(filled in)*.
 - **Names:** the captain has no name; Bolko the smith, Lasota the hunter (from the legend), Ofka the healer, the old woman on the bridge (from ERAS.md's "same faces").
 - **The leader** isn't named and isn't a real person. The legend is told as a legend.
 - **The utopki** come up at the bridge in stage 2 and up the hill in stage 3, and stop when the bell rings.
-- **Difficulty:** tuned so the computer player wins each stage with 30-70% health left. A careful person should manage; a reckless one goes down.
+- **Difficulty:** tuned so the computer player wins each stage on normal with 30-70% health left. A careful person should manage; a reckless one goes down.
 - **The town wall line** is a guess (the real 13th-century line was close to today's ul. Podwale).
 - **Family game:** nobody bleeds. Hits throw up snow and bits of cloth; the fallen lie in the snow, then sink away.
 
 ## Not done yet
 - Voices: everybody speaks in words on the screen.
-- Horses don't come back once they've lost their rider; there are no boats yet (ERAS.md lists a boat for this phase).
+- There are no boats yet (ERAS.md lists a boat for this phase), and no siege tower: the ram is the one machine.
 - The houses are copies of a few shapes; there's no church interior, and the well has no inside: going down is a line of text.
 - Nobody has played it with a mouse and keyboard yet: the tests use a computer player (`tests/level.sh`).

@@ -214,6 +214,51 @@ func height(x: float, z: float) -> float:
 	return lerpf(lerpf(hgt[k], hgt[k + 1], a), lerpf(hgt[k + n], hgt[k + n + 1], a), b)
 
 
+# ------------------------------------------------------------------ driving today's cars
+var _car := -1                      # the parked car I'm in
+
+
+## The parked car near enough to get into, or -1
+func street_car() -> int:
+	var s: Node = get_node_or_null("Street")
+	return -1 if s == null or walker.ride != "" else s.near_car(walker.global_position)
+
+
+## F: into the car, or out of it
+func car_door() -> void:
+	var s: Node = get_node_or_null("Street")
+	if s == null:
+		return
+	if walker.ride == "car":
+		var t := Transform3D(walker.global_basis, walker.global_position)
+		walker.get_off()
+		walker.global_position += walker.global_basis.x * -1.6          # out of the driver's door
+		s.leave(_car, t)
+		together.car(_car, t, false)
+		_car = -1
+		return
+	var i: int = s.near_car(walker.global_position)
+	if i < 0:
+		return
+	var p: Dictionary = s.parked[i]
+	_car = i
+	s.take(i)
+	walker.global_position = p["t"].origin + Vector3.UP * 0.1
+	walker.rotation.y = atan2(-(p["t"].basis.z.x), -(p["t"].basis.z.z)) + PI
+	walker.mount_up("car", i, s.car_model(i, true))
+	together.car(i, Transform3D(walker.global_basis, walker.global_position), true)
+
+
+## Every physics frame while driving: straw men in the way are knocked flying, people jump out of the way
+func driven(w: CharacterBody3D, _dt: float) -> void:
+	if absf(w.speed) < 4.0:
+		return
+	var ahead: Vector3 = -w.global_basis.z * signf(w.speed)
+	for m in men:
+		if not m.down and (m.global_position - w.global_position).dot(ahead) > 0.0 and m.global_position.distance_to(w.global_position + ahead * 1.6) < 2.2:
+			m.hit(-2, ahead)
+
+
 ## Where your feet are: the ground, or the planks of the bridge to the castle
 func floor_at(x: float, z: float) -> float:
 	var y := height(x, z)
@@ -523,7 +568,9 @@ func _rails() -> void:
 
 
 ## Lots of the same thing, in tiles so what's far away isn't drawn
-func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colours: PackedColorArray = PackedColorArray()) -> void:
+func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colours: PackedColorArray = PackedColorArray()) -> Array:
+	var where := []                     # for each spot: [the MultiMeshInstance3D, which one in it]
+	where.resize(spots.size())
 	var by := {}
 	for i in spots.size():
 		var k := Vector2i(floori(spots[i].origin.x / tile), floori(spots[i].origin.z / tile))
@@ -549,6 +596,9 @@ func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colou
 		if far > 0.0:
 			mi.visibility_range_end = far + tile * 0.7
 		add_child(mi)
+		for j in by[k].size():
+			where[by[k][j]] = [mi, j]
+	return where
 
 
 # ------------------------------------------------------------------ trees and allotment huts
@@ -817,6 +867,36 @@ func _test() -> void:
 		var left := Vector2(walker.global_position.x - to.x, walker.global_position.z - to.z).length()
 		bad += int(left > 1.0)
 		print("%s I can walk through %s (%.1f m short)" % ["ok  " if left <= 1.0 else "BAD ", g[0], left])
+	# a parked car: in, drive it, out, and it stays where it was left
+	var s: Node = get_node_or_null("Street")
+	var car_i := -1
+	if s:
+		for j in s.parked.size():
+			var o: Vector3 = s.parked[j]["t"].origin
+			if Vector2(o.x - 120.0, o.z - 200.0).length() < 260.0:
+				car_i = j
+				break
+	if car_i >= 0:
+		var t: Transform3D = s.parked[car_i]["t"]
+		walker.place(t.origin + t.basis.x * 1.6 + Vector3.UP * 0.3, 0.0)
+		for k in 5:
+			await get_tree().physics_frame
+		car_door()
+		var ok_in := walker.ride == "car"
+		var from := walker.global_position
+		walker.auto = Vector2(0, 1)
+		for k in 150:
+			await get_tree().physics_frame
+		walker.auto = Vector2.INF
+		var went := walker.global_position.distance_to(from)
+		car_door()
+		var moved: bool = walker.ride == "" and s.parked[car_i].has("node") and (s.parked[car_i]["t"] as Transform3D).origin.distance_to(t.origin) > 2.0
+		var ok := ok_in and went > 8.0 and moved
+		bad += int(not ok)
+		print("%s a parked car: got in %s, drove %.0f m in 2.5 s, left it there %s" % ["ok  " if ok else "BAD ", ok_in, went, moved])
+	var walking: int = s._walkers.size() + s._strollers.size() if s else 0
+	bad += int(walking < 60)
+	print("%s %d people out walking" % ["ok  " if walking >= 60 else "BAD ", walking])
 	# every weapon must hurt a straw man
 	var man: Node3D = get_tree().get_nodes_in_group("target")[0]
 	for i in walker.arms.LIST.size():

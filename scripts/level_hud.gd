@@ -16,6 +16,8 @@ var _shop := Label.new()
 var _shop_back := ColorRect.new()
 var _red := ColorRect.new()
 var _health := ColorRect.new()
+var _food := ColorRect.new()
+var _food_name := Label.new()
 var _gate := ColorRect.new()
 var _gate_back := ColorRect.new()
 var _gate_name := Label.new()
@@ -87,6 +89,13 @@ func _ready() -> void:
 	_place(back, Control.PRESET_BOTTOM_LEFT, Vector2(36, -34), Vector2(304, 16))
 	_health.color = Color(0.72, 0.10, 0.10)
 	_place(_health, Control.PRESET_BOTTOM_LEFT, Vector2(38, -32), Vector2(300, 12))
+	var back2 := ColorRect.new()
+	back2.color = Color(0, 0, 0, 0.55)
+	_place(back2, Control.PRESET_BOTTOM_LEFT, Vector2(36, -16), Vector2(304, 9))
+	_food.color = Color(0.82, 0.62, 0.22)
+	_place(_food, Control.PRESET_BOTTOM_LEFT, Vector2(38, -15), Vector2(300, 6))
+	_label(_food_name, 14, Control.PRESET_BOTTOM_LEFT, Vector2(346, -22), Vector2(200, 20))
+	_food_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_gate_back.color = Color(0, 0, 0, 0.55)
 	_place(_gate_back, Control.PRESET_CENTER_TOP, Vector2(-162, 98), Vector2(324, 12))
 	_gate.color = Color(0.72, 0.52, 0.26)
@@ -204,6 +213,9 @@ func _process(dt: float) -> void:
 			_who.text = ""
 			_text.text = ""
 	_health.size.x = 300.0 * clampf(level.hp / 100.0, 0.0, 1.0)
+	_food.size.x = 300.0 * clampf(level.hunger / 100.0, 0.0, 1.0)
+	_food.color = Color(0.82, 0.62, 0.22) if level.hunger > 25.0 else Color(0.95, 0.35, 0.15).lerp(Color(0.82, 0.62, 0.22), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006))
+	_food_name.text = "hungry" if level.hunger < 25.0 else ("starving: you can't run" if level.hunger <= 0.0 else "")
 	_health.color = Color(0.80, 0.56, 0.12) if level.courage > 0.0 else Color(0.72, 0.10, 0.10)
 	var g: float = v["gate"]
 	for c: Control in [_gate, _gate_back, _gate_name]:
@@ -240,6 +252,12 @@ func _words() -> void:
 		s.append(", ".join(food) + "  (R to eat)")
 	if k["arms"].has(1):
 		s.append("%d bolts" % level.bolts)
+	var traps := PackedStringArray()
+	for t: String in level.TRAPS:
+		if int(k.get("traps", {}).get(t, 0)) > 0:
+			traps.append("%s%s %d" % ["» " if t == level.trap_pick else "", {"garlic": "iron garlic", "fence": "stake fence", "pitch": "pitch"}[t], int(k["traps"][t])])
+	if traps.size() > 0:
+		s.append(", ".join(traps) + "  (G to use, T for another)")
 	_bag.text = "   ·   ".join(s)
 	var o: Array = level.offer()
 	_hint.text = o[1] if o.size() > 0 and level.shop == "" else ""
