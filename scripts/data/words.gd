@@ -169,8 +169,8 @@ const PL := {
 	"The last of them. Hold on: it's nearly light.": "Ostatni. Wytrzymajcie: już prawie świta.",
 	"Somebody's found a white tablecloth in the brewery, and somebody else a red banner in the chapel.": "Ktoś znalazł w browarze biały obrus, a ktoś inny w kaplicy czerwony sztandar.",
 	"Four hundred mouths. Food for five days. ... Who here can grow a potato?": "Czterysta gąb do wykarmienia. Jedzenia na pięć dni. ... Kto tu umie wyhodować ziemniaka?",
-	"A rope, and on it an old iron chest. Inside, wrapped in oilcloth: a crossbow bolt, a rusty key, a sabre's hilt, a medal and a Solidarity badge. Every age of this town is in there. Start the next one from the menu: 1241, the Mongols at the gate.":
-		"Lina, a na niej stara żelazna skrzynia. W środku, zawinięte w ceratę: bełt od kuszy, zardzewiały klucz, rękojeść szabli, medal i znaczek Solidarności. Każdy wiek tego miasta. Następny zacznij z menu: 1241, Mongołowie u bram.",
+	"A rope, and on it an old iron chest. Inside, wrapped in oilcloth: a crossbow bolt, a rusty key, a sabre's hilt, a medal and a Solidarity badge. Every age of this town is in there. Next, from the menu: Uncle's allotment, and then 1241, the Mongols at the gate.":
+		"Lina, a na niej stara żelazna skrzynia. W środku, zawinięte w ceratę: bełt od kuszy, zardzewiały klucz, rękojeść szabli, medal i znaczek Solidarności. Każdy wiek tego miasta. Dalej, z menu: Działka wujka, a potem 1241, Mongołowie u bram.",
 	"%s on the handcart: %d of 3.": "%s na wózku: %d z 3.",
 	"A wounded man in the ambulance": "Ranny w karetce",
 	"You got everybody to the church": "Wszyscy doszli do kościoła",
@@ -308,6 +308,54 @@ const PL := {
 	"WHAT'S TRUE\nThe castle stands where the road from the east meets the bridge into the town. In 1945 the retreating army really did blow up the Zamkowy bridge. The Church of the Assumption has a Polish Chapel, and the town's patron is St Marcellus. The war is a story that hasn't happened.\n\n":
 		"CO JEST PRAWDĄ\nZamek stoi tam, gdzie droga ze wschodu spotyka się z mostem do miasta. W 1945 roku wycofująca się armia naprawdę wysadziła Most Zamkowy. W kościele Wniebowzięcia jest Kaplica Polska, a patronem miasta jest św. Marceli. Ta wojna jest opowieścią, która się nie wydarzyła.\n\n",
 	"Something's down the castle well. Esc to leave.": "Coś jest w zamkowej studni. Esc, żeby wyjść.",
+	# ---- Uncle's allotment
+	"Phase 0:  Uncle's allotment.  Holy Thursday": "Etap 0:  Działka wujka.  Wielki Czwartek", "across the town": "przez miasto", "the huts": "altanki",
+	"Across the town": "Przez miasto", "The huts": "Altanki", "Holy Thursday, the next morning": "Wielki Czwartek, następnego ranka", "The allotments off ul. Ogrodowa": "Ogródki działkowe przy ulicy Ogrodowej",
+	"the open shop on the Rynek, or Mrs Jadwiga in the gardens": "otwarty sklep na Rynku albo pani Jadwiga na działkach",
+	"last year's, from the gardens: +15 food, +60 health": "zeszłoroczny, z działek: +15 sytości, +60 zdrowia", "Kluski": "Kluski", "plain dumplings: +50 food, +30 health": "kluski: +50 sytości, +30 zdrowia",
+	"A shop on the Rynek, door open": "Sklep na Rynku, drzwi otwarte", "Nobody's here. There's a jar by the till: people are paying what they can.": "Nikogo tu nie ma. Przy kasie stoi słoik: ludzie płacą, ile mogą.",
+	"Mrs Jadwiga's hut": "Altanka pani Jadwigi", "Take what you need. Bring back what you can.": "Bierz, co potrzebujesz. Oddasz, co zdołasz.",
+	"Holy Thursday": "Wielki Czwartek",
+	"Morning. The town is whole, and empty. The captain is counting: four hundred people, food for five days. Your uncle had an allotment on the far side of town.":
+		"Rano. Miasto jest całe i puste. Kapitan liczy: czterysta osób, jedzenia na pięć dni. Twój wujek miał działkę na drugim końcu miasta.",
+	"The allotments": "Działki",
+	"Hundreds of little huts and gardens, each one somebody's whole summer. A patrol of eight is going through them, kicking doors in and filling sacks.":
+		"Setki altanek i ogródków, każdy to czyjeś całe lato. Patrol ośmiu ludzi idzie przez nie, wyważa drzwi i napełnia worki.",
+	"Evening Mass": "Msza wieczorna",
+	"At the Gloria every bell in Racibórz rings at once. Then, as in every Catholic church on Holy Thursday, they fall silent until Easter. It's suddenly very quiet.":
+		"Na Gloria dzwonią naraz wszystkie dzwony Raciborza. Potem, jak w każdym kościele katolickim w Wielki Czwartek, milkną aż do Wielkanocy. Nagle robi się bardzo cicho.",
+	"One bell doesn't stop": "Jeden dzwon nie milknie",
+	"It goes on and on, down by the river. The Oder is much too high, brown and quick. Somebody's standing in it up to the waist, quite still, facing the town.":
+		"Dzwoni i dzwoni, nad rzeką. Odra jest za wysoka, brunatna i szybka. Ktoś stoi w niej po pas, zupełnie nieruchomo, twarzą do miasta.",
+	"Your neighbour, pushing the handcart": "Sąsiad, który pcha wózek", "Your neighbour": "Sąsiad",
+	"The Zamkowy bridge, still standing. The charges are at the bottom of the river.": "Most Zamkowy wciąż stoi. Ładunki leżą na dnie rzeki.",
+	"The column of Our Lady. They put it up in 1727, when the plague left the town. Every shop on the square has its door open, and there's nobody in any of them.":
+		"Kolumna Maryjna. Postawili ją w 1727 roku, kiedy zaraza opuściła miasto. Każdy sklep na Rynku ma otwarte drzwi i w żadnym nikogo nie ma.",
+	"The old hospital. It's been shut since 2004. ... There. A light, on the second floor. It's moving. ... Not today. Keep walking.":
+		"Stary szpital. Zamknięty od 2004 roku. ... Tam. Światło, na drugim piętrze. Rusza się. ... Nie dzisiaj. Idziemy dalej.",
+	"Park Roth. The pond, the old trees, the concert shell. Look at the ducks: nobody's fed them for a week.": "Park Rotha. Staw, stare drzewa, muszla koncertowa. Spójrz na kaczki: od tygodnia nikt ich nie karmił.",
+	"Who here can grow a potato? ... You. Your uncle had an allotment, didn't he? Take the handcart and your neighbour. Bring back what grows.":
+		"Kto tu umie wyhodować ziemniaka? ... Ty. Twój wujek miał działkę, prawda? Weź wózek i sąsiada. Przynieście, co urośnie.",
+	"Listen. Doors. They're going through the huts, hut by hut. Eight of them. We know these lanes and they don't.": "Słuchaj. Drzwi. Idą od altanki do altanki. Ośmiu. My znamy te alejki, a oni nie.",
+	"F   Open Uncle's hut": "F   Otwórz altankę wujka", "F   Dig the first bed (stay with it)": "F   Przekop pierwszą grządkę (nie odchodź)", "F   Light the stove and cook": "F   Rozpal piec i gotuj",
+	"Uncle's hut": "Altanka wujka", "A stove, a water butt, a brick oven out the back, and on the shelf a jar of last year's honey.": "Piecyk, beczka na deszczówkę, z tyłu ceglany piec, a na półce słoik zeszłorocznego miodu.",
+	"Digging. Stay with it.": "Kopiesz. Nie odchodź.",
+	"Flour from the handcart, warm water, a pinch of salt. Roll it, cut it, boil it till it floats. The first plain dumplings, and a loaf in the oven for the castle.":
+		"Mąka z wózka, ciepła woda, szczypta soli. Rozwałkować, pokroić, gotować, aż wypłyną. Pierwsze kluski i bochenek w piecu dla zamku.",
+	"Mrs Jadwiga": "Pani Jadwiga", "No flour? I've half a bag. ... Roll it thinner. Thinner! There. Now they'll float.": "Nie masz mąki? Mam pół worka. ... Cieniej rozwałkuj. Cieniej! No. Teraz wypłyną.",
+	"It's seen us! Get behind something!": "Zobaczył nas! Schowaj się za czymś!", "You crossed the town": "Przeszliście przez miasto", "The allotments: %d m": "Do działek: %d m",
+	"Take the handcart across the town to the allotments": "Przeprowadź wózek przez miasto na działki", "Clear the gardens: eight of them": "Oczyść działki: jest ich ośmiu",
+	"They've seen us! Use the hedges!": "Zobaczyli nas! Kryj się za żywopłotami!", "More of them, from the road! By the water butts, quick!": "Następni, od drogi! Za beczki, szybko!",
+	"The gardens are yours": "Działki są wasze", "A neighbour, from under a bed": "Sąsiadka, spod łóżka", "Are they gone? ... They are. Holy Mother, they are.": "Poszli? ... Poszli. Matko Święta, poszli.",
+	"The first bed, dug. You plant the seed potatoes from the handcart, a foot apart, the way your uncle did.": "Pierwsza grządka przekopana. Sadzisz sadzeniaki z wózka, co trzydzieści centymetrów, tak jak wujek.",
+	"No seed potatoes? Here. My husband kept these for spring. He'd want them in the ground.": "Nie masz sadzeniaków? Masz. Mój mąż trzymał je na wiosnę. Chciałby, żeby były w ziemi.",
+	"Dig the first bed, in front of the hut": "Przekop pierwszą grządkę przed altanką", "Cook: the stove in the hut": "Gotuj: piecyk w altance", "A home": "Dom",
+	"Somebody's got an accordion. Sit down. Eat. Nobody's going to hurry you today.": "Ktoś ma akordeon. Siadaj. Jedz. Dziś nikt cię nie pogania.",
+	"Uncle's allotment.  A home": "Działka wujka.  Dom", "Next: phase 1, 1241. The river has given somebody back": "Dalej: etap 1, rok 1241. Rzeka kogoś oddała",
+	"You crossed the whole town with a handcart and took the gardens back from %d soldiers.\nIt took you %s.\n\n": "Przeszedłeś z wózkiem przez całe miasto i odbiłeś działki %d żołnierzom.\nZajęło ci to: %s.\n\n",
+	"WHAT'S TRUE\nThe column of Our Lady on the Rynek was put up in 1727, after the plague. The old hospital on ul. Bema has stood empty for years. On Holy Thursday the church bells ring at the Gloria and then stay silent until Easter. The allotments are real; the war isn't.\n\n":
+		"CO JEST PRAWDĄ\nKolumnę Maryjną na Rynku postawiono w 1727 roku, po zarazie. Stary szpital przy ulicy Bema od lat stoi pusty. W Wielki Czwartek dzwony biją na Gloria, a potem milkną aż do Wielkanocy. Działki są prawdziwe, wojna nie.\n\n",
+	"Phase 1 is next: 1241, from the menu. Esc to leave.": "Następny jest etap 1: rok 1241, z menu. Esc, żeby wyjść.",
 }
 
 static var _patterns: Array = []          # [regex, Polish] for the keys with numbers or names in them

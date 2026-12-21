@@ -12,8 +12,8 @@ const Landmarks := preload("res://scripts/landmarks.gd")
 const Street := preload("res://scripts/street.gd")
 const OldTown := preload("res://scripts/old_town.gd")
 const WarTown := preload("res://scripts/war_town.gd")
-## The levels, by the year they are played in (0 is today's town, to walk round)
-const LEVELS := {1241: "res://scripts/level_1241.gd", 2027: "res://scripts/level_fall.gd"}
+## The levels: name -> [the year it's played in, its script]. (Year 0 is today's town, to walk round.)
+const LEVELS := {"fall": [2027, "res://scripts/level_fall.gd"], "allotment": [2027, "res://scripts/level_allotment.gd"], "1241": [1241, "res://scripts/level_1241.gd"]}
 const Grass := preload("res://scripts/grass.gd")
 
 ## Places to jump to: name, x, z, which way to look (degrees, 0 = north), up or down
@@ -23,7 +23,8 @@ const PLACES := [
 	["The station", 392.0, 176.0, 160.0], ["Park Roth", -196.0, 748.0, -140.0], ["The old hospital, ul. Bema", -38.0, 622.0, -140.0],
 ]
 
-var year := 0                    # 0 = today; 1241 = the Mongols; 2027 = the Fall (today's town at war, phase 0)
+var year := 0                    # 0 = today; 1241 = the Mongols; 2027 = today's town at war (phase 0)
+var level_name := ""             # which of LEVELS is being played, if any
 var head := {}
 var old := {}                    # what data/1241.bin says
 var era: Node3D                  # in a level: scripts/old_town.gd in 1241, scripts/war_town.gd in 2027
@@ -56,6 +57,14 @@ func _ready() -> void:
 	year = int(Net.cfg.get("year", 0))
 	if Settings.has_arg("year"):
 		year = int(Settings.arg("year"))
+	level_name = str(Settings.arg("level", Net.cfg.get("level", "")))
+	if not LEVELS.has(level_name):          # (just a year: its first level)
+		level_name = ""
+		for k: String in LEVELS:
+			if LEVELS[k][0] == year and level_name == "":
+				level_name = k
+	if level_name != "":
+		year = LEVELS[level_name][0]
 	_read()
 	_tick("_read()")
 	_start_ground()
@@ -123,8 +132,8 @@ func _ready() -> void:
 		d.position = Vector3(p[0], height(p[0], p[1]), p[1])
 		add_child(d)
 	go_to(int(Settings.args.get("place", "0")))
-	if LEVELS.has(year) and not Settings.has_arg("nolevel"):
-		level = load(LEVELS[year]).new()
+	if level_name != "" and not Settings.has_arg("nolevel"):
+		level = load(LEVELS[level_name][1]).new()
 		level.name = "Level"
 		level.town = self
 		add_child(level)
@@ -947,7 +956,7 @@ func _shots(folder: String) -> void:
 		["station", 372, 262, 1.7, 40, 5], ["square", 404, 186, 1.7, -70, 8], ["halinka", 0, 0, 1.6, 0, 0], ["tower", 38, 328, 1.7, -58, 12], ["sundial", -44, 45, 1.7, 8, 24], ["museum", -207, -122, 1.7, -32, 22], ["strzecha", -690, -470, 1.7, 65, 9], ["court", -34, 326, 1.7, -63, 14], ["post", 398, 116, 1.7, 158, 9], ["jail", -340, 1052, 1.7, -138, 9], ["water_tower", -48, 1176, 1.7, 116, 17], ["cars", 0, 0, 1.7, 0, 0], ["stop", 0, 0, 1.7, 0, 0], ["zebra", 0, 0, 1.7, 0, 0], ["corner", 0, 0, 1.7, 0, 0],
 		["dluga2", -196, -4, 1.7, -45, 6], ["dluga3", -128, 30, 1.7, -68, 6], ["roth2", 0, 0, 1.7, 0, 0], ["shell", 0, 0, 1.7, 0, 0], ["bema2", -150, 700, 1.7, -30, 8], ["roth", -196, 748, 2.4, -140, 1], ["bema", -38, 622, 1.7, -140, 8], ["above", -150, 420, 170.0, 12, -26], ["river", 40, -330, 26.0, 190, -10],
 		["w_platform", 463, 190, 1.7, -150, 2], ["w_train", 472, 168, 6.0, -165, -10], ["w_church", 8, 120, 1.7, 75, 8], ["w_bosacka", 818, -296, 1.7, 72, 2],
-		["w_bridge", 204, -356, 1.8, 186, 1], ["w_gate", 72, -412, 1.7, 86, 3], ["w_gate_out", 128, -416, 1.7, -92, 2], ["w_yard", 34, -392, 1.7, 62, 4], ["w_station_air", 560, 120, 45.0, -125, -26],
+		["w_bridge", 204, -356, 1.8, 186, 1], ["w_gate", 72, -412, 1.7, 86, 3], ["w_gate_out", 128, -416, 1.7, -92, 2], ["w_yard", 34, -392, 1.7, 62, 4], ["w_station_air", 560, 120, 45.0, -125, -26], ["w_gardens", -566, 446, 1.7, -108, 1], ["w_gardens_air", -520, 400, 30.0, -115, -22], ["w_handcart", 105, -410, 1.7, 230, 2],
 		["bank", 150, -300, 3.0, -80, -3], ["roofs", -190, 130, 38.0, 55, -13], ["castle_air", 150, -560, 60.0, 215, -28],
 		["people", -4, 36, 1.7, 170, 2], ["people2", 60, 160, 1.7, 30, 2], ["m_menu", 236, -300, 46.0, -118, -14], ["m_town", -150, 190, 34.0, 25, -12], ["m_rynek", -14, 44, 1.7, -8, 4], ["m_street", 22, -92, 1.7, 158, 4], ["m_long", -120, -66, 1.7, 70, 4], ["m_gate", 150, -424, 1.7, -82, 6], ["m_yard", 62, -398, 1.7, 60, 5], ["m_bridge", 176, -250, 1.7, 28, 1], ["m_air", -40, 330, 90.0, 12, -20], ["m_castle", 230, -340, 34.0, -62, -14], ["m_inside", 104, -421, 1.7, 80, 6],
 		["friends", -6, 41.2, 1.6, 180, -4], ["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],

@@ -342,7 +342,7 @@ func _use(who: int, what: String) -> void:
 		_hear("tick", c.position)
 		_tell(who, "", "Pulling the wires out, one at a time. Stay with it.")
 	elif what == "well" and view["well"] and _near(who, WELL, 6.0):
-		_tell(who, "At the bottom of the well", "A rope, and on it an old iron chest. Inside, wrapped in oilcloth: a crossbow bolt, a rusty key, a sabre's hilt, a medal and a Solidarity badge. Every age of this town is in there. Start the next one from the menu: 1241, the Mongols at the gate.")
+		_tell(who, "At the bottom of the well", "A rope, and on it an old iron chest. Inside, wrapped in oilcloth: a crossbow bolt, a rusty key, a sabre's hilt, a medal and a Solidarity badge. Every age of this town is in there. Next, from the menu: Uncle's allotment, and then 1241, the Mongols at the gate.")
 		Profile.reached("1241", 1)
 
 
@@ -754,6 +754,8 @@ func _feast() -> void:
 	town.era.lights(1.0, 6.0)
 	screen.title("The Fall.  Bread and salt", "The captain meets you at the gate with a loaf and a pinch of salt")
 	Profile.won("fall", town.gold)
+	Profile.data["fall_cart"] = view.get("cart", [])          # (Uncle's allotment remembers what came on the handcart)
+	Profile.save()
 	hp = 100.0
 	hunger = 100.0
 	town.walker.arms.visible = false

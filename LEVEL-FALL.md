@@ -26,6 +26,18 @@ four stages, so the first thing you play has the whole arc, from the train to th
 - **Polski or English (asked):** chosen on the first screen; Polish is the main language. The menu, this level, 1241 and every weapon are in Polish (386 lines); `tests/words.gd` checks them.
 - **With friends on Wi-Fi:** as in 1241. A friend who joins late gets the weapons the others have by then.
 
+## Uncle's allotment (the second level of phase 0)
+Holy Thursday, the next morning, by day. `scripts/level_allotment.gd`; in the menu as its own level.
+
+| Stage | What happens | The win |
+|---|---|---|
+| **1. Across the town** | Out of the castle's gate with the handcart and your neighbour pushing it: over the Zamkowy bridge, across the Rynek (the column of Our Lady, an open shop with a jar by the till), down ul. Bema past the old hospital (a light moves in a window: *not today*), through Park Roth, to the allotments off ul. Ogrodowa. About 1.6 km of real streets. A scout car goes round on the way: if it sees you, it comes, with two soldiers. | The gardens |
+| **2. The huts** | Eight soldiers going hut to hut. Until they know you're there they keep looting; once they do, four more come up the road. Then the neighbours come out from under their beds. Uncle's hut (a stove, a water butt, a brick oven, last year's honey); dig the first bed (stay with it), plant the seed potatoes if they came on the handcart (or Mrs Jadwiga gives you hers), cook the first kluski and bake a loaf. | A home; then the bells of Holy Thursday, and somebody standing in the river |
+
+- **The handcart remembers:** what you loaded on the last train comes with you; no flour or no potatoes means asking the neighbours.
+- **The allotments** are the real gardens off ul. Ogrodowa (the map's huts), not anybody's own plot.
+- The end opens 1241 in the menu: the figure in the river is phase 1's first utopek.
+
 ## Choices to review
 - **The year in the code is 2027**, next March: the game was started in December 2026.
 - **Names:** Sergeant Kowalczyk, Mr Wawrzyniec the hunter; the captain, the priest and the engineer have no names.
@@ -35,7 +47,8 @@ four stages, so the first thing you play has the whole arc, from the train to th
 - **The station building** is the long 1979 one beside the platform; it was pulled down in 2022 and the new one isn't in.
 
 ## Not done yet
-- Uncle's allotment (level 3 of PHASE-0.md), the child you carry, the four people, and placing the barricades yourself (they stand ready).
+- The child you carry, the four people, and placing the barricades yourself (they stand ready).
+- In Uncle's allotment: the bread taken back to the castle (bread and salt is at the end of the Fall instead), a dog.
 - A drivable armed car (the Honker with a machine gun) and the drones that drop things.
 - Cut-scenes (asked) are short: one or two camera flights over the real town before each stage and at the end, with a few lines of history. More to come: the key people, the buildings close up, voices.
 - Nobody has played it with a mouse and keyboard yet: the tests use a computer player (`tests/fall.sh`).

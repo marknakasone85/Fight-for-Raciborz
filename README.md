@@ -4,8 +4,8 @@ A first-person game about one real Polish town that wouldn't give in: **Racibór
 hasn't happened yet. You walk its real streets and fight with the weapons of each age, many of them made in Poland: the hussar's lance, the
 war scythe, the Vis, the Błyskawica, the Grot.
 
-Made with [Godot](https://godotengine.org) 4.8. **It's early days:** there are two levels so far, **the Fall** (phase 0, today) and **1241: the Mongols at
-the gate**, alone or with friends, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
+Made with [Godot](https://godotengine.org) 4.8. **It's early days:** there are three levels so far, **the Fall** and **Uncle's allotment** (phase 0, today) and
+**1241: the Mongols at the gate**, alone or with friends, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
 
 ![Racibórz in January 1241: the town, the river and the bridge to the castle](previews/1241-castle.jpg)
 
@@ -20,6 +20,13 @@ UKM-2000. In full in [LEVEL-FALL.md](LEVEL-FALL.md).
 |---|---|
 | ![The last train](previews/fall-the-last-train.jpg) | ![The Church of the Assumption](previews/fall-the-church.jpg) |
 | ![The castle yard at night](previews/fall-the-castle-yard.jpg) | ![The first screen, in Polish](previews/menu-polski.jpg) |
+
+**Uncle's allotment**, the next morning: the handcart across the whole town by day (the bridge, the Rynek, ul. Bema, Park Roth) to the allotments off
+ul. Ogrodowa, where a patrol is going hut to hut. Then dig, plant and cook, and the bells of Holy Thursday.
+
+| | |
+|---|---|
+| ![The Rynek](previews/allotment-the-rynek.jpg) | ![The allotments](previews/allotment-the-gardens.jpg) |
 
 ## 1241
 
@@ -76,7 +83,7 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 
 ## What's coming
 
-- Uncle's allotment, the end of phase 0, and cut-scenes between the stages
+- More cut-scenes: the key people, the buildings close up
 - The next phase: 1648, the Cossacks and the Tatars
 - A monster hunt with Polish monsters, and team fights with friends
 - Shops, food, and the same gold złoty in every century

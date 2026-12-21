@@ -6,5 +6,5 @@ var town: Node3D
 
 func _ready() -> void:
 	await get_tree().create_timer(1.0).timeout
-	print("LOADED, year %d" % town.year)
+	print("LOADED, year %d, level %s" % [town.year, town.level_name if town.level_name != "" else "none"])
 	get_tree().quit()

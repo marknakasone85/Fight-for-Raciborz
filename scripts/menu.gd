@@ -14,6 +14,7 @@ var _langs: HBoxContainer
 const Words := preload("res://scripts/data/words.gd")
 ## The levels so far: [what the menu says, the year it's played in, its name in the save, its stages]
 const LEVELS := [["Phase 0:  The Fall.  Racibórz today", 2027, "fall", ["", "the last train", "the road from the east", "the Zamkowy bridge", "the castle gate"]],
+	["Phase 0:  Uncle's allotment.  Holy Thursday", 2027, "allotment", ["", "across the town", "the huts"]],
 	["Phase 1:  1241.  The Mongols at the gate", 1241, "1241", ["", "the market", "the bridge", "the gate", "the arrow"]]]
 
 
@@ -30,7 +31,7 @@ func _ready() -> void:
 	if Net.last_status != "":
 		_say(Net.last_status)
 	if Settings.has_arg("host"):
-		_host({"year": int(Settings.arg("year", "0")), "stage": int(Settings.arg("stage", "1"))})
+		_host({"year": int(Settings.arg("year", "0")), "level": Settings.arg("level", ""), "stage": int(Settings.arg("stage", "1"))})
 	elif Settings.arg("join") == "find":          # a test: the first town that turns up in the list
 		Net.start_listening()
 		while Net.found_hosts.is_empty():
@@ -218,7 +219,7 @@ func _stages() -> void:
 	var l: Dictionary = Profile.data["levels"].get(q[2], {})
 	_from.clear()
 	_from.visible = int(l.get("stage", 1)) > 1
-	for i in range(1, mini(4, int(l.get("stage", 1))) + 1):
+	for i in range(1, mini(q[3].size() - 1, int(l.get("stage", 1))) + 1):
 		_from.add_item(Words.of("Start at stage %d:  %s" % [i, q[3][i]]), i)
 	_from.select(_from.item_count - 1)
 	_won.visible = int(l.get("won", 0)) > 0 or float(Profile.data["bank"]) > 0.0
@@ -226,7 +227,7 @@ func _stages() -> void:
 
 
 func _level() -> Dictionary:
-	return {"year": LEVELS[maxi(0, _which.selected)][1], "stage": _from.get_selected_id() if _from.visible and _from.item_count > 0 else 1, "difficulty": _hard.get_item_metadata(maxi(0, _hard.selected))}
+	return {"year": LEVELS[maxi(0, _which.selected)][1], "level": LEVELS[maxi(0, _which.selected)][2], "stage": _from.get_selected_id() if _from.visible and _from.item_count > 0 else 1, "difficulty": _hard.get_item_metadata(maxi(0, _hard.selected))}
 
 
 func _host(c := {}) -> void:

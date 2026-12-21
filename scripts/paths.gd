@@ -12,6 +12,7 @@ var town: Node3D
 var way: Array = []               # corners of the main road, for long trips
 var inside_of := Callable()       # is a place inside what the gate shuts (the level's own, if it has one)
 var gate: Array = []              # and the squares its gate shuts
+var today := false                # today's town (not 1241's)
 var grid := AStarGrid2D.new()
 var shut := false                 # the castle's gate
 var _part := PackedInt32Array()   # which squares hang together
@@ -21,7 +22,7 @@ var _job := -1
 ## area and cell: the part of the town, and the size of a square, when it isn't 1241's; then the houses are today's
 func setup(t: Node3D, blocks: Array, area := Rect2(), cell_ := 0.0) -> void:
 	town = t
-	var today := area.size != Vector2.ZERO
+	today = area.size != Vector2.ZERO
 	if today:
 		CELL = cell_
 		X0 = area.position.x
@@ -52,6 +53,16 @@ func setup(t: Node3D, blocks: Array, area := Rect2(), cell_ := 0.0) -> void:
 			var built := px[k] + px[k + 1] + px[k - 1] + px[k + s] + px[k - s] > 90 if not today else px[k] > 110
 			if built or (town.hgt[int((z + 1200.0) / 3.0) * int(town.n) + int((x + 1200.0) / 3.0)] < wet and town.floor_at(x, z) < wet + 1.0):
 				grid.set_point_solid(Vector2i(i, j))
+	if today:                             # ponds stand higher than the river: their water is in the map as 3 m squares
+		var ponds: Array = []
+		for w: Dictionary in town.head["water"]:
+			if not w["river"]:
+				for c: Array in w["cells"]:
+					var x: float = c[0] * town.cell - town.half + 1.5
+					var z: float = c[1] * town.cell - town.half + 1.5
+					if x > X0 - 3.0 and z > Z0 - 3.0 and x < X0 + W * CELL + 3.0 and z < Z0 + H * CELL + 3.0:
+						ponds.append([x, z, 1.4])
+		add(ponds, true)
 	add(blocks, true)
 
 
@@ -198,7 +209,7 @@ func stage_post(a: Vector3, b: Vector3) -> Vector3:
 	if absi(i - j) < 2:
 		return b
 	var near := Vector2(way[i][0] - a.x, way[i][1] - a.z).length()
-	var k := i if near > 40.0 else i + signi(j - i) * mini(2, absi(j - i))          # (always ahead: never back to the last one)
+	var k := i if near > 40.0 and not today else i + signi(j - i) * mini(2, absi(j - i))          # (always ahead: never back to the last one; in today's town never back at all, or it flips at 40 m)
 	return Vector3(way[k][0], 0, way[k][1])
 
 
