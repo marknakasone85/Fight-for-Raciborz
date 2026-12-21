@@ -386,6 +386,8 @@ func _castle_gate() -> void:
 	bags.position = o
 	add_child(car)
 	add_child(bags)
+	for c: Node3D in bags.get_children():                  # (where each was, to put the barricade back after it's broken)
+		c.set_meta("home", c.transform)
 	_leaves = [car, bags]
 	_gate_body = StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -449,6 +451,10 @@ func shut_gate(shut: bool, at_once := false) -> void:
 			create_tween().tween_property(l, "position", to, 2.4).set_trans(Tween.TRANS_QUAD)
 		if i == 0:
 			l.rotation = Vector3(0, PI / 2, PI)
+		else:
+			for c: Node3D in l.get_children():
+				if c.has_meta("home"):
+					c.transform = c.get_meta("home")
 
 
 func shake_gate() -> void:

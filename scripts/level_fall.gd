@@ -163,7 +163,7 @@ func _show_stage_things(s: int) -> void:
 
 
 func _level_process(dt: float, me: Vector3) -> void:
-	if _cart == null and view.get("pusher", 0) != 0 and fighters.has(int(view["pusher"])):
+	if not is_instance_valid(_cart) and view.get("pusher", 0) != 0 and fighters.has(int(view["pusher"])):          # (and again, if the puppet carrying it was dropped)
 		_cart = WarTown.handcart()
 		_cart.position = Vector3(0, 0, -1.6)
 		fighters[int(view["pusher"])].folk.add_child(_cart)
@@ -352,6 +352,12 @@ func _use(who: int, what: String) -> void:
 ## Down while carrying somebody: he's on the ground where you fell
 func _down(who: int) -> void:
 	if _carrier.has(who) and int(view["stage"]) == 2:
+		_drop(who)
+	super._down(who)
+
+
+func _drop(who: int) -> void:
+	if _carrier.has(who):
 		var i: int = _carrier[who]
 		_carrier.erase(who)
 		var w: Array = (view["wounded"] as Array).duplicate()
@@ -363,19 +369,19 @@ func _down(who: int) -> void:
 		if p != Vector3.INF:
 			at[i] = [p.x, p.z]
 		_show({"wounded": w, "carrying": c, "wounded_at": at})
-	super._down(who)
 
 
 # ------------------------------------------------------------------ what everybody sees change
 func _view_changed(was: Dictionary) -> void:
 	if view["stage"] != was["stage"]:
 		_show_stage_things(view["stage"])
-		if _cart and int(view["stage"]) != 1:
+		if int(view["stage"]) != 1:
 			_cart = null
-	if view.get("cart", []) != was.get("cart", []) and _cart:
-		WarTown.load_cart(_cart, view.get("cart", []))
+	if view.get("cart", []) != was.get("cart", []) or view["stage"] != was["stage"]:
+		if is_instance_valid(_cart):
+			WarTown.load_cart(_cart, view.get("cart", []))
 		for i in TAKE.size():
-			_crates[i].visible = int(view["stage"]) == 1 and not (view["cart"] as Array).has(TAKE[i])
+			_crates[i].visible = int(view["stage"]) == 1 and not (view.get("cart", []) as Array).has(TAKE[i])
 	if view.get("pusher", 0) != was.get("pusher", 0):
 		_cart = null
 	if bool(view.get("dark", false)) != bool(was.get("dark", false)):
@@ -387,19 +393,16 @@ func _view_changed(was: Dictionary) -> void:
 			town.walker.shake(0.5)
 	if int(view.get("drone", 0)) != int(was.get("drone", 0)):
 		_fly_drone(int(view["drone"]))
-	if view.get("wounded", []) != was.get("wounded", []) or view.get("wounded_at", []) != was.get("wounded_at", []):
+	if view.get("wounded", []) != was.get("wounded", []) or view.get("wounded_at", []) != was.get("wounded_at", []) or int(view.get("fallback", 0)) != int(was.get("fallback", 0)) or view["stage"] != was["stage"]:
 		var w: Array = view.get("wounded", [0, 0])
 		var at: Array = view.get("wounded_at", [[848, -293], [844, -283]])
 		for i in _wounded.size():
 			_wounded[i].visible = int(view["stage"]) == 2 and int(view.get("fallback", 0)) == 1 and int(w[i]) == 0
 			_wounded[i].position = Vector3(at[i][0], town.floor_at(at[i][0], at[i][1]), at[i][1])
-	if int(view.get("fallback", 0)) != int(was.get("fallback", 0)):
-		for i in _wounded.size():
-			_wounded[i].visible = int(view["stage"]) == 2 and int(view.get("fallback", 0)) == 1
-	if view.get("charges", []) != was.get("charges", []):
+	if view.get("charges", []) != was.get("charges", []) or view["stage"] != was["stage"]:          # (on the bridge only while it's the bridge's turn)
 		var ch: Array = view.get("charges", [])
-		for i in ch.size():
-			town.era.charges[i].visible = not ch[i]
+		for i in mini(ch.size(), town.era.charges.size()):
+			town.era.charges[i].visible = int(view["stage"]) == 3 and not ch[i]
 	if bool(view.get("lit", false)) != bool(was.get("lit", false)):
 		town.era.castle_lit(view["lit"])
 	if bool(view.get("flag", false)) and not bool(was.get("flag", false)):
@@ -548,8 +551,16 @@ func _road() -> void:
 		_everyone("Sergeant Kowalczyk", "That's bought us ten minutes. Fall back! Two of ours are hit: carry them to the ambulance. I'll cover you.")
 		_show({"goal": "Carry the wounded to the ambulance", "mark": [WarTown.AMBULANCE.x, WarTown.AMBULANCE.y], "fallback": 1})
 	elif _step == 4:
+		for who: int in _carrier.keys():                   # somebody left the game carrying one: he's put down where they were
+			if who != 1 and not town.together._here.has(who):
+				_drop(who)
 		var w: Array = view["wounded"]
 		_note("Wounded in the ambulance: %d of 2" % w.count(2))
+		if _t > 300.0 and w.count(2) < 2:                 # (and in the end the ambulance crew go for them themselves)
+			_carrier.clear()
+			_show({"wounded": [2, 2], "carrying": []})
+			_everyone("The ambulance driver", "Leave it, I'll get them myself. Go!")
+			w = view["wounded"]
 		if _foes() < 3 and _gates_t < _all:            # they keep coming, a few at a time
 			_gates_t = _all + 24.0
 			_wave({"soldier": 2}, EAST, 6.0)
@@ -757,6 +768,8 @@ func _feast() -> void:
 	town.era.lights(1.0, 6.0)
 	screen.title("The Fall.  Bread and salt", "The captain meets you at the gate with a loaf and a pinch of salt")
 	Profile.won("fall", town.gold)
+	Profile.reached("allotment", 1)                    # (every computer: what comes next is open now)
+	Profile.reached("1241", 1)
 	Profile.data["fall_cart"] = view.get("cart", [])          # (Uncle's allotment remembers what came on the handcart)
 	Profile.save()
 	hp = 100.0

@@ -134,7 +134,8 @@ func heart() -> Vector3:
 ## Somebody on this computer has hit them: the host decides
 func hit(arm: int, from: Vector3, at := Vector3.ZERO) -> void:
 	if not down:
-		level.strike(id, arm, from, at != Vector3.ZERO and at.y > global_position.y + (2.05 if folk.riding else 1.48))
+		var head_y: float = 2.05 if folk.riding else (2.6 if kind == "robot" else (99.0 if kind in ["drone", "scout"] else 1.48))
+		level.strike(id, arm, from, at != Vector3.ZERO and at.y > global_position.y + head_y)
 
 
 ## Where a gun's shot comes from

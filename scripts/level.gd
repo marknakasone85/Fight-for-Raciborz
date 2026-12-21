@@ -223,6 +223,14 @@ func _cuts() -> bool:
 	return Settings.has_arg("cuts") or not (Settings.has_arg("test") or Settings.has_arg("shots"))
 
 
+## Every one of theirs still up, looking for you or not (_foes counts only the ones hunting)
+func _enemies() -> int:
+	var n := 0
+	for id: int in fighters:
+		n += int(fighters[id].d["side"] == 1 and not fighters[id].down)
+	return n
+
+
 func _me() -> int:
 	return multiplayer.get_unique_id() if Net.is_online() else 1
 
@@ -293,7 +301,10 @@ func _process(dt: float) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if not _host() or not _ready_ or cut.playing:          # (the story waits while the host watches a cut-scene)
+	if not _host() or not _ready_:
+		return
+	if cut.playing:                         # the story waits while the host watches a cut-scene; friends still hear where everybody is
+		_send_fighters(dt)
 		return
 	_budget = 2
 	var c0 := Time.get_ticks_usec()
@@ -311,6 +322,10 @@ func _physics_process(dt: float) -> void:
 	_cool_rage(dt)
 	clock["think"] = clock.get("think", 0.0) + (c1 - c0) / 1000.0
 	clock["story"] = clock.get("story", 0.0) + (Time.get_ticks_usec() - c1) / 1000.0
+	_send_fighters(dt)
+
+
+func _send_fighters(dt: float) -> void:
 	_net_t += dt
 	if Net.is_online() and _net_t > 0.08:
 		_net_t = 0.0
@@ -619,6 +634,8 @@ func choose(f: Fighter) -> int:
 			continue
 		if f.kind in ["soldier", "scout"] and o.d["how"] == "":          # (today's soldiers have orders: they don't shoot at people walking away)
 			continue
+		if f.kind == "hero" and o.kind == "drone":          # (his fists don't reach the sky)
+			continue
 		var d := here.distance_to(o.global_position) * (1.0 if f.d["side"] == 0 else (1.7 if o.d["how"] == "" else 1.2))
 		if d < far:
 			far = d
@@ -920,12 +937,14 @@ func boom(at: Vector3, dmg: float, far: float) -> void:
 				_s_hurt.rpc_id(k, h, at, "blast")
 	for id: int in fighters.keys():
 		if fighters.has(id) and not fighters[id].down and fighters[id].kind != "scout" and fighters[id].global_position.distance_to(at) < far * 0.7:
-			_blasted[id] = true
 			_take(id, dmg, at.direction_to(fighters[id].global_position), 0)
 
 
 func _boom(at: Vector3) -> void:
 	sound("blast", at)
+	for id: int in fighters:               # (who's in it: if they fall now, they come apart; on every computer)
+		if fighters[id].global_position.distance_to(at) < 4.9:
+			_blasted[id] = Time.get_ticks_msec()
 	puff(at + Vector3.UP * 0.3, Color(0.18, 0.16, 0.14), 26)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.6, 0.3)
@@ -1079,7 +1098,7 @@ func _fell(id: int, dir: Vector3) -> void:
 		if not f.kind in Fighter.MACHINES and f.kind != "utopek":
 			bleed(f.heart(), dir, 26)
 			_pool(f.global_position + dir.normalized() * 0.8, randf_range(0.5, 0.8))
-			if _blasted.has(id) and blood:
+			if Time.get_ticks_msec() - int(_blasted.get(id, -99999)) < 700 and blood:
 				_bits(f.global_position, Color(0.3, 0.3, 0.28))
 				f.folk._head.visible = false
 				f.folk._arm[randi() % 2].visible = false
@@ -1721,6 +1740,9 @@ func _c_ready() -> void:
 	_s_kit.rpc_id(id, mine, -1)
 	if mine["arms"].has(1):
 		_s_bolts.rpc_id(id, 3)
+	for t: int in _traps:                   # (traps already down: a late friend must see the wire too)
+		var q: Dictionary = _traps[t]
+		_s_trap.rpc_id(id, t, q["kind"], q["at"], q["yaw"], q["at"])
 	_raise(id, 100.0)
 
 

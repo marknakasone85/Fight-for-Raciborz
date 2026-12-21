@@ -226,7 +226,7 @@ func _use(who: int, what: String) -> void:
 func _view_changed(was: Dictionary) -> void:
 	if view.get("pusher", 0) != was.get("pusher", 0):
 		_cart = null
-	if view.get("cart", []) != was.get("cart", []) and _cart:
+	if view.get("cart", []) != was.get("cart", []) and is_instance_valid(_cart):
 		WarTown.load_cart(_cart, view.get("cart", []))
 	if int(view.get("light", 0)) != int(was.get("light", 0)) and _hospital:
 		var t := create_tween()
@@ -238,7 +238,7 @@ func _view_changed(was: Dictionary) -> void:
 
 
 func _level_process(_dt: float, _me: Vector3) -> void:
-	if _cart == null and view.get("pusher", 0) != 0 and fighters.has(int(view["pusher"])):
+	if not is_instance_valid(_cart) and view.get("pusher", 0) != 0 and fighters.has(int(view["pusher"])):
 		_cart = WarTown.handcart()
 		_cart.position = Vector3(0, 0, -1.6)
 		fighters[int(view["pusher"])].folk.add_child(_cart)
@@ -255,18 +255,20 @@ func _story(dt: float) -> void:
 func _across(_dt: float) -> void:
 	var lead := Vector3.INF                         # whoever's furthest along
 	var leg: int = int(view.get("leg", 0))
-	for k in standing():                            # (the corner of the way nearest the one furthest along: never back)
+	var most := -1
+	for k in standing():                            # whoever's furthest along the way (a corner within 40 m of them; never back)
 		var p := place_of(k)
-		var best := leg
+		var best := -1
 		var far := 40.0
 		for i in range(leg, WAY.size()):
 			var d := Vector2(p.x, p.z).distance_to(WAY[i])
 			if d < far:
 				far = d
 				best = i
-		if best >= leg:
-			leg = best
+		if best > most or lead == Vector3.INF:
+			most = maxi(best, most)
 			lead = p
+	leg = maxi(leg, most)
 	if leg != int(view.get("leg", 0)):
 		_show({"leg": leg})
 	if _step == 0:
@@ -320,6 +322,8 @@ func _gardens(dt: float) -> void:
 		_show({"goal": "Clear the gardens: eight of them", "mark": null, "clear": 0})
 	elif _step == 1:
 		if not _alerted:                                   # until they know you're there, they go hut to hut
+			if _killed > 0:                                # (one of them gone without a sound counts too)
+				_alerted = true
 			for id: int in fighters:
 				var f: Fighter = fighters[id]
 				if f.kind != "soldier":
@@ -339,8 +343,8 @@ func _gardens(dt: float) -> void:
 			_gates_t = -1.0
 			_wave({"soldier": 4}, Vector2(-470, 390), 6.0)
 			_everyone("Your neighbour", "More of them, from the road! By the water butts, quick!")
-		_note("%d of them" % _foes())
-		if _t > 5.0 and _foes() == 0 and _gates_t < 0.0:          # (the ones from the road too)
+		_note("%d of them" % _enemies())
+		if _t > 5.0 and _enemies() == 0 and _gates_t < 0.0:          # (the ones from the road too)
 			_step = 2
 			_t = 0.0
 			_purse(20, "The gardens are yours")

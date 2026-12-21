@@ -21,6 +21,9 @@ var _open := false
 var _hero := 0
 var _wall: Node3D
 var _wall_down := false
+var _wall_body: StaticBody3D
+var _gate_body: StaticBody3D
+const WALL_CELLS := [[99.0, -478.0, 1.2], [101.5, -478.0, 1.2], [104.0, -478.0, 1.2], [106.5, -478.0, 1.2], [109.0, -478.0, 1.2]]
 
 
 func _init() -> void:
@@ -113,6 +116,21 @@ func _level_ready() -> void:
 	_wall.position = Vector3(WALL.x, town.floor_at(WALL.x, WALL.y), WALL.y)
 	add_child(_wall)
 	_wall.visible = false
+	_wall_body = _solid(Vector3(12.0, 2.6, 1.0), _wall.position + Vector3(0, 1.3, 0))          # (solid while it stands)
+	_gate_body = _solid(Vector3(6.0, 2.4, 0.5), Vector3(CAMP.x, town.floor_at(CAMP.x, CAMP.y + CAMP_D * 0.5) + 1.2, CAMP.y + CAMP_D * 0.5))
+
+
+func _solid(size: Vector3, at: Vector3) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = size
+	cs.shape = bx
+	b.add_child(cs)
+	add_child(b)
+	b.global_position = at
+	b.collision_layer = 0
+	return b
 
 
 ## The paths are made before the camp: put its fence in now (the level's _ready runs _paths, then this)
@@ -135,6 +153,9 @@ func _late(_id: int, mine: Dictionary) -> void:
 
 
 func _stage_start(s: int) -> void:
+	_open = false                                          # (a stage begun again begins clean)
+	_wall_down = false
+	paths.add(WALL_CELLS, false)
 	_fence()
 	for k in [1] + town.together._here.keys():
 		var mine := _kit_of(k)
@@ -215,15 +236,24 @@ func _use(who: int, what: String) -> void:
 
 # ------------------------------------------------------------------ what everybody sees change
 func _view_changed(was: Dictionary) -> void:
-	if int(view.get("open", 0)) == 1 and int(was.get("open", 0)) == 0:
+	if int(view.get("open", 0)) != int(was.get("open", 0)) or view["stage"] != was["stage"]:
+		var open: bool = int(view.get("open", 0)) == 1
 		for i in _gate_leaves.size():
-			create_tween().tween_property(_gate_leaves[i], "rotation:y", (1.6 if i == 0 else -1.6), 1.5).set_trans(Tween.TRANS_QUAD)
-		sound("break", Vector3(CAMP.x, 5, CAMP.y + CAMP_D * 0.5))
+			create_tween().tween_property(_gate_leaves[i], "rotation:y", (1.6 if i == 0 else -1.6) if open else 0.0, 1.5).set_trans(Tween.TRANS_QUAD)
+		_gate_body.collision_layer = 0 if open or int(view["stage"]) != 1 else 1
+		if open and int(was.get("open", 0)) == 0:
+			sound("break", Vector3(CAMP.x, 5, CAMP.y + CAMP_D * 0.5))
 	if bool(view.get("ruins", false)) and not bool(was.get("ruins", false)):
 		for q: Array in RUINS:
 			town.era.ruin(q[0], q[1])
 	if int(view.get("wall", 0)) != int(was.get("wall", 0)):
 		_wall.visible = int(view["wall"]) == 1
+		_wall_body.collision_layer = 1 if int(view["wall"]) == 1 else 0
+		if int(view["wall"]) == 1:                        # (standing: its blocks where they were built)
+			for i in _wall.get_child_count():
+				var c: Node3D = _wall.get_child(i)
+				c.position = Vector3(-5.0 + i * 2.0, 1.3, 0)
+				c.rotation = Vector3.ZERO
 		if int(view["wall"]) == 2:                        # he's punched it down
 			_wall.visible = true
 			var t := create_tween().set_parallel()
@@ -243,14 +273,6 @@ func _story(dt: float) -> void:
 		1: _camp(dt)
 		2: _machines(dt)
 		3: _counter(dt)
-
-
-## Every one of theirs still up, looking for you or not (_foes counts only the hunters)
-func _enemies() -> int:
-	var n := 0
-	for id: int in fighters:
-		n += int(fighters[id].d["side"] == 1 and not fighters[id].down)
-	return n
 
 
 func _alert() -> void:
@@ -314,6 +336,7 @@ func _machines(_dt: float) -> void:
 		_step = 2
 		_t = 0.0
 		_show({"wall": 1, "goal": "They've walled off ul. Zamkowa. Hold on", "mark": [WALL.x, WALL.y]})
+		paths.add(WALL_CELLS, true)
 		_everyone("The Prime Minister of Poland", "A wall? On a Polish street? ... Stand back.")
 		_wave({"robot": 1, "soldier": 5}, WALL + Vector2(0, -60), 8.0)
 		_spawn("scout", BOSACKA, 2.0)
@@ -327,6 +350,7 @@ func _machines(_dt: float) -> void:
 				_wall_down = true
 				acted(h.id, "punch")
 				_show({"wall": 2})
+				paths.add(WALL_CELLS, false)
 		if _t > 12.0 and (_foes() == 0 or _t > 220.0):
 			_step = 3
 			_t = 0.0
