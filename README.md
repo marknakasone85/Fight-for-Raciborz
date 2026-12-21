@@ -10,7 +10,8 @@ Made with [Godot](https://godotengine.org) 4.8. **It's early days:** right now i
 
 | | |
 |---|---|
-| ![The old town](previews/town-roofs.jpg) | ![The old hospital](previews/town-hospital.jpg) |
+| ![The castle courtyard](previews/town-castle.jpg) | ![The old town](previews/town-roofs.jpg) |
+| ![The pond in Park Roth](previews/town-park.jpg) | ![The old hospital](previews/town-hospital.jpg) |
 
 ## Play
 
@@ -34,7 +35,8 @@ The straw men on the Rynek are there to be hit. Each one you knock down is worth
 ## What's real
 
 3,345 buildings in their real places with their real roofs, 173 streets with their real names, the river, the railway, and most of the
-trees. The plaster, the windows and the doors are made up for now: they'll be done by hand from photos, street by street.
+trees. The ground is measured to the metre: the castle really does stand ten metres above the river. The houses round the Rynek and the castle are done by hand from
+photos. Everywhere else the plaster, windows and doors are still made up, and will be done street by street.
 
 ## What's coming
 
@@ -48,7 +50,8 @@ The plans are in [ERAS.md](ERAS.md), [STORY.md](STORY.md) and [DESIGN.md](DESIGN
 ## The map
 
 Built by `tools/build_map.py` from open data of the Polish national mapping agency, GUGiK
-([geoportal.gov.pl](https://www.geoportal.gov.pl)).
+([geoportal.gov.pl](https://www.geoportal.gov.pl)): buildings, roads, water, trees and ground heights. The Rynek and the castle were modelled by looking at photos on
+[Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Racib%C3%B3rz); no photos are used in the game itself.
 
 ## Free to use
 

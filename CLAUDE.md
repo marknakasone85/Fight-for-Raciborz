@@ -8,6 +8,9 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - `tools/build_map.py`: material/*.zip (government 3D buildings and topographic data, not committed) -> `data/centre.bin`. Run `python3 -I tools/build_map.py`.
   Game metres: the Rynek is 0,0; x = east, z = south; y = metres above the sea minus 180. The map is 2.4 km across.
 - `scripts/town.gd` builds everything from that file; `PLACES` = keys 1-9. `walker.gd` = you, `arms.gd` = weapons (`LIST`) and their models, `dummy.gd`, `hud.gd`.
+- `BYHAND` in build_map.py: colours, roofs, parapets and styles for single buildings (by characters 9-12 of their number). `scripts/landmarks.gd`: gatehouse, gallery, well, gateway, sundial,
+  lamps, benches, fountains. `scripts/grass.gd`: grass near you.
+- Heights: `material/*.asc` (1 m, not committed), lowered 0.40 m to match the buildings.
 - `shaders/walls.gdshader` draws every window and door from the wall's size and the kind of building; `ground.gdshader` draws the ground from three painted pictures.
 - Borrowed from Goat War Front (don't change that game from here): `scripts/battle/look.gd`, `props_trees.gd`, `shaders/foliage_*`, `sky_*`, `water_*`, `terrain_ground`.
 
@@ -24,8 +27,8 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - The height map's collision shape must be scaled evenly (Jolt), so heights are divided by the cell size.
 
 ## Known gaps
-- Ground heights are guessed from the feet of the buildings: the 1 m height files (sheets M-34-61-C-b-4-3, b-4-4, d-2-1, d-2-2, free on geoportal.gov.pl) would be better, above all by the river.
-- Buildings were measured in 2017. Churches, the castle and the Rynek need doing by hand from photos. The town looks modern in every era so far.
+- Buildings were measured in 2017. Done by hand from photos: the Rynek's west side, the flats, St James's, the castle. Not yet: ul. Długa, the station, the Strzecha, the hospital's gables, the
+  concert shell and island in Park Roth. The town looks modern in every era so far.
 - Credit when released: GUGiK (Polish national mapping agency) data, and OpenStreetMap if any of it is used.
 
 ## The repo is public (MIT)

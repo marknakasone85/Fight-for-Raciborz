@@ -30,7 +30,7 @@ void fragment() {
 	vec4 n2 = texture(noise_tex, wp.xz * 1.1);
 	float w = clamp(aa * 0.35, 0.03, 0.3);
 
-	vec3 col = mix(vec3(0.052, 0.088, 0.020), vec3(0.115, 0.145, 0.038), n1.r) * (0.75 + 0.5 * n2.g);
+	vec3 col = mix(vec3(0.042, 0.082, 0.018), vec3(0.085, 0.128, 0.030), n1.r) * (0.75 + 0.5 * n2.g);
 	col = mix(col, vec3(0.16, 0.145, 0.055), smoothstep(0.55, 0.8, n0.r) * 0.5);
 	float rough = 0.96, bump = n2.g * 0.012;
 

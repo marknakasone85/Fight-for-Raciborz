@@ -3,7 +3,7 @@
    python3 -I tools/build_map.py        (needs numpy, scipy and pillow; about a minute)
 
    Game coordinates: metres, the Rynek is 0,0; x = east, z = south, y = height above sea level minus 180.
-   Ground heights are worked out from the foot of every building (the 1 m height files would be better)."""
+   Ground heights come from the 1 m height files (material/*.asc); where one is missing, from the foot of every building."""
 import glob, io, json, math, os, re, struct, sys, zipfile, collections, random
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -14,7 +14,7 @@ from scipy.interpolate import griddata
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 E0, N0, H0 = 444211.0, 247491.0, 180.0
 HALF = 1200.0            # half the width of the map
-CELL = 4.0               # ground grid
+CELL = 3.0               # ground grid
 TEX = 4096               # ground pictures
 CHUNK = 240.0
 rnd = random.Random(1241)
@@ -108,6 +108,34 @@ def mask(polys, size=TEX, lines=(), width=None, up=2):
     return np.asarray(im.resize((size, size), Image.BOX).filter(ImageFilter.GaussianBlur(1.3))) if up > 1 else np.asarray(im)
 
 
+def measured(gx, gz):
+    """Heights from the 1 m files, where there are any (elsewhere: nan)"""
+    out = np.full(gx.shape, np.nan)
+    for p in sorted(glob.glob(os.path.join(ROOT, "material", "*.asc"))):
+        with open(p) as f:
+            h = {}
+            for _ in range(6):
+                k, v = f.readline().split(); h[k.lower()] = float(v)
+            data = np.fromstring(f.read(), dtype=np.float32, sep=" ")
+        nc, nr = int(h["ncols"]), int(h["nrows"])
+        if data.size != nc * nr:
+            print("  (%s isn't complete: left out)" % os.path.basename(p)); continue
+        data = data.reshape(nr, nc)
+        data[data == h.get("nodata_value", -9999)] = np.nan
+        x0 = h.get("xllcenter", h.get("xllcorner", 0)) - E0
+        z0 = -(h.get("yllcenter", h.get("yllcorner", 0)) + nr - 1 - N0)              # the first row is the most northern
+        c, q = (gx - x0) / h["cellsize"], (gz - z0) / h["cellsize"]
+        ok = (c >= 0) & (c <= nc - 1) & (q >= 0) & (q <= nr - 1) & np.isnan(out)
+        hole = np.isnan(data)                  # (a blank would spread along its whole row in the smoothing)
+        soft = ndimage.uniform_filter(np.where(hole, np.nanmean(data), data), 3)
+        got = ndimage.map_coordinates(soft, [q[ok], c[ok]], order=1, mode="nearest") - H0
+        bad = ndimage.map_coordinates(ndimage.binary_dilation(hole, iterations=2).astype(np.float32), [q[ok], c[ok]], order=1, mode="nearest") > 0.01
+        got[bad] = np.nan
+        out[ok] = got
+        print("  heights from", os.path.basename(p), "%d%% of the map, %d%% of that blank" % (round(100 * ok.mean()), round(100 * bad.mean())))
+    return out
+
+
 # ------------------------------------------------------------------ meshes
 def triangulate(p, n):
     """Ear clipping on the face's own plane. p: Nx3, n: unit normal (outwards). Returns index triples."""
@@ -145,7 +173,41 @@ PLASTER = [(0.89, 0.83, 0.68), (0.86, 0.76, 0.58), (0.80, 0.70, 0.58), (0.90, 0.
            (0.74, 0.76, 0.68), (0.88, 0.80, 0.72), (0.70, 0.66, 0.60), (0.83, 0.79, 0.62), (0.77, 0.63, 0.52), (0.72, 0.74, 0.76)]
 BLOCK = [(0.88, 0.86, 0.80), (0.86, 0.80, 0.66), (0.80, 0.84, 0.82), (0.89, 0.82, 0.72), (0.82, 0.80, 0.78)]
 TILE = [(0.58, 0.35, 0.27), (0.53, 0.32, 0.25), (0.61, 0.39, 0.30), (0.47, 0.30, 0.25), (0.43, 0.31, 0.27), (0.56, 0.38, 0.30)]
-STYLES = {"shed": 0, "house": 1, "tenement": 2, "block": 3, "works": 4, "church": 5, "castle": 6}
+OLD = [(0.47, 0.37, 0.29), (0.70, 0.56, 0.38), (0.56, 0.58, 0.53), (0.72, 0.65, 0.53), (0.60, 0.50, 0.42), (0.76, 0.70, 0.60), (0.62, 0.42, 0.33),
+       (0.52, 0.47, 0.42), (0.80, 0.66, 0.47), (0.66, 0.62, 0.55), (0.74, 0.58, 0.50), (0.58, 0.55, 0.47)]
+STYLES = {"shed": 0, "house": 1, "tenement": 2, "block": 3, "works": 4, "church": 5, "castle": 6, "arcade": 7, "balconies": 8}
+RED, SLATE, METAL, GREY = ((0.60, 0.33, 0.25), 0.0), ((0.27, 0.29, 0.33), 0.12), ((0.47, 0.49, 0.51), 0.25), ((0.62, 0.63, 0.62), 0.25)
+WHITE = (0.89, 0.87, 0.81)
+# Buildings done from photos (free ones, on Wikimedia Commons). Key: characters 9 to 12 of the building's number.
+# style, wall colour, roof, parapet (kind, colour, which sides: n e s w), white: sides that are white plaster on a brick church
+BYHAND = {
+    # the Rynek, west side, south to north: the mauve house with the sundial, the beige one, the dark one with the arches, the brown one
+    "F83C": {"style": "arcade", "col": (0.50, 0.42, 0.44), "roof": RED, "top": ("obelisks", (0.86, 0.84, 0.80), "se")},
+    "F846": {"style": "arcade", "col": (0.69, 0.64, 0.55), "roof": RED, "top": ("rounds", (0.88, 0.86, 0.80), "e")},
+    "FC43": {"style": "arcade", "col": (0.47, 0.43, 0.37), "roof": RED, "top": ("arches", (0.86, 0.80, 0.66), "en")},
+    "F6C3": {"style": "arcade", "col": (0.50, 0.42, 0.35), "roof": RED, "top": ("obelisks", (0.70, 0.62, 0.52), "es")},
+    "F76D": {"style": "tenement", "col": (0.50, 0.42, 0.35), "roof": RED, "top": ("obelisks", (0.70, 0.62, 0.52), "e")},
+    "F838": {"style": "tenement", "col": (0.72, 0.69, 0.62), "roof": RED},
+    "FE7F": {"style": "tenement", "col": (0.80, 0.77, 0.69), "roof": RED},
+    "F43F": {"style": "arcade", "col": (0.76, 0.60, 0.32), "roof": RED, "top": ("rounds", (0.84, 0.72, 0.48), "s")},
+    # south side
+    "F90D": {"style": "arcade", "col": (0.82, 0.80, 0.77), "roof": RED}, "F3F6": {"style": "tenement", "col": (0.83, 0.70, 0.65), "roof": RED},
+    "EDEA": {"style": "tenement", "col": (0.80, 0.74, 0.68), "roof": RED}, "EDEB": {"style": "tenement", "col": (0.84, 0.72, 0.68), "roof": RED},
+    "F604": {"style": "tenement", "col": (0.78, 0.72, 0.65), "roof": RED},
+    # east side: flats from the 1960s
+    "FB72": {"style": "balconies", "col": (0.90, 0.83, 0.58)}, "EB37": {"style": "balconies", "col": (0.80, 0.77, 0.70)}, "F775": {"style": "balconies", "col": (0.66, 0.59, 0.47)},
+    "FAB0": {"style": "balconies", "col": (0.64, 0.57, 0.45)}, "F76E": {"style": "balconies", "col": (0.70, 0.64, 0.53)}, "F6B0": {"style": "balconies", "col": (0.83, 0.79, 0.74)},
+    # St James's and the Assumption
+    "F2FA": {"style": "church", "col": (0.62, 0.39, 0.30), "roof": GREY, "white": "w", "copper": 24.0}, "F328": {"style": "church", "col": (0.63, 0.40, 0.31), "roof": SLATE, "copper": 42.0},
+    # the castle: the brewery wing, the duke's house, the chapel of St Thomas, the gatehouse
+    "F365": {"style": "castle", "col": WHITE, "roof": METAL}, "466F": {"style": "castle", "col": WHITE, "roof": METAL}, "FF68": {"style": "castle", "col": WHITE, "roof": METAL},
+    "FF77": {"style": "castle", "col": (0.90, 0.87, 0.80), "roof": RED}, "FF76": {"style": "church", "col": (0.90, 0.88, 0.80), "roof": SLATE},
+    "F364": {"style": "castle", "col": (0.88, 0.82, 0.71), "roof": RED}, "FF78": {"style": "castle", "skip": True},          # the gatehouse with its passage: scripts/landmarks.gd
+    "F2E1": {"style": "castle", "col": WHITE, "roof": METAL}, "FEAB": {"style": "castle", "col": WHITE, "roof": METAL}, "FEAA": {"style": "castle", "col": WHITE, "roof": METAL},
+}
+# the castle courtyard (cobbled, no trees but the chestnut)
+YARD = [(31, -450), (54, -463), (70, -436), (84, -424), (84, -414), (93, -412), (91, -384), (34, -384), (34, -412)]
+SIDES = {"n": (0, -1), "e": (1, 0), "s": (0, 1), "w": (-1, 0)}
 
 
 def style_of(at, faces, storeys, area, x, z):
@@ -198,6 +260,22 @@ def main():
     lin = griddata(pts, val, (gx, gz), "linear")
     ground = np.where(np.isnan(lin), near, lin)
     ground = ndimage.gaussian_filter(ndimage.median_filter(ground, 9), 5)
+    fine_h = measured(gx, gz)
+    have = ~np.isnan(fine_h)
+    if have.any() and not have.all():          # narrow blanks between the files: take the nearest measured height
+        far, (ii, jj) = ndimage.distance_transform_edt(~have, return_indices=True)
+        gap = ~have & (far * CELL < 45)
+        fine_h[gap] = ndimage.gaussian_filter(fine_h[ii, jj], 2)[gap]
+        have |= gap
+    if have.any():
+        # the two files use slightly different zero levels: line them up at the feet of the buildings
+        foot_h = ndimage.map_coordinates(np.where(have, fine_h, 0), [(pts[:, 1] + HALF) / CELL, (pts[:, 0] + HALF) / CELL], order=1)
+        known = ndimage.map_coordinates(have.astype(float), [(pts[:, 1] + HALF) / CELL, (pts[:, 0] + HALF) / CELL], order=1) > 0.99
+        shift = float(np.median(foot_h[known] - val[known]))
+        print("  the height files sit %.2f m higher than the buildings: lowered to match" % shift)
+        fine_h -= shift
+        edge = np.clip(ndimage.distance_transform_edt(have) * CELL / 30.0, 0, 1) if not have.all() else np.ones_like(ground)
+        ground = np.where(have, np.where(have, fine_h, 0) * edge + ground * (1 - edge), ground)
     print("ground from %.1f to %.1f m above the sea" % (ground.min() + H0, ground.max() + H0))
     at = lambda G, x, z: float(ndimage.map_coordinates(G, [[(z + HALF) / CELL], [(x + HALF) / CELL]], order=1, mode="nearest")[0])
 
@@ -205,7 +283,7 @@ def main():
     up = 4
     fine = lambda polys=(), lines=(): mask(polys, (n - 1) * up, lines, up=1) > 0
     for a, line, _ in banks:
-        if "fosa" in a.get("rodzaj", ""):
+        if "fosa" in a.get("rodzaj", "") or have.mean() > 0.5:          # (the height files have the banks in them already)
             continue
         h = min(4.0, float(a.get("wysokosc", "2.0") or 2.0))
         d = ndimage.distance_transform_edt(~fine(lines=[(line, 1.0)])) * CELL / up
@@ -225,9 +303,10 @@ def main():
         inside = np.pad(ndimage.zoom(ndimage.distance_transform_edt(m) * CELL / up, 1 / up, order=1), ((0, 1), (0, 1)), mode="edge")[:n, :n]
         ring = ndimage.binary_dilation(inside > 0, iterations=3) & ~(inside > 0)
         bank = float(np.percentile(dry[ring], 20)) if ring.any() else 5.0
-        level = bank - (3.6 if river else 0.6)
+        real = np.isfinite(fine_h) & (inside > 6)
+        level = float(np.median(fine_h[real])) if real.sum() > 20 else bank - (3.6 if river else 0.6)          # (what was measured there is the water itself)
         depth = 2.8 if river else 1.4
-        bed = np.maximum(dry - inside * (0.75 if river else 0.45), level - depth)
+        bed = np.maximum(np.minimum(dry, level + 0.25) - inside * (0.5 if river else 0.35), level - depth) if real.sum() > 20 else np.maximum(dry - inside * (0.75 if river else 0.45), level - depth)
         ground = np.where(inside > 0, np.minimum(ground, bed), ground)
         near_w = ndimage.binary_dilation(inside > 0, iterations=2)
         wet |= inside > 0
@@ -245,6 +324,7 @@ def main():
     asphalt = mask([], lines=L(lambda a: surf(a) in hard))
     cobble = mask([(p, h) for a, p, h in squares if "kostka" in surf(a) or a.get("placNazwa1") == "Rynek"],
                   lines=L(lambda a: surf(a) in ("bruk", "kostka prefabrykowana", "kostka kamienna", "kostka")))
+    cobble = np.maximum(cobble, mask([(YARD, [])]))
     dirt = mask([(p, h) for a, p, h in squares if surf(a) in soft],
                 lines=L(lambda a: surf(a) in soft) + [(p, 2.0) for a, p, _ in paths if surf(a) in soft])
     built = ndimage.maximum_filter(mask([(p, h) for _, p, h in town], 1024, up=1), 21)
@@ -260,7 +340,15 @@ def main():
     old = mask([([(math.cos(i / 16 * math.tau) * 330 - 20, math.sin(i / 16 * math.tau) * 300 - 10) for i in range(16)], [])], 1024, up=1)
     old = np.asarray(Image.fromarray(old).filter(ImageFilter.GaussianBlur(12)).resize((TEX, TEX)))
     allt = np.asarray(Image.fromarray(mask([(p, h) for _, p, h in town])))
-    yard = np.maximum(yard, np.minimum(old, allt))
+    # hard ground only near the houses; the rest of a "built-up" patch is grass
+    fm = Image.new("L", (1024, 1024), 0); fq = ImageDraw.Draw(fm); kk = 1024 / (2 * HALF)
+    for _, fs in B:
+        for kd, p in fs:
+            if kd == "G":
+                fq.polygon([((q[0] + HALF) * kk, (q[2] + HALF) * kk) for q in p], fill=255)
+    near_h = np.clip(1.6 - ndimage.distance_transform_edt(np.asarray(fm) == 0) / kk / 9.0, 0, 1) * 255
+    near_h = np.asarray(Image.fromarray(near_h.astype(np.uint8)).resize((TEX, TEX), Image.BILINEAR))
+    yard = np.maximum(np.minimum(yard, near_h), np.minimum(old, allt))
     rail = mask([], lines=[(p, 3.4) for _, p, _ in rails])
     pics = [np.dstack(c) for c in ((asphalt, cobble, dirt), (walk, field, wood), (garden, yard, rail))]
     busy = ((asphalt > 90) | (cobble > 90) | (dirt > 120) | (rail > 60))
@@ -268,7 +356,7 @@ def main():
     # --- buildings
     chunks = collections.defaultdict(lambda: {"wall": [], "roof": []})
     foot = Image.new("L", (TEX, TEX), 0); fd = ImageDraw.Draw(foot); k = TEX / (2 * HALF)
-    stats, places = collections.Counter(), []
+    stats, places, parapets = collections.Counter(), [], []
     for gid, fs in B:
         g = [p for kd, p in fs if kd == "G"]
         if not g:
@@ -278,13 +366,14 @@ def main():
         area = sum(abs(sum(a[0] * b[2] - b[0] * a[2] for a, b in zip(p, p[1:] + p[:1]))) / 2 for p in g)
         base, top = min(q[1] for p in g for q in p), max(q[1] for _, p in fs for q in p)
         a = info.get(gid, {})
-        st = style_of(a, fs, int(a.get("liczbaKondygnacji", "0") or 0), area, x, z)
+        st = BYHAND.get(gid[9:13], {}).get("style") if math.hypot(x, z + 200) < 420 and gid[9:13] in BYHAND else style_of(a, fs, int(a.get("liczbaKondygnacji", "0") or 0), area, x, z)
         stats[st] += 1
         for p in g:
             fd.polygon([((q[0] + HALF) * k, (q[2] + HALF) * k) for q in p], fill=255)
         r = random.Random(gid or str(x))
+        hand = BYHAND.get(gid[9:13], {}) if math.hypot(x, z + 200) < 420 else {}
         near_old = math.hypot(x + 20, z + 10) < 420
-        col = r.choice(BLOCK if st == "block" else PLASTER)
+        col = r.choice(BLOCK if st == "block" else (OLD if near_old else PLASTER))
         if st == "church": col = (0.60, 0.38, 0.30)
         if st == "castle": col = (0.87, 0.83, 0.74)
         if st in ("tenement", "block") and area > 180 and math.hypot(x + 130, z - 645) < 75: col = (0.60, 0.37, 0.30)     # the old hospital: red clinker brick
@@ -293,9 +382,10 @@ def main():
         j = r.uniform(-0.03, 0.03); col = tuple(min(1, max(0, c + j)) for c in col)
         tile = r.choice(TILE)
         if st == "church": tile = r.choice([(0.46, 0.29, 0.24), (0.42, 0.30, 0.26)])
+        col = hand.get("col", col)
         ck = chunks[(int((x + HALF) // CHUNK), int((z + HALF) // CHUNK))]
         for kd, p in fs:
-            if kd == "G":
+            if kd == "G" or hand.get("skip"):
                 continue
             P = np.array(p)
             nv = sum((np.cross(P[i] - P[0], P[i + 1] - P[0]) for i in range(1, len(P) - 1)), np.zeros(3))
@@ -311,14 +401,26 @@ def main():
                 U = P @ u; U -= U.min(); V = P[:, 1] - base
                 tops = [v for v in V if v > 0.3] or [0.0]
                 Q = P.copy(); Q[P[:, 1] < base + 0.05, 1] -= 1.6      # down into the ground, so nothing floats
+                c = col
+                if "copper" in hand and P[:, 1].min() > base + hand["copper"] and hand["copper"] < 30:
+                    c = (0.52, 0.66, 0.60)
+                if "white" in hand and any(nv[0] * SIDES[q][0] + nv[2] * SIDES[q][1] > 0.8 for q in hand["white"]):
+                    c = (0.90, 0.88, 0.83)
+                if "top" in hand and U.max() > 3.0 and any(nv[0] * SIDES[q][0] + nv[2] * SIDES[q][1] > 0.72 for q in hand["top"][2]):
+                    i0, i1 = int(np.argmin(U)), int(np.argmax(U))
+                    parapets.append([hand["top"][0], *[round(float(q), 2) for q in (P[i0, 0], P[i0, 2], P[i1, 0], P[i1, 2], base + min(tops), nv[0], nv[2])], *hand["col"], *hand["top"][1]])
                 UV2 = (U.max(), min(tops) if st != "church" else max(min(tops), 0.62 * max(tops)))
                 for t3 in tri:
                     for i in (t3[0], t3[2], t3[1]):
-                        ck["wall"].append((*Q[i], *nv, U[i], Q[i, 1] - base, *UV2, *col, STYLES[st] / 8.0))
+                        ck["wall"].append((*Q[i], *nv, U[i], Q[i, 1] - base, *UV2, *c, STYLES[st] / 16.0))
             else:
                 flat = nv[1] > 0.985
                 kind = 0.5 if flat else (0.25 if st == "works" else 0.0)
                 c = (0.36, 0.36, 0.36) if flat else ((0.42, 0.44, 0.45) if st == "works" else tile)
+                if "roof" in hand and not (flat and st == "arcade"):
+                    c, kind = hand["roof"]
+                if "copper" in hand and P[:, 1].min() > base + hand["copper"]:
+                    c, kind = (0.45, 0.60, 0.53), 0.25
                 if kd == "W":
                     c, kind = col, 0.75
                 s = np.cross([0, 1, 0], nv); s = s / np.linalg.norm(s) if np.linalg.norm(s) > 1e-3 else np.array([1.0, 0, 0])
@@ -333,6 +435,7 @@ def main():
 
     # --- roads in the air: bridges
     decks = []
+    low = min([w_["level"] for w_ in sheets if w_["river"]] or [0.0])
     for lay, extra in ((roads, None), (paths, 3.0), (rails, 4.0)):
         for a, p, _ in lay:
             wx = [(q[0], q[1]) for q in p]
@@ -341,12 +444,15 @@ def main():
                 m = [wet[min(n - 1, max(0, int(round((z + HALF) / CELL)))), min(n - 1, max(0, int(round((x + HALF) / CELL))))] for x, z in wx]
                 over = sum(m) > 0 and extra != 3.0
             if over:
-                decks.append({"w": extra or wid(a) + 3.0, "rail": extra == 4.0, "pts": [[round(x, 2), round(at(dry, x, z) + 0.12, 2), round(z, 2)] for x, z in wx]})
+                land = lambda x, z: max(at(dry, x + i, z + j) for i in (-14, -7, 0, 7, 14) for j in (-14, -7, 0, 7, 14)) if at(dry, x, z) < low + 2.5 else at(dry, x, z)
+                ln = np.concatenate([[0], np.cumsum([math.dist(p_, q_) for p_, q_ in zip(wx, wx[1:])])])
+                ya, yb = land(*wx[0]), land(*wx[-1])
+                decks.append({"w": extra or wid(a) + 3.0, "rail": extra == 4.0, "pts": [[round(x, 2), round(ya + (yb - ya) * float(t / max(ln[-1], 1e-3)) + 0.12, 2), round(z, 2)] for (x, z), t in zip(wx, ln)]})
     # --- trees
     trees = []
 
     def tree(x, z, s, kind):
-        if abs(x) >= HALF - 4 or abs(z) >= HALF - 4:
+        if abs(x) >= HALF - 4 or abs(z) >= HALF - 4 or (22 < x < 104 and -470 < z < -372):
             return
         i, j = int((z + HALF) * k), int((x + HALF) * k)
         if footm[max(0, i - 3):i + 4, max(0, j - 3):j + 4].any() or busy[i, j]:
@@ -399,6 +505,7 @@ def main():
             blob.write(b"\0")
         toc[name] = [blob.tell(), len(data)]; blob.write(data)
     put("ground", ground.astype("<f4").tobytes())
+    pics.append(np.asarray(foot.resize((2048, 2048), Image.BOX)))
     for i, pic in enumerate(pics):
         f = io.BytesIO(); Image.fromarray(pic.astype(np.uint8)).save(f, "PNG"); put("pic%d" % i, f.getvalue())
     count = 0
@@ -409,7 +516,7 @@ def main():
                 # position, normal, uv, uv2, colour: kept apart so the game can load each in one go
                 put("%s_%d_%d" % (kd, i, j), np.concatenate([arr[:, 0:3].ravel(), arr[:, 3:6].ravel(), arr[:, 6:8].ravel(), arr[:, 8:10].ravel(), arr[:, 10:14].ravel()]).tobytes())
     head = {"half": HALF, "cell": CELL, "n": n, "h0": H0, "e0": E0, "n0": N0, "chunk": CHUNK, "toc": toc, "water": sheets, "decks": decks, "trees": trees,
-            "huts": huts, "streets": streets, "chimneys": chim, "marks": signs, "tracks": tracks, "places": places}
+            "huts": huts, "streets": streets, "chimneys": chim, "marks": signs, "tracks": tracks, "places": places, "parapets": parapets}
     h = json.dumps(head, ensure_ascii=False, separators=(",", ":")).encode()
     h += b" " * (-(len(h) + 8) % 16)
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)

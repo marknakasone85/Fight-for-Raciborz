@@ -8,12 +8,14 @@ const Walker := preload("res://scripts/walker.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Dummy := preload("res://scripts/dummy.gd")
 const Together := preload("res://scripts/together.gd")
+const Landmarks := preload("res://scripts/landmarks.gd")
+const Grass := preload("res://scripts/grass.gd")
 
 ## Places to jump to: name, x, z, which way to look (degrees, 0 = north), up or down
 const PLACES := [
 	["The Rynek", -6.0, 44.0, 0.0], ["St James's church", 22.0, -4.0, -70.0], ["Church of the Assumption", 16.0, 128.0, -75.0],
-	["ul. Długa", -274.0, -142.0, -37.0], ["The Zamkowy bridge", 172.0, -248.0, 25.0], ["The castle", 118.0, -395.0, 55.0],
-	["The station", 405.0, 175.0, -80.0], ["Park Roth", -150.0, 770.0, -110.0], ["The old hospital, ul. Bema", -38.0, 622.0, -140.0],
+	["ul. Długa", -274.0, -142.0, -37.0], ["The Zamkowy bridge", 172.0, -248.0, 25.0], ["The castle", 122.0, -417.0, -90.0],
+	["The station", 405.0, 175.0, -80.0], ["Park Roth", -196.0, 748.0, -140.0], ["The old hospital, ul. Bema", -38.0, 622.0, -140.0],
 ]
 
 var head := {}
@@ -46,12 +48,19 @@ func _ready() -> void:
 	_plants()
 	_huts()
 	_street_things()
+	var marks := Landmarks.new()
+	marks.town = self
+	add_child(marks)
+	marks.build()
 	together.name = "Together"
 	together.town = self
 	add_child(together)
 	walker = Walker.new()
 	walker.town = self
 	add_child(walker)
+	var grass := Grass.new()
+	grass.town = self
+	add_child(grass)
 	hud = Hud.new()
 	hud.town = self
 	add_child(hud)
@@ -107,7 +116,7 @@ func _read() -> void:
 	cell = head["cell"]
 	half = head["half"]
 	hgt = _part("ground").to_float32_array()
-	for i in 3:
+	for i in 4:
 		var im := Image.new()
 		im.load_png_from_buffer(_part("pic%d" % i))
 		_pics.append(im)
@@ -133,11 +142,14 @@ func height(x: float, z: float) -> float:
 	return lerpf(lerpf(hgt[k], hgt[k + 1], a), lerpf(hgt[k + n], hgt[k + n + 1], a), b)
 
 
-## How much of picture p, channel c lies at a spot (0..1): 0 = asphalt, cobbles, dirt; 1 = pavement, fields, wood; 2 = allotments, yards, railway
+## How much of picture p, channel c lies at a spot (0..1): 0 = asphalt, cobbles, dirt; 1 = pavement, fields, wood; 2 = allotments, yards, railway; 3 = houses
 func paint(p: int, c: int, x: float, z: float) -> float:
+	return pixel(p, x, z)[c]
+
+
+func pixel(p: int, x: float, z: float) -> Color:
 	var s := _pics[p].get_width()
-	var px := _pics[p].get_pixel(clampi(int((x + half) / (2 * half) * s), 0, s - 1), clampi(int((z + half) / (2 * half) * s), 0, s - 1))
-	return px[c]
+	return _pics[p].get_pixel(clampi(int((x + half) / (2 * half) * s), 0, s - 1), clampi(int((z + half) / (2 * half) * s), 0, s - 1))
 
 
 # ------------------------------------------------------------------ light and sky
@@ -478,14 +490,14 @@ func _huts() -> void:
 # ------------------------------------------------------------------ things made by hand
 func _street_things() -> void:
 	_column(Vector3(-1.0, height(-1.0, 3.5), 3.5))
-	_flag(Vector3(24.5, 0, -448.5), 31.0)
+	_flag(Vector3(70.0, 0, -449.0), 19.0)
 	for c in head["chimneys"]:
 		if absf(c[0]) < half and absf(c[1]) < half:
 			var cy := CylinderMesh.new()
 			cy.height = c[2]
 			cy.top_radius = 0.7 + c[2] * 0.012
 			cy.bottom_radius = 1.1 + c[2] * 0.025
-			cy.material = _paintbox(Color(0.50, 0.27, 0.20))
+			cy.material = _paintbox(Color(0.74, 0.62, 0.36) if absf(c[0] - 1.5) < 3.0 and absf(c[1] + 472.0) < 4.0 else Color(0.50, 0.27, 0.20))
 			var mi := MeshInstance3D.new()
 			mi.mesh = cy
 			mi.position = Vector3(c[0], height(c[0], c[1]) + c[2] * 0.5 - 0.5, c[1])
@@ -498,41 +510,6 @@ func _street_things() -> void:
 	fm.mesh = far
 	fm.position.y = river - 3.5
 	add_child(fm)
-	# street lamps, on the pavements only
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_bar(st, Vector3(0, -0.3, 0), Vector3(0, 0.9, 0), 0.09)
-	_bar(st, Vector3(0, 0.9, 0), Vector3(0, 4.0, 0), 0.045)
-	st.generate_normals()
-	var lamp := st.commit()
-	st.clear()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for q in [[0.10, 0.17, 0.42, 4.24], [0.21, 0.03, 0.16, 4.53]]:
-		var cy2 := CylinderMesh.new()
-		cy2.radial_segments = 6
-		cy2.rings = 1
-		cy2.bottom_radius = q[0]
-		cy2.top_radius = q[1]
-		cy2.height = q[2]
-		st.append_from(cy2, 0, Transform3D(Basis(), Vector3(0, q[3], 0)))
-	lamp = st.commit(lamp)
-	lamp.surface_set_material(1, _paintbox(Color(0.55, 0.52, 0.42), 0.3))
-	lamp.surface_set_material(0, _paintbox(Color(0.07, 0.085, 0.08), 0.5, 0.4))
-	var spots: Array[Transform3D] = []
-	for nm in head["streets"]:
-		for line in head["streets"][nm]:
-			var side := 1.0
-			var pts := _along(line, 26.0)
-			for i in pts.size() - 1:
-				var t := pts[i + 1] - pts[i]
-				t.y = 0.0
-				if t.length() < 8.0 or Vector2(pts[i].x, pts[i].z).length() > 700.0:
-					continue
-				side = -side
-				var p := pts[i] + t * 0.5 + t.normalized().cross(Vector3.UP) * side * 4.6
-				if paint(1, 0, p.x, p.z) > 0.6 and paint(0, 0, p.x, p.z) < 0.3 and paint(0, 1, p.x, p.z) < 0.3:
-					spots.append(Transform3D(Basis(), Vector3(p.x, height(p.x, p.z), p.z)))
-	_many(lamp, spots, 200.0, 300.0)
 
 
 func _flag(at: Vector3, tall: float) -> void:
@@ -711,6 +688,22 @@ func _test() -> void:
 		stopped += int(c != null)
 	bad += int(stopped < 8)
 	print("%s walls stop you: %d of 12 ways out of the Rynek end at a wall" % ["ok  " if stopped >= 8 else "BAD ", stopped])
+	# both gateways have to let you through
+	for g in [["the castle gate", 112.0, -417.4, 74.0, -417.2], ["the yellow gateway", -20.0, -9.0, -42.0, -14.5]]:
+		walker.place(Vector3(g[1], height(g[1], g[2]) + 0.4, g[2]), 0.0)
+		var to := Vector3(g[3], 0, g[4])
+		for i in 900:
+			var d := to - walker.global_position
+			d.y = 0.0
+			if d.length() < 0.6:
+				break
+			walker.velocity = d.normalized() * 5.0 + Vector3.DOWN * 2.0
+			walker.move_and_slide()
+			if i % 30 == 0:
+				await get_tree().physics_frame
+		var left := Vector2(walker.global_position.x - to.x, walker.global_position.z - to.z).length()
+		bad += int(left > 1.0)
+		print("%s I can walk through %s (%.1f m short)" % ["ok  " if left <= 1.0 else "BAD ", g[0], left])
 	# every weapon must hurt a straw man
 	var man: Node3D = get_tree().get_nodes_in_group("target")[0]
 	for i in walker.arms.LIST.size():
@@ -745,9 +738,10 @@ func _shots(folder: String) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	var only: PackedStringArray = Settings.args.get("only", "").split(",", false)
 	var list := [
-		["rynek", -14, 46, 1.7, 8, 3], ["james", 6, 24, 1.7, 48, 10], ["dluga", -274, -142, 1.7, -37, 3], ["farny", 10, 128, 1.7, 65, 12], ["bridge", 196, -262, 3.0, -22, 0],
-		["castle", 96, -414, 1.7, -72, 9], ["station", 380, 150, 1.7, 100, 2], ["roth", -150, 770, 1.7, -110, 0], ["bema", -38, 622, 1.7, -140, 8],
-		["above", -150, 420, 170.0, 12, -26], ["river", 40, -360, 40.0, 150, -14], ["roofs", -190, 130, 38.0, 55, -13],
+		["rynek", 8, 44, 1.7, -28, 5], ["rynek_n", -4, 40, 1.7, 2, 6], ["james", -14, 12, 1.7, 62, 9], ["east", -16, 34, 1.7, 95, 6], ["dluga", -120, 38, 1.7, 88, 4], ["gate", -8, -4, 1.7, -78, 5],
+		["farny", 10, 128, 1.7, 65, 12], ["bridge", 196, -262, 2.6, -22, 0], ["castle", 48, -392, 1.7, 8, 7], ["castle_e", 40, -432, 1.7, 98, 6], ["castle_gate", 118, -417, 1.7, -88, 5],
+		["station", 380, 150, 1.7, 100, 2], ["roth", -196, 748, 2.4, -140, 1], ["bema", -38, 622, 1.7, -140, 8], ["above", -150, 420, 170.0, 12, -26], ["river", 40, -330, 26.0, 190, -10],
+		["bank", 150, -300, 3.0, -80, -3], ["roofs", -190, 130, 38.0, 55, -13], ["castle_air", 150, -560, 60.0, 215, -28],
 		["friends", -6, 41.2, 1.6, 180, -4], ["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],
 		["arm4", -14, 34, 1.66, 12, -2, 4], ["arm5", -14, 34, 1.66, 12, -2, 5], ["arm6", -14, 34, 1.66, 12, -2, 6], ["arm7", -14, 34, 1.66, 12, -2, 7],
 	]
