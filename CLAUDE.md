@@ -7,6 +7,11 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 ## Where things are
 - `tools/build_map.py`: material/*.zip (government 3D buildings and topographic data, not committed) -> `data/centre.bin`. Run `python3 -I tools/build_map.py`.
   Game metres: the Rynek is 0,0; x = east, z = south; y = metres above the sea minus 180. The map is 2.4 km across.
+- **1241** (`LEVEL-1241.md`): `tools/old_town.py` (called by build_map.py) makes `data/1241.bin`: wooden houses, palisades, tracks, where you can walk. `scripts/old_town.gd` builds
+  it in the game (gate, platforms, stalls, fires, snow, `set_hour`). `level_1241.gd` (/root/Town/Level) is the level: the host runs the four stages and everyone in them;
+  `fighter.gd` is everyone the computer moves, `folk.gd` their bodies and horses, `paths.gd` the way round things (AStarGrid2D, 1.5 m; long trips go corner to corner of
+  the main road), `level_hud.gd` the screen. Sounds are made in code: `autoload/sfx.gd`, `scripts/audio/sounds_1241.gd` (blocks in `synth.gd`, from Fog Apocalypse).
+  `town.year` is 0 for today, 1241 for the level; `--year=1241 --stage=N` starts there.
 - `scripts/town.gd` builds everything from that file; `PLACES` = keys 1-9. `walker.gd` = you, `arms.gd` = weapons (`LIST`) and their models, `dummy.gd`, `hud.gd`.
 - `BYHAND` in build_map.py: colours, roofs, parapets and styles for single buildings (by characters 9-12 of their number). `scripts/landmarks.gd`: gatehouse, gallery, well, gateway, sundial,
   lamps, benches, fountains. `scripts/grass.gd`: grass near you.
@@ -23,9 +28,13 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   trouble between two real computers.
 
 ## Checking
+- `tests/level.sh` (about 60 s, needs the computer to itself): a computer player plays the four stages of 1241 at once, faster than real time; each must say ALL GOOD.
+  `tests/wifi1241.sh` (40 s): a friend joins 1241, buys, fights, goes down and gets up. `tests/film.sh 2 4` films the computer player (pictures every 7 s into shots/).
+  `tests/loads.sh [--year=1241]` (5 s): does it load. Add `--clock` to see how long the parts take.
 - `tests/check.sh` (20 s, no window) must say ALL GOOD. `tests/shots.sh [names]` takes pictures into `shots/`, in a window off the screen.
 - `tests/shots.sh "" --audit=24 --seed=3` photographs 24 random street corners: the best way to find ugly places. The same seed gives the same corners, to compare before and after.
   `tests/game.pl` runs the game for the tests and stops at once if a script doesn't load. Independent checks can run side by side; measure frames per second with nothing else running (45-60 on this Mac).
+- Never add collision shapes one at a time to a body that's already in the world: fill it first (4,500 car shapes took 18 s the other way).
 - Colours in the map file are ordinary sRGB: the shaders turn them linear with pow 2.2. Colours written in a shader are already linear.
 - The height map's collision shape must be scaled evenly (Jolt), so heights are divided by the cell size.
 

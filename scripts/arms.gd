@@ -5,18 +5,23 @@ extends Node3D
 ## kind: cut (swings), stab (thrusts), bolt (one slow shot), shot (one shot each click), auto (keeps firing)
 const LIST := [
 	{"id": "sword", "name": "Knight's sword", "year": 1241, "kind": "cut", "dmg": 45, "reach": 2.3, "every": 0.62, "info": "The sword of the Piast knights who held this castle against the Mongols."},
-	{"id": "crossbow", "name": "Crossbow", "year": 1241, "kind": "bolt", "dmg": 110, "reach": 120.0, "every": 2.4, "info": "Slow, silent, and it goes through mail. One bolt is said to have saved the town."},
+	{"id": "crossbow", "name": "Crossbow", "year": 1241, "kind": "bolt", "dmg": 110, "reach": 120.0, "every": 2.4, "pierce": true, "info": "Slow, silent, and it goes through mail. One bolt is said to have saved the town."},
 	{"id": "szabla", "name": "Szabla", "year": 1648, "kind": "cut", "dmg": 40, "reach": 2.3, "every": 0.42, "info": "The Polish sabre: light, curved and very quick."},
 	{"id": "kopia", "name": "Hussar's lance", "year": 1683, "kind": "stab", "dmg": 160, "reach": 5.4, "every": 1.5, "info": "The kopia of the winged hussars, about five metres of hollowed fir."},
 	{"id": "kosa", "name": "War scythe", "year": 1794, "kind": "cut", "dmg": 70, "reach": 3.2, "every": 0.95, "info": "A farmer's scythe with the blade set straight. With these they took the cannon at Racławice."},
 	{"id": "vis", "name": "Vis wz. 35", "year": 1939, "kind": "shot", "dmg": 34, "reach": 90.0, "every": 0.2, "info": "Designed and made in Radom. One of the best army pistols of its time."},
 	{"id": "blyskawica", "name": "Błyskawica", "year": 1944, "kind": "auto", "dmg": 24, "reach": 110.0, "every": 0.1, "info": "\"Lightning\": the submachine gun the Polish underground built in secret workshops."},
 	{"id": "grot", "name": "Grot", "year": 2027, "kind": "auto", "dmg": 32, "reach": 300.0, "every": 0.086, "info": "The rifle the Polish army carries today, made in Radom."},
+	{"id": "axe", "name": "Woodcutter's axe", "year": 1241, "kind": "cut", "dmg": 50, "reach": 2.1, "every": 0.72, "info": "Every house has one. It opens doors, logs and helmets."},
+	{"id": "spear", "name": "Spear", "year": 1241, "kind": "stab", "dmg": 62, "reach": 3.3, "every": 0.9, "info": "The weapon of every town guard: long enough to stop a horse."},
+	{"id": "mace", "name": "Mace", "year": 1241, "kind": "cut", "dmg": 62, "reach": 2.0, "every": 0.86, "pierce": true, "info": "Iron on a stick. Armour doesn't help much against it."},
+	{"id": "bow", "name": "Hunting bow", "year": 1241, "kind": "bolt", "dmg": 50, "reach": 90.0, "every": 1.15, "info": "Yew from the woods by Obora. Quick, quiet, and good against anybody without armour."},
 ]
 
 var town: Node3D
 var cam: Camera3D
 var now := 0
+var owned: Array[int] = []        # in a level: only what you have; empty = everything
 var busy := 0.0
 var firing := false
 var _models: Array[Node3D] = []
@@ -25,6 +30,7 @@ var _rest := Vector3(0.26, -0.27, -0.52)
 var _kick := 0.0
 var _mats := {}
 var _flash := OmniLight3D.new()
+var _last_bolt: Node3D
 
 
 func _ready() -> void:
@@ -45,6 +51,14 @@ func _ready() -> void:
 	take(int(Settings.args.get("arm", "0")))
 
 
+## The next one you own, going up or down the list
+func change(by: int) -> void:
+	if owned.is_empty():
+		take(now + by)
+	elif town.level == null or town.level.can_fight():
+		take(owned[posmod(owned.find(now) + by, owned.size())])
+
+
 func take(i: int) -> void:
 	now = posmod(i, LIST.size())
 	for k in _models.size():
@@ -62,14 +76,14 @@ func _unhandled_input(e: InputEvent) -> void:
 			if e.pressed:
 				use()
 		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP:
-			take(now - 1)
+			change(-1)
 		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			take(now + 1)
+			change(1)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if e.physical_keycode == KEY_Q:
-			take(now - 1)
+			change(-1)
 		elif e.physical_keycode == KEY_E:
-			take(now + 1)
+			change(1)
 
 
 func _process(dt: float) -> void:
@@ -79,18 +93,27 @@ func _process(dt: float) -> void:
 	_kick = lerpf(_kick, 0.0, minf(1.0, dt * 14.0))
 	_flash.light_energy = lerpf(_flash.light_energy, 0.0, minf(1.0, dt * 30.0))
 	var sway := Vector3(sin(town.walker.steps()) * 0.012, absf(cos(town.walker.steps())) * 0.010, 0.0) * minf(1.0, town.walker.pace() / 3.0)
-	_hand.position = _hand.position.lerp(_rest + sway + Vector3(0, _kick * 0.02, _kick * 0.07), minf(1.0, dt * 12.0))
+	if town.level != null:                 # held across you to keep them off
+		_hand.rotation.z = lerpf(_hand.rotation.z, 1.0 if town.level.blocking else 0.0, minf(1.0, dt * 12.0))
+	_hand.position = _hand.position.lerp(_rest + (Vector3(-0.2, 0.12, 0.05) if town.level != null and town.level.blocking else Vector3.ZERO) + sway + Vector3(0, _kick * 0.02, _kick * 0.07), minf(1.0, dt * 12.0))
 
 
 func use() -> void:
-	if busy > 0.0:
+	if town.level != null and town.level.shop != "":          # a click closes the stall and gets on with it
+		town.level.shop = ""
+	if busy > 0.0 or not visible or (town.level != null and not town.level.can_fight()):
 		return
 	var w: Dictionary = LIST[now]
+	if town.level != null and not town.level.has_shot(now):
+		busy = 0.6
+		return
 	busy = w["every"]
 	town.together.used(now)
 	match w["kind"]:
 		"cut":
 			var side := 1.0 if randf() < 0.5 else -1.0
+			if town.level != null:
+				town.level.sound("swing", cam.global_position)
 			var t := create_tween()
 			var e: float = w["every"]
 			t.tween_property(_hand, "rotation", Vector3(0.55, -0.7 * side, 0.5 * side), e * 0.22).set_ease(Tween.EASE_OUT)
@@ -103,6 +126,8 @@ func use() -> void:
 			t.tween_property(_hand, "position", _rest + Vector3(-0.1, 0.05, -1.1), 0.12)
 			t.tween_callback(_strike.bind(w))
 		_:
+			if town.level != null:
+				town.level.sound("twang", cam.global_position)
 			_shoot(w)
 
 
@@ -113,16 +138,28 @@ func _ray(reach: float) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
 
-## Swords and lances: whatever dummy is in front of you and close enough
+## Swords and lances: whatever is in front of you and near enough, the best-placed first (the way Fog Apocalypse's
+## knife picks), aimed at the middle of them, and never through a wall or the shut gate
 func _strike(w: Dictionary) -> void:
 	var a := cam.global_position
 	var fwd := -cam.global_basis.z
+	var found := []
 	for d in get_tree().get_nodes_in_group("target"):
-		var to: Vector3 = d.global_position + Vector3.UP * 1.2 - a
-		if to.length() < float(w["reach"]) + 0.3 and fwd.dot(to.normalized()) > (0.9 if w["kind"] == "stab" else 0.55):
-			d.hit(LIST.find(w), fwd)
-			if w["kind"] == "stab":
-				return
+		var mid: Vector3 = d.heart() if d.has_method("heart") else d.global_position + Vector3.UP * 1.2
+		var to: Vector3 = mid - a
+		var flat := Vector2(to.x, to.z).length()
+		var ok: bool = flat < float(w["reach"]) + 0.45 and absf(to.y) < 2.2 and fwd.dot(to.normalized()) > (0.86 if w["kind"] == "stab" else 0.55)
+		if ok and town.level != null and not town.level.sees(a, mid):
+			ok = false
+		if ok:
+			found.append([fwd.dot(to.normalized()) * 2.0 - flat * 0.25, d])
+	found.sort_custom(func(p: Array, q: Array) -> bool: return p[0] > q[0])
+	for i in mini(found.size(), 1 if w["kind"] == "stab" else 3):
+		found[i][1].hit(LIST.find(w), fwd)
+	if found.size() > 0 and town.level != null:
+		var t := create_tween()                   # the blade stops in them for a moment
+		t.tween_property(_hand, "position", _hand.position, 0.06)
+		town.walker.shake(0.12 if w["id"] in ["mace", "axe"] else 0.05)
 
 
 func _shoot(w: Dictionary) -> void:
@@ -133,6 +170,7 @@ func _shoot(w: Dictionary) -> void:
 	if w["kind"] == "bolt":
 		var b := _part(null, "cyl", Vector3(0.012, 0.42, 0.012), Vector3.ZERO, Vector3.ZERO, "wood")
 		town.add_child(b)
+		_last_bolt = b
 		b.global_position = muzzle
 		if muzzle.distance_to(end) > 0.3:
 			b.look_at(end, Vector3.UP if absf((end - muzzle).normalized().y) < 0.95 else Vector3.RIGHT)
@@ -142,7 +180,7 @@ func _shoot(w: Dictionary) -> void:
 		t.tween_callback(_land.bind(r, w))
 		town.get_tree().create_timer(20.0).timeout.connect(b.queue_free)
 		_models[now].get_node("bolt").visible = false
-		get_tree().create_timer(1.7).timeout.connect(_reloaded)
+		get_tree().create_timer(float(w["every"]) * 0.7).timeout.connect(_reloaded.bind(now))
 	else:
 		_flash.light_energy = 5.0
 		var im := ImmediateMesh.new()
@@ -159,8 +197,8 @@ func _shoot(w: Dictionary) -> void:
 		_land(r, w)
 
 
-func _reloaded() -> void:
-	_models[1].get_node("bolt").visible = true
+func _reloaded(i: int) -> void:
+	_models[i].get_node("bolt").visible = true
 
 
 func _land(r: Dictionary, w: Dictionary) -> void:
@@ -168,7 +206,11 @@ func _land(r: Dictionary, w: Dictionary) -> void:
 		return
 	var o: Object = r["collider"]
 	if is_instance_valid(o) and o.has_method("hit"):
-		o.hit(LIST.find(w), -cam.global_basis.z)
+		o.hit(LIST.find(w), -cam.global_basis.z, r["position"])
+		if w["kind"] == "bolt" and o.get("folk") != null and _last_bolt != null and is_instance_valid(_last_bolt):
+			_last_bolt.reparent(o.folk)                   # it stays in them
+	elif w["kind"] == "bolt" and town.level != null:
+		town.level.puff(r["position"], Color(0.80, 0.83, 0.88), 6)
 	elif w["kind"] != "bolt":
 		var p := CPUParticles3D.new()
 		p.one_shot = true
@@ -248,12 +290,22 @@ func _part(to: Node3D, shape: String, size: Vector3, at: Vector3, turn: Vector3,
 
 
 func _glove(m: Node3D, id: String) -> void:
-	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia"]
+	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "spear", "bow"]
 	for k in (2 if two else 1):
-		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5}[id])
+		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "spear": -0.55, "bow": -0.42}[id])
 		if id in ["vis", "blyskawica", "grot", "crossbow"] and k == 0:
 			g = Vector3(0, -0.075, 0.03)
-		_part(m, "ball", Vector3(0.048, 0.046, 0.058), g, Vector3.ZERO, "skin")
+		# a fist: the palm, four fingers round the handle, a thumb across them
+		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "axe", "mace"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "kosa"] else Vector3(0, 0.98, -0.2))
+		if k == 1 and id != "bow":
+			up = Vector3(0, 0.1, -0.99)
+		var out := up.cross(Vector3.RIGHT).normalized()
+		_part(m, "ball", Vector3(0.036, 0.040, 0.043), g + Vector3(0.012, 0, 0) - out * 0.004, Vector3.ZERO, "skin")
+		for i in 4:
+			var at := g + up * (0.031 - i * 0.0205)
+			_part(m, "ball", Vector3(0.0135, 0.0120, 0.0190), at + Vector3(-0.006, 0, 0) + out * 0.026, Vector3.ZERO, "skin")
+			_part(m, "ball", Vector3(0.0130, 0.0115, 0.0180), at + Vector3(-0.027, 0, 0) + out * 0.008, Vector3.ZERO, "skin")
+		_part(m, "ball", Vector3(0.0130, 0.0130, 0.0230), g + up * 0.040 + Vector3(-0.012, 0, 0) - out * 0.010, Vector3.ZERO, "skin")
 		var arm := _part(m, "cyl", Vector3(0.062, 0.42, 0.042), g + (Vector3(0.05, -0.12, 0.20) if k == 0 else Vector3(-0.13, -0.14, 0.17)), Vector3(-1.05, 0.0, 0.0), "sleeve")
 		arm.rotation.y = 0.22 if k == 0 else -0.62
 
@@ -317,6 +369,88 @@ func _make_kosa(m: Node3D) -> void:
 		_part(t, "box", Vector3(0.006, 0.072 * (1.0 - pow(i / 13.0, 2.4)) + 0.006, 0.066), p + d * 0.03, Vector3(a, 0, 0), "steel")
 		p += d * 0.06
 		a += 0.035
+
+
+func _make_axe(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.95, 0.12, 0.10)
+	m.add_child(t)
+	_part(t, "cyl", Vector3(0.018, 0.82, 0.015), Vector3(0, 0, -0.28), Vector3(-PI / 2, 0, 0), "ash")
+	_part(t, "box", Vector3(0.036, 0.060, 0.075), Vector3(0, 0, -0.62), Vector3.ZERO, "steel")
+	for i in 5:
+		_part(t, "box", Vector3(0.026 - i * 0.0045, 0.030, 0.085 + i * 0.024), Vector3(0, 0.040 + i * 0.026, -0.62 + i * 0.004), Vector3.ZERO, "steel")
+
+
+func _make_spear(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.06, 0.06, 0)
+	m.add_child(t)
+	_part(t, "cyl", Vector3(0.017, 2.5, 0.014), Vector3(0, 0, -0.55), Vector3(-PI / 2, 0, 0), "ash")
+	_part(t, "cyl", Vector3(0.020, 0.14, 0.012), Vector3(0, 0, -1.83), Vector3(-PI / 2, 0, 0), "steel")
+	_part(t, "box", Vector3(0.048, 0.010, 0.17), Vector3(0, 0, -1.96), Vector3.ZERO, "steel")
+	_part(t, "box", Vector3(0.034, 0.010, 0.034), Vector3(0, 0, -2.045), Vector3(0, PI / 4, 0), "steel")
+	_part(t, "box", Vector3(0.012, 0.018, 0.20), Vector3(0, 0, -1.94), Vector3.ZERO, "dark")
+
+
+func _make_mace(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.95, 0.12, 0.10)
+	m.add_child(t)
+	_part(t, "cyl", Vector3(0.017, 0.62, 0.015), Vector3(0, 0, -0.20), Vector3(-PI / 2, 0, 0), "wood")
+	_part(t, "ball", Vector3(0.048, 0.048, 0.060), Vector3(0, 0, -0.55), Vector3.ZERO, "dark")
+	for i in 6:
+		_part(t, "box", Vector3(0.010, 0.075, 0.105), Vector3(cos(TAU * i / 6.0), sin(TAU * i / 6.0), 0) * 0.045 + Vector3(0, 0, -0.55), Vector3(0, 0, TAU * i / 6.0 + PI / 2), "steel")
+	_part(t, "cyl", Vector3(0.020, 0.14, 0.020), Vector3(0, 0, 0.03), Vector3(PI / 2, 0, 0), "leather")
+
+
+func _make_bow(m: Node3D) -> void:
+	var t := Node3D.new()                          # held across, a little tilted
+	t.position = Vector3(-0.10, 0.02, -0.42)
+	t.rotation = Vector3(0, 0, -0.35)
+	m.add_child(t)
+	_part(t, "box", Vector3(0.030, 0.16, 0.034), Vector3.ZERO, Vector3.ZERO, "leather")
+	for s in [1.0, -1.0]:
+		var p := Vector3(0, 0.07 * s, 0)
+		var a := 0.10
+		for i in 9:
+			var d := Vector3(0, cos(a) * s, sin(a))
+			_part(t, "box", Vector3(0.028 - i * 0.0018, 0.088, 0.022 - i * 0.0014), p + d * 0.04, Vector3(a * s, 0, 0), "ash")
+			p += d * 0.080
+			a += 0.055
+		var nock := Vector3(0, 0, 0.40)
+		var c := _part(t, "cyl", Vector3(0.0028, p.distance_to(nock), 0.0028), (p + nock) * 0.5, Vector3.ZERO, "cord")
+		c.basis = Basis(Quaternion(Vector3.UP, (p - nock).normalized()))
+	var b := Node3D.new()
+	b.name = "bolt"
+	m.add_child(b)
+	_part(b, "cyl", Vector3(0.0055, 0.74, 0.0055), Vector3(-0.085, 0.03, -0.42), Vector3(-PI / 2, 0, 0), "ash")
+	_part(b, "cyl", Vector3(0.011, 0.06, 0.001), Vector3(-0.085, 0.03, -0.82), Vector3(-PI / 2, 0, 0), "steel")
+
+
+## One mesh for a whole weapon: for crowds
+static var _welded := {}
+static func welded(id: String) -> Mesh:
+	if not _welded.has(id):
+		var n := held(id)
+		var by := {}
+		var stack: Array = [[n, Transform3D()]]
+		while stack.size() > 0:
+			var q: Array = stack.pop_back()
+			for c: Node3D in q[0].get_children():
+				var t: Transform3D = q[1] * c.transform
+				stack.append([c, t])
+				if c is MeshInstance3D:
+					var m: Material = c.material_override
+					if not by.has(m):
+						by[m] = SurfaceTool.new()
+					by[m].append_from(c.mesh, 0, t)
+		var mesh: ArrayMesh = null
+		for m: Material in by:
+			mesh = by[m].commit(mesh)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, m)
+		n.free()
+		_welded[id] = mesh
+	return _welded[id]
 
 
 func _make_crossbow(m: Node3D) -> void:

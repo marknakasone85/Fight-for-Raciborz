@@ -1,6 +1,7 @@
 # Phase 1: The Horde
 
-> **This phase is moving to its own time: 1241 (asked).** The places, levels, people and celebration below stay. The weapons, vehicles and enemies change to the ones in `ERAS.md`. Not rewritten yet.
+> **This phase is moving to its own time: 1241 (asked).** Its first level is built: see `LEVEL-1241.md`. The places, levels, people and celebration below stay
+> for the levels still to come; the weapons, vehicles and enemies change to the ones in `ERAS.md`.
 
 From Holy Thursday night to Easter morning **(asked: keep Easter)**, straight after phase 0. The river comes over its banks and the dead come with it. No army has arrived and nobody is
 coming to help. History's echo is **January 1241, when the castle threw back the Mongols** (real).

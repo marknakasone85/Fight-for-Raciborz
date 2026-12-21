@@ -102,6 +102,13 @@ func show_arm(w: Dictionary) -> void:
 	_fact.text = w["info"]
 
 
+## In a level there's nowhere to jump to and nothing to fly over
+func for_level() -> void:
+	_help.text = "W A S D  walk     Shift  run     Space  jump     left button  fight     right button  hold them off\nmouse wheel or Q E  another weapon     R  eat     F  talk, buy, use     H  hide this     Esc  menu"
+	_help.offset_bottom = -78
+	_help.offset_top = -78
+
+
 func gold(n: int) -> void:
 	_gold.text = "%d gold złoty" % n
 

@@ -59,6 +59,7 @@ func _show(all: Dictionary) -> void:
 		var m: Array = all[id]
 		if not people.has(id):
 			var p := Person.new()
+			p.town = town
 			p.setup(Net.player_name(id), seat(id))
 			add_child(p)
 			p.position = m[0]
@@ -83,6 +84,26 @@ func _left(id: int) -> void:
 		people.erase(id)
 
 
+## The host: gold for somebody, or (below zero) from them. False if they haven't got it
+func pay(who: int, n: int) -> bool:
+	if who == 1:
+		if town.gold + n < 0:
+			return false
+		town.earn(n)
+		return true
+	var pid := Net.player_pid(who)
+	var have := int(_gold.get(pid, _purse()))
+	if have + n < 0:
+		return false
+	_gold[pid] = have + n
+	_s_gold.rpc_id(who, _gold[pid])
+	return true
+
+
+func _purse() -> int:
+	return 40 if town.year == 1241 else 0
+
+
 # ---------------------------------------------------------------- from friends to the host
 @rpc("any_peer", "call_remote", "reliable")
 func _c_hello() -> void:
@@ -95,7 +116,7 @@ func _c_hello() -> void:
 	var men := []
 	for m in town.men:
 		men.append([m.hp, m.down])
-	_s_welcome.rpc_id(id, int(_gold.get(Net.player_pid(id), 0)), men)
+	_s_welcome.rpc_id(id, int(_gold.get(Net.player_pid(id), _purse())), men)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")

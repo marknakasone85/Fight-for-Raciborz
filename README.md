@@ -4,7 +4,22 @@ A first-person game about one real Polish town that wouldn't give in: **Racibór
 hasn't happened yet. You walk its real streets and fight with the weapons of each age, many of them made in Poland: the hussar's lance, the
 war scythe, the Vis, the Błyskawica, the Grot.
 
-Made with [Godot](https://godotengine.org) 4.8. **It's early days:** right now it's a town to walk around in, alone or with friends, with eight weapons to try.
+Made with [Godot](https://godotengine.org) 4.8. **It's early days:** there's one level so far, **1241: the Mongols at the gate**, alone or with friends,
+and today's town to walk around in.
+
+![Racibórz in January 1241: the town, the river and the bridge to the castle](previews/1241-castle.jpg)
+
+## 1241
+
+Four stages and a feast: hold the market, get the people over the bridge, hold the castle gate through the night, and take the one shot that matters.
+With an axe, a sword, a spear, a mace, a hunting bow, and the old duke's crossbow from the bottom of the castle well. In full in [LEVEL-1241.md](LEVEL-1241.md).
+
+| | |
+|---|---|
+| ![Mongols, the drowned, the castle guard with the Silesian eagle, the people of the town](previews/1241-people.jpg) | ![The castle gate](previews/1241-gate.jpg) |
+| ![The gate at night](previews/1241-the-gate-at-night.jpg) | ![The feast](previews/1241-feast.jpg) |
+
+## Racibórz today
 
 ![The Rynek](previews/town-rynek.jpg)
 
@@ -26,10 +41,11 @@ Double-click **Play Racibórz.command**, or run `godot --path .` in this folder.
 | **W A S D** | walk | **Mouse** | look |
 | **Shift** | run | **Click** | use your weapon |
 | **Space** | jump | **Mouse wheel**, **Q E** | change it |
-| **1 to 9** | go to a place | **F** | fly, to look from above |
+| **Right button** | hold them off (better with a shield) | **R** | eat |
+| **F** | talk, buy, use (in 1241); fly (today) | **1 to 9** | buy (in a shop); go to a place (today) |
 | **H** | hide the buttons | **Esc** | menu |
 
-The straw men on the Rynek are there to be hit. Each one you knock down is worth a gold złoty.
+In today's town the straw men on the Rynek are there to be hit. Each one you knock down is worth a gold złoty.
 
 **Together, up to four:** everybody on the same Wi-Fi. One person presses *Open my town to friends on this Wi-Fi*; the others see it in their list and press
 *Join*. On a Mac, press **Allow** if it asks about your local network. If the Wi-Fi drops, *Join ...'s town again* gives you your gold back.
@@ -45,7 +61,7 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 
 ## What's coming
 
-- The first real level: 1241, the Mongols at the castle, and what comes out of the river
+- The next phase: 1648, the Cossacks and the Tatars
 - Shops, food, and the same gold złoty in every century
 - A side quest about the Polish soldiers who changed sides and helped free Haiti
 - Downloads for Mac, Windows and Linux, so nobody needs Godot

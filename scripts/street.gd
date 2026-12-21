@@ -161,8 +161,7 @@ func _plate() -> StandardMaterial3D:
 func _cars() -> void:
 	var spots := [[] as Array[Transform3D], [] as Array[Transform3D], [] as Array[Transform3D]]
 	var cols := [PackedColorArray(), PackedColorArray(), PackedColorArray()]
-	var body := StaticBody3D.new()
-	add_child(body)
+	var body := StaticBody3D.new()          # (filled before it goes into the world: one shape at a time in it is very slow)
 	for c in town.head["cars"]:
 		var k := int(c[3])
 		var turn := Basis(Vector3.UP, c[2])
@@ -192,6 +191,7 @@ func _cars() -> void:
 			top.shape = bt
 			top.transform = t.translated_local(Vector3(0, 1.2, l * 0.09))
 			body.add_child(top)
+	add_child(body)
 	for k in 3:
 		_mine(func() -> void: town._many(_car_mesh(BODIES[k]), spots[k], 120.0, 420.0, cols[k]))
 
@@ -393,7 +393,6 @@ func _stops() -> void:
 	mesh.surface_set_material(2, blue)
 	var spots: Array[Transform3D] = []
 	var body := StaticBody3D.new()
-	add_child(body)
 	for s in town.head["stops"]:
 		var t := Transform3D(Basis(Vector3.UP, s[3]), Vector3(s[1], town.height(s[1], s[2]), s[2]))
 		spots.append(t)
@@ -406,4 +405,5 @@ func _stops() -> void:
 			cs.shape = bx
 			cs.transform = t.translated_local(w[0])
 			body.add_child(cs)
+	add_child(body)
 	_mine(func() -> void: town._many(mesh, spots, 200.0, 260.0))

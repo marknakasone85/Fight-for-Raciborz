@@ -1,0 +1,202 @@
+extends RefCounted
+## The way round the houses, fences and river for everybody the computer moves: a grid of 1.5 m squares over the old
+## town, the bridge and the castle.
+
+const CELL := 1.5
+const X0 := -360.0
+const Z0 := -570.0
+const W := 460
+const H := 612
+
+var town: Node3D
+var grid := AStarGrid2D.new()
+var shut := false                 # the castle's gate
+var _part := PackedInt32Array()   # which squares hang together
+var _job := -1
+
+
+func setup(t: Node3D, blocks: Array) -> void:
+	town = t
+	grid.region = Rect2i(0, 0, W, H)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.jumping_enabled = true
+	grid.update()
+	var im: Image = town.picture("solid", "1241")
+	im.convert(Image.FORMAT_L8)
+	var px := im.get_data()
+	var s := im.get_width()
+	var wet: float = town.river + 0.55
+	for j in H:
+		var z := Z0 + (j + 0.5) * CELL
+		var b := int(z + 1200.0)
+		for i in W:
+			var x := X0 + (i + 0.5) * CELL
+			var a := int(x + 1200.0)
+			var k := b * s + a
+			if px[k] + px[k + 1] + px[k - 1] + px[k + s] + px[k - s] > 90 or (town.hgt[int((z + 1200.0) / 3.0) * int(town.n) + int((x + 1200.0) / 3.0)] < wet and town.floor_at(x, z) < wet + 1.0):
+				grid.set_point_solid(Vector2i(i, j))
+	for q: Array in blocks:
+		var r: float = q[2]
+		for j in range(int((q[1] - r - Z0) / CELL), int((q[1] + r - Z0) / CELL) + 1):
+			for i in range(int((q[0] - r - X0) / CELL), int((q[0] + r - X0) / CELL) + 1):
+				grid.set_point_solid(Vector2i(i, j))
+
+
+## Numbers the pieces of open ground, with the castle's gate open, on a background thread (it takes about half a
+## second). Until it's done every two places count as joined.
+func join() -> void:
+	var solid := PackedByteArray()
+	solid.resize(W * H)
+	for s in W * H:
+		solid[s] = 1 if grid.is_point_solid(Vector2i(s % W, s / W)) else 0
+	_job = WorkerThreadPool.add_task(_number.bind(solid), false, "paths")
+
+
+func _number(solid: PackedByteArray) -> void:
+	var part := PackedInt32Array()
+	part.resize(W * H)
+	part.fill(0)
+	var n := 0
+	var todo := PackedInt32Array()
+	todo.resize(W * H)
+	for s in W * H:
+		if part[s] != 0 or solid[s] == 1:
+			continue
+		n += 1
+		part[s] = n
+		var top := 0
+		todo[0] = s
+		top = 1
+		while top > 0:
+			top -= 1
+			var c := todo[top]
+			var x := c % W
+			if x > 0 and part[c - 1] == 0 and solid[c - 1] == 0:
+				part[c - 1] = n
+				todo[top] = c - 1
+				top += 1
+			if x < W - 1 and part[c + 1] == 0 and solid[c + 1] == 0:
+				part[c + 1] = n
+				todo[top] = c + 1
+				top += 1
+			if c >= W and part[c - W] == 0 and solid[c - W] == 0:
+				part[c - W] = n
+				todo[top] = c - W
+				top += 1
+			if c < W * (H - 1) and part[c + W] == 0 and solid[c + W] == 0:
+				part[c + W] = n
+				todo[top] = c + W
+				top += 1
+	_part = part
+
+
+func joined(a: Vector3, b: Vector3) -> bool:
+	if _part.size() != W * H:
+		return true
+	var i := nearest(a)
+	var j := nearest(b)
+	return _part[i.y * W + i.x] == _part[j.y * W + j.x]
+
+
+func finish() -> void:
+	if _job >= 0:
+		WorkerThreadPool.wait_for_task_completion(_job)
+		_job = -1
+
+
+## Inside the castle's fence
+static func inside(p: Vector3) -> bool:
+	return p.x < 121.0 and p.x > -30.0 and p.z < -375.0 and p.z > -530.0
+
+
+func shut_gate(on: bool) -> void:
+	shut = on
+	for z in range(-424, -413):
+		for x: float in [120.3, 121.8]:
+			var c := cell(Vector3(x, 0, z))
+			grid.set_point_solid(c, on or absf(z + 419.0) > 2.6)
+
+
+func cell(p: Vector3) -> Vector2i:
+	return Vector2i(clampi(int((p.x - X0) / CELL), 0, W - 1), clampi(int((p.z - Z0) / CELL), 0, H - 1))
+
+
+func place(c: Vector2i) -> Vector3:
+	var x := X0 + (c.x + 0.5) * CELL
+	var z := Z0 + (c.y + 0.5) * CELL
+	return Vector3(x, town.floor_at(x, z), z)
+
+
+func open(p: Vector3) -> bool:
+	return not grid.is_point_solid(cell(p))
+
+
+## The nearest open square
+func nearest(p: Vector3, far := 9) -> Vector2i:
+	var c := cell(p)
+	if not grid.is_point_solid(c):
+		return c
+	for r in range(1, far):
+		var best := Vector2i(-1, -1)
+		var d := 1e9
+		for i in range(-r, r + 1):
+			for j in range(-r, r + 1):
+				if maxi(absi(i), absi(j)) == r:
+					var q := Vector2i(clampi(c.x + i, 0, W - 1), clampi(c.y + j, 0, H - 1))
+					var e := Vector2(i, j).length()
+					if e < d and not grid.is_point_solid(q):
+						d = e
+						best = q
+		if best.x >= 0:
+			return best
+	return c
+
+
+## For a long trip: the next corner of the main road from the market to the castle, so nobody has to work out the
+## whole way at once (that takes long enough to make the picture stutter)
+func stage_post(a: Vector3, b: Vector3) -> Vector3:
+	if Vector2(a.x - b.x, a.z - b.z).length() < 75.0:
+		return b
+	var way: Array = town.old["way"]
+	var i := _on_way(a, way)
+	var j := _on_way(b, way)
+	if absi(i - j) < 2:
+		return b
+	var near := Vector2(way[i][0] - a.x, way[i][1] - a.z).length()
+	var k := i if near > 40.0 else i + signi(j - i) * mini(2, absi(j - i))          # (always ahead: never back to the last one)
+	return Vector3(way[k][0], 0, way[k][1])
+
+
+func _on_way(p: Vector3, way: Array) -> int:
+	var best := 0
+	var far := 1e9
+	for i in way.size():
+		var d := Vector2(way[i][0] - p.x, way[i][1] - p.z).length_squared()
+		if d < far:
+			far = d
+			best = i
+	return best
+
+
+func find(a: Vector3, b: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if (shut and inside(a) != inside(b)) or not joined(a, b):          # (looking for a way that isn't there takes a third of a second)
+		return out
+	b = stage_post(a, b)
+	var ids := grid.get_id_path(nearest(a), nearest(b))
+	for i in ids.size():
+		out.append(place(ids[i]))
+	return out
+
+
+## Nothing in the way between two spots (so corners can be cut)
+func clear(a: Vector3, b: Vector3) -> bool:
+	var d := Vector2(b.x - a.x, b.z - a.z).length()
+	var n := int(d / 0.7) + 1
+	for i in range(1, n + 1):
+		var p := a.lerp(b, float(i) / n)
+		if grid.is_point_solid(cell(p)):
+			return false
+	return true

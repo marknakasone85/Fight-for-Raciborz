@@ -12,11 +12,21 @@ const BRICK := Color(0.60, 0.42, 0.33)
 
 var town: Node3D
 var st := SurfaceTool.new()
+var roof := TILE                  # (snow in 1241)
 
 
 func build() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
+	if town.year == 1241:                 # only the castle's own old parts
+		roof = Color(0.80, 0.83, 0.88)
+		_gatehouse()
+		_wall_walk()
+		_west_wall()
+		_duke_gallery()
+		_well()
+		_finish(true)
+		return
 	for p in town.head["parapets"]:
 		_parapet(p)
 	_gateway()
@@ -472,7 +482,7 @@ func _gatehouse() -> void:
 	var hz := n * (deep * 0.5 + 0.55)
 	var r0 := c0 + n * 4.5 + Vector3.UP * 7.2
 	var r1 := c0 - n * 4.5 + Vector3.UP * 7.2
-	st.set_color(TILE)
+	st.set_color(roof)
 	tri(c0 - hx + hz, c0 + hx + hz, r0)
 	tri(c0 + hx - hz, c0 - hx - hz, r1)
 	quad(c0 + hx + hz, c0 + hx - hz, r1, r0)
@@ -508,7 +518,7 @@ func _wall_walk() -> void:
 			if i % 2 == 1:
 				arch(c + Vector3.UP * 4.1, x, n, 1.2, 1.1, Color(0.16, 0.20, 0.13), 0.03)
 			_railing(a + x * (l * i / k) + n * 1.62 + Vector3.UP * 3.72, a + x * (l * (i + 1) / k) + n * 1.62 + Vector3.UP * 3.72)
-	st.set_color(TILE)
+	st.set_color(roof)
 	quad(a + n * 2.1 + Vector3.UP * 6.35, b + n * 2.1 + Vector3.UP * 6.35, b - n * 1.1 + Vector3.UP * 7.9, a - n * 1.1 + Vector3.UP * 7.9)
 	quad(b - n * 1.1 + Vector3.UP * 7.9, a - n * 1.1 + Vector3.UP * 7.9, a - n * 1.4 + Vector3.UP * 6.9, b - n * 1.4 + Vector3.UP * 6.9)
 
@@ -524,7 +534,7 @@ func _west_wall() -> void:
 		var g := ground(p.x, p.z)
 		var h: float = 3.2 + 0.5 * sin(i * 2.1) - 0.09 * i
 		box(g - Vector3.UP * 0.5, x, n, Vector3(3.2, h + 0.5, 1.0), BRICK.darkened(0.08 + 0.05 * float(i % 3)))
-		box(g + Vector3.UP * h, x, n, Vector3(3.22, 0.14, 1.2), TILE.darkened(0.15))
+		box(g + Vector3.UP * h, x, n, Vector3(3.22, 0.14, 1.2), roof.darkened(0.1))
 
 
 func _railing(p: Vector3, q: Vector3) -> void:
@@ -558,7 +568,7 @@ func _duke_gallery() -> void:
 			arch(c, x, n, 2.35, 1.55, CREAM, 0.26)
 			arch(c, x, n, 1.95, 1.55, DARK, 0.30)
 			_railing(a + x * (l * i / k) + n * 1.9 + Vector3.UP * 4.1, a + x * (l * (i + 1) / k) + n * 1.9 + Vector3.UP * 4.1)
-	st.set_color(TILE)
+	st.set_color(roof)
 	quad(a + n * 2.4 + Vector3.UP * 7.5, b + n * 2.4 + Vector3.UP * 7.5, b + Vector3.UP * 8.7, a + Vector3.UP * 8.7)
 
 

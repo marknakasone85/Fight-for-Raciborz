@@ -10,6 +10,7 @@ const Dummy := preload("res://scripts/dummy.gd")
 const Together := preload("res://scripts/together.gd")
 const Landmarks := preload("res://scripts/landmarks.gd")
 const Street := preload("res://scripts/street.gd")
+const OldTown := preload("res://scripts/old_town.gd")
 const Grass := preload("res://scripts/grass.gd")
 
 ## Places to jump to: name, x, z, which way to look (degrees, 0 = north), up or down
@@ -19,7 +20,11 @@ const PLACES := [
 	["The station", 392.0, 176.0, 160.0], ["Park Roth", -196.0, 748.0, -140.0], ["The old hospital, ul. Bema", -38.0, 622.0, -140.0],
 ]
 
+var year := 0                    # 0 = today; 1241 = the first level
 var head := {}
+var old := {}                    # what data/1241.bin says
+var era: Node3D                  # scripts/old_town.gd, in 1241
+var level: Node                  # the level being played, if any
 var hgt := PackedFloat32Array()
 var n := 0
 var cell := 4.0
@@ -32,47 +37,75 @@ var gold := 0
 var halinka := Vector2.ZERO
 var men: Array[Node3D] = []       # the straw men
 var together := Together.new()
-var _bytes := PackedByteArray()
-var _base := 0
+var _books := {}                 # map file -> [its bytes, where the numbers start]
+var _env: WorldEnvironment
+var _old_pic := -1
+var _old_tex: Image
+var _walls := ShaderMaterial.new()
+var _roofs := ShaderMaterial.new()
 var _pics: Array[Image] = []
 var _noise: Texture2D
 
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
+	_tick_at = t0
+	year = int(Net.cfg.get("year", 0))
+	if Settings.has_arg("year"):
+		year = int(Settings.arg("year"))
 	_read()
+	_tick("_read()")
+	_start_ground()
 	_light()
+	_tick("_light()")
 	_ground()
+	_tick("_ground()")
 	_houses()
+	_tick("_houses()")
 	_water()
+	_tick("_water()")
 	_bridges()
-	_rails()
+	_tick("_bridges()")
 	_plants()
-	_huts()
-	_street_things()
+	_tick("_plants()")
+	if year == 0:
+		_rails()
+		_huts()
+		_street_things()
 	var marks := Landmarks.new()
 	marks.town = self
 	add_child(marks)
 	marks.build()
-	var street := Street.new()
-	street.name = "Street"
-	street.town = self
-	add_child(street)
-	street.build()
+	_tick("marks.build()")
+	if year == 0:
+		var street := Street.new()
+		street.name = "Street"
+		street.town = self
+		add_child(street)
+		street.build()
+	else:
+		era = OldTown.new()
+		era.name = "OldTown"
+		era.town = self
+		add_child(era)
+		era.build()
+		_tick("era.build()")
 	together.name = "Together"
 	together.town = self
 	add_child(together)
 	walker = Walker.new()
 	walker.town = self
 	add_child(walker)
-	var grass := Grass.new()
-	grass.town = self
-	add_child(grass)
+	if year == 0:
+		var grass := Grass.new()
+		grass.town = self
+		add_child(grass)
 	hud = Hud.new()
 	hud.town = self
 	add_child(hud)
+	_tick("add_child(hud)")
 	walker.arms.take(walker.arms.now)
-	for p in [[-9, 24], [-6, 22.5], [-3, 24], [-20, 14], [10, 26]]:        # straw men on the Rynek to practise on
+	for p in [[-9, 24], [-6, 22.5], [-3, 24], [-20, 14], [10, 26]] if year == 0 else []:        # straw men on the Rynek to practise on
 		var d := Dummy.new()
 		d.town = self
 		d.n = men.size()
@@ -80,10 +113,15 @@ func _ready() -> void:
 		d.position = Vector3(p[0], height(p[0], p[1]), p[1])
 		add_child(d)
 	go_to(int(Settings.args.get("place", "0")))
-	if Net.is_online():              # side by side, not inside each other
+	if year == 1241 and not Settings.has_arg("nolevel"):
+		level = load("res://scripts/level_1241.gd").new()
+		level.name = "Level"
+		level.town = self
+		add_child(level)
+	if Net.is_online() and year == 0:              # side by side, not inside each other
 		walker.global_position += Vector3(together.seat(multiplayer.get_unique_id()) * 1.4 - 2.1, 0, 1.5)
 	print("TOWN ready in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
-	_bytes = PackedByteArray()
+	_books.clear()
 	if Settings.args.has("test") and Settings.args["test"] != "":
 		var t: Node = load("res://tests/%s.gd" % Settings.args["test"].validate_filename()).new()
 		t.town = self
@@ -92,6 +130,13 @@ func _ready() -> void:
 		_test()
 	elif Settings.args.has("shots"):
 		_shots(Settings.args["shots"])
+
+
+var _tick_at := 0
+func _tick(what: String) -> void:
+	if Settings.has_arg("clock"):
+		print("     clock: %s %d ms" % [what, Time.get_ticks_msec() - _tick_at])
+	_tick_at = Time.get_ticks_msec()
 
 
 func earn(n_: int) -> void:
@@ -110,20 +155,22 @@ func go_to(i: int) -> void:
 
 # ------------------------------------------------------------------ the map file
 func _read() -> void:
-	var f := FileAccess.open("res://data/centre.bin", FileAccess.READ)
-	if f == null:
-		push_error("data/centre.bin is missing: run  python3 -I tools/build_map.py")
+	head = _open("centre")
+	if year == 1241:
+		old = _open("1241")
+	if head.is_empty() or (year == 1241 and old.is_empty()):
 		get_tree().quit(1)
 		return
-	_bytes = f.get_buffer(f.get_length())
-	var ln := _bytes.decode_u32(4)
-	head = JSON.parse_string(_bytes.slice(8, 8 + ln).get_string_from_utf8())
-	_base = 8 + ln
 	n = int(head["n"])
 	cell = head["cell"]
 	half = head["half"]
 	hgt = _part("ground").to_float32_array()
-	for i in 4:
+	if year == 1241:                     # (today's pictures of the streets aren't needed; the 1241 one is read meanwhile)
+		_old_pic = WorkerThreadPool.add_task(func() -> void:
+			var im := picture("pic0", "1241")
+			im.generate_mipmaps()
+			_old_tex = im, false, "1241 ground")
+	for i in 4 if year == 0 else 0:
 		var im := Image.new()
 		im.load_png_from_buffer(_part("pic%d" % i))
 		_pics.append(im)
@@ -133,9 +180,27 @@ func _read() -> void:
 	_noise = Look.noise_texture()
 
 
-func _part(key: String) -> PackedByteArray:
-	var t: Array = head["toc"][key]
-	return _bytes.slice(_base + int(t[0]), _base + int(t[0]) + int(t[1]))
+func _open(book: String) -> Dictionary:
+	var f := FileAccess.open("res://data/%s.bin" % book, FileAccess.READ)
+	if f == null:
+		push_error("data/%s.bin is missing: run  python3 -I tools/build_map.py" % book)
+		return {}
+	var b := f.get_buffer(f.get_length())
+	var ln := b.decode_u32(4)
+	_books[book] = [b, 8 + ln]
+	return JSON.parse_string(b.slice(8, 8 + ln).get_string_from_utf8())
+
+
+func _part(key: String, book := "centre") -> PackedByteArray:
+	var t: Array = (head if book == "centre" else old)["toc"][key]
+	var from: int = _books[book][1] + int(t[0])
+	return (_books[book][0] as PackedByteArray).slice(from, from + int(t[1]))
+
+
+func picture(key: String, book: String) -> Image:
+	var im := Image.new()
+	im.load_png_from_buffer(_part(key, book))
+	return im
 
 
 func height(x: float, z: float) -> float:
@@ -147,6 +212,20 @@ func height(x: float, z: float) -> float:
 	var b := fz - j
 	var k := j * n + i
 	return lerpf(lerpf(hgt[k], hgt[k + 1], a), lerpf(hgt[k + n], hgt[k + n + 1], a), b)
+
+
+## Where your feet are: the ground, or the planks of the bridge to the castle
+func floor_at(x: float, z: float) -> float:
+	var y := height(x, z)
+	if x > 170.0 and x < 220.0 and z > -360.0 and z < -255.0:
+		var pts: Array = head["decks"][0]["pts"]
+		for i in pts.size() - 1:
+			var a := Vector2(pts[i][0], pts[i][2])
+			var b := Vector2(pts[i + 1][0], pts[i + 1][2])
+			var q := Geometry2D.get_closest_point_to_segment(Vector2(x, z), a, b)
+			if q.distance_to(Vector2(x, z)) < float(head["decks"][0]["w"]) * 0.5:
+				y = maxf(y, lerpf(pts[i][1], pts[i + 1][1], clampf(a.distance_to(q) / maxf(a.distance_to(b), 0.01), 0.0, 1.0)))
+	return y
 
 
 ## How much of picture p, channel c lies at a spot (0..1): 0 = asphalt, cobbles, dirt; 1 = pavement, fields, wood; 2 = allotments, yards, railway; 3 = houses
@@ -163,46 +242,38 @@ func pixel(p: int, x: float, z: float) -> Color:
 func _light() -> void:
 	Look.sky_override = {"sun_elev": float(Settings.args.get("sun", "34")), "sun_az": 128.0, "clouds": 0.40, "fog": 0.00022, "vol": 0.00025, "haze": 0.35, "saturation": 1.02, "contrast": 1.05, "ambient": 0.85}
 	var we := WorldEnvironment.new()
-	we.environment = Look.make_environment("temperate", Settings.quality)
+	_env = we
+	if year == 1241:
+		Look.sky_override = {"sun_elev": 17.0, "sun_az": 128.0, "fog": 0.0011, "vol": 0.0009, "clouds": 0.62, "overcast": 0.35, "ambient": 0.80}
+	we.environment = Look.make_environment(biome(), Settings.quality)
 	we.environment.ssr_enabled = false
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	add_child(sun)
-	Look.setup_sun(sun, "temperate", Settings.quality)
+	Look.setup_sun(sun, biome(), Settings.quality)
+
+
+func biome() -> String:
+	return "snow" if year == 1241 else "temperate"
 
 
 # ------------------------------------------------------------------ the ground
 func _ground() -> void:
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/ground.gdshader")
-	for i in 3:
+	mat.shader = preload("res://shaders/ground.gdshader") if year == 0 else preload("res://shaders/ground_1241.gdshader")
+	if year == 1241:
+		WorkerThreadPool.wait_for_task_completion(_old_pic)
+		mat.set_shader_parameter("pic", ImageTexture.create_from_image(_old_tex))
+	for i in 3 if year == 0 else 0:
 		var im: Image = _pics[i].duplicate()
 		im.generate_mipmaps()
 		mat.set_shader_parameter("pic%d" % i, ImageTexture.create_from_image(im))
 	mat.set_shader_parameter("noise_tex", _noise)
 	mat.set_shader_parameter("half_size", half)
 	mat.set_shader_parameter("river", river)
-	var step := 40
-	for cj in range(0, n - 1, step):
-		for ci in range(0, n - 1, step):
-			var v := PackedVector3Array()
-			var nn := PackedVector3Array()
-			var ix := PackedInt32Array()
-			var w := step + 1
-			for j in range(cj, cj + w):
-				for i in range(ci, ci + w):
-					var k := j * n + i
-					v.append(Vector3(i * cell - half, hgt[k], j * cell - half))
-					var l := hgt[k - 1 if i > 0 else k]
-					var r := hgt[k + 1 if i < n - 1 else k]
-					var u := hgt[k - n if j > 0 else k]
-					var d := hgt[k + n if j < n - 1 else k]
-					nn.append(Vector3(l - r, 2.0 * cell, u - d).normalized())
-			for j in step:
-				for i in step:
-					var a := j * w + i
-					ix.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
-			_mesh({Mesh.ARRAY_VERTEX: v, Mesh.ARRAY_NORMAL: nn, Mesh.ARRAY_INDEX: ix}, mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	WorkerThreadPool.wait_for_group_task_completion(_ground_job)
+	for c in _ground_bits:
+		_mesh({Mesh.ARRAY_VERTEX: c[0], Mesh.ARRAY_NORMAL: c[1], Mesh.ARRAY_INDEX: _ground_ix}, mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# a height map to walk on (scaled evenly, which is all the physics allows)
 	var hs := HeightMapShape3D.new()
 	hs.map_width = n
@@ -217,6 +288,38 @@ func _ground() -> void:
 	var body := StaticBody3D.new()
 	body.add_child(cs)
 	add_child(body)
+
+
+## The ground in squares of 40 x 40 cells, worked out on other threads while the houses go up
+const STEP := 40
+var _ground_job := -1
+var _ground_bits := []
+var _ground_ix := PackedInt32Array()
+
+
+func _start_ground() -> void:
+	var w := STEP + 1
+	for j in STEP:
+		for i in STEP:
+			var a := j * w + i
+			_ground_ix.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
+	var per := int((n - 1) / STEP)
+	_ground_bits.resize(per * per)
+	_ground_job = WorkerThreadPool.add_group_task(func(q: int) -> void:
+		var ci := (q % per) * STEP
+		var cj := (q / per) * STEP
+		var v := PackedVector3Array()
+		var nn := PackedVector3Array()
+		v.resize(w * w)
+		nn.resize(w * w)
+		var o := 0
+		for j in range(cj, cj + w):
+			for i in range(ci, ci + w):
+				var k := j * n + i
+				v[o] = Vector3(i * cell - half, hgt[k], j * cell - half)
+				nn[o] = Vector3(hgt[k - 1 if i > 0 else k] - hgt[k + 1 if i < n - 1 else k], 2.0 * cell, hgt[k - n if j > 0 else k] - hgt[k + n if j < n - 1 else k]).normalized()
+				o += 1
+		_ground_bits[q] = [v, nn], per * per, -1, false, "ground")
 
 
 func _mesh(parts: Dictionary, mat: Material, far := 0.0) -> MeshInstance3D:
@@ -236,18 +339,20 @@ func _mesh(parts: Dictionary, mat: Material, far := 0.0) -> MeshInstance3D:
 
 # ------------------------------------------------------------------ the houses
 func _houses() -> void:
-	var walls := ShaderMaterial.new()
+	var walls := _walls
 	walls.shader = preload("res://shaders/walls.gdshader")
 	walls.set_shader_parameter("noise_tex", _noise)
-	var roofs := ShaderMaterial.new()
+	var roofs := _roofs
 	roofs.shader = preload("res://shaders/roofs.gdshader")
 	roofs.set_shader_parameter("noise_tex", _noise)
+	for m in [walls, roofs]:
+		m.set_shader_parameter("snow", 1.0 if year == 1241 else 0.0)
+	var book := "centre" if year == 0 else "1241"
 	var body := StaticBody3D.new()
-	add_child(body)
-	for key: String in head["toc"]:
+	for key: String in (head if year == 0 else old)["toc"]:
 		if not (key.begins_with("wall_") or key.begins_with("roof_")):
 			continue
-		var b := _part(key)
+		var b := _part(key, book)
 		var c := b.size() / 56                                      # 14 numbers for each corner
 		var v := b.slice(0, c * 12).to_vector3_array()
 		_mesh({Mesh.ARRAY_VERTEX: v, Mesh.ARRAY_NORMAL: b.slice(c * 12, c * 24).to_vector3_array(),
@@ -259,6 +364,7 @@ func _houses() -> void:
 		var cs := CollisionShape3D.new()
 		cs.shape = sh
 		body.add_child(cs)
+	add_child(body)
 
 
 # ------------------------------------------------------------------ water, bridges, rails
@@ -276,7 +382,7 @@ func _water() -> void:
 				nn.append(Vector3.UP)
 				uv.append(Vector2(x + q[0] * cell, z + q[1] * cell) / 2048.0)
 		if v.size() > 0:
-			_mesh({Mesh.ARRAY_VERTEX: v, Mesh.ARRAY_NORMAL: nn, Mesh.ARRAY_TEX_UV: uv}, Look.water_material("temperate")).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_mesh({Mesh.ARRAY_VERTEX: v, Mesh.ARRAY_NORMAL: nn, Mesh.ARRAY_TEX_UV: uv}, Look.water_material(biome())).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _paintbox(c: Color, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
@@ -297,7 +403,7 @@ func _bridges() -> void:
 	road.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var iron := SurfaceTool.new()
 	iron.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for d in head["decks"]:
+	for d in head["decks"] if year == 0 else head["decks"].slice(0, 1):           # (in 1241 only the bridge to the castle)
 		var pts: Array[Vector3] = []
 		for p in d["pts"]:
 			pts.append(Vector3(p[0], p[1], p[2]))
@@ -321,14 +427,14 @@ func _bridges() -> void:
 				var p0: Vector3 = a + sa * s * 0.98
 				var p1: Vector3 = b + sb * s * 0.98
 				for h in [0.35, 0.7, 1.08]:
-					_bar(iron, p0 + Vector3.UP * h, p1 + Vector3.UP * h, 0.045 if h > 1.0 else 0.025)
+					_bar(iron, p0 + Vector3.UP * h, p1 + Vector3.UP * h, (0.045 if h > 1.0 else 0.025) * (1.0 if year == 0 else 1.9))
 				var k := maxi(1, int(p0.distance_to(p1) / 2.0))
 				for j in k + 1:
 					var q := p0.lerp(p1, float(j) / k)
-					_bar(iron, q, q + Vector3.UP * 1.1, 0.035)
+					_bar(iron, q, q + Vector3.UP * 1.1, 0.035 if year == 0 else 0.075)
 	road.generate_normals()
 	iron.generate_normals()
-	var m1 := _paintbox(Color(0.42, 0.41, 0.39))
+	var m1 := _paintbox(Color(0.42, 0.41, 0.39) if year == 0 else Color(0.36, 0.27, 0.19))
 	m1.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var a1 := road.commit()
 	a1.surface_set_material(0, m1)
@@ -337,7 +443,7 @@ func _bridges() -> void:
 	add_child(mi)
 	mi.create_trimesh_collision()
 	var a2 := iron.commit()
-	var m2 := _paintbox(Color(0.13, 0.20, 0.17), 0.5, 0.3)
+	var m2 := _paintbox(Color(0.13, 0.20, 0.17), 0.5, 0.3) if year == 0 else _paintbox(Color(0.30, 0.21, 0.14), 0.95)
 	m2.cull_mode = BaseMaterial3D.CULL_DISABLED
 	a2.surface_set_material(0, m2)
 	var mi2 := MeshInstance3D.new()
@@ -448,7 +554,7 @@ func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colou
 # ------------------------------------------------------------------ trees and allotment huts
 func _plants() -> void:
 	var by := [[], [], []]
-	for t in head["trees"]:
+	for t in (head if year == 0 else old)["trees"]:
 		by[int(t[3]) % 3].append(t)
 	for k in 3:
 		var spots: Array[Transform3D] = []
@@ -456,7 +562,7 @@ func _plants() -> void:
 			var h := hash(Vector2(t[0], t[1]))
 			var s: float = t[2]
 			spots.append(Transform3D(Basis(Vector3.UP, float(h % 628) / 100.0).scaled(Vector3(s, s * (0.9 + float(h % 23) / 100.0), s)), Vector3(t[0], height(t[0], t[1]) - 0.05, t[1])))
-		_many(Trees.tree_mesh("temperate", k), spots, 200.0, 1100.0)
+		_many(Trees.tree_mesh(biome(), k), spots, 200.0, 1100.0 if year == 0 else 620.0)
 
 
 func _huts() -> void:
@@ -750,6 +856,7 @@ func _shots(folder: String) -> void:
 		["station", 372, 262, 1.7, 40, 5], ["square", 404, 186, 1.7, -70, 8], ["halinka", 0, 0, 1.6, 0, 0], ["tower", 38, 328, 1.7, -58, 12], ["sundial", -44, 45, 1.7, 8, 24], ["museum", -207, -122, 1.7, -32, 22], ["strzecha", -690, -470, 1.7, 65, 9], ["court", -34, 326, 1.7, -63, 14], ["post", 398, 116, 1.7, 158, 9], ["jail", -340, 1052, 1.7, -138, 9], ["water_tower", -48, 1176, 1.7, 116, 17], ["cars", 0, 0, 1.7, 0, 0], ["stop", 0, 0, 1.7, 0, 0], ["zebra", 0, 0, 1.7, 0, 0], ["corner", 0, 0, 1.7, 0, 0],
 		["dluga2", -196, -4, 1.7, -45, 6], ["dluga3", -128, 30, 1.7, -68, 6], ["roth2", 0, 0, 1.7, 0, 0], ["shell", 0, 0, 1.7, 0, 0], ["bema2", -150, 700, 1.7, -30, 8], ["roth", -196, 748, 2.4, -140, 1], ["bema", -38, 622, 1.7, -140, 8], ["above", -150, 420, 170.0, 12, -26], ["river", 40, -330, 26.0, 190, -10],
 		["bank", 150, -300, 3.0, -80, -3], ["roofs", -190, 130, 38.0, 55, -13], ["castle_air", 150, -560, 60.0, 215, -28],
+		["m_menu", 236, -300, 46.0, -118, -14], ["m_town", -150, 190, 34.0, 25, -12], ["m_rynek", -14, 44, 1.7, -8, 4], ["m_street", 22, -92, 1.7, 158, 4], ["m_long", -120, -66, 1.7, 70, 4], ["m_gate", 150, -424, 1.7, -82, 6], ["m_yard", 62, -398, 1.7, 60, 5], ["m_bridge", 176, -250, 1.7, 28, 1], ["m_air", -40, 330, 90.0, 12, -20], ["m_castle", 230, -340, 34.0, -62, -14], ["m_inside", 104, -421, 1.7, 80, 6],
 		["friends", -6, 41.2, 1.6, 180, -4], ["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],
 		["arm4", -14, 34, 1.66, 12, -2, 4], ["arm5", -14, 34, 1.66, 12, -2, 5], ["arm6", -14, 34, 1.66, 12, -2, 6], ["arm7", -14, 34, 1.66, 12, -2, 7],
 	]
@@ -768,6 +875,16 @@ func _shots(folder: String) -> void:
 				continue
 			list.append(["audit%02d" % list.size(), a.x, a.y, 1.7, rad_to_deg(atan2(b.x - a.x, -(b.y - a.y))) + r.randf_range(-35, 35), 4])
 			print("AUDIT %02d %s at %d %d" % [list.size() - 1, nm, a.x, a.y])
+	if Settings.has_arg("lineup"):          # one of everybody, side by side
+		var x := 0.0
+		for k in ["raider", "archer", "heavy", "utopek", "utopek", "guard", "bowman", "captain", "man", "woman", "smith", "monk", "player", "rider", "chief"]:
+			var f: Node3D = load("res://scripts/folk.gd").new()
+			f.setup(k, int(x * 3.0) + 1)
+			add_child(f)
+			x += 1.9 if k in ["rider", "chief", "player"] else 1.15
+			f.position = Vector3(-14.0 + x, height(-14.0 + x, 30.0), 30.0)
+			f.rotation.y = PI + 0.35
+		list = [["line1", -11.0, 34.4, 1.55, -2, -4], ["line2", -6.3, 34.4, 1.55, 0, -4], ["line3", 0.6, 34.8, 1.65, 4, -2], ["line4", 4.6, 35.6, 1.8, 6, -2]]
 	for s in list:
 		if only.size() > 0 and not only.has(s[0]):
 			continue

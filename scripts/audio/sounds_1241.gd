@@ -1,0 +1,186 @@
+extends RefCounted
+## The sounds of 1241, made in code from the blocks in synth.gd. make(name, variant) runs on a background thread.
+
+const S := preload("res://scripts/audio/synth.gd")
+const R := 22050
+
+## name -> [variants, loudness in dB, how near it's at full volume (m), how far it's heard (m)]
+const LIST := {
+	"swing": [3, -10.0, 2.0, 30.0], "clang": [4, -5.0, 4.0, 120.0], "hit": [4, -4.0, 3.0, 60.0], "twang": [3, -7.0, 3.0, 70.0], "thunk": [3, -6.0, 3.0, 80.0],
+	"hurt": [3, -5.0, 3.0, 60.0], "shout": [4, -5.0, 7.0, 200.0], "horn": [2, 0.0, 40.0, 900.0], "bell": [1, 0.0, 40.0, 1200.0], "groan": [4, -6.0, 5.0, 90.0], "splash": [2, -5.0, 4.0, 90.0],
+	"hoof": [4, -7.0, 5.0, 120.0], "step": [5, -17.0, 2.0, 25.0], "coin": [2, -9.0, 3.0, 30.0], "boom": [3, 0.0, 14.0, 300.0], "break": [1, 1.0, 20.0, 400.0], "cheer": [2, -3.0, 14.0, 300.0], "eat": [2, -11.0, 2.0, 15.0],
+	"tick": [1, -8.0, 1.0, 1.0], "kill": [1, -9.0, 1.0, 1.0], "heart": [1, -6.0, 1.0, 1.0],
+	"wind": [1, -20.0, 1.0, 1.0], "fire": [1, -11.0, 2.5, 26.0], "drums": [1, -13.0, 1.0, 1.0], "feast": [1, -9.0, 1.0, 1.0],
+}
+const LOOPS := ["wind", "fire", "drums", "feast"]
+
+
+static func make(name: String, v: int) -> AudioStreamWAV:
+	var g := RandomNumberGenerator.new()
+	g.seed = hash(name) + v * 7919
+	var b: PackedFloat32Array
+	var up := 1.0 + 0.07 * (v - 1.0)
+	match name:
+		"swing":
+			b = S.make(0.34, R)
+			b = S.band(b, R, 0.0, 0.30, 1.0, 700 * up, 2300 * up, 1.4, 0.13, 0.14, g)
+		"clang":
+			b = S.make(0.9, R)
+			b = S.burst(b, R, 0.0, 0.7, 0.001, 0.012, 9000, 3000, 900, g)
+			b = S.ring(b, R, 0.0, 0.5, PackedFloat32Array([1730 * up, 1.0, 0.16, 2590 * up, 0.8, 0.13, 3870 * up, 0.55, 0.09, 5230 * up, 0.4, 0.06, 760 * up, 0.35, 0.08]))
+			b = S.ring(b, R, 0.035, 0.18, PackedFloat32Array([2140 * up, 1.0, 0.08, 3390 * up, 0.8, 0.06]))
+		"hit":
+			b = S.make(0.35, R)
+			b = S.thump(b, R, 0.0, 1.0, 170 * up, 62, 0.03, 0.002, 0.055)
+			b = S.burst(b, R, 0.0, 0.8, 0.002, 0.030, 1500 * up, 400, 80, g)
+		"twang":
+			b = S.make(0.5, R)
+			b = S.ring(b, R, 0.0, 0.8, PackedFloat32Array([172 * up, 1.0, 0.10, 347 * up, 0.6, 0.07, 690 * up, 0.35, 0.045, 1210 * up, 0.2, 0.03]))
+			b = S.burst(b, R, 0.0, 0.5, 0.001, 0.014, 5000, 1500, 300, g)
+			b = S.band(b, R, 0.02, 0.25, 0.35, 2600, 1300, 1.2, 0.02, 0.2, g)
+		"thunk":
+			b = S.make(0.3, R)
+			b = S.thump(b, R, 0.0, 0.9, 340 * up, 150, 0.02, 0.001, 0.035)
+			b = S.burst(b, R, 0.0, 0.7, 0.001, 0.016, 3500, 900, 200, g)
+			b = S.ring(b, R, 0.0, 0.25, PackedFloat32Array([430 * up, 1.0, 0.05, 915 * up, 0.5, 0.03]))
+		"hurt":
+			b = S.make(0.4, R)
+			b = S.tone(b, R, 0.0, 0.26, 0.8, 215 * up, 128 * up, 0.02, 0.16, 0.8, 0.6, 26, 0.03)
+			b = S.band(b, R, 0.0, 0.24, 0.35, 800, 560, 3.0, 0.02, 0.15, g)
+			b = S.lowpass(b, R, 1500)
+		"shout":                                         # a long rising cry, and an answer
+			b = S.make(1.25, R)
+			var f: float = [290.0, 250.0, 330.0, 270.0][v]
+			b = S.tone(b, R, 0.0, 0.42, 0.6, f, f * 1.45, 0.05, 0.10, 0.9, 0.7, 7.5, 0.025)
+			b = S.tone(b, R, 0.38, 0.62, 0.7, f * 1.45, f * 1.12, 0.03, 0.40, 0.9, 0.7, 8.5, 0.035)
+			b = S.band(b, R, 0.0, 1.0, 0.25, 1100, 1500, 4.0, 0.06, 0.45, g)
+			b = S.lowpass(b, R, 2300)
+			b = S.echo(b, R, 0.21, 0.22, 1200)
+		"horn":
+			b = S.make(3.4, R)
+			var f := 110.0 if v == 0 else 98.0
+			for k: float in [1.0, 1.006]:
+				b = S.tone(b, R, 0.0, 0.55, 0.4, f * 0.94 * k, f * k, 0.18, 0.02, 0.9, 0.8)
+				b = S.tone(b, R, 0.53, 1.9, 0.5, f * k, f * 1.01 * k, 0.02, 0.7, 0.9, 0.8, 4.6, 0.006)
+				b = S.tone(b, R, 0.53, 1.9, 0.16, f * 4.0 * k, f * 4.03 * k, 0.1, 0.8, 0.7, 0.5)
+			b = S.band(b, R, 0.0, 2.3, 0.05, 500, 700, 2.0, 0.2, 0.8, g)
+			b = S.echo(b, R, 0.33, 0.30, 900)
+		"bell":
+			b = S.make(5.5, R)
+			b = S.ring(b, R, 0.0, 0.6, PackedFloat32Array([98, 0.5, 2.6, 196, 1.0, 1.9, 235, 0.75, 1.5, 294, 0.45, 1.2, 392, 0.7, 1.0, 588, 0.4, 0.7, 784, 0.3, 0.5, 1046, 0.2, 0.35, 1570, 0.12, 0.2]))
+			b = S.burst(b, R, 0.0, 0.25, 0.001, 0.02, 4000, 1000, 200, g)
+		"groan":
+			b = S.make(2.0, R)
+			var f: float = [88.0, 76.0, 101.0, 69.0][v]
+			b = S.tone(b, R, 0.0, 1.5, 0.7, f, f * 0.78, 0.35, 0.7, 0.95, 0.9, 5.0, 0.05)
+			b = S.tone(b, R, 0.1, 1.3, 0.3, f * 3.02, f * 2.2, 0.4, 0.7, 0.8, 0.5, 6.1, 0.05)
+			b = S.band(b, R, 0.0, 1.5, 0.4, 520, 330, 3.0, 0.4, 0.8, g)
+			b = S.crackle(b, R, 0.2, 1.1, 0.25, 26, 0.022, 700, g, 0.2)
+			b = S.lowpass(b, R, 1100)
+		"splash":
+			b = S.make(1.1, R)
+			b = S.burst(b, R, 0.0, 0.8, 0.01, 0.16, 3800, 700, 150, g)
+			b = S.crackle(b, R, 0.06, 0.8, 0.5, 70, 0.012, 2600, g, 0.8)
+		"hoof":
+			b = S.make(0.42, R)
+			for q: Array in [[0.0, 1.0], [0.085, 0.8], [0.20, 0.9]]:
+				b = S.thump(b, R, q[0], q[1] * 0.9, 140 * up, 58, 0.02, 0.002, 0.030)
+				b = S.burst(b, R, q[0], q[1] * 0.35, 0.002, 0.020, 1300, 500, 100, g)
+		"step":
+			b = S.make(0.24, R)
+			b = S.crackle(b, R, 0.0, 0.13, 1.0, 34, 0.004, 4200 * up, g, 0.4)
+			b = S.burst(b, R, 0.0, 0.35, 0.015, 0.035, 1500, 700, 250, g)
+		"coin":
+			b = S.make(0.5, R)
+			for q: Array in [[0.0, 1.0], [0.07 + 0.02 * v, 0.7]]:
+				b = S.ring(b, R, q[0], q[1] * 0.5, PackedFloat32Array([3120 * up, 1.0, 0.10, 4710 * up, 0.7, 0.08, 6890 * up, 0.5, 0.05]))
+		"boom":                                          # on the gate
+			b = S.make(0.9, R)
+			b = S.thump(b, R, 0.0, 1.0, 118 * up, 46, 0.05, 0.002, 0.14)
+			b = S.burst(b, R, 0.0, 0.8, 0.002, 0.06, 1400, 250, 40, g)
+			b = S.ring(b, R, 0.0, 0.2, PackedFloat32Array([212 * up, 1.0, 0.09, 377 * up, 0.6, 0.06]))
+			b = S.crackle(b, R, 0.03, 0.4, 0.3, 14, 0.012, 1800, g)
+		"break":
+			b = S.make(2.2, R)
+			b = S.thump(b, R, 0.0, 1.0, 105, 38, 0.08, 0.002, 0.25)
+			b = S.burst(b, R, 0.0, 0.9, 0.002, 0.18, 2600, 300, 40, g)
+			b = S.crackle(b, R, 0.0, 1.5, 0.9, 120, 0.02, 2200, g, 0.9)
+			b = S.thump(b, R, 0.55, 0.8, 90, 40, 0.06, 0.002, 0.2)
+		"cheer":
+			b = S.make(2.6, R)
+			for i in 15:
+				var f := g.randf_range(140, 340)
+				var at := g.randf_range(0.0, 0.35)
+				b = S.tone(b, R, at, 0.35, 0.10, f, f * 1.1, 0.06, 0.08, 0.9, 0.8, 6.0, 0.02)
+				b = S.tone(b, R, at + 0.33, g.randf_range(0.9, 1.6), 0.13, f * 1.35, f * 1.12, 0.05, 0.7, 0.9, 0.8, 6.5, 0.025)
+			b = S.band(b, R, 0.0, 2.3, 0.35, 900, 1200, 1.2, 0.2, 1.4, g)
+			b = S.lowpass(b, R, 2600)
+		"eat":
+			b = S.make(0.6, R)
+			for k in 3:
+				b = S.crackle(b, R, k * 0.17, 0.09, 0.9, 16, 0.006, 2600, g, 0.3)
+		"tick":                                          # (these three come from Fog Apocalypse: sounds_ui.gd and sounds_fog.gd)
+			b = S.make(0.06, R)
+			b = S.ring(b, R, 0.0, 0.6, PackedFloat32Array([3400.0, 1.0, 0.012, 5300.0, 0.4, 0.008]))
+			b = S.nwave(b, R, 0.0, 0.4, 0.00015)
+			b = S.burst(b, R, 0.0, 0.3, 0.0001, 0.002, 12000.0, 9000.0, 2000.0, g)
+			return S.to_wav(S.finish(b, R, 0.7), R)
+		"kill":
+			b = S.make(0.6, R)
+			b = S.thump(b, R, 0.0, 0.5, 140.0, 70.0, 0.02, 0.001, 0.05)
+			b = S.burst(b, R, 0.0, 0.25, 0.0002, 0.006, 6000.0, 3000.0, 500.0, g)
+			for q: Array in [[0.0, 1318.5, 0.45, 0.22], [0.07, 1975.5, 0.5, 0.3]]:
+				b = S.ring(b, R, q[0], q[2], PackedFloat32Array([q[1], 1.0, q[3], q[1] * 2.0, 0.5, q[3] * 0.6, q[1] * 3.0, 0.25, q[3] * 0.4, q[1] * 4.2, 0.12, q[3] * 0.3]))
+			return S.to_wav(S.finish(b, R, 0.8), R)
+		"heart":
+			b = S.make(0.6, R)
+			b = S.thump(b, R, 0.0, 1.0, 72.0, 44.0, 0.03, 0.008, 0.07)
+			b = S.thump(b, R, 0.22, 0.7, 64.0, 40.0, 0.03, 0.008, 0.08)
+			return S.to_wav(S.finish(b, R, 0.89, 1.5), R)
+		"wind":
+			var n := R * 9
+			b = S.noise_loop(n, g)
+			b = S.lowpass_loop(b, R, 420, 2)
+			b = S.resonate_loop(b, R, 330, 5.0, 1.6)
+			b = S.am_loop(b, R, 0.11, 0.45)
+			b = S.am_loop(b, R, 0.33, 0.22, 1.2)
+			return S.to_wav(S.finish_loop(b, 0.8), R, true)
+		"fire":
+			var n := R * 4
+			b = S.lowpass_loop(S.noise_loop(n, g), R, 260, 2)
+			for i in b.size():
+				b[i] *= 0.6
+			b = S.crackle(b, R, 0.05, 3.8, 0.5, 90, 0.005, 5000, g, 0.0)
+			return S.to_wav(S.finish_loop(b, 0.8), R, true)
+		"drums":                                         # war drums, 8 beats
+			var beat := 0.52
+			b = S.make(beat * 8, R)
+			for q: Array in [[0, 1.0], [1.5, 0.5], [2, 0.8], [3, 0.6], [4, 1.0], [5, 0.45], [5.5, 0.5], [6, 0.85], [7, 0.6], [7.5, 0.7]]:
+				b = S.thump(b, R, q[0] * beat, q[1], 92, 52, 0.03, 0.003, 0.12)
+				b = S.burst(b, R, q[0] * beat, q[1] * 0.3, 0.002, 0.03, 900, 300, 60, g)
+			b = S.sine_loop(b, R, 55, 0.10, 0.5, 0.3)
+			return S.to_wav(S.finish_loop(b, 0.85), R, true)
+		"feast":                                         # a quick dance in three, for fiddle, lute and drum
+			var e := 0.172
+			var a := [7, 9, 11, 12, 11, 9, 7, 9, 7, 4, 2, 0, 2, 4, 5, 7, 5, 4, 2, 4, 2, 0, -99, -99]
+			var c := [12, 12, 14, 16, 14, 12, 11, 12, 11, 9, 7, -99, 5, 7, 9, 7, 5, 4, 2, 4, 2, 0, -99, -99]
+			var tune: Array = a + a + c + c
+			var bass := [0, 0, -5, -5, 5, 0, -5, 0]
+			b = S.make(e * tune.size(), R)
+			for i in tune.size():
+				var at := i * e
+				if tune[i] > -50:
+					var f := 293.66 * pow(2.0, tune[i] / 12.0)
+					var ln := e * (2.6 if i + 1 < tune.size() and tune[i + 1] < -50 else 1.02)
+					b = S.tone(b, R, at, minf(ln, b.size() / float(R) - at), 0.30, f, f, 0.022, 0.05, 0.75, 0.55, 5.8, 0.006)
+					b = S.ring(b, R, at, 0.20, PackedFloat32Array([f * 0.5, 1.0, 0.20, f, 0.6, 0.14, f * 1.5, 0.3, 0.09, f * 2.0, 0.3, 0.07]))
+				var bar := (i / 3) % 8
+				var root := 146.83 * pow(2.0, bass[bar] / 12.0)
+				if i % 3 == 0:
+					b = S.thump(b, R, at, 0.55, 110, 62, 0.02, 0.002, 0.07)
+					b = S.ring(b, R, at, 0.30, PackedFloat32Array([root * 0.5, 1.0, 0.25, root, 0.6, 0.18]))
+				else:
+					b = S.burst(b, R, at, 0.13, 0.001, 0.02, 5000, 2500, 800, g)
+					b = S.ring(b, R, at, 0.13, PackedFloat32Array([root * 1.5, 1.0, 0.10, root * 2.0, 0.8, 0.09, root * 2.5, 0.5, 0.08]))
+			return S.to_wav(S.finish_loop(b, 0.8), R, true)
+	return S.to_wav(S.finish(b, R, 0.89, 1.2), R)

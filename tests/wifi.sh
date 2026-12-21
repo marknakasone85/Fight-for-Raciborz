@@ -1,5 +1,6 @@
 #!/bin/zsh
 # Several copies of the game on this computer, playing together (no windows, about 30 s). Must say ALL GOOD.
+#   (1241 has its own: tests/wifi1241.sh)
 #   1. a friend finds the town in the list, plays, leaves, comes back and still has their gold
 #   2. four people at once        3. a wrong code is turned away
 cd "$(dirname "$0")/.."

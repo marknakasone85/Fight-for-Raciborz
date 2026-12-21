@@ -1,0 +1,589 @@
+extends Node3D
+## Everybody in 1241: Mongols, the drowned, the castle's guards, townspeople, and horses. A handful of painted meshes
+## for each kind (shared by everyone of that kind), moved by hand: walking, riding, striking, falling, cheering.
+
+const Arms := preload("res://scripts/arms.gd")
+const Look := preload("res://scripts/battle/look.gd")
+const SKIN := Color(0.78, 0.58, 0.46)
+const TAN := Color(0.70, 0.50, 0.36)
+const FUR := Color(0.34, 0.25, 0.17)
+const IRON := Color(0.50, 0.52, 0.55, 0.5)
+const MAIL := Color(0.40, 0.42, 0.45, 0.5)
+const BOOT := Color(0.18, 0.12, 0.08)
+const DEEL := [Color(0.20, 0.27, 0.42), Color(0.42, 0.20, 0.14), Color(0.36, 0.28, 0.18), Color(0.24, 0.32, 0.22), Color(0.46, 0.36, 0.18)]
+const WOOL := [Color(0.45, 0.36, 0.26), Color(0.32, 0.36, 0.30), Color(0.50, 0.26, 0.20), Color(0.30, 0.34, 0.46), Color(0.56, 0.48, 0.34), Color(0.38, 0.28, 0.36)]
+
+static var _made := {}
+static var _paint: ShaderMaterial
+static var _eagle: StandardMaterial3D
+
+var kind := ""
+var pace := 0.0                  # metres a second
+var state := ""                  # "", "cheer", "talk", "sit", "down"
+var aim := 0.0                   # looking up or down
+var riding := false
+var horse: Node3D
+var _body := Node3D.new()
+var _torso: MeshInstance3D
+var _head := Node3D.new()
+var _arm: Array[Node3D] = []
+var _leg: Array[Node3D] = []
+var _shin: Array[Node3D] = []
+var _hand := Node3D.new()
+var _held: MeshInstance3D
+var _parts: Array[MeshInstance3D] = []
+var _step := 0.0
+var _swing := 0.0
+var _swing_len := 0.5
+var _swing_kind := ""
+var _wind_k := 0.0                # part of the swing spent with the arm up
+var _shove := 0.0
+var _t := 0.0
+var _n := 0
+var _flash := 0.0
+var _hlegs: Array[Node3D] = []
+var _hshins: Array[Node3D] = []
+var _hneck: Node3D
+var _hbody: Node3D
+
+
+func setup(k: String, n: int) -> void:
+	kind = k
+	_n = absi(n)
+	_t = float(_n % 97) * 0.37
+	var m := parts(k, _n)
+	add_child(_body)
+	_torso = _put(_body, m["torso"], Vector3.ZERO)
+	_head.position = Vector3(0, 1.50, 0)
+	_body.add_child(_head)
+	_put(_head, m["head"], Vector3.ZERO)
+	for s in 2:
+		var a := Node3D.new()
+		a.position = Vector3(0.205 if s == 0 else -0.205, 1.375, 0)
+		_body.add_child(a)
+		_put(a, m["arm"], Vector3.ZERO)
+		_arm.append(a)
+		var l := Node3D.new()
+		l.position = Vector3(0.095 if s == 0 else -0.095, 0.90, 0)
+		_body.add_child(l)
+		_put(l, m["thigh"], Vector3.ZERO)
+		_leg.append(l)
+		var h := Node3D.new()
+		h.position = Vector3(0, -0.43, 0)
+		l.add_child(h)
+		_put(h, m["shin"], Vector3.ZERO)
+		_shin.append(h)
+	_hand.position = Vector3(0, -0.56, -0.13)
+	_arm[0].add_child(_hand)
+	match k:
+		"raider": hold("szabla")
+		"archer", "bowman": hold("bow")
+		"heavy", "chief": hold("mace")
+		"rider": hold("spear" if _n % 2 == 0 else "szabla")
+		"guard": hold("spear")
+		"captain": hold("sword")
+	if k in ["heavy", "guard"] or (k == "raider" and _n % 3 == 0):
+		shield(k == "guard")
+	if k in ["rider", "chief"]:
+		mount()
+	scale = Vector3.ONE * (0.95 + 0.012 * float(_n % 9)) * (1.06 if k in ["heavy", "chief"] else 1.0)
+
+
+func _put(to: Node3D, mesh: Mesh, at: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = at
+	mi.visibility_range_end = 340.0
+	to.add_child(mi)
+	_parts.append(mi)
+	return mi
+
+
+func hold(id: String) -> void:
+	if _held:
+		_held.queue_free()
+	_held = null
+	if id == "":
+		return
+	_held = MeshInstance3D.new()
+	_held.mesh = Arms.welded(id)
+	_held.visibility_range_end = 160.0
+	if id == "bow":
+		_held.position = Vector3(0.10, 0.02, 0.38)
+	_hand.add_child(_held)
+
+
+func shield(eagle: bool) -> void:
+	var mi := MeshInstance3D.new()
+	mi.visibility_range_end = 200.0
+	if eagle:
+		mi.mesh = eagle_shield()
+		mi.material_override = eagle_paint()
+	else:
+		mi.mesh = parts("shield", 0)["round"]
+	mi.position = Vector3(-0.06, -0.42, -0.17)
+	mi.rotation = Vector3(-0.35, 0.35, 0)
+	_arm[1].add_child(mi)
+
+
+# ------------------------------------------------------------------ making the meshes
+static func paint() -> ShaderMaterial:
+	if _paint == null:
+		_paint = ShaderMaterial.new()
+		_paint.shader = preload("res://shaders/folk.gdshader")
+		_paint.set_shader_parameter("noise_tex", Look.noise_texture())
+	return _paint
+
+
+static var _group := 1
+## A tube through rings: [middle, half axis, other half axis, colour]
+static func _loft(st: SurfaceTool, rings: Array, sides := 10, cap := true) -> void:
+	_group += 1
+	st.set_smooth_group(_group)
+	for i in rings.size() - 1:
+		var p: Array = rings[i]
+		var q: Array = rings[i + 1]
+		for k in sides:
+			var a0 := TAU * k / sides
+			var a1 := TAU * (k + 1) / sides
+			var c := [[p, a0], [p, a1], [q, a1], [p, a0], [q, a1], [q, a0]]
+			for v: Array in c:
+				st.set_color(v[0][3])
+				st.add_vertex(v[0][0] + v[0][1] * cos(v[1]) + v[0][2] * sin(v[1]))
+	if cap:
+		for e in 2:
+			var r: Array = rings[0] if e == 0 else rings[-1]
+			_group += 1
+			st.set_smooth_group(_group)
+			st.set_color(r[3])
+			for k in sides:
+				var a0 := TAU * k / sides
+				var a1 := TAU * (k + 1) / sides
+				st.add_vertex(r[0])
+				st.add_vertex(r[0] + r[1] * cos(a1 if e == 0 else a0) + r[2] * sin(a1 if e == 0 else a0))
+				st.add_vertex(r[0] + r[1] * cos(a0 if e == 0 else a1) + r[2] * sin(a0 if e == 0 else a1))
+
+
+static func _y(y: float, rx: float, rz: float, c: Color, x := 0.0, z := 0.0) -> Array:
+	return [Vector3(x, y, z), Vector3(rx, 0, 0), Vector3(0, 0, -rz), c]
+
+
+static func _z(z: float, rx: float, ry: float, c: Color, y := 0.0, x := 0.0) -> Array:
+	return [Vector3(x, y, z), Vector3(rx, 0, 0), Vector3(0, ry, 0), c]
+
+
+static func _new() -> SurfaceTool:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return st
+
+
+static func _done(st: SurfaceTool) -> Mesh:
+	st.generate_normals()
+	var m := st.commit()
+	m.surface_set_material(0, paint())
+	return m
+
+
+static func _ball(st: SurfaceTool, at: Vector3, r: Vector3, c: Color, sides := 10) -> void:
+	var rings := []
+	for i in 7:
+		var a := -PI / 2 + PI * i / 6.0
+		rings.append([at + Vector3(0, sin(a) * r.y, 0), Vector3(maxf(cos(a), 0.02) * r.x, 0, 0), Vector3(0, 0, -maxf(cos(a), 0.02) * r.z), c])
+	_loft(st, rings, sides, false)
+
+
+static func parts(k: String, n: int) -> Dictionary:
+	var v := n % 5
+	var key := "%s%d" % [k, v]
+	if _made.has(key):
+		return _made[key]
+	var mongol := k in ["raider", "archer", "heavy", "rider", "chief"]
+	var dead := k == "utopek"
+	var skin: Color = TAN if mongol else SKIN
+	if dead:
+		skin = [Color(0.42, 0.50, 0.42, 0.25), Color(0.38, 0.46, 0.44, 0.25), Color(0.46, 0.50, 0.40, 0.25)][v % 3]
+	var coat: Color = DEEL[v] if mongol else WOOL[(v + (2 if k == "woman" else 0)) % WOOL.size()]
+	var legs := Color(0.26, 0.21, 0.16)
+	var out := {}
+	if k == "shield":
+		var s := _new()
+		_loft(s, [_z(0.02, 0.36, 0.36, FUR), _z(-0.02, 0.35, 0.35, Color(0.42, 0.16, 0.12)), _z(-0.05, 0.26, 0.26, Color(0.50, 0.20, 0.13)), _z(-0.07, 0.11, 0.11, IRON), _z(-0.12, 0.05, 0.05, IRON)], 16)
+		out["round"] = _done(s)
+		_made[key] = out
+		return out
+	if k == "horse":
+		return _horse(key, v)
+	if dead:
+		coat = Color(0.25, 0.25, 0.20, 0.25).lerp(coat, 0.25)
+		coat.a = 0.25
+		legs = Color(0.17, 0.18, 0.15, 0.25)
+	if k in ["guard", "captain"]:
+		legs = MAIL.darkened(0.2)
+	if k == "monk":
+		coat = Color(0.30, 0.22, 0.15)
+	if k == "smith":
+		coat = Color(0.52, 0.44, 0.34)
+	if k == "bowman":
+		coat = Color(0.40, 0.42, 0.26)
+	if k == "player":
+		coat = [Color(0.23, 0.30, 0.46), Color(0.46, 0.18, 0.15), Color(0.26, 0.38, 0.22), Color(0.48, 0.38, 0.20), Color(0.35, 0.25, 0.4)][v]
+	# ---- the body
+	var t := _new()
+	var belt := Color(0.22, 0.13, 0.08)
+	var hem: float = {"woman": 0.10, "monk": 0.12, "guard": 0.52, "captain": 0.48, "heavy": 0.42}.get(k, 0.50 if mongol else 0.60)
+	var flare := 0.30 if k in ["woman", "monk"] else 0.225
+	var chest: Color = coat
+	var skirt: Color = coat.darkened(0.08)
+	if k == "guard":
+		chest = Color(0.16, 0.27, 0.52)
+		skirt = Color(0.15, 0.25, 0.48)
+	elif k == "captain":
+		chest = MAIL
+		skirt = MAIL
+	elif k in ["heavy", "chief"]:
+		chest = IRON.darkened(0.15)
+		skirt = IRON.darkened(0.28)
+	_loft(t, [_y(hem, flare, flare * 0.86, skirt), _y(0.80, 0.195, 0.150, skirt), _y(0.985, 0.168, 0.125, chest), _y(1.02, 0.170, 0.128, belt), _y(1.06, 0.170, 0.128, belt), _y(1.10, 0.178, 0.132, chest),
+		_y(1.24, 0.200, 0.142, chest), _y(1.36, 0.205, 0.128, chest), _y(1.44, 0.145, 0.095, chest), _y(1.49, 0.068, 0.066, skin)], 14)
+	if k == "guard":                                      # mail under the blue, and a gold cross of trim
+		_loft(t, [_y(0.40, 0.215, 0.185, MAIL), _y(0.60, 0.205, 0.175, MAIL)], 14, false)
+		_loft(t, [_y(1.33, 0.212, 0.134, MAIL), _y(1.42, 0.165, 0.112, MAIL), _y(1.50, 0.085, 0.082, MAIL)], 14, false)
+		_loft(t, [_y(0.525, 0.229, 0.197, Color(0.86, 0.66, 0.20)), _y(0.56, 0.224, 0.192, Color(0.86, 0.66, 0.20))], 14, false)
+	if k in ["heavy", "chief"]:                           # rows of small plates, laced
+		for i in 9:
+			var y := 0.46 + i * 0.105
+			var w := 0.232 - 0.06 * smoothstep(0.45, 1.0, y) + 0.045 * smoothstep(1.02, 1.25, y)
+			_loft(t, [_y(y, w, w * 0.74, IRON.darkened(0.25)), _y(y + 0.085, w - 0.014, w * 0.70, IRON)], 14, false)
+	if k in ["captain", "chief"]:                         # a cloak
+		var cl := Color(0.16, 0.27, 0.52) if k == "captain" else Color(0.45, 0.10, 0.08)
+		_loft(t, [_y(0.30, 0.30, 0.10, cl.darkened(0.1), 0, 0.20), _y(0.9, 0.25, 0.07, cl, 0, 0.17), _y(1.36, 0.22, 0.07, cl, 0, 0.09), _y(1.46, 0.12, 0.06, FUR if k == "chief" else cl, 0, 0.03)], 12)
+	if mongol and k != "heavy":                           # the coat folds over to one side; a fur edge below
+		_loft(t, [_y(hem - 0.01, flare + 0.012, flare * 0.86 + 0.012, FUR), _y(hem + 0.045, flare + 0.004, flare * 0.86 + 0.004, FUR)], 14, false)
+		_loft(t, [[Vector3(0.10, 1.40, -0.105), Vector3(0.028, 0, 0), Vector3(0, 0, -0.02), belt.lightened(0.25)], [Vector3(-0.09, 1.10, -0.132), Vector3(0.028, 0, 0), Vector3(0, 0, -0.02), belt.lightened(0.25)]], 6)
+	if k in ["archer", "bowman", "rider"]:                # a quiver
+		_loft(t, [[Vector3(-0.14, 0.86, 0.15), Vector3(0.05, 0.02, 0), Vector3(0, 0, 0.04), belt], [Vector3(0.06, 1.34, 0.16), Vector3(0.06, 0.02, 0), Vector3(0, 0, 0.05), belt.lightened(0.1)]], 8)
+		for i in 5:
+			_loft(t, [[Vector3(0.03 + 0.015 * i, 1.34, 0.14 + 0.01 * i), Vector3(0.012, 0, 0), Vector3(0, 0, 0.012), Color(0.8, 0.78, 0.7)], [Vector3(0.07 + 0.018 * i, 1.47, 0.15 + 0.01 * i), Vector3(0.016, 0, 0), Vector3(0, 0, 0.016), Color(0.62, 0.16, 0.12)]], 5)
+	if k == "smith":
+		_loft(t, [_y(0.50, 0.17, 0.03, Color(0.24, 0.15, 0.09), 0, -0.185), _y(1.28, 0.12, 0.03, Color(0.27, 0.17, 0.10), 0, -0.13)], 8)
+	if dead:                                              # weed from the river
+		for i in 6:
+			var a := 1.05 * i + v
+			_loft(t, [[Vector3(cos(a) * 0.19, 1.38, sin(a) * 0.12), Vector3(0.018, 0, 0), Vector3(0, 0, 0.012), Color(0.16, 0.24, 0.10, 0.25)], [Vector3(cos(a) * 0.24, 0.85 - 0.06 * float(i % 3), sin(a) * 0.19), Vector3(0.012, 0, 0), Vector3(0, 0, 0.010), Color(0.13, 0.20, 0.09, 0.25)]], 4)
+	out["torso"] = _done(t)
+	# ---- the head: chin, cheeks, brow; nose, eyes, ears, hair
+	var h := _new()
+	_loft(h, [_y(-0.03, 0.058, 0.060, skin), _y(0.03, 0.055, 0.062, skin, 0, -0.012), _y(0.065, 0.066, 0.080, skin, 0, -0.018), _y(0.115, 0.080, 0.096, skin, 0, -0.010), _y(0.165, 0.084, 0.100, skin, 0, -0.004), _y(0.215, 0.078, 0.094, skin), _y(0.255, 0.052, 0.064, skin), _y(0.272, 0.012, 0.014, skin)], 14)
+	_loft(h, [[Vector3(0, 0.170, -0.100), Vector3(0.010, 0, 0), Vector3(0, 0.004, -0.006), skin], [Vector3(0, 0.122, -0.112), Vector3(0.017, 0, 0), Vector3(0, 0.006, -0.018), skin.darkened(0.06)]], 6)
+	var eye := Color(0.06, 0.05, 0.05) if not dead else Color(0.85, 0.88, 0.70, 0.25)
+	for s: float in [-1.0, 1.0]:
+		_ball(h, Vector3(0.033 * s, 0.163, -0.094), Vector3(0.011, 0.008, 0.008), eye, 6)
+		_loft(h, [[Vector3(0.018 * s, 0.183, -0.101), Vector3(0, 0.005, 0), Vector3(0, 0, -0.006), FUR.darkened(0.3)], [Vector3(0.052 * s, 0.182, -0.090), Vector3(0, 0.004, 0), Vector3(0, 0, -0.006), FUR.darkened(0.3)]], 4)
+		_ball(h, Vector3(0.086 * s, 0.145, 0.005), Vector3(0.010, 0.026, 0.016), skin.darkened(0.05), 6)
+	_loft(h, [[Vector3(-0.024, 0.088, -0.094), Vector3(0, 0.004, 0), Vector3(0, 0, -0.005), Color(0.45, 0.24, 0.20)], [Vector3(0.024, 0.088, -0.094), Vector3(0, 0.004, 0), Vector3(0, 0, -0.005), Color(0.45, 0.24, 0.20)]], 4)
+	var hair: Color = [Color(0.22, 0.14, 0.08), Color(0.36, 0.24, 0.12), Color(0.12, 0.09, 0.07), Color(0.55, 0.42, 0.24), Color(0.45, 0.43, 0.40)][v]
+	if mongol:
+		hair = Color(0.07, 0.06, 0.06)
+	if dead:
+		hair = Color(0.12, 0.13, 0.09, 0.25)
+	if mongol:                                            # moustache; the plait behind the ear
+		for s: float in [-1.0, 1.0]:
+			_loft(h, [[Vector3(0.004 * s, 0.104, -0.106), Vector3(0, 0.006, 0), Vector3(0, 0, -0.005), hair], [Vector3(0.042 * s, 0.080, -0.090), Vector3(0, 0.004, 0), Vector3(0, 0, -0.004), hair]], 5)
+			_loft(h, [[Vector3(0.080 * s, 0.13, 0.03), Vector3(0.014, 0, 0), Vector3(0, 0, 0.014), hair], [Vector3(0.105 * s, -0.10, 0.02), Vector3(0.010, 0, 0), Vector3(0, 0, 0.010), hair]], 6)
+	elif not (k in ["woman", "guard"]):
+		_loft(h, [_y(0.10, 0.082, 0.070, hair, 0, 0.040), _y(0.17, 0.092, 0.092, hair, 0, 0.024), _y(0.235, 0.086, 0.096, hair, 0, 0.010), _y(0.278, 0.050, 0.060, hair, 0, 0.006), _y(0.290, 0.010, 0.012, hair)], 12)
+		if k in ["captain", "smith", "monk"] or (k in ["man", "bowman", "player"] and v % 2 == 0):       # a beard
+			var bc: Color = Color(0.55, 0.53, 0.50) if k == "captain" else hair
+			_loft(h, [_y(0.100, 0.074, 0.050, bc, 0, -0.050), _y(0.055, 0.066, 0.052, bc, 0, -0.048), _y(0.005, 0.040, 0.032, bc, 0, -0.062), _y(-0.030, 0.012, 0.012, bc, 0, -0.066)], 10)
+	match k:
+		"raider", "archer", "rider":                      # a felt hat with a fur brim
+			var c := coat.lerp(Color(0.50, 0.16, 0.12), 0.45)
+			_loft(h, [_y(0.185, 0.118, 0.128, FUR), _y(0.215, 0.128, 0.138, FUR.lightened(0.08)), _y(0.250, 0.112, 0.122, FUR)], 14)
+			_loft(h, [_y(0.24, 0.096, 0.106, c), _y(0.31, 0.066, 0.074, c), _y(0.40, 0.014, 0.014, c.lightened(0.1)), _y(0.43, 0.010, 0.010, Color(0.7, 0.1, 0.08))], 12)
+			for s: float in [-1.0, 1.0]:
+				_loft(h, [[Vector3(0.096 * s, 0.20, 0.0), Vector3(0.014, 0, 0), Vector3(0, 0, 0.055), FUR], [Vector3(0.090 * s, 0.07, -0.005), Vector3(0.010, 0, 0), Vector3(0, 0, 0.035), FUR.darkened(0.1)]], 8)
+		"heavy", "chief":                                 # a pointed iron helmet with plates hanging round the neck
+			var g := IRON if k == "heavy" else Color(0.72, 0.56, 0.24, 0.5)
+			_loft(h, [_y(0.180, 0.104, 0.116, g.darkened(0.2)), _y(0.215, 0.104, 0.116, g), _y(0.275, 0.078, 0.088, g), _y(0.335, 0.034, 0.038, g), _y(0.42, 0.006, 0.006, g)], 14)
+			_loft(h, [_y(0.190, 0.108, 0.108, IRON.darkened(0.3), 0, 0.022), _y(0.06, 0.128, 0.118, IRON.darkened(0.2), 0, 0.034), _y(-0.03, 0.150, 0.130, IRON.darkened(0.3), 0, 0.036)], 14, false)
+			if k == "chief":
+				_loft(h, [_y(0.42, 0.012, 0.012, Color(0.75, 0.1, 0.08)), _y(0.55, 0.035, 0.035, Color(0.75, 0.1, 0.08), 0, 0.03), _y(0.52, 0.02, 0.02, Color(0.6, 0.07, 0.06), 0, 0.12)], 8)
+		"guard", "bowman":                                # the kettle hat, over mail
+			_loft(h, [_y(-0.05, 0.110, 0.108, MAIL, 0, 0.008), _y(0.06, 0.088, 0.086, MAIL, 0, 0.022), _y(0.20, 0.098, 0.098, MAIL, 0, 0.018)], 12, false)
+			_loft(h, [_y(0.185, 0.172, 0.182, IRON.darkened(0.1)), _y(0.205, 0.108, 0.118, IRON), _y(0.260, 0.092, 0.102, IRON), _y(0.300, 0.044, 0.050, IRON), _y(0.312, 0.006, 0.006, IRON)], 16)
+		"woman":                                          # a white cloth over the hair
+			var w := Color(0.86, 0.83, 0.76)
+			_loft(h, [_y(-0.04, 0.115, 0.110, w, 0, 0.03), _y(0.05, 0.088, 0.082, w, 0, 0.038), _y(0.16, 0.098, 0.092, w, 0, 0.024), _y(0.24, 0.088, 0.096, w, 0, 0.010), _y(0.285, 0.045, 0.055, w, 0, 0.008), _y(0.295, 0.008, 0.010, w)], 12)
+		"man", "player":                                  # a hood thrown back, or a wool cap
+			if v % 2 == 1:
+				_loft(h, [_y(0.205, 0.100, 0.112, coat.darkened(0.25)), _y(0.240, 0.098, 0.108, coat.darkened(0.2)), _y(0.290, 0.060, 0.070, coat.darkened(0.15)), _y(0.305, 0.010, 0.012, coat)], 12)
+			_loft(h, [_y(-0.09, 0.150, 0.125, coat.darkened(0.15), 0, 0.01), _y(-0.03, 0.115, 0.100, coat.darkened(0.12), 0, 0.02), _y(0.02, 0.085, 0.070, coat.darkened(0.2), 0, 0.045)], 12)
+		"monk":
+			_loft(h, [_y(-0.10, 0.170, 0.140, coat, 0, 0.01), _y(-0.02, 0.125, 0.115, coat, 0, 0.03), _y(0.05, 0.080, 0.070, coat.darkened(0.2), 0, 0.065)], 12)
+	if dead:                                              # long wet hair over the face
+		for i in 9:
+			var a := PI * 0.10 + i * 0.36
+			_loft(h, [[Vector3(cos(a) * 0.070, 0.25, 0.010 + sin(a) * 0.075), Vector3(0.016, 0, 0), Vector3(0, 0, 0.012), hair], [Vector3(cos(a) * 0.112, -0.02 - 0.05 * float(i % 3), sin(a) * 0.105), Vector3(0.013, 0, 0), Vector3(0, 0, 0.010), hair]], 5)
+	out["head"] = _done(h)
+	# ---- an arm, a little bent; a thigh; a shin and its boot
+	var ar := _new()
+	var sl: Color = {"guard": MAIL, "captain": MAIL, "heavy": coat, "chief": coat}.get(k, coat)
+	var cuff := sl.darkened(0.12)
+	if k == "smith":
+		sl = Color(0.62, 0.56, 0.46)
+		cuff = skin
+	_loft(ar, [_y(0.060, 0.022, 0.030, sl, -0.03), _y(0.035, 0.056, 0.062, sl, -0.01), _y(-0.01, 0.070, 0.075, sl), _y(-0.10, 0.060, 0.064, sl), _y(-0.27, 0.050, 0.054, sl), _y(-0.32, 0.048, 0.052, sl, 0, -0.012), _y(-0.44, 0.044, 0.046, cuff, 0, -0.060), _y(-0.50, 0.040 if k != "monk" else 0.075, 0.042, cuff, 0, -0.092)], 10)
+	_loft(ar, [_y(-0.49, 0.028, 0.030, skin, 0, -0.088), _y(-0.54, 0.036, 0.044, skin, 0, -0.112), _y(-0.59, 0.032, 0.046, skin, 0, -0.130), _y(-0.625, 0.016, 0.026, skin, 0, -0.140)], 8)
+	if k in ["heavy", "chief"]:
+		for i in 3:
+			_loft(ar, [_y(-0.02 - i * 0.075, 0.098 - i * 0.006, 0.100 - i * 0.006, IRON.darkened(0.2)), _y(0.05 - i * 0.075, 0.080 - i * 0.006, 0.084 - i * 0.006, IRON)], 10, false)
+	out["arm"] = _done(ar)
+	var th := _new()
+	_loft(th, [_y(0.02, 0.092, 0.098, legs), _y(-0.16, 0.084, 0.090, legs), _y(-0.43, 0.058, 0.062, legs), _y(-0.47, 0.050, 0.054, legs)], 10)
+	out["thigh"] = _done(th)
+	var sh := _new()
+	var bt: Color = legs if dead else (MAIL.darkened(0.2) if k in ["guard", "captain"] else BOOT)
+	_loft(sh, [_y(0.03, 0.055, 0.058, legs), _y(-0.06, 0.062, 0.068, bt, 0, 0.012), _y(-0.18, 0.060, 0.066, bt, 0, 0.014), _y(-0.36, 0.042, 0.048, bt, 0, 0.004), _y(-0.42, 0.045, 0.056, BOOT if not dead else skin)], 10)
+	var shoe: Color = skin if dead else BOOT
+	_loft(sh, [_z(0.065, 0.034, 0.030, shoe, -0.440), _z(0.0, 0.046, 0.044, shoe, -0.428), _z(-0.10, 0.050, 0.034, shoe, -0.438), _z(-0.17, 0.036, 0.022, shoe, -0.448), _z(-0.205, 0.012, 0.014, shoe, -0.436 if mongol else -0.452)], 10)
+	out["shin"] = _done(sh)
+	_made[key] = out
+	return out
+
+
+static func _horse(key: String, v: int) -> Dictionary:
+	var c: Color = [Color(0.36, 0.22, 0.13), Color(0.52, 0.38, 0.22), Color(0.24, 0.17, 0.13), Color(0.58, 0.54, 0.48), Color(0.42, 0.26, 0.15)][v]
+	var dk := Color(0.10, 0.08, 0.07)
+	var out := {}
+	var b := _new()                                       # small and stocky, as the steppe horses are
+	_loft(b, [_z(0.72, 0.06, 0.08, c, 1.10), _z(0.66, 0.17, 0.20, c, 1.06), _z(0.45, 0.225, 0.265, c, 1.03), _z(0.12, 0.235, 0.275, c, 0.98), _z(-0.20, 0.225, 0.275, c, 0.99), _z(-0.46, 0.200, 0.265, c, 1.03), _z(-0.62, 0.130, 0.190, c, 1.08), _z(-0.70, 0.05, 0.09, c, 1.10)], 14)
+	_loft(b, [_z(0.36, 0.245, 0.10, Color(0.50, 0.14, 0.11), 1.17), _z(-0.22, 0.240, 0.10, Color(0.50, 0.14, 0.11), 1.18)], 14)       # cloth and saddle
+	_loft(b, [_z(0.24, 0.15, 0.10, Color(0.25, 0.15, 0.09), 1.27), _z(0.18, 0.15, 0.06, Color(0.30, 0.18, 0.10), 1.26), _z(-0.08, 0.14, 0.055, Color(0.30, 0.18, 0.10), 1.26), _z(-0.15, 0.09, 0.12, Color(0.25, 0.15, 0.09), 1.28)], 10)
+	_loft(b, [[Vector3(0, 1.20, 0.70), Vector3(0.05, 0, 0), Vector3(0, 0.02, 0.05), dk], [Vector3(0, 1.02, 0.88), Vector3(0.07, 0, 0), Vector3(0, 0.03, 0.06), dk], [Vector3(0, 0.52, 0.90), Vector3(0.05, 0, 0), Vector3(0, 0, 0.05), dk], [Vector3(0, 0.36, 0.88), Vector3(0.012, 0, 0), Vector3(0, 0, 0.012), dk]], 8)
+	out["body"] = _done(b)
+	var k := _new()                                       # the neck and head, turning about the shoulders
+	_loft(k, [[Vector3(0, -0.12, 0.10), Vector3(0.13, 0, 0), Vector3(0, 0.19, 0.12), c], [Vector3(0, 0.10, -0.12), Vector3(0.105, 0, 0), Vector3(0, 0.14, 0.13), c], [Vector3(0, 0.36, -0.30), Vector3(0.078, 0, 0), Vector3(0, 0.08, 0.13), c], [Vector3(0, 0.50, -0.38), Vector3(0.066, 0, 0), Vector3(0, 0.07, 0.10), c]], 12)
+	_loft(k, [[Vector3(0, 0.54, -0.34), Vector3(0.070, 0, 0), Vector3(0, 0.09, 0.06), c], [Vector3(0, 0.50, -0.50), Vector3(0.082, 0, 0), Vector3(0, 0.10, 0.05), c], [Vector3(0, 0.37, -0.68), Vector3(0.058, 0, 0), Vector3(0, 0.065, 0.04), c], [Vector3(0, 0.27, -0.80), Vector3(0.052, 0, 0), Vector3(0, 0.050, 0.04), c.darkened(0.35)], [Vector3(0, 0.24, -0.84), Vector3(0.030, 0, 0), Vector3(0, 0.028, 0.02), c.darkened(0.45)]], 12)
+	for s: float in [-1.0, 1.0]:
+		_loft(k, [[Vector3(0.045 * s, 0.60, -0.36), Vector3(0.022, 0, 0), Vector3(0, 0, 0.014), c], [Vector3(0.060 * s, 0.72, -0.37), Vector3(0.004, 0, 0), Vector3(0, 0, 0.004), c.darkened(0.2)]], 6)
+		_ball(k, Vector3(0.070 * s, 0.515, -0.52), Vector3(0.012, 0.016, 0.016), Color(0.03, 0.02, 0.02), 6)
+	for i in 9:                                           # the mane stands up in tufts
+		var f := i / 8.0
+		var p := Vector3(0, 0.16, 0.10).lerp(Vector3(0, 0.62, -0.30), f)
+		_loft(k, [[p, Vector3(0.026, 0, 0), Vector3(0, 0.07, 0.07), dk], [p + Vector3(0.02 * float(i % 3 - 1), 0.085, 0.07), Vector3(0.012, 0, 0), Vector3(0, 0.055, 0.05), dk]], 6)
+	_loft(k, [[Vector3(0, 0.39, -0.655), Vector3(0.066, 0, 0), Vector3(0, 0.072, 0.045), Color(0.2, 0.1, 0.06)], [Vector3(0, 0.375, -0.675), Vector3(0.066, 0, 0), Vector3(0, 0.071, 0.045), Color(0.2, 0.1, 0.06)]], 12, false)
+	out["neck"] = _done(k)
+	var l := _new()
+	_loft(l, [_y(0.10, 0.085, 0.125, c), _y(-0.10, 0.070, 0.095, c), _y(-0.36, 0.045, 0.055, c), _y(-0.42, 0.045, 0.050, c.darkened(0.2))], 10)
+	out["upper"] = _done(l)
+	var f := _new()
+	_loft(f, [_y(0.02, 0.043, 0.048, c.darkened(0.2)), _y(-0.24, 0.028, 0.032, dk.lightened(0.04)), _y(-0.33, 0.036, 0.042, dk), _y(-0.38, 0.044, 0.056, dk, 0, -0.012), _y(-0.44, 0.052, 0.064, Color(0.16, 0.13, 0.11), 0, -0.018)], 10)
+	out["lower"] = _done(f)
+	_made[key] = out
+	return out
+
+
+# ------------------------------------------------------------------ the Silesian eagle: gold on blue
+static func eagle_picture() -> Image:
+	var im := Image.create(128, 160, false, Image.FORMAT_RGB8)
+	im.fill(Color(0.07, 0.17, 0.42))
+	var gold := Color(0.93, 0.72, 0.16)
+	var blob := func(x: float, y: float, rx: float, ry: float, turn: float) -> void:
+		for j in range(int(y - rx - ry), int(y + rx + ry) + 1):
+			for i in range(int(x - rx - ry), int(x + rx + ry) + 1):
+				if i >= 0 and j >= 0 and i < 128 and j < 160:
+					var d := Vector2(i - x, j - y).rotated(-turn)
+					if (d.x / rx) * (d.x / rx) + (d.y / ry) * (d.y / ry) < 1.0:
+						im.set_pixel(i, j, gold)
+	blob.call(64, 74, 13, 27, 0.0)                         # body, neck, head and beak
+	blob.call(64, 42, 7, 14, 0.12)
+	blob.call(61, 30, 8, 7, 0.0)
+	blob.call(51, 32, 6, 2.6, 0.25)
+	for s: float in [-1.0, 1.0]:
+		blob.call(64 + s * 22, 52, 18, 7, s * -0.55)       # the wings, and their long feathers
+		blob.call(64 + s * 39, 40, 7, 7, 0.0)
+		for i in 6:
+			blob.call(64 + s * (17 + i * 6.4), 74 + 3.0 * float(i % 2) - i * 2.2, 3.2, 23 - i * 1.6, s * -0.10 - s * i * 0.05)
+		blob.call(64 + s * 12, 106, 3.5, 12, s * -0.7)     # legs and claws
+		for i in 3:
+			blob.call(64 + s * (21 + i * 3), 117 - i * 3, 1.8, 5.5, s * (-0.4 - i * 0.5))
+		blob.call(64 + s * 6, 122, 4, 19, s * -0.20)       # the tail
+	blob.call(64, 124, 4, 21, 0.0)
+	im.generate_mipmaps()
+	return im
+
+
+static func eagle_paint() -> StandardMaterial3D:
+	if _eagle == null:
+		_eagle = StandardMaterial3D.new()
+		_eagle.albedo_texture = ImageTexture.create_from_image(eagle_picture())
+		_eagle.roughness = 0.75
+		_eagle.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _eagle
+
+
+static var _shield_mesh: Mesh
+static func eagle_shield() -> Mesh:
+	if _shield_mesh == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var at := func(u: float, v: float) -> Array:       # flat at the top, a point below, bent round the arm
+			var half := 0.29 * (1.0 if v < 0.45 else sqrt(maxf(0.0, 1.0 - pow((v - 0.45) / 0.55, 2.0))))
+			var x := (u - 0.5) * 2.0 * half
+			return [Vector3(x, 0.32 - v * 0.78, -0.10 + x * x * 1.1), Vector2(0.5 + x / 0.58, v)]
+		for j in 14:
+			for i in 8:
+				var q := [at.call(i / 8.0, j / 14.0), at.call((i + 1) / 8.0, j / 14.0), at.call((i + 1) / 8.0, (j + 1) / 14.0), at.call(i / 8.0, (j + 1) / 14.0)]
+				for k in [0, 1, 2, 0, 2, 3]:
+					st.set_uv(q[k][1])
+					st.add_vertex(q[k][0])
+		st.generate_normals()
+		_shield_mesh = st.commit()
+	return _shield_mesh
+
+
+# ------------------------------------------------------------------ the horse
+func mount() -> void:
+	riding = true
+	horse = Node3D.new()
+	add_child(horse)
+	_hbody = Node3D.new()
+	horse.add_child(_hbody)
+	var m := parts("horse", _n)
+	_put(_hbody, m["body"], Vector3.ZERO)
+	_hneck = Node3D.new()
+	_hneck.position = Vector3(0, 1.10, -0.52)
+	_hbody.add_child(_hneck)
+	_put(_hneck, m["neck"], Vector3.ZERO)
+	for q: Array in [[0.12, -0.44], [-0.12, -0.44], [0.13, 0.48], [-0.13, 0.48]]:
+		var l := Node3D.new()
+		l.position = Vector3(q[0], 0.86, q[1])
+		_hbody.add_child(l)
+		_put(l, m["upper"], Vector3.ZERO)
+		_hlegs.append(l)
+		var s := Node3D.new()
+		s.position = Vector3(0, -0.42, 0)
+		l.add_child(s)
+		_put(s, m["lower"], Vector3.ZERO)
+		_hshins.append(s)
+	_body.position = Vector3(0, 0.40, 0.04)
+
+
+# ------------------------------------------------------------------ moving
+## wind: the arm goes up and waits this long before the blow lands, so you can see it coming
+func strike(how := "cut", secs := 0.55, wind := 0.0) -> void:
+	_swing = secs
+	_swing_len = secs
+	_swing_kind = how
+	_wind_k = clampf(wind / maxf(secs, 0.01), 0.0, 0.85)
+
+
+func flinch() -> void:
+	_flash = 1.0
+	_shove = 0.35
+
+
+func fall(dir: Vector3) -> void:
+	state = "down"
+	pace = 0.0
+	var d := (global_basis.inverse() * dir).normalized()
+	var t := create_tween().set_parallel()
+	if riding:
+		t.tween_property(_body, "position", Vector3(0.9, 0.12, 0.2), 0.45).set_ease(Tween.EASE_IN)
+		t.tween_property(_body, "rotation", Vector3(0.3, 0.4, -PI * 0.49), 0.5)
+		t.tween_property(horse, "rotation", Vector3(0, 0, PI * 0.47), 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_property(horse, "position", Vector3(-0.4, 0.22, 0), 0.65)
+	else:
+		t.tween_property(_body, "rotation", Vector3(d.z, 0, -d.x).normalized() * PI * 0.48, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_property(_body, "position", Vector3(0, 0.14, 0), 0.55)
+	for i in 2:
+		t.tween_property(_arm[i], "rotation", Vector3(0.6 + 0.5 * i, 0, (0.9 if i == 0 else -1.1)), 0.5)
+		t.tween_property(_leg[i], "rotation", Vector3(0.25 - 0.5 * i, 0, 0), 0.5)
+
+
+func _process(dt: float) -> void:
+	_t += dt
+	if _flash > 0.0:
+		_flash = maxf(0.0, _flash - dt * 6.0)
+		for p in _parts:
+			p.set_instance_shader_parameter("flash", _flash)
+	if state == "down":
+		return
+	var dead := kind == "utopek"
+	_step += dt * (pace * (3.1 if not dead else 4.2) + (0.0 if pace > 0.05 else 0.0))
+	var k := clampf(pace / 3.2, 0.0, 1.0)
+	var breathe := sin(_t * 1.7) * 0.012
+	var right := Vector3(0.18 + breathe, 0, 0.07)
+	var left := Vector3(0.12 - breathe, 0, -0.07)
+	if riding:
+		_ride(dt)
+		for i in 2:
+			_leg[i].rotation = Vector3(1.05, 0, 0.42 if i == 0 else -0.42)
+			_shin[i].rotation = Vector3(-1.15, 0, 0)
+		right = Vector3(0.55, 0, 0.12)
+		left = Vector3(0.85, 0, 0.12)
+	else:
+		for i in 2:
+			var a := _step + PI * i
+			_leg[i].rotation = Vector3(sin(a) * (0.62 if not dead else 0.42) * k, 0, 0)
+			_shin[i].rotation = Vector3(-maxf(0.0, cos(a)) * 0.95 * k - 0.04, 0, 0)
+		right += Vector3(-sin(_step) * 0.45 * k, 0, 0)
+		left += Vector3(sin(_step) * 0.55 * k, 0, 0)
+		_body.position.y = absf(cos(_step)) * 0.035 * k
+		_body.rotation = Vector3(-0.07 * k, 0, sin(_step) * 0.02 * k)
+	if dead:                                              # stooped, arms out, head on one side
+		_body.rotation = Vector3(-0.22 + sin(_t * 1.3) * 0.03, sin(_step) * 0.13 * k, sin(_t * 0.9) * 0.05 + sin(_step) * 0.07 * k)
+		right = Vector3(1.25 + sin(_t * 1.1) * 0.12, 0.15, 0.05)
+		left = Vector3(1.05 + sin(_t * 1.4 + 1.0) * 0.16, -0.15, -0.05)
+		_head.rotation = Vector3(0.25, sin(_t * 0.7) * 0.25, 0.28)
+	elif state == "cheer":
+		right = Vector3(2.7 + sin(_t * 9.0) * 0.25, 0, 0.25)
+		left = Vector3(2.5 + sin(_t * 9.0 + 1.5) * 0.3, 0, -0.3)
+		_body.position.y = absf(sin(_t * 5.0)) * 0.10
+	elif state == "talk":
+		right = Vector3(0.75 + sin(_t * 2.6) * 0.25, 0, 0.2)
+		_head.rotation = Vector3(aim, sin(_t * 0.8) * 0.12, 0)
+	else:
+		_head.rotation = Vector3(aim, sin(_t * 0.5) * 0.18 * (1.0 - k), 0)
+	if kind in ["archer", "bowman"]:
+		right = Vector3(0.5 - sin(_step) * 0.2 * k, 0, 0.1)
+	if _swing > 0.0:
+		_swing -= dt
+		var f := 1.0 - clampf(_swing / _swing_len, 0.0, 1.0)
+		if _wind_k > 0.0:                 # up, hold, and down when the blow lands
+			f = 0.42 * smoothstep(0.0, 0.35, f / _wind_k) if f < _wind_k else 0.42 + 0.58 * (f - _wind_k) / (1.0 - _wind_k)
+		match _swing_kind:
+			"stab":
+				right = Vector3(lerpf(0.4, 1.75, smoothstep(0.35, 0.6, f)) if f < 0.75 else lerpf(1.75, 0.4, (f - 0.75) * 4.0), 0, 0)
+				_body.rotation.x += -0.22 * sin(PI * f)
+			"bow":
+				right = Vector3(1.5 + aim, 0, 0.0)
+				left = Vector3(1.45 + aim, 0.55, 0.35 - 0.35 * smoothstep(0.0, 0.7, f))
+			"claw":
+				right = Vector3(1.3 + sin(PI * f) * 1.0, 0.2, 0)
+				left = Vector3(1.2 + sin(PI * f) * 0.9, -0.2, 0)
+				_body.rotation.x += -0.3 * sin(PI * f)
+			_:
+				right = Vector3(lerpf(0.3, 2.7, smoothstep(0.0, 0.45, f)) if f < 0.5 else lerpf(2.7, 0.5, smoothstep(0.5, 0.72, f)), 0, lerpf(0.5, -0.4, f))
+				_body.rotation.y = lerpf(0.35, -0.35, smoothstep(0.3, 0.75, f)) * (1.0 - smoothstep(0.85, 1.0, f))
+	if _shove > 0.0:                    # thrown back by a blow
+		_shove = maxf(0.0, _shove - dt * 2.2)
+		_body.rotation.x += _shove * 0.9
+	var w := minf(1.0, dt * (22.0 if _swing > 0.0 else 11.0))
+	_arm[0].rotation = _arm[0].rotation.lerp(right, w)
+	_arm[1].rotation = _arm[1].rotation.lerp(left, w)
+
+
+func _ride(_dt: float) -> void:
+	var g := clampf(pace / 6.0, 0.0, 1.0)
+	var a := _step * 0.62
+	for i in 4:
+		var ph: float = a + [0.0, 0.7, PI, PI + 0.7][i]
+		_hlegs[i].rotation.x = sin(ph) * 0.75 * g
+		_hshins[i].rotation.x = (-maxf(0.0, cos(ph)) * 1.25 if i < 2 else maxf(0.0, cos(ph)) * 0.9) * g
+	_hbody.position.y = absf(sin(a)) * 0.10 * g
+	_hbody.rotation.x = sin(a + 0.6) * 0.07 * g
+	_hneck.rotation.x = sin(a + 0.3) * 0.12 * g + sin(_t * 0.6) * 0.05 * (1.0 - g)
+	_body.position.y = 0.40 + _hbody.position.y
+	_body.rotation = Vector3(-0.16 * g, 0, 0)

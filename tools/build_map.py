@@ -11,6 +11,9 @@ from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
 from scipy.interpolate import griddata
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import old_town
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 E0, N0, H0 = 444211.0, 247491.0, 180.0
 HALF = 1200.0            # half the width of the map
@@ -484,6 +487,7 @@ def main():
     chunks = collections.defaultdict(lambda: {"wall": [], "roof": []})
     foot = Image.new("L", (TEX, TEX), 0); fd = ImageDraw.Draw(foot); k = TEX / (2 * HALF)
     stats, places, parapets = collections.Counter(), [], []
+    kept, slices = {}, []                   # what of today stands in 1241 too: the churches and the castle
     for gid, fs in B:
         g = [p for kd, p in fs if kd == "G"]
         if not g:
@@ -513,6 +517,7 @@ def main():
         if st == "church": tile = r.choice([(0.46, 0.29, 0.24), (0.42, 0.30, 0.26)])
         col = hand.get("col", col)
         ck = chunks[(int((x + HALF) // CHUNK), int((z + HALF) // CHUNK))]
+        was = (len(ck["wall"]), len(ck["roof"]))
         roofs_ = [p for kd, p in fs if kd == "R"]
         flats_ = [p[0][1] for p in roofs_ if max(q[1] for q in p) - min(q[1] for q in p) < 0.5]
 
@@ -584,6 +589,13 @@ def main():
                         put_roof(a_ + lip, b_ + lip, b_ + dn, fr, s, w, (0.40, 0.38, 0.36), 0.75); put_roof(a_ + lip, b_ + dn, a_ + dn, fr, s, w, (0.40, 0.38, 0.36), 0.75)
                         under = np.array([0, -1.0, 0]); c2 = tuple(v * 0.9 for v in col)
                         put_roof(a_ + dn, b_ + dn, wb + dn, under, s, w, c2, 0.75); put_roof(a_ + dn, wb + dn, wa + dn, under, s, w, c2, 0.75)
+        if st == "castle" and math.hypot(x - 45, z + 445) < 80 or gid[9:13] in old_town.KEEP and hand or (st == "church" and top - base > 40):
+            kept[gid] = "castle" if st == "castle" or gid[9:13] == "FF76" else "church"
+        if gid[9:13] == "FF76" and hand:
+            kept[gid] = "castle"
+        if gid in kept:
+            for kd_, w0 in zip(("wall", "roof"), was):
+                slices.append((gid, (int((x + HALF) // CHUNK), int((z + HALF) // CHUNK)), kd_, w0, len(ck[kd_])))
         if st in ("church", "castle") and area > 150 and top - base > 9:
             places.append([a.get("nazwa", st), round(x, 1), round(z, 1), round(top - base, 1)])
     print("kinds of building:", dict(stats))
@@ -825,6 +837,9 @@ def main():
     chim = [[round(p[0][0], 1), round(p[0][1], 1), float(a.get("wysokosc", 25) or 25)] for a, p, _ in tall if "komin" in a.get("rodzaj", "")]
     signs = [[a.get("nazwa", ""), a.get("rodzaj", ""), round(p[0][0], 1), round(p[0][1], 1)] for a, p, _ in marks if "studnia" not in a.get("rodzaj", "")]
     tracks = [[[round(x, 2), round(z, 2)] for x, z in p] for _, p, _ in rails]
+
+    old_town.build({"HALF": HALF, "CHUNK": CHUNK, "ROOT": ROOT, "at": lambda x, z: at(ground, x, z), "B": B, "chunks": chunks, "kept": kept, "slices": slices, "squares": squares,
+                    "town_roads": [(a, p) for a, p, _ in on if surf(a) not in soft and a.get("klasaDrogi") != "droga wewnętrzna"], "trees": trees, "field": field, "low": low})
 
     # --- write it all into one file: a list of contents, then the numbers
     blob, toc = io.BytesIO(), {}

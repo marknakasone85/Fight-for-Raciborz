@@ -6,6 +6,7 @@ var _code := LineEdit.new()
 var _list := VBoxContainer.new()
 var _status := Label.new()
 var _again := Button.new()
+var _from := OptionButton.new()
 
 
 func _ready() -> void:
@@ -21,7 +22,7 @@ func _ready() -> void:
 	if Net.last_status != "":
 		_say(Net.last_status)
 	if Settings.has_arg("host"):
-		_host()
+		_host({"year": int(Settings.arg("year", "0")), "stage": int(Settings.arg("stage", "1"))})
 	elif Settings.arg("join") == "find":          # a test: the first town that turns up in the list
 		Net.start_listening()
 		while Net.found_hosts.is_empty():
@@ -69,9 +70,9 @@ func _build() -> void:
 	add_child(s)
 
 	var left := VBoxContainer.new()
-	left.position = Vector2(112, 290)
+	left.position = Vector2(112, 250)
 	left.custom_minimum_size = Vector2(480, 0)
-	left.add_theme_constant_override("separation", 14)
+	left.add_theme_constant_override("separation", 10)
 	add_child(left)
 	left.add_child(_text("Your name", 18))
 	_name.text = str(Profile.data["name"])
@@ -82,6 +83,23 @@ func _build() -> void:
 		Profile.data["name"] = x
 		Profile.save())
 	left.add_child(_name)
+	var big := _button("1241:  the Mongols at the gate", func() -> void: Net.start_offline(_level()))
+	big.custom_minimum_size = Vector2(0, 64)
+	big.add_theme_font_size_override("font_size", 25)
+	left.add_child(big)
+	left.add_child(_button("1241, with friends on this Wi-Fi", func() -> void: _host(_level())))
+	var l: Dictionary = Profile.data["levels"].get("1241", {})
+	_from.visible = int(l.get("stage", 1)) > 1
+	for i in range(1, mini(4, int(l.get("stage", 1))) + 1):
+		_from.add_item("Start at stage %d:  %s" % [i, ["", "the market", "the bridge", "the gate", "the arrow"][i]], i)
+	_from.select(_from.item_count - 1)
+	_from.add_theme_font_size_override("font_size", 17)
+	left.add_child(_from)
+	if int(l.get("won", 0)) > 0 or float(Profile.data["bank"]) > 0.0:
+		var w := _text("Won %d times.  In the castle well: %d gold złoty" % [int(l.get("won", 0)), int(Profile.data["bank"])], 16)
+		w.modulate = Color(1, 0.86, 0.5)
+		left.add_child(w)
+	left.add_child(_text("Racibórz today", 18))
 	left.add_child(_button("Walk around on my own", func() -> void: Net.start_offline({})))
 	left.add_child(_button("Open my town to friends on this Wi-Fi", _host))
 	var ask := CheckBox.new()
@@ -93,7 +111,7 @@ func _build() -> void:
 	left.add_child(_button("Quit", func() -> void: get_tree().quit()))
 
 	var right := VBoxContainer.new()
-	right.position = Vector2(760, 290)
+	right.position = Vector2(760, 250)
 	right.custom_minimum_size = Vector2(700, 0)
 	right.add_theme_constant_override("separation", 12)
 	add_child(right)
@@ -147,12 +165,16 @@ func _say(t: String) -> void:
 		_code.visible = true
 
 
-func _host() -> void:
+func _level() -> Dictionary:
+	return {"year": 1241, "stage": _from.get_selected_id() if _from.visible and _from.item_count > 0 else 1}
+
+
+func _host(c := {}) -> void:
 	var e := Net.host_game()
 	if e != "":
 		_say(e)
 		return
-	Net.start_game({})
+	Net.start_game(c)
 
 
 func _join(ip: String, port: int) -> void:

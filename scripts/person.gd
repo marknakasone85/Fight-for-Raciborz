@@ -4,6 +4,8 @@ extends Node3D
 const Arms := preload("res://scripts/arms.gd")
 const COATS := [Color(0.23, 0.27, 0.36), Color(0.40, 0.16, 0.14), Color(0.24, 0.32, 0.20), Color(0.42, 0.33, 0.20)]
 
+var town: Node3D
+var folk: Node3D                 # in 1241: somebody of that time
 var goal := Vector3.ZERO
 var yaw := 0.0
 var pitch := 0.0
@@ -19,6 +21,12 @@ var _label := Label3D.new()
 
 
 func setup(nm: String, i: int) -> void:
+	if town and town.year == 1241:
+		folk = load("res://scripts/folk.gd").new()
+		folk.setup("player", i)
+		add_child(folk)
+		_name_tag(nm)
+		return
 	var coat := _m(COATS[posmod(i, COATS.size())], 0.95)
 	var skin := _m(Color(0.76, 0.56, 0.45), 0.7)
 	var dark := _m(Color(0.10, 0.08, 0.07), 0.9)
@@ -53,6 +61,10 @@ func setup(nm: String, i: int) -> void:
 		_ball(_head, 0.0135, Vector3(x, 0.092, -0.100), dark)
 	_cyl(_head, 0.140, 0.128, 0.085, Vector3(0, 0.180, 0.008), dark)     # a fur cap
 	_ball(_head, 0.118, Vector3(0, 0.205, 0.008), coat).scale = Vector3(1, 0.62, 1)
+	_name_tag(nm)
+
+
+func _name_tag(nm: String) -> void:
 	_label.text = nm
 	_label.position.y = 2.15
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -99,6 +111,9 @@ func hold(i: int) -> void:
 	if i == arm or i < 0 or i >= Arms.LIST.size():
 		return
 	arm = i
+	if folk:
+		folk.hold(Arms.LIST[i]["id"])
+		return
 	if _held:
 		_held.queue_free()
 	_held = Arms.held(Arms.LIST[i]["id"])
@@ -110,6 +125,12 @@ func hold(i: int) -> void:
 ## What you see when they use it
 func use(i: int) -> void:
 	hold(i)
+	if folk:
+		var k: String = Arms.LIST[arm]["kind"]
+		folk.strike("bow" if k == "bolt" else k)
+		if town.level:
+			town.level.sound("twang" if k == "bolt" else "swing", global_position + Vector3.UP)
+		return
 	var t := create_tween()
 	if Arms.LIST[arm]["kind"] in ["cut", "stab"]:
 		t.tween_property(_right, "rotation", Vector3(2.5, 0, 0.3), 0.14)
@@ -119,11 +140,26 @@ func use(i: int) -> void:
 	t.tween_interval(0.12)
 
 
+## Down, or up again
+func lie(on: bool) -> void:
+	if folk and on != (folk.state == "down"):
+		if on:
+			folk.fall(global_basis.z)
+		else:
+			folk.state = ""
+			folk._body.rotation = Vector3.ZERO
+			folk._body.position = Vector3.ZERO
+
+
 func _process(dt: float) -> void:
 	if position.distance_to(goal) > 8.0:
 		position = goal
 	position = position.lerp(goal, minf(1.0, dt * 12.0))
 	rotation.y = lerp_angle(rotation.y, yaw, minf(1.0, dt * 14.0))
+	if folk:
+		folk.pace = pace
+		folk.aim = clampf(pitch, -0.7, 0.7)
+		return
 	_head.rotation.x = clampf(pitch, -0.7, 0.7)
 	_step += pace * dt * 1.9
 	var a := sin(_step) * clampf(pace / 5.0, 0.0, 1.0) * 0.75

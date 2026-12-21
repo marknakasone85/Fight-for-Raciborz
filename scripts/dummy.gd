@@ -69,7 +69,7 @@ static func _straw() -> ImageTexture:
 
 
 ## Somebody on this computer has hit it: the host decides what comes of that
-func hit(arm: int, from: Vector3) -> void:
+func hit(arm: int, from: Vector3, _at := Vector3.ZERO) -> void:
 	if not down:
 		town.together.strike(n, arm, from)
 

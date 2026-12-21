@@ -1,0 +1,392 @@
+extends CharacterBody3D
+## Anybody in a level who isn't a player: Mongols, the drowned, guards, townspeople. The host thinks for them; on a
+## friend's computer they only show where the host says they are.
+
+const Folk := preload("res://scripts/folk.gd")
+## how: cut, stab, claw, bow. armour: how much of a cut gets through. gold: what they're worth
+const KINDS := {
+	"raider": {"side": 1, "hp": 70, "speed": 3.7, "dmg": 11, "reach": 1.9, "every": 1.35, "how": "cut", "gold": 2, "wind": 0.55},
+	"archer": {"side": 1, "hp": 45, "speed": 3.3, "dmg": 9, "reach": 34.0, "every": 3.4, "how": "bow", "gold": 2},
+	"heavy": {"side": 1, "hp": 130, "speed": 2.8, "dmg": 20, "reach": 2.1, "every": 1.9, "how": "cut", "gold": 4, "armour": 0.55, "wind": 0.75},
+	"rider": {"side": 1, "hp": 90, "speed": 8.2, "dmg": 17, "reach": 2.5, "every": 1.6, "how": "stab", "gold": 4},
+	"utopek": {"side": 1, "hp": 80, "speed": 1.45, "dmg": 13, "reach": 1.7, "every": 1.8, "how": "claw", "gold": 1, "wind": 0.8},
+	"chief": {"side": 1, "hp": 100, "speed": 4.5, "dmg": 30, "reach": 2.6, "every": 1.8, "how": "cut", "gold": 25},
+	"guard": {"side": 0, "hp": 190, "speed": 3.5, "dmg": 26, "reach": 2.7, "every": 1.3, "how": "stab", "gold": 0, "wind": 0.45},
+	"bowman": {"side": 0, "hp": 110, "speed": 3.2, "dmg": 22, "reach": 44.0, "every": 2.9, "how": "bow", "gold": 0},
+	"captain": {"side": 0, "hp": 400, "speed": 3.4, "dmg": 34, "reach": 2.3, "every": 1.0, "how": "cut", "gold": 0, "armour": 0.6},
+	"ram": {"side": 1, "hp": 600, "speed": 1.15, "dmg": 130, "reach": 3.0, "every": 4.2, "how": "ram", "gold": 0},
+	"man": {"side": 0, "hp": 45, "speed": 3.7, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
+	"woman": {"side": 0, "hp": 45, "speed": 3.6, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
+}
+const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram"]
+
+var level: Node
+var id := 0                       # below zero, so it can't be mistaken for a player
+var kind := ""
+var d := {}
+var hp := 100.0
+var down := false
+var puppet := false
+var folk: Folk
+var post := Vector3.INF           # where a guard belongs; where a townsperson is going
+var hunt := true                  # goes looking for somebody, however far
+var fleeing := false
+var target := 0
+var seen := 0.0                   # a friend's computer: when the host last spoke of them
+var yaw := 0.0
+var speed_now := 0.0
+var _net := Vector3.ZERO
+var _path := PackedVector3Array()
+var _i := 0
+var _path_t := 0.0
+var _path_to := Vector3.INF
+var _look_t := 0.0
+var _cool := 0.0
+var _wind := 0.0
+var _wind_at := 0
+var _over := Vector3.INF          # a rider: where the charge ends
+var _voice := 0.0
+var _hoof := 0.0
+var _stuck := 0.0
+var _last := Vector3.ZERO
+var _apart := Vector3.ZERO
+var _side := 1.0                  # which way to circle
+var _held := 0.0                  # a hit holds them still for a moment
+
+
+func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
+	level = l
+	id = i
+	kind = k
+	d = KINDS[k]
+	hp = d["hp"]
+	puppet = is_puppet
+	name = "F%d" % absi(i)
+	collision_layer = 4
+	collision_mask = 0
+	folk = Folk.new()
+	folk.setup(k if k != "ram" else "man", absi(i))
+	if k == "ram":
+		folk._body.visible = false
+		folk.add_child(l.town.era.ram_mesh())
+	add_child(folk)
+	var cs := CollisionShape3D.new()
+	var c := CapsuleShape3D.new()
+	c.radius = 0.62 if folk.riding else 0.38
+	c.height = 2.35 if folk.riding else 1.85
+	cs.shape = c
+	cs.position.y = c.height * 0.5
+	add_child(cs)
+	position = at
+	_net = at
+	_last = at
+	_voice = randf_range(1.0, 7.0)
+	_cool = randf_range(0.2, 0.9)
+	if d["side"] == 1:
+		add_to_group("target")
+
+
+func heart() -> Vector3:
+	if kind == "ram":
+		return global_position + Vector3.UP * 1.4
+	return global_position + Vector3.UP * (1.7 if folk.riding else 1.15)
+
+
+## Somebody on this computer has hit them: the host decides
+func hit(arm: int, from: Vector3, at := Vector3.ZERO) -> void:
+	if not down:
+		level.strike(id, arm, from, at != Vector3.ZERO and at.y > global_position.y + (2.05 if folk.riding else 1.48))
+
+
+func fall(dir: Vector3) -> void:
+	if down:
+		return
+	down = true
+	collision_layer = 0
+	remove_from_group("target")
+	folk.fall(dir)
+	level.sound("groan" if kind == "utopek" else "hurt", heart())
+	var t := create_tween()
+	t.tween_interval(9.0)
+	t.tween_property(folk, "position:y", -0.8, 2.5)
+	t.tween_callback(queue_free)
+
+
+func act(how: String) -> void:
+	if how in ["cut", "stab", "claw"] and d.has("wind"):
+		folk.strike(how, float(d["wind"]) + 0.3, float(d["wind"]))
+		return
+	if kind == "ram":
+		var t := create_tween()
+		t.tween_property(folk, "position:z", 1.4, 0.7).set_ease(Tween.EASE_OUT)
+		t.tween_property(folk, "position:z", -0.5, 0.18)
+		t.tween_property(folk, "position:z", 0.0, 0.5)
+		return
+	folk.strike(how, 0.9 if how == "bow" else 0.62)
+
+
+func _process(dt: float) -> void:
+	if down:
+		return
+	folk.pace = speed_now
+	rotation.y = yaw
+	_voice -= dt
+	if _voice < 0.0:
+		_voice = randf_range(5.0, 14.0)
+		if kind == "utopek":
+			level.sound("groan", heart())
+		elif d["side"] == 1 and speed_now > 1.0:
+			level.sound("shout", heart())
+	if folk.riding and speed_now > 3.0:
+		_hoof -= dt
+		if _hoof < 0.0:
+			_hoof = 0.36
+			level.sound("hoof", global_position)
+	if puppet:
+		seen += dt
+		var was := global_position
+		global_position = global_position.lerp(_net, minf(1.0, dt * 11.0)) if was.distance_to(_net) < 9.0 else _net
+		speed_now = lerpf(speed_now, was.distance_to(global_position) / maxf(dt, 0.001), 0.25)
+
+
+func heard(p: Vector3, y: float, h: float) -> void:
+	seen = 0.0
+	_net = p
+	yaw = lerp_angle(yaw, y, 0.6)
+	hp = h
+
+
+# ------------------------------------------------------------------ the host: thinking
+func think(dt: float) -> void:
+	if down:
+		return
+	_cool -= dt
+	_look_t -= dt
+	if _held > 0.0:
+		_held -= dt
+		return
+	speed_now = lerpf(speed_now, 0.0, minf(1.0, dt * 9.0))
+	if _wind > 0.0:                    # the arm is up: a moment to step back or raise your shield
+		_wind -= dt
+		_turn(level.place_of(_wind_at) - global_position, dt, 6.0)
+		if _wind <= 0.0:
+			_land()
+		return
+	if kind == "ram":
+		_roll(dt)
+		return
+	if fleeing:
+		_go(post, float(d["speed"]) * 1.35, dt)
+		return
+	if d["how"] == "":
+		if post != Vector3.INF and _flat(post) > 1.3:
+			_go(post, d["speed"], dt)
+		return
+	if _look_t <= 0.0:
+		_look_t = randf_range(0.45, 0.75)
+		target = level.choose(self)
+	var to: Vector3 = level.place_of(target) if target != 0 else Vector3.INF
+	if to == Vector3.INF:
+		if post != Vector3.INF and _flat(post) > 1.5:
+			_go(post, d["speed"], dt)
+		return
+	if d["side"] == 0 and post != Vector3.INF and global_position.distance_to(post) > 22.0 and _flat(to) > 5.0:
+		_go(post, d["speed"], dt)          # guards don't wander off
+		return
+	if d["side"] == 0 and d["how"] != "bow" and level.gate_between(to, global_position):
+		if post != Vector3.INF and _flat(post) > 1.5:
+			_go(post, d["speed"], dt)
+		return
+	if d["side"] == 1 and level.gate_between(global_position, to):
+		_at_gate(dt)
+		return
+	if kind == "rider" and _charge(to, dt):
+		return
+	var far := _flat(to)
+	var reach: float = d["reach"]
+	if d["how"] == "bow" and far < 6.0 and d["side"] == 1 and level.paths.open(global_position + (global_position - to).normalized() * 1.5):
+		_go(global_position + (global_position - to).normalized() * 4.0, d["speed"], dt)          # archers back off
+		_turn(to - global_position, dt, 6.0)
+		return
+	if d["how"] == "bow":
+		if far < reach and _cool <= 0.35 and level.sees(heart(), to + Vector3.UP * 1.2):
+			_turn(to - global_position, dt, 7.0)
+			if _cool <= 0.0:
+				_begin(0.75)
+		elif far > reach * 0.55 or not level.sees(heart(), to + Vector3.UP * 1.2):
+			if post == Vector3.INF or d["side"] == 1:
+				_go(to, d["speed"], dt)
+		else:
+			_turn(to - global_position, dt, 4.0)
+		return
+	var waiting: bool = d["side"] == 1 and level.crowded(target, self)          # no more than three at you at once: the rest circle
+	if far < reach * 0.92 and absf(to.y - global_position.y) < 2.2 and not waiting:
+		_turn(to - global_position, dt, 8.0)
+		if _cool <= 0.0:
+			_begin(float(d.get("wind", 0.45)))
+		elif _cool > 0.3 and kind != "utopek":          # step round you between blows
+			var round_ := (global_position - to).normalized().cross(Vector3.UP) * _side
+			_move(round_ * 1.1 * dt)
+			if randf() < dt * 0.5:
+				_side = -_side
+		return
+	if waiting and far < 4.5:
+		var round_ := (global_position - to).normalized().cross(Vector3.UP) * _side
+		_move((round_ * 1.3 + (global_position - to).normalized() * (3.4 - far) * 0.8) * dt)
+		speed_now = 1.3
+		_turn(to - global_position, dt, 6.0)
+		return
+	_go(to, d["speed"], dt)
+
+
+## The ram only moves while somebody's pushing it
+func _roll(dt: float) -> void:
+	var hands := 0
+	for o: int in level.fighters:
+		var f: Node3D = level.fighters[o]
+		hands += int(f.kind in ["raider", "heavy"] and not f.down and _flat(f.global_position) < 9.0)
+	if hands == 0 or level.town.era.gate_shut < 0.5:
+		return
+	if _flat(Vector3(126.4, 0, -419)) > 0.8:
+		_go(Vector3(126.4, 0, -419), float(d["speed"]) * minf(1.6, 0.7 + 0.2 * hands), dt)
+	else:
+		_turn(Vector3.LEFT, dt)
+		if _cool <= 0.0:
+			_cool = d["every"]
+			level.acted(id, "ram")
+			level.hit_gate(float(d["dmg"]))
+
+
+func _begin(secs: float) -> void:
+	_wind = secs
+	_wind_at = target
+	_cool = float(d["every"]) * randf_range(0.9, 1.25)
+	level.acted(id, d["how"])
+
+
+func _land() -> void:
+	var to: Vector3 = level.place_of(_wind_at)
+	if to == Vector3.INF:
+		return
+	if d["how"] == "bow":
+		level.arrow(self, _wind_at)
+	elif _flat(to) < float(d["reach"]) + 0.35 and absf(to.y - global_position.y) < 2.4:
+		level.blow(self, _wind_at, float(d["dmg"]))
+
+
+## Knocked back a little by a blow, and put off their stroke
+func stagger(dir: Vector3, k: float) -> void:
+	if kind in ["heavy", "ram", "chief"] or folk.riding:
+		return
+	var away := Vector3(dir.x, 0, dir.z).normalized()
+	_move(away * 0.55 * k)
+	_held = 0.18 * k
+	_wind = 0.0
+	_cool = maxf(_cool, 0.45)
+
+
+func _flat(p: Vector3) -> float:
+	return Vector2(p.x - global_position.x, p.z - global_position.z).length()
+
+
+func _turn(dir: Vector3, dt: float, quick := 7.0) -> void:
+	if Vector2(dir.x, dir.z).length() > 0.05:
+		yaw = lerp_angle(yaw, atan2(-dir.x, -dir.z), minf(1.0, dt * quick))
+
+
+## A horseman rides through you, turns, and comes again
+func _charge(to: Vector3, dt: float) -> bool:
+	if _over != Vector3.INF:
+		if _flat(to) < float(d["reach"]) and _cool <= 0.0:
+			_cool = d["every"]
+			level.acted(id, "stab")
+			level.blow(self, target, float(d["dmg"]))
+		if _flat(_over) < 2.5 or _go(_over, d["speed"], dt) == false:
+			_over = Vector3.INF
+			_cool = maxf(_cool, 0.4)
+		return true
+	if _flat(to) < 30.0 and level.paths.clear(global_position, to):
+		var dir := (to - global_position)
+		dir.y = 0.0
+		dir = dir.normalized()
+		for l: float in [15.0, 10.0, 6.0, 3.0]:
+			var p := to + dir.rotated(Vector3.UP, randf_range(-0.5, 0.5)) * l
+			if level.paths.open(p) and level.paths.clear(to, p):
+				_over = Vector3(p.x, 0, p.z)
+				return true
+	return false
+
+
+func _at_gate(dt: float) -> void:
+	var g := Vector3(123.4 + (12.0 if d["how"] == "bow" else 0.0), 0, -419.0 + 1.0 * float(absi(id) % 5 - 2) * (1.0 if d["how"] != "bow" else 2.6))
+	if _flat(g) > 1.1:
+		_go(g, d["speed"], dt)
+		return
+	_turn(Vector3.LEFT, dt)
+	if _cool <= 0.0:
+		_cool = float(d["every"]) * 1.2
+		if d["how"] == "bow":                       # they shoot at whoever is on the platforms
+			target = level.on_the_wall()
+			if target != 0:
+				_begin(0.75)
+			return
+		level.acted(id, d["how"])
+		level.hit_gate(float(d["dmg"]) * 0.35)
+
+
+## One step on the way there. False: can't get any nearer
+func _go(to: Vector3, speed: float, dt: float) -> bool:
+	_path_t -= dt
+	if (_path_t <= 0.0 or _path_to.distance_to(to) > 5.0) and level.may_path():
+		_path_t = 0.7 + minf(_flat(to), 75.0) * 0.04 + randf() * 0.5
+		_path_to = to
+		if _flat(to) < 26.0 and level.paths.clear(global_position, to):
+			_path = PackedVector3Array([to])
+		else:
+			_path = level.paths.find(global_position, to)
+			if _path.size() == 0:
+				_path_t += 2.0
+		_i = 0
+	var aim := to
+	if _i + 1 >= _path.size() and _flat(to) > 12.0 and _path.size() > 1 and _flat(_path[-1]) < 6.0:
+		_path_t = 0.0                    # at the next corner: on to the one after
+	while _i < _path.size():
+		if _i + 1 < _path.size() and (_flat(_path[_i]) < 1.1 or (_i + 3 < _path.size() and _flat(_path[_i + 3]) < 9.0 and level.paths.clear(global_position, _path[_i + 3]))):
+			_i += 1
+			continue
+		aim = _path[_i]
+		break
+	var dir := Vector3(aim.x - global_position.x, 0, aim.z - global_position.z)
+	if dir.length() < 0.25:
+		return _path.size() > 0 and _i < _path.size() - 1
+	dir = dir.normalized() + level.apart(self)
+	if dir.length() > 1.0:
+		dir = dir.normalized()
+	_move(dir * speed * dt)
+	speed_now = speed * dir.length()
+	_turn(dir, dt, 6.0 if not folk.riding else 3.6)
+	_stuck += dt
+	if _stuck > 1.6:
+		if _last.distance_to(global_position) < 0.5:
+			_path_t = 0.0
+			_over = Vector3.INF
+			var c: Vector2i = level.paths.nearest(global_position + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2)))
+			_move((level.paths.place(c) - global_position).limit_length(0.7), true)
+		_last = global_position
+		_stuck = 0.0
+	return true
+
+
+func _move(v: Vector3, force := false) -> void:
+	var p := global_position + Vector3(v.x, 0, v.z)
+	if not force and not level.paths.open(p) and level.paths.open(global_position):           # slide along whatever it is
+		if level.paths.open(global_position + Vector3(v.x, 0, 0)):
+			p = global_position + Vector3(v.x, 0, 0)
+		elif level.paths.open(global_position + Vector3(0, 0, v.z)):
+			p = global_position + Vector3(0, 0, v.z)
+		else:
+			return
+	p.y = level.town.floor_at(p.x, p.z)
+	if kind == "utopek":
+		p.y = maxf(p.y, level.town.river - 1.1)
+	global_position = p

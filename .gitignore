@@ -11,3 +11,4 @@
 *.pem
 export_credentials.cfg
 *.log
+__pycache__/

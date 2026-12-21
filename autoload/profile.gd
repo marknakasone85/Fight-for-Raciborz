@@ -3,7 +3,7 @@ extends Node
 
 var path := "user://profile.json"
 ## "rejoin": the game this computer was last in; "host_code": the join code it last gave out; "ask_code": it asks friends for one
-var data := {"name": "", "id": "", "rejoin": {}, "host_code": {}, "ask_code": false}
+var data := {"name": "", "id": "", "rejoin": {}, "host_code": {}, "ask_code": false, "levels": {}, "bank": 0.0}
 
 
 func _ready() -> void:
@@ -27,6 +27,27 @@ func save() -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data, "\t"))
+
+
+## The furthest stage of a level this player has seen
+func reached(level: String, stage: int) -> void:
+	if Settings.has_arg("test") and not Settings.has_arg("profile"):
+		return
+	var l: Dictionary = data["levels"].get(level, {})
+	if stage > int(l.get("stage", 0)):
+		l["stage"] = stage
+		data["levels"][level] = l
+		save()
+
+
+func won(level: String, gold: int) -> void:
+	if Settings.has_arg("test") and not Settings.has_arg("profile"):
+		return
+	var l: Dictionary = data["levels"].get(level, {})
+	l["won"] = int(l.get("won", 0)) + 1
+	data["levels"][level] = l
+	data["bank"] = maxf(float(data["bank"]), float(gold))
+	save()
 
 
 func player_id() -> String:

@@ -1,11 +1,12 @@
 // The front of every house in Racibórz. UV = metres along and up the wall, UV2 = the wall's length and the height of
 // its eaves, COLOR.rgb = plaster, COLOR.a = kind of building / 16 (0 shed, 1 house, 2 tenement, 3 flats, 4 works, 5 church, 6 castle, 7 a house with arches, 8 flats with balconies, 9 the old hospital, 10 ribbed metal,
-// 11 the prison, 12 the court, 13 the post office).
+// 11 the prison, 12 the court, 13 the post office, 14 logs, 15 timber frame and daub: the houses of 1241).
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 
 uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float night = 0.0;
+uniform float snow = 0.0;
 
 varying vec3 wp;
 varying flat vec4 base;
@@ -43,6 +44,62 @@ void fragment() {
 	vec3 seed = floor(base.rgb * 255.0 + 0.5);
 	float h0 = hash(seed.xy + seed.z + floor(len * 3.0));
 
+	if (kind >= 14) {                                        // a wooden house: boards in the gable, a low door, small windows with shutters
+		float grain = texture(noise_tex, vec2(p.x * 0.35, p.y * 6.0)).g;
+		vec3 wood = kind == 14 ? col : vec3(0.075, 0.048, 0.030);
+		if (p.y > eave) {
+			float bd = abs(fract(p.x / 0.24) - 0.5);
+			col = mix(vec3(0.115, 0.080, 0.052), wood, 0.4) * (0.75 + 0.5 * hash(vec2(floor(p.x / 0.24), 7.0))) * (0.8 + 0.4 * grain);
+			col *= 1.0 - 0.6 * smoothstep(0.44, 0.49, bd) * clamp(1.0 - aa * 5.0, 0.0, 1.0);
+			float hatch = box(vec2(p.x - len * 0.5, p.y - eave - 0.75), vec2(0.32, 0.42), aa) * step(5.0, len);
+			col = mix(col, vec3(0.02, 0.015, 0.012), hatch);
+		} else if (kind == 14) {
+			float ly = fract(p.y / 0.25) - 0.5;
+			float round_ = sqrt(max(0.0, 1.0 - ly * ly * 3.4));
+			col = col * (0.72 + 0.4 * hash(vec2(floor(p.y / 0.25), h0 * 9.0))) * (0.75 + 0.5 * grain) * mix(0.8, round_, clamp(1.0 - aa * 4.0, 0.0, 1.0));
+			col = mix(col, vec3(0.16, 0.135, 0.10), smoothstep(0.44, 0.48, abs(ly)) * 0.35 * clamp(1.0 - aa * 5.0, 0.0, 1.0));            // moss between the logs
+			float edge_ = min(p.x, len - p.x);
+			col *= 1.0 - 0.45 * smoothstep(0.30, 0.24, edge_) * step(0.5, fract(p.y / 0.5));
+		} else {
+			float bays = max(1.0, floor(len / 1.55 + 0.5)), bw = len / bays;
+			float bx = mod(p.x, bw), hh = p.y > 2.75 ? p.y - 2.75 : p.y;
+			float top_ = p.y > 2.75 ? eave - 2.75 : min(eave, 2.75);
+			float post_ = 1.0 - smoothstep(0.085, 0.085 + aa, min(bx, bw - bx));
+			float beam_ = 1.0 - smoothstep(0.09, 0.09 + aa, min(abs(hh - 0.10), min(abs(hh - top_ * 0.55), abs(hh - top_ + 0.09))));
+			float id_ = floor(p.x / bw), dg = hash(vec2(id_, floor(p.y / 2.75) + h0));
+			float brace = dg < 0.35 ? 1.0 - smoothstep(0.07, 0.07 + aa, abs(bx - bw * clamp(hh / top_, 0.0, 1.0)) * 0.8) : 0.0;
+			col *= 0.82 + 0.3 * n1.g;
+			col = mix(col, wood * (0.7 + 0.6 * grain), clamp(post_ + beam_ + brace, 0.0, 1.0));
+		}
+		float n_ = max(1.0, floor((len - 0.8) / 2.6)), wb = len / n_;
+		float cx = mod(p.x, wb) - wb * 0.5, ci = floor(p.x / wb);
+		float fl = p.y > 2.75 ? 1.0 : 0.0;
+		bool dr = fl < 0.5 && ci == floor(n_ * h0) && len > 4.0;
+		if (p.y < eave && p.y < (fl > 0.5 ? 9.0 : 2.75) && len > 2.6) {
+			if (dr) {
+				float d = box(vec2(cx, p.y - 0.95), vec2(0.50, 0.95), aa), fr = box(vec2(cx, p.y - 0.98), vec2(0.64, 1.08), aa);
+				col = mix(col, vec3(0.060, 0.038, 0.024), fr);
+				float pl_ = abs(fract(cx / 0.25) - 0.5);
+				col = mix(col, vec3(0.115, 0.072, 0.042) * (0.7 + 0.6 * grain) * (1.0 - 0.6 * smoothstep(0.42, 0.48, pl_)), d);
+				col = mix(col, vec3(0.03), box(vec2(cx, abs(p.y - 0.95) - 0.55), vec2(0.46, 0.035), aa));
+			} else {
+				vec2 q_ = vec2(cx, p.y - (fl > 0.5 ? 4.0 : 1.45));
+				float fr = box(q_, vec2(0.36, 0.38), aa), hl = box(q_, vec2(0.27, 0.29), aa);
+				float sh = box(vec2(abs(q_.x) - 0.60, q_.y), vec2(0.23, 0.36), aa) * step(0.4, hash(vec2(ci, fl + h0)));
+				col = mix(col, vec3(0.10, 0.065, 0.040) * (0.7 + 0.6 * grain), max(fr, sh));
+				col = mix(col, vec3(0.012, 0.010, 0.009), hl);
+				col = mix(col, vec3(0.075, 0.050, 0.030), hl * (1.0 - smoothstep(0.022, 0.022 + aa, min(abs(q_.x), abs(q_.y)))));
+				glow = hl * step(0.35, hash(vec2(ci + 3.0, h0 * 5.0 + fl)));
+			}
+		}
+		float drift = 1.0 - smoothstep(0.0, 0.10, p.y - 0.12 - 0.30 * n1.g);
+		col = mix(col * (1.0 - 0.35 * smoothstep(1.2, 0.0, p.y)), vec3(0.72, 0.76, 0.82), drift * snow);
+		ALBEDO = col;
+		ROUGHNESS = 0.95;
+		SPECULAR = 0.15;
+		EMISSION = vec3(1.0, 0.52, 0.18) * glow * night * 1.3;
+		if (!FRONT_FACING) { NORMAL = -NORMAL; }
+	} else {
 	bool arcade = kind == 7, balcony = kind == 8, arched = kind == 9, ribbed = kind == 10;
 	bool jail = kind == 11, court = kind == 12, post = kind == 13;
 	if (arched || court || post) kind = 2;
@@ -244,9 +301,11 @@ void fragment() {
 	// rain and street dirt
 	float dirt = smoothstep(2.0, 0.0, p.y + n1.g * 1.4) * 0.30 + smoothstep(eave - 1.8, eave + 0.2, p.y + n1.r * 0.8) * 0.25 + smoothstep(0.55, 0.9, texture(noise_tex, vec2((wp.x + wp.z) * 0.31, wp.y * 0.03)).r) * smoothstep(5.0, 0.0, eave - p.y) * 0.16;
 	col *= 1.0 - dirt * (1.0 - glow * 0.6);
+	col = mix(col, vec3(0.72, 0.76, 0.82), (1.0 - smoothstep(0.0, 0.12, p.y - 0.10 - 0.35 * n1.g)) * snow);
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
-	EMISSION = lamp * glow * night * 1.6;
+	EMISSION = lamp * glow * night * (snow > 0.0 ? 0.35 : 1.6);
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+	}
 }
