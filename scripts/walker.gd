@@ -1,0 +1,113 @@
+extends CharacterBody3D
+## You, on foot. W A S D, Shift to run, Space to jump, F to fly about and look.
+
+const Arms := preload("res://scripts/arms.gd")
+
+var town: Node3D
+var arms: Arms
+var cam := Camera3D.new()
+var flying := false
+var frozen := false
+var _pitch := 0.0
+var _bob := 0.0
+
+
+func _ready() -> void:
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.32
+	cap.height = 1.75
+	cs.shape = cap
+	cs.position.y = 0.875
+	add_child(cs)
+	cam.position.y = 1.66
+	cam.fov = Settings.fov
+	cam.far = 3500.0
+	cam.near = 0.06
+	add_child(cam)
+	cam.current = true
+	arms = Arms.new()
+	arms.town = town
+	arms.cam = cam
+	cam.add_child(arms)
+	floor_max_angle = deg_to_rad(50)
+	floor_snap_length = 0.45
+	if Settings.args.has("shots") or Settings.args.has("test"):
+		set_process_unhandled_input(false)      # checks and pictures never touch the real mouse
+		arms.set_process_unhandled_input(false)
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func place(p: Vector3, yaw: float) -> void:
+	global_position = p
+	velocity = Vector3.ZERO
+	rotation.y = yaw
+	_pitch = 0.0
+	cam.rotation.x = 0.0
+
+
+func look_from(p: Vector3, yaw: float, pitch: float) -> void:
+	frozen = true
+	global_position = p - Vector3.UP * cam.position.y
+	rotation.y = yaw
+	cam.rotation.x = pitch
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		rotation.y -= e.relative.x * Settings.mouse
+		_pitch = clampf(_pitch - e.relative.y * Settings.mouse, -1.5, 1.5)
+		cam.rotation.x = _pitch
+	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif e is InputEventKey and e.pressed and not e.echo:
+		match e.physical_keycode:
+			KEY_ESCAPE:
+				if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+					Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+				else:
+					get_tree().quit()
+			KEY_F:
+				flying = not flying
+			KEY_H:
+				town.hud.toggle_help()
+			_:
+				if e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9:
+					town.go_to(e.physical_keycode - KEY_1)
+
+
+func pace() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+
+func steps() -> float:
+	return _bob
+
+
+func _physics_process(dt: float) -> void:
+	if frozen:
+		return
+	var k := func(a: Key, b: Key) -> float: return float(Input.is_physical_key_pressed(b)) - float(Input.is_physical_key_pressed(a))
+	var move := Vector3(k.call(KEY_A, KEY_D), 0, k.call(KEY_W, KEY_S))
+	var fast := Input.is_physical_key_pressed(KEY_SHIFT)
+	if flying:
+		var dir: Vector3 = cam.global_basis * move + Vector3.UP * k.call(KEY_C, KEY_SPACE)
+		global_position += dir.limit_length() * dt * (90.0 if fast else 22.0)
+		velocity = Vector3.ZERO
+		return
+	var want: Vector3 = (global_basis * move).limit_length() * (6.4 if fast else 2.9)
+	var grip := 12.0 if is_on_floor() else 2.5
+	velocity.x = lerpf(velocity.x, want.x, minf(1.0, grip * dt))
+	velocity.z = lerpf(velocity.z, want.z, minf(1.0, grip * dt))
+	velocity.y -= 18.0 * dt
+	if is_on_floor() and Input.is_physical_key_pressed(KEY_SPACE):
+		velocity.y = 5.6
+	move_and_slide()
+	var edge: float = town.half - 25.0
+	global_position.x = clampf(global_position.x, -edge, edge)
+	global_position.z = clampf(global_position.z, -edge, edge)
+	if global_position.y < town.height(global_position.x, global_position.z) - 3.0:
+		global_position.y = town.height(global_position.x, global_position.z) + 0.2
+	_bob += pace() * dt * 1.9
+	cam.position.y = 1.66 + sin(_bob * 2.0) * 0.022 * minf(1.0, pace() / 3.0)

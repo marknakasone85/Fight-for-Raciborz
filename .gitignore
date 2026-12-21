@@ -1,0 +1,13 @@
+.godot/
+/builds/
+/shots/
+/material/
+.DS_Store
+.claude/
+*.local.json
+.env
+.env.*
+*.key
+*.pem
+export_credentials.cfg
+*.log

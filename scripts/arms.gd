@@ -1,0 +1,382 @@
+extends Node3D
+## What you're holding: Polish weapons through the ages. Mouse wheel or Q / E changes, left click uses.
+## Every model is made here out of simple shapes. Forward is -Z, the grip is at 0,0,0.
+
+## kind: cut (swings), stab (thrusts), bolt (one slow shot), shot (one shot each click), auto (keeps firing)
+const LIST := [
+	{"id": "sword", "name": "Knight's sword", "year": 1241, "kind": "cut", "dmg": 45, "reach": 2.3, "every": 0.62, "info": "The sword of the Piast knights who held this castle against the Mongols."},
+	{"id": "crossbow", "name": "Crossbow", "year": 1241, "kind": "bolt", "dmg": 110, "reach": 120.0, "every": 2.4, "info": "Slow, silent, and it goes through mail. One bolt is said to have saved the town."},
+	{"id": "szabla", "name": "Szabla", "year": 1648, "kind": "cut", "dmg": 40, "reach": 2.3, "every": 0.42, "info": "The Polish sabre: light, curved and very quick."},
+	{"id": "kopia", "name": "Hussar's lance", "year": 1683, "kind": "stab", "dmg": 160, "reach": 5.4, "every": 1.5, "info": "The kopia of the winged hussars, about five metres of hollowed fir."},
+	{"id": "kosa", "name": "War scythe", "year": 1794, "kind": "cut", "dmg": 70, "reach": 3.2, "every": 0.95, "info": "A farmer's scythe with the blade set straight. With these they took the cannon at Racławice."},
+	{"id": "vis", "name": "Vis wz. 35", "year": 1939, "kind": "shot", "dmg": 34, "reach": 90.0, "every": 0.2, "info": "Designed and made in Radom. One of the best army pistols of its time."},
+	{"id": "blyskawica", "name": "Błyskawica", "year": 1944, "kind": "auto", "dmg": 24, "reach": 110.0, "every": 0.1, "info": "\"Lightning\": the submachine gun the Polish underground built in secret workshops."},
+	{"id": "grot", "name": "Grot", "year": 2027, "kind": "auto", "dmg": 32, "reach": 300.0, "every": 0.086, "info": "The rifle the Polish army carries today, made in Radom."},
+]
+
+var town: Node3D
+var cam: Camera3D
+var now := 0
+var busy := 0.0
+var firing := false
+var _models: Array[Node3D] = []
+var _hand := Node3D.new()
+var _rest := Vector3(0.26, -0.27, -0.52)
+var _kick := 0.0
+var _mats := {}
+var _flash := OmniLight3D.new()
+
+
+func _ready() -> void:
+	add_child(_hand)
+	_hand.position = _rest
+	for w in LIST:
+		var m := Node3D.new()
+		call("_make_" + w["id"], m)
+		_glove(m, w["id"])
+		m.visible = false
+		_hand.add_child(m)
+		_models.append(m)
+	_flash.light_color = Color(1.0, 0.75, 0.4)
+	_flash.omni_range = 9.0
+	_flash.light_energy = 0.0
+	_flash.position = Vector3(0.2, -0.1, -1.1)
+	add_child(_flash)
+	take(int(Settings.args.get("arm", "0")))
+
+
+func take(i: int) -> void:
+	now = posmod(i, LIST.size())
+	for k in _models.size():
+		_models[k].visible = k == now
+	busy = 0.25
+	_hand.position = _rest + Vector3(0, -0.25, 0)
+	if town.hud:
+		town.hud.show_arm(LIST[now])
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			firing = e.pressed
+			if e.pressed:
+				use()
+		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			take(now - 1)
+		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			take(now + 1)
+	elif e is InputEventKey and e.pressed and not e.echo:
+		if e.physical_keycode == KEY_Q:
+			take(now - 1)
+		elif e.physical_keycode == KEY_E:
+			take(now + 1)
+
+
+func _process(dt: float) -> void:
+	busy = maxf(0.0, busy - dt)
+	if firing and LIST[now]["kind"] == "auto":
+		use()
+	_kick = lerpf(_kick, 0.0, minf(1.0, dt * 14.0))
+	_flash.light_energy = lerpf(_flash.light_energy, 0.0, minf(1.0, dt * 30.0))
+	var sway := Vector3(sin(town.walker.steps()) * 0.012, absf(cos(town.walker.steps())) * 0.010, 0.0) * minf(1.0, town.walker.pace() / 3.0)
+	_hand.position = _hand.position.lerp(_rest + sway + Vector3(0, _kick * 0.02, _kick * 0.07), minf(1.0, dt * 12.0))
+
+
+func use() -> void:
+	if busy > 0.0:
+		return
+	var w: Dictionary = LIST[now]
+	busy = w["every"]
+	match w["kind"]:
+		"cut":
+			var side := 1.0 if randf() < 0.5 else -1.0
+			var t := create_tween()
+			var e: float = w["every"]
+			t.tween_property(_hand, "rotation", Vector3(0.55, -0.7 * side, 0.5 * side), e * 0.22).set_ease(Tween.EASE_OUT)
+			t.tween_property(_hand, "rotation", Vector3(-0.75, 1.0 * side, -0.9 * side), e * 0.24).set_trans(Tween.TRANS_QUAD)
+			t.tween_callback(_strike.bind(w))
+			t.tween_property(_hand, "rotation", Vector3.ZERO, e * 0.42).set_ease(Tween.EASE_OUT)
+		"stab":
+			var t := create_tween()
+			t.tween_property(_hand, "position", _rest + Vector3(0, 0, 0.35), 0.28).set_ease(Tween.EASE_OUT)
+			t.tween_property(_hand, "position", _rest + Vector3(-0.1, 0.05, -1.1), 0.12)
+			t.tween_callback(_strike.bind(w))
+		_:
+			_shoot(w)
+
+
+func _ray(reach: float) -> Dictionary:
+	var a := cam.global_position
+	var q := PhysicsRayQueryParameters3D.create(a, a - cam.global_basis.z * reach)
+	q.exclude = [town.walker.get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(q)
+
+
+## Swords and lances: whatever dummy is in front of you and close enough
+func _strike(w: Dictionary) -> void:
+	var a := cam.global_position
+	var fwd := -cam.global_basis.z
+	for d in get_tree().get_nodes_in_group("target"):
+		var to: Vector3 = d.global_position + Vector3.UP * 1.2 - a
+		if to.length() < float(w["reach"]) + 0.3 and fwd.dot(to.normalized()) > (0.9 if w["kind"] == "stab" else 0.55):
+			d.hit(w["dmg"], fwd)
+			if w["kind"] == "stab":
+				return
+
+
+func _shoot(w: Dictionary) -> void:
+	_kick = 1.0
+	var r := _ray(w["reach"])
+	var muzzle := cam.global_transform * Vector3(0.2, -0.16, -1.0)
+	var end: Vector3 = r["position"] if r else cam.global_position - cam.global_basis.z * float(w["reach"])
+	if w["kind"] == "bolt":
+		var b := _part(null, "cyl", Vector3(0.012, 0.42, 0.012), Vector3.ZERO, Vector3.ZERO, "wood")
+		town.add_child(b)
+		b.global_position = muzzle
+		if muzzle.distance_to(end) > 0.3:
+			b.look_at(end, Vector3.UP if absf((end - muzzle).normalized().y) < 0.95 else Vector3.RIGHT)
+			b.rotate_object_local(Vector3.RIGHT, -PI / 2)
+		var t := create_tween()
+		t.tween_property(b, "global_position", end, clampf(muzzle.distance_to(end) / 90.0, 0.02, 1.4))
+		t.tween_callback(_land.bind(r, w))
+		town.get_tree().create_timer(20.0).timeout.connect(b.queue_free)
+		_models[now].get_node("bolt").visible = false
+		get_tree().create_timer(1.7).timeout.connect(_reloaded)
+	else:
+		_flash.light_energy = 5.0
+		var im := ImmediateMesh.new()
+		im.surface_begin(Mesh.PRIMITIVE_LINES)
+		im.surface_add_vertex(muzzle)
+		im.surface_add_vertex(end)
+		im.surface_end()
+		var mi := MeshInstance3D.new()
+		mi.mesh = im
+		mi.material_override = _mat("trace")
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		town.add_child(mi)
+		get_tree().create_timer(0.035).timeout.connect(mi.queue_free)
+		_land(r, w)
+
+
+func _reloaded() -> void:
+	_models[1].get_node("bolt").visible = true
+
+
+func _land(r: Dictionary, w: Dictionary) -> void:
+	if r.is_empty():
+		return
+	var o: Object = r["collider"]
+	if is_instance_valid(o) and o.has_method("hit"):
+		o.hit(w["dmg"], -cam.global_basis.z)
+	elif w["kind"] != "bolt":
+		var p := CPUParticles3D.new()
+		p.one_shot = true
+		p.emitting = true
+		p.amount = 9
+		p.lifetime = 0.5
+		p.explosiveness = 1.0
+		p.direction = r["normal"]
+		p.initial_velocity_min = 1.0
+		p.initial_velocity_max = 3.0
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE * 0.035
+		bm.material = _mat("stone")
+		p.mesh = bm
+		town.add_child(p)
+		p.global_position = r["position"]
+		get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+
+
+# ------------------------------------------------------------------ making the models
+func _mat(k: String) -> StandardMaterial3D:
+	if _mats.has(k):
+		return _mats[k]
+	var m := StandardMaterial3D.new()
+	var d: Array = {"steel": [Color(0.56, 0.57, 0.58), 0.42, 0.75], "dark": [Color(0.075, 0.078, 0.085), 0.42, 0.6], "wood": [Color(0.33, 0.19, 0.10), 0.62, 0.0],
+		"ash": [Color(0.55, 0.40, 0.24), 0.7, 0.0], "leather": [Color(0.17, 0.09, 0.05), 0.8, 0.0], "brass": [Color(0.80, 0.58, 0.24), 0.3, 0.9], "tan": [Color(0.36, 0.31, 0.22), 0.7, 0.1],
+		"red": [Color(0.72, 0.05, 0.09), 0.85, 0.0], "white": [Color(0.9, 0.9, 0.88), 0.85, 0.0], "cord": [Color(0.75, 0.68, 0.52), 0.9, 0.0], "stone": [Color(0.55, 0.52, 0.47), 0.95, 0.0],
+		"skin": [Color(0.72, 0.52, 0.42), 0.6, 0.0], "sleeve": [Color(0.20, 0.23, 0.20), 0.95, 0.0], "trace": [Color(1.0, 0.85, 0.5), 1.0, 0.0]}[k]
+	m.albedo_color = d[0]
+	m.roughness = d[1]
+	m.metallic = d[2]
+	if k == "trace":
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mats[k] = m
+	return m
+
+
+## shape: box, cyl (radius, length, radius at the top), ball. Cylinders lie along Y until turned.
+func _part(to: Node3D, shape: String, size: Vector3, at: Vector3, turn: Vector3, mat: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	match shape:
+		"box":
+			var b := BoxMesh.new()
+			b.size = size
+			mi.mesh = b
+		"cyl":
+			var c := CylinderMesh.new()
+			c.bottom_radius = size.x
+			c.height = size.y
+			c.top_radius = size.z
+			c.radial_segments = 14
+			c.rings = 1
+			mi.mesh = c
+		"ball":
+			var s := SphereMesh.new()
+			s.radius = size.x
+			s.height = size.y * 2.0
+			mi.mesh = s
+			mi.scale.z = size.z / size.x
+	mi.material_override = _mat(mat)
+	mi.position = at
+	mi.rotation = turn
+	if to:
+		to.add_child(mi)
+	return mi
+
+
+func _glove(m: Node3D, id: String) -> void:
+	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia"]
+	for k in (2 if two else 1):
+		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5}[id])
+		if id in ["vis", "blyskawica", "grot", "crossbow"] and k == 0:
+			g = Vector3(0, -0.075, 0.03)
+		_part(m, "ball", Vector3(0.048, 0.046, 0.058), g, Vector3.ZERO, "skin")
+		var arm := _part(m, "cyl", Vector3(0.062, 0.42, 0.042), g + (Vector3(0.05, -0.12, 0.20) if k == 0 else Vector3(-0.13, -0.14, 0.17)), Vector3(-1.05, 0.0, 0.0), "sleeve")
+		arm.rotation.y = 0.22 if k == 0 else -0.62
+
+
+func _make_sword(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.95, 0.12, 0.10)
+	m.add_child(t)
+	_part(t, "cyl", Vector3(0.017, 0.17, 0.015), Vector3(0, 0, 0.02), Vector3(PI / 2, 0, 0), "leather")
+	_part(t, "ball", Vector3(0.034, 0.034, 0.022), Vector3(0, 0, 0.125), Vector3.ZERO, "steel")
+	_part(t, "box", Vector3(0.23, 0.020, 0.024), Vector3(0, 0, -0.075), Vector3.ZERO, "steel")
+	_part(t, "box", Vector3(0.052, 0.008, 0.74), Vector3(0, 0, -0.455), Vector3.ZERO, "steel")
+	_part(t, "box", Vector3(0.014, 0.0095, 0.55), Vector3(0, 0, -0.37), Vector3.ZERO, "dark")
+	_part(t, "box", Vector3(0.037, 0.0078, 0.037), Vector3(0, 0, -0.825), Vector3(0, PI / 4, 0), "steel")
+
+
+func _make_szabla(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.95, 0.1, 0.25)
+	m.add_child(t)
+	_part(t, "cyl", Vector3(0.016, 0.13, 0.015), Vector3(0, 0, 0.01), Vector3(PI / 2, 0, 0), "leather")
+	_part(t, "box", Vector3(0.018, 0.045, 0.03), Vector3(0, -0.02, 0.075), Vector3(0.5, 0, 0), "brass")
+	_part(t, "box", Vector3(0.016, 0.15, 0.022), Vector3(0, 0, -0.065), Vector3.ZERO, "brass")
+	_part(t, "box", Vector3(0.008, 0.010, 0.13), Vector3(0, -0.068, 0.0), Vector3(-0.12, 0, 0), "brass")
+	var p := Vector3(0, 0, -0.07)
+	var a := 0.03
+	for i in 15:                                   # the curve, one short piece after another
+		var l := 0.053
+		var d := Vector3(0, sin(a), -cos(a))
+		_part(t, "box", Vector3(0.006, 0.034 - (0.0 if i < 13 else (i - 12) * 0.009), l + 0.006), p + d * l * 0.5, Vector3(a, 0, 0), "steel")
+		p += d * l
+		a += 0.030
+
+
+func _make_kopia(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.035, 0.045, 0)
+	t.position = Vector3(0.02, 0.03, 0)
+	m.add_child(t)
+	_part(t, "cyl", Vector3(0.030, 1.3, 0.026), Vector3(0, 0, 0.55), Vector3(PI / 2, 0, 0), "red")
+	_part(t, "ball", Vector3(0.082, 0.082, 0.07), Vector3(0, 0, -0.17), Vector3.ZERO, "red")
+	_part(t, "cyl", Vector3(0.036, 3.7, 0.017), Vector3(0, 0, -2.05), Vector3(-PI / 2, 0, 0), "white")
+	for i in 9:
+		_part(t, "cyl", Vector3(0.0368 - i * 0.0018, 0.16, 0.0360 - i * 0.0018), Vector3(0, 0, -0.45 - i * 0.38), Vector3(-PI / 2, 0, 0), "red")
+	_part(t, "cyl", Vector3(0.022, 0.26, 0.001), Vector3(0, 0, -4.02), Vector3(-PI / 2, 0, 0), "steel")
+	for i in 2:                                    # the long pennant, white over red
+		_part(t, "box", Vector3(0.006, 0.11, 0.95), Vector3(0.0, -0.09 - i * 0.11, -3.25), Vector3(0.05, 0.05, 0), "white" if i == 0 else "red")
+
+
+func _make_kosa(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.50, 0.30, 0.0)
+	m.add_child(t)
+	_part(t, "cyl", Vector3(0.019, 1.75, 0.017), Vector3(0, 0, -0.35), Vector3(-PI / 2, 0, 0), "ash")
+	for z in [-1.04, -1.16]:
+		_part(t, "cyl", Vector3(0.025, 0.035, 0.025), Vector3(0, 0, z), Vector3(PI / 2, 0, 0), "dark")
+	var p := Vector3(0, 0, -1.12)
+	var a := 0.02
+	for i in 13:
+		var d := Vector3(0, sin(a), -cos(a))
+		_part(t, "box", Vector3(0.006, 0.072 * (1.0 - pow(i / 13.0, 2.4)) + 0.006, 0.066), p + d * 0.03, Vector3(a, 0, 0), "steel")
+		p += d * 0.06
+		a += 0.035
+
+
+func _make_crossbow(m: Node3D) -> void:
+	_part(m, "box", Vector3(0.044, 0.055, 0.86), Vector3(0, -0.01, -0.25), Vector3.ZERO, "wood")
+	_part(m, "box", Vector3(0.040, 0.10, 0.22), Vector3(0, -0.045, 0.20), Vector3(-0.2, 0, 0), "wood")
+	_part(m, "box", Vector3(0.010, 0.012, 0.22), Vector3(0, -0.075, -0.02), Vector3(0.2, 0, 0), "steel")
+	_part(m, "cyl", Vector3(0.020, 0.052, 0.020), Vector3(0, 0.018, -0.20), Vector3(0, 0, PI / 2), "cord")
+	for s in [1.0, -1.0]:
+		var p := Vector3(0, 0.005, -0.63)
+		var a := 0.12
+		for i in 7:
+			var d := Vector3(cos(a) * s, 0, sin(a))
+			_part(m, "box", Vector3(0.062, 0.030 - i * 0.002, 0.022 - i * 0.0014), p + d * 0.029, Vector3(0, -a * s, 0), "ash")
+			p += d * 0.057
+			a += 0.075
+		var nock := Vector3(0.004 * s, 0.022, -0.21)
+		var c := _part(m, "cyl", Vector3(0.0032, p.distance_to(nock), 0.0032), (p + nock) * 0.5, Vector3.ZERO, "cord")
+		c.basis = Basis(Quaternion(Vector3.UP, (p - nock).normalized()))
+	var st := _part(m, "cyl", Vector3(0.006, 0.14, 0.006), Vector3(0, -0.03, -0.72), Vector3(0, 0, PI / 2), "dark")
+	st.scale = Vector3.ONE
+	var b := Node3D.new()
+	b.name = "bolt"
+	m.add_child(b)
+	_part(b, "cyl", Vector3(0.0065, 0.42, 0.0065), Vector3(0, 0.028, -0.43), Vector3(-PI / 2, 0, 0), "ash")
+	_part(b, "cyl", Vector3(0.013, 0.07, 0.001), Vector3(0, 0.028, -0.67), Vector3(-PI / 2, 0, 0), "steel")
+	_part(b, "box", Vector3(0.040, 0.002, 0.08), Vector3(0, 0.028, -0.26), Vector3.ZERO, "leather")
+
+
+func _make_vis(m: Node3D) -> void:
+	_part(m, "box", Vector3(0.026, 0.034, 0.205), Vector3(0, 0.030, -0.085), Vector3.ZERO, "dark")
+	_part(m, "box", Vector3(0.023, 0.020, 0.165), Vector3(0, 0.004, -0.065), Vector3.ZERO, "dark")
+	_part(m, "box", Vector3(0.028, 0.115, 0.050), Vector3(0, -0.055, 0.012), Vector3(0.24, 0, 0), "wood")
+	_part(m, "cyl", Vector3(0.0065, 0.018, 0.0065), Vector3(0, 0.031, -0.194), Vector3(PI / 2, 0, 0), "steel")
+	_part(m, "box", Vector3(0.005, 0.009, 0.010), Vector3(0, 0.051, -0.170), Vector3.ZERO, "steel")
+	_part(m, "box", Vector3(0.018, 0.010, 0.010), Vector3(0, 0.051, 0.005), Vector3.ZERO, "dark")
+	for i in 6:
+		_part(m, "box", Vector3(0.0275, 0.026, 0.0022), Vector3(0, 0.030, -0.020 + i * 0.006), Vector3.ZERO, "steel")
+	for q in [[0.034, -0.026, -0.036], [0.004, -0.013, -0.063]]:
+		_part(m, "box", Vector3(0.006, 0.005 if q[0] > 0.01 else 0.030, q[0]), Vector3(0, q[1], q[2]), Vector3.ZERO, "dark")
+
+
+func _make_blyskawica(m: Node3D) -> void:
+	_part(m, "cyl", Vector3(0.024, 0.44, 0.024), Vector3(0, 0.02, -0.12), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "cyl", Vector3(0.019, 0.17, 0.019), Vector3(0, 0.02, -0.42), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "cyl", Vector3(0.009, 0.08, 0.009), Vector3(0, 0.02, -0.54), Vector3(PI / 2, 0, 0), "steel")
+	for i in 5:
+		for s in [1.0, -1.0]:
+			_part(m, "cyl", Vector3(0.005, 0.040, 0.005), Vector3(0, 0.02, -0.36 - i * 0.029), Vector3(0, 0, PI / 4 * s), "steel")
+	_part(m, "box", Vector3(0.027, 0.225, 0.040), Vector3(0, -0.105, -0.235), Vector3(0.05, 0, 0), "dark")
+	_part(m, "box", Vector3(0.026, 0.100, 0.042), Vector3(0, -0.055, 0.035), Vector3(0.28, 0, 0), "wood")
+	_part(m, "box", Vector3(0.006, 0.005, 0.055), Vector3(0, -0.040, -0.030), Vector3.ZERO, "dark")
+	for x in [0.021, -0.021]:
+		_part(m, "box", Vector3(0.005, 0.013, 0.27), Vector3(x, 0.004, 0.225), Vector3(0.06, 0, 0), "dark")
+	_part(m, "box", Vector3(0.050, 0.095, 0.007), Vector3(0, -0.022, 0.360), Vector3.ZERO, "steel")
+	_part(m, "box", Vector3(0.034, 0.010, 0.014), Vector3(0.028, 0.030, -0.13), Vector3.ZERO, "steel")
+	_part(m, "box", Vector3(0.004, 0.022, 0.006), Vector3(0, 0.055, -0.490), Vector3.ZERO, "dark")
+	_part(m, "box", Vector3(0.020, 0.018, 0.008), Vector3(0, 0.050, 0.050), Vector3.ZERO, "dark")
+
+
+func _make_grot(m: Node3D) -> void:
+	_part(m, "box", Vector3(0.042, 0.062, 0.30), Vector3(0, 0.025, -0.10), Vector3.ZERO, "tan")
+	_part(m, "box", Vector3(0.046, 0.050, 0.25), Vector3(0, 0.028, -0.37), Vector3.ZERO, "tan")
+	_part(m, "box", Vector3(0.022, 0.012, 0.52), Vector3(0, 0.062, -0.23), Vector3.ZERO, "dark")
+	for i in 17:
+		_part(m, "box", Vector3(0.0235, 0.006, 0.012), Vector3(0, 0.070, 0.01 - i * 0.029), Vector3.ZERO, "dark")
+	_part(m, "cyl", Vector3(0.0088, 0.24, 0.0088), Vector3(0, 0.026, -0.60), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "cyl", Vector3(0.0125, 0.060, 0.0125), Vector3(0, 0.026, -0.735), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "box", Vector3(0.026, 0.110, 0.062), Vector3(0, -0.055, -0.165), Vector3(-0.10, 0, 0), "dark")
+	_part(m, "box", Vector3(0.026, 0.090, 0.060), Vector3(0, -0.140, -0.182), Vector3(-0.26, 0, 0), "dark")
+	_part(m, "box", Vector3(0.028, 0.105, 0.046), Vector3(0, -0.055, 0.030), Vector3(0.32, 0, 0), "dark")
+	_part(m, "box", Vector3(0.036, 0.046, 0.17), Vector3(0, 0.018, 0.140), Vector3.ZERO, "tan")
+	_part(m, "box", Vector3(0.036, 0.120, 0.055), Vector3(0, -0.012, 0.235), Vector3(0.05, 0, 0), "tan")
+	_part(m, "box", Vector3(0.034, 0.036, 0.070), Vector3(0, 0.095, -0.115), Vector3.ZERO, "dark")
+	_part(m, "cyl", Vector3(0.016, 0.074, 0.016), Vector3(0, 0.098, -0.115), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "box", Vector3(0.005, 0.004, 0.060), Vector3(0, -0.034, -0.045), Vector3.ZERO, "dark")

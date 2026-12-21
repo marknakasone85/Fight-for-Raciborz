@@ -1,0 +1,159 @@
+// The front of every house in Racibórz. UV = metres along and up the wall, UV2 = the wall's length and the height of
+// its eaves, COLOR.rgb = plaster, COLOR.a = kind of building / 8 (0 shed, 1 house, 2 tenement, 3 flats, 4 works, 5 church, 6 castle).
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+
+uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float night = 0.0;
+
+varying vec3 wp;
+varying flat vec4 base;
+varying flat vec2 wall;
+
+float hash(vec2 p) { return fract(sin(dot(floor(p + 0.5), vec2(127.1, 311.7))) * 43758.5453); }
+float box(vec2 p, vec2 half_size, float aa) { vec2 d = abs(p) - half_size; return 1.0 - smoothstep(-aa, aa, max(d.x, d.y)); }
+
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	base = vec4(pow(COLOR.rgb, vec3(2.2)), COLOR.a);
+	wall = UV2;
+}
+
+vec4 bricks(vec2 p, float aa) {           // rgb unused, a = mortar
+	vec2 b = p / vec2(0.26, 0.077);
+	b.x += 0.5 * mod(floor(b.y), 2.0);
+	vec2 f = fract(b);
+	float m = min(min(f.x, 1.0 - f.x) * 0.26, min(f.y, 1.0 - f.y) * 0.077);
+	float k = 1.0 - smoothstep(0.004, 0.009 + aa, m);
+	return vec4(hash(floor(b)), 0.0, 0.0, k * clamp(1.0 - aa * 12.0, 0.0, 1.0));
+}
+
+void fragment() {
+	int kind = int(base.a * 8.0 + 0.5);
+	vec2 p = UV;
+	float len = wall.x, eave = wall.y;
+	float aa = max(fwidth(p.x), fwidth(p.y)) * 0.7 + 0.004;
+	vec4 n1 = texture(noise_tex, vec2(wp.x + wp.z, wp.y) * 0.11);
+	vec4 n2 = texture(noise_tex, vec2(wp.x - wp.z, wp.y) * 0.9);
+	vec3 col = base.rgb;
+	float rough = 0.93, spec = 0.25;
+	float glow = 0.0;
+	vec3 lamp = vec3(1.0, 0.72, 0.38);
+	vec3 seed = floor(base.rgb * 255.0 + 0.5);
+	float h0 = hash(seed.xy + seed.z + floor(len * 3.0));
+
+	bool brick = kind == 5 || (kind == 4 && base.r > base.g * 1.4) || (kind == 0 && base.r > base.g * 1.4) || ((kind == 2 || kind == 3) && base.r > base.g * 2.1);
+	if (brick) {
+		vec4 b = bricks(p, aa);
+		col *= mix(0.78, 1.22, b.x * clamp(1.0 - aa * 8.0, 0.0, 1.0) + 0.5 * clamp(aa * 8.0, 0.0, 1.0));
+		col = mix(col, vec3(0.34, 0.30, 0.24), b.a * 0.75);
+	}
+	col *= 0.90 + 0.20 * n1.r;
+	col *= 0.96 + 0.08 * n2.g;
+
+	// windows
+	float fh = kind == 2 ? 3.35 : (kind == 3 ? 2.8 : 2.95);
+	float sp = kind == 2 ? 2.45 : (kind == 3 ? 2.9 : 3.1);
+	vec2 win = kind == 2 ? vec2(0.52, 0.86) : (kind == 3 ? vec2(0.78, 0.68) : vec2(0.56, 0.66));
+	float first = kind == 2 ? 0.95 : 0.55;
+	if (kind == 6) { fh = 4.0; sp = 4.4; win = vec2(0.5, 0.8); first = 1.4; }
+	if (kind == 4) { fh = 4.6; sp = 3.6; win = vec2(1.3, 1.25); first = 1.0; }
+	float floors = floor((eave - first + 0.35) / fh);
+	float cols = floor((len - 0.5) / sp);
+	vec2 g = vec2(p.x - (len - cols * sp) * 0.5, p.y - first);
+	vec2 id = floor(g / vec2(sp, fh));
+	bool inside = id.x >= 0.0 && id.x < cols && id.y >= 0.0 && id.y < floors;
+	vec2 q = g - (id + 0.5) * vec2(sp, fh);
+	float r = hash(id + seed.xy * 0.37 + len);
+
+	if (kind == 5 && len > 2.4 && eave > 5.0) {              // tall pointed church windows
+		sp = min(4.6, len); cols = max(1.0, floor((len - 0.6) / sp));
+		float gx = p.x - (len - cols * sp) * 0.5;
+		float cx = floor(gx / sp);
+		if (cols > 0.0 && cx >= 0.0 && cx < cols) {
+			float x = gx - (cx + 0.5) * sp;
+			float lo = min(3.2, eave * 0.28), hi = eave - 2.2;
+			float w = min(0.62, len * 0.2);
+			float top = hi - pow(abs(x) / w, 1.5) * 1.5;
+			float inwin = (1.0 - smoothstep(w - aa, w + aa, abs(x))) * smoothstep(lo - aa, lo + aa, p.y) * (1.0 - smoothstep(top - aa, top + aa, p.y));
+			float rim = (1.0 - smoothstep(w + 0.24, w + 0.24 + aa, abs(x))) * smoothstep(lo - 0.3, lo - 0.3 + aa, p.y) * (1.0 - smoothstep(top + 0.3, top + 0.3 + aa, p.y));
+			col = mix(col, vec3(0.40, 0.34, 0.25) * (0.9 + 0.2 * n2.r), rim);
+			vec2 pane = abs(fract(vec2(x * 1.6 + 0.5, p.y * 1.1)) - 0.5);
+			float lead = smoothstep(0.43, 0.47, max(pane.x, pane.y));
+			vec3 glass = mix(vec3(0.05, 0.07, 0.11), vec3(0.10, 0.05, 0.06), hash(floor(vec2(x * 1.6 + 0.5, p.y * 1.1)) + cx));
+			col = mix(col, mix(glass, vec3(0.03), lead), inwin);
+			rough = mix(rough, 0.22, inwin * (1.0 - lead));
+			spec = mix(spec, 0.6, inwin);
+			glow = inwin * (1.0 - lead);
+		}
+		float butt = smoothstep(0.1, 0.0, abs(p.y - 1.1));
+		col = mix(col, vec3(0.27, 0.23, 0.18), butt * 0.6 + (p.y < 1.1 ? 0.35 : 0.0));
+	} else if (inside && len > 2.3 && kind != 0 && !(kind == 4 && r < 0.12)) {
+		bool ground = id.y < 0.5;
+		bool door = ground && kind != 6 && kind != 4 && abs(id.x - floor(cols * h0)) < 0.5 && len > 5.0;
+		bool shop = ground && kind == 2 && len > 6.0 && h0 > 0.35 && !door;
+		vec2 hs = win;
+		vec2 c = q;
+		if (shop) { hs = vec2(sp * 0.42, 1.12); c.y += 0.22; }
+		if (door) { hs = vec2(kind == 2 ? 0.85 : 0.55, kind == 2 ? 1.42 : 1.12); c.y = p.y - hs.y - 0.05; }
+		if (kind == 6 && ground) { hs *= 0.7; }
+		if (kind == 2 || kind == 6 || shop) {                 // plaster surround and a sill
+			float rim = box(c, hs + 0.16, aa);
+			col = mix(col, min(col * 1.3 + 0.04, vec3(0.8)), rim * 0.85);
+		}
+		float sill = box(c + vec2(0.0, hs.y + 0.09), vec2(hs.x + 0.14, 0.05), aa);
+		col = mix(col, vec3(0.42, 0.40, 0.36), door ? 0.0 : sill);
+		col *= 1.0 - 0.35 * box(c + vec2(0.0, hs.y + 0.24), vec2(hs.x + 0.1, 0.10), 0.06) * (door ? 0.0 : 1.0);
+		float hole = box(c, hs, aa);
+		if (door) {
+			vec3 wood = mix(vec3(0.10, 0.05, 0.028), vec3(0.035, 0.07, 0.045), step(0.5, h0));
+			vec2 pn = abs(fract(vec2(c.x / hs.x * 1.0, (c.y + hs.y) / 0.72)) - 0.5);
+			wood *= 0.75 + 0.4 * smoothstep(0.42, 0.36, max(pn.x, pn.y));
+			if (c.y > hs.y - 0.5) wood = vec3(0.05, 0.06, 0.07);
+			col = mix(col, wood, hole);
+			rough = mix(rough, 0.6, hole);
+		} else {
+			// a frame, a cross bar, and glass that sits back in the wall
+			vec2 fr = vec2(0.055);
+			float pane = box(c, hs - fr, aa);
+			float mull = 1.0 - smoothstep(0.028, 0.028 + aa, abs(c.x));
+			float trans = 1.0 - smoothstep(0.028, 0.028 + aa, abs(c.y - hs.y * 0.38));
+			if (shop) { mull = 1.0 - smoothstep(0.03, 0.03 + aa, abs(abs(c.x) - hs.x * 0.5)); trans = 0.0; }
+			float gl = pane * (1.0 - max(mull, kind == 3 ? 0.0 : trans));
+			vec3 frame = (kind == 4) ? vec3(0.06, 0.07, 0.075) : mix(vec3(0.70, 0.68, 0.64), vec3(0.12, 0.06, 0.03), step(0.62, h0));
+			vec3 glass = mix(vec3(0.012, 0.016, 0.02), vec3(0.03, 0.035, 0.04), r);
+			float curtain = smoothstep(0.0, 0.5, abs(c.x) / hs.x + (r - 0.62));
+			if (!shop && kind != 4) glass = mix(glass, vec3(0.20, 0.19, 0.17), curtain * step(0.35, r) * 0.55);
+			glass *= mix(1.0, 0.45, smoothstep(hs.y - 0.32, hs.y, c.y));      // the shadow of the wall on the glass
+			col = mix(col, frame, hole);
+			col = mix(col, glass, gl);
+			rough = mix(rough, 0.08, gl);
+			spec = mix(spec, 0.75, gl);
+			glow = gl * step(0.55, fract(r * 7.3));
+		}
+	} else if (kind == 0 && len > 2.6 && h0 > 0.45 && eave > 1.8) {          // shed and garage doors
+		float d = box(vec2(p.x - len * 0.5, p.y - 1.05), vec2(min(1.25, len * 0.4), 1.05), aa);
+		col = mix(col, vec3(0.09, 0.06, 0.04) * (0.8 + 0.3 * step(0.5, fract(p.x * 4.0))), d);
+	}
+
+	if (kind == 2) {                                        // cornice and a band between the shop and the flats
+		float band = box(vec2(0.0, p.y - (first + fh - 0.08)), vec2(1e4, 0.10), aa) + box(vec2(0.0, p.y - eave + 0.22), vec2(1e4, 0.20), aa);
+		col = mix(col, min(base.rgb * 1.25 + 0.03, vec3(0.8)), clamp(band, 0.0, 1.0) * 0.8 * step(4.0, eave));
+	}
+	if (kind == 3) {                                        // the joints of a block of flats
+		float jt = 1.0 - smoothstep(0.012, 0.012 + aa, min(abs(fract(p.y / 2.8 - 0.19) - 0.5) * 2.8, 1e3));
+		col *= 1.0 - 0.18 * jt;
+	}
+	if (kind != 5) {
+		float pl = 1.0 - smoothstep(0.55 - aa, 0.55 + aa, p.y);
+		col = mix(col, vec3(0.17, 0.155, 0.135), pl * 0.7 * (glow > 0.0 ? 0.0 : 1.0));
+	}
+	// rain and street dirt
+	float dirt = smoothstep(2.4, 0.0, p.y + n1.g * 1.4) * 0.4 + smoothstep(eave - 1.8, eave + 0.2, p.y + n1.r * 0.8) * 0.25 + smoothstep(0.5, 0.85, texture(noise_tex, vec2((wp.x + wp.z) * 0.16, wp.y * 0.018)).r) * 0.22;
+	col *= 1.0 - dirt * (1.0 - glow * 0.6);
+	ALBEDO = col;
+	ROUGHNESS = rough;
+	SPECULAR = spec;
+	EMISSION = lamp * glow * night * 1.6;
+	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+}

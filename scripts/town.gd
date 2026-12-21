@@ -1,0 +1,746 @@
+extends Node3D
+## Builds the real Racibórz out of data/centre.bin (made by tools/build_map.py) and puts you in it.
+## Metres everywhere: the Rynek is 0,0, x = east, z = south.
+
+const Look := preload("res://scripts/battle/look.gd")
+const Trees := preload("res://scripts/battle/props_trees.gd")
+const Walker := preload("res://scripts/walker.gd")
+const Hud := preload("res://scripts/hud.gd")
+const Dummy := preload("res://scripts/dummy.gd")
+
+## Places to jump to: name, x, z, which way to look (degrees, 0 = north), up or down
+const PLACES := [
+	["The Rynek", -6.0, 44.0, 0.0], ["St James's church", 22.0, -4.0, -70.0], ["Church of the Assumption", 16.0, 128.0, -75.0],
+	["ul. Długa", -274.0, -142.0, -37.0], ["The Zamkowy bridge", 172.0, -248.0, 25.0], ["The castle", 118.0, -395.0, 55.0],
+	["The station", 405.0, 175.0, -80.0], ["Park Roth", -150.0, 770.0, -110.0], ["The old hospital, ul. Bema", -38.0, 622.0, -140.0],
+]
+
+var head := {}
+var hgt := PackedFloat32Array()
+var n := 0
+var cell := 4.0
+var half := 1200.0
+var river := 0.0
+var walker: Walker
+var hud: Hud
+var sun: DirectionalLight3D
+var gold := 0
+var _bytes := PackedByteArray()
+var _base := 0
+var _pics: Array[Image] = []
+var _noise: Texture2D
+
+
+func _ready() -> void:
+	var t0 := Time.get_ticks_msec()
+	_read()
+	_light()
+	_ground()
+	_houses()
+	_water()
+	_bridges()
+	_rails()
+	_plants()
+	_huts()
+	_street_things()
+	walker = Walker.new()
+	walker.town = self
+	add_child(walker)
+	hud = Hud.new()
+	hud.town = self
+	add_child(hud)
+	walker.arms.take(walker.arms.now)
+	for p in [[-9, 24], [-6, 22.5], [-3, 24], [-20, 14], [10, 26]]:        # straw men on the Rynek to practise on
+		var d := Dummy.new()
+		d.town = self
+		d.position = Vector3(p[0], height(p[0], p[1]), p[1])
+		add_child(d)
+	go_to(int(Settings.args.get("place", "0")))
+	print("TOWN ready in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	_bytes = PackedByteArray()
+	if Settings.args.has("test"):
+		_test()
+	elif Settings.args.has("shots"):
+		_shots(Settings.args["shots"])
+
+
+func earn(n_: int) -> void:
+	gold += n_
+	hud.gold(gold)
+
+
+func go_to(i: int) -> void:
+	var p: Array = PLACES[posmod(i, PLACES.size())]
+	walker.place(Vector3(p[1], height(p[1], p[2]) + 0.3, p[2]), -deg_to_rad(p[3]))
+
+
+# ------------------------------------------------------------------ the map file
+func _read() -> void:
+	var f := FileAccess.open("res://data/centre.bin", FileAccess.READ)
+	if f == null:
+		push_error("data/centre.bin is missing: run  python3 -I tools/build_map.py")
+		get_tree().quit(1)
+		return
+	_bytes = f.get_buffer(f.get_length())
+	var ln := _bytes.decode_u32(4)
+	head = JSON.parse_string(_bytes.slice(8, 8 + ln).get_string_from_utf8())
+	_base = 8 + ln
+	n = int(head["n"])
+	cell = head["cell"]
+	half = head["half"]
+	hgt = _part("ground").to_float32_array()
+	for i in 3:
+		var im := Image.new()
+		im.load_png_from_buffer(_part("pic%d" % i))
+		_pics.append(im)
+	for w in head["water"]:
+		if w["river"]:
+			river = w["level"]
+	_noise = Look.noise_texture()
+
+
+func _part(key: String) -> PackedByteArray:
+	var t: Array = head["toc"][key]
+	return _bytes.slice(_base + int(t[0]), _base + int(t[0]) + int(t[1]))
+
+
+func height(x: float, z: float) -> float:
+	var fx := clampf((x + half) / cell, 0.0, n - 1.001)
+	var fz := clampf((z + half) / cell, 0.0, n - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var a := fx - i
+	var b := fz - j
+	var k := j * n + i
+	return lerpf(lerpf(hgt[k], hgt[k + 1], a), lerpf(hgt[k + n], hgt[k + n + 1], a), b)
+
+
+## How much of picture p, channel c lies at a spot (0..1): 0 = asphalt, cobbles, dirt; 1 = pavement, fields, wood; 2 = allotments, yards, railway
+func paint(p: int, c: int, x: float, z: float) -> float:
+	var s := _pics[p].get_width()
+	var px := _pics[p].get_pixel(clampi(int((x + half) / (2 * half) * s), 0, s - 1), clampi(int((z + half) / (2 * half) * s), 0, s - 1))
+	return px[c]
+
+
+# ------------------------------------------------------------------ light and sky
+func _light() -> void:
+	Look.sky_override = {"sun_elev": float(Settings.args.get("sun", "34")), "sun_az": 128.0, "clouds": 0.40, "fog": 0.00022, "vol": 0.00025, "haze": 0.35, "saturation": 1.02, "contrast": 1.05, "ambient": 0.85}
+	var we := WorldEnvironment.new()
+	we.environment = Look.make_environment("temperate", Settings.quality)
+	we.environment.ssr_enabled = false
+	add_child(we)
+	sun = DirectionalLight3D.new()
+	add_child(sun)
+	Look.setup_sun(sun, "temperate", Settings.quality)
+
+
+# ------------------------------------------------------------------ the ground
+func _ground() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/ground.gdshader")
+	for i in 3:
+		var im: Image = _pics[i].duplicate()
+		im.generate_mipmaps()
+		mat.set_shader_parameter("pic%d" % i, ImageTexture.create_from_image(im))
+	mat.set_shader_parameter("noise_tex", _noise)
+	mat.set_shader_parameter("half_size", half)
+	mat.set_shader_parameter("river", river)
+	var step := 40
+	for cj in range(0, n - 1, step):
+		for ci in range(0, n - 1, step):
+			var v := PackedVector3Array()
+			var nn := PackedVector3Array()
+			var ix := PackedInt32Array()
+			var w := step + 1
+			for j in range(cj, cj + w):
+				for i in range(ci, ci + w):
+					var k := j * n + i
+					v.append(Vector3(i * cell - half, hgt[k], j * cell - half))
+					var l := hgt[k - 1 if i > 0 else k]
+					var r := hgt[k + 1 if i < n - 1 else k]
+					var u := hgt[k - n if j > 0 else k]
+					var d := hgt[k + n if j < n - 1 else k]
+					nn.append(Vector3(l - r, 2.0 * cell, u - d).normalized())
+			for j in step:
+				for i in step:
+					var a := j * w + i
+					ix.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
+			_mesh({Mesh.ARRAY_VERTEX: v, Mesh.ARRAY_NORMAL: nn, Mesh.ARRAY_INDEX: ix}, mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# a height map to walk on (scaled evenly, which is all the physics allows)
+	var hs := HeightMapShape3D.new()
+	hs.map_width = n
+	hs.map_depth = n
+	var m := hgt.duplicate()
+	for i in m.size():
+		m[i] /= cell
+	hs.map_data = m
+	var cs := CollisionShape3D.new()
+	cs.shape = hs
+	cs.scale = Vector3.ONE * cell
+	var body := StaticBody3D.new()
+	body.add_child(cs)
+	add_child(body)
+
+
+func _mesh(parts: Dictionary, mat: Material, far := 0.0) -> MeshInstance3D:
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	for k in parts:
+		arr[k] = parts[k]
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m.surface_set_material(0, mat)
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.visibility_range_end = far
+	add_child(mi)
+	return mi
+
+
+# ------------------------------------------------------------------ the houses
+func _houses() -> void:
+	var walls := ShaderMaterial.new()
+	walls.shader = preload("res://shaders/walls.gdshader")
+	walls.set_shader_parameter("noise_tex", _noise)
+	var roofs := ShaderMaterial.new()
+	roofs.shader = preload("res://shaders/roofs.gdshader")
+	roofs.set_shader_parameter("noise_tex", _noise)
+	var body := StaticBody3D.new()
+	add_child(body)
+	for key: String in head["toc"]:
+		if not (key.begins_with("wall_") or key.begins_with("roof_")):
+			continue
+		var b := _part(key)
+		var c := b.size() / 56                                      # 14 numbers for each corner
+		var v := b.slice(0, c * 12).to_vector3_array()
+		_mesh({Mesh.ARRAY_VERTEX: v, Mesh.ARRAY_NORMAL: b.slice(c * 12, c * 24).to_vector3_array(),
+			Mesh.ARRAY_TEX_UV: b.slice(c * 24, c * 32).to_vector2_array(), Mesh.ARRAY_TEX_UV2: b.slice(c * 32, c * 40).to_vector2_array(),
+			Mesh.ARRAY_COLOR: b.slice(c * 40, c * 56).to_color_array()}, walls if key.begins_with("wall_") else roofs)
+		var sh := ConcavePolygonShape3D.new()
+		sh.backface_collision = true
+		sh.set_faces(v)
+		var cs := CollisionShape3D.new()
+		cs.shape = sh
+		body.add_child(cs)
+
+
+# ------------------------------------------------------------------ water, bridges, rails
+func _water() -> void:
+	for s in head["water"]:
+		var v := PackedVector3Array()
+		var nn := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var y: float = s["level"]
+		for c in s["cells"]:
+			var x: float = c[0] * cell - half
+			var z: float = c[1] * cell - half
+			for q in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
+				v.append(Vector3(x + q[0] * cell, y, z + q[1] * cell))
+				nn.append(Vector3.UP)
+				uv.append(Vector2(x + q[0] * cell, z + q[1] * cell) / 2048.0)
+		if v.size() > 0:
+			_mesh({Mesh.ARRAY_VERTEX: v, Mesh.ARRAY_NORMAL: nn, Mesh.ARRAY_TEX_UV: uv}, Look.water_material("temperate")).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _paintbox(c: Color, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	m.metallic = metal
+	return m
+
+
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	for p in [a, b, c, a, c, d]:
+		st.add_vertex(p)
+
+
+func _bridges() -> void:
+	var road := SurfaceTool.new()
+	road.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var iron := SurfaceTool.new()
+	iron.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for d in head["decks"]:
+		var pts: Array[Vector3] = []
+		for p in d["pts"]:
+			pts.append(Vector3(p[0], p[1], p[2]))
+		var hw: float = d["w"] * 0.5
+		var side: Array[Vector3] = []
+		for i in pts.size():
+			var t := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)])
+			t.y = 0.0
+			side.append(t.normalized().cross(Vector3.UP) * hw)
+		for i in pts.size() - 1:
+			var a := pts[i]
+			var b := pts[i + 1]
+			var sa := side[i]
+			var sb := side[i + 1]
+			var dn := Vector3.DOWN * 0.95
+			_quad(road, a - sa, b - sb, b + sb, a + sa)
+			_quad(road, a + sa, b + sb, b + sb + dn, a + sa + dn)
+			_quad(road, a - sa + dn, b - sb + dn, b - sb, a - sa)
+			_quad(road, a + sa + dn, b + sb + dn, b - sb + dn, a - sa + dn)
+			for s in [1.0, -1.0]:
+				var p0: Vector3 = a + sa * s * 0.98
+				var p1: Vector3 = b + sb * s * 0.98
+				for h in [0.35, 0.7, 1.08]:
+					_bar(iron, p0 + Vector3.UP * h, p1 + Vector3.UP * h, 0.045 if h > 1.0 else 0.025)
+				var k := maxi(1, int(p0.distance_to(p1) / 2.0))
+				for j in k + 1:
+					var q := p0.lerp(p1, float(j) / k)
+					_bar(iron, q, q + Vector3.UP * 1.1, 0.035)
+	road.generate_normals()
+	iron.generate_normals()
+	var m1 := _paintbox(Color(0.42, 0.41, 0.39))
+	m1.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var a1 := road.commit()
+	a1.surface_set_material(0, m1)
+	var mi := MeshInstance3D.new()
+	mi.mesh = a1
+	add_child(mi)
+	mi.create_trimesh_collision()
+	var a2 := iron.commit()
+	var m2 := _paintbox(Color(0.13, 0.20, 0.17), 0.5, 0.3)
+	m2.cull_mode = BaseMaterial3D.CULL_DISABLED
+	a2.surface_set_material(0, m2)
+	var mi2 := MeshInstance3D.new()
+	mi2.mesh = a2
+	mi2.visibility_range_end = 350.0
+	add_child(mi2)
+
+
+func _bar(st: SurfaceTool, a: Vector3, b: Vector3, r: float) -> void:
+	var t := (b - a).normalized()
+	var u := t.cross(Vector3.UP if absf(t.y) < 0.9 else Vector3.RIGHT).normalized() * r
+	var w := t.cross(u).normalized() * r
+	for q in [[u + w, u - w], [u - w, -u - w], [-u - w, -u + w], [-u + w, u + w]]:
+		_quad(st, a + q[0], b + q[0], b + q[1], a + q[1])
+
+
+## Heights along a line that may cross the river: over the water it runs straight from bank to bank
+func _along(line: Array, gap: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for i in line.size() - 1:
+		var a := Vector2(line[i][0], line[i][1])
+		var b := Vector2(line[i + 1][0], line[i + 1][1])
+		var k := maxi(1, int(a.distance_to(b) / gap))
+		for j in k:
+			var p := a.lerp(b, float(j) / k)
+			out.append(Vector3(p.x, height(p.x, p.y), p.y))
+	var e: Array = line[-1]
+	out.append(Vector3(e[0], height(e[0], e[1]), e[1]))
+	var i := 0
+	while i < out.size():
+		if out[i].y < river + 3.1:
+			var j := i
+			while j < out.size() and out[j].y < river + 3.1:
+				j += 1
+			var y0 := out[i - 1].y if i > 0 else (out[j].y if j < out.size() else river + 4.0)
+			var y1 := out[j].y if j < out.size() else y0
+			for k in range(i, j):
+				out[k].y = lerpf(y0, y1, float(k - i + 1) / (j - i + 1))
+			i = j
+		i += 1
+	return out
+
+
+func _rails() -> void:
+	var bed := SurfaceTool.new()
+	bed.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steel := SurfaceTool.new()
+	steel.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sleeper := BoxMesh.new()
+	sleeper.size = Vector3(2.5, 0.14, 0.24)
+	sleeper.material = _paintbox(Color(0.27, 0.23, 0.20))
+	var spots: Array[Transform3D] = []
+	for line in head["tracks"]:
+		var pts := _along(line, 5.0)
+		var walked := 0.0
+		for i in pts.size() - 1:
+			var a := pts[i] + Vector3.UP * 0.1
+			var b := pts[i + 1] + Vector3.UP * 0.1
+			if maxf(absf(a.x), absf(a.z)) > half - 6.0 or a.distance_to(b) < 0.05:
+				continue
+			var t := (b - a).normalized()
+			var s := t.cross(Vector3.UP).normalized()
+			for o in [0.75, -0.75]:
+				_bar(steel, a + s * o + Vector3.UP * 0.16, b + s * o + Vector3.UP * 0.16, 0.05)
+			var d := a.distance_to(b)
+			while walked < d:
+				spots.append(Transform3D(Basis(s, s.cross(t), t).orthonormalized(), a + t * walked))
+				walked += 0.72
+			walked -= d
+	steel.generate_normals()
+	var m := steel.commit()
+	m.surface_set_material(0, _paintbox(Color(0.32, 0.25, 0.21), 0.45, 0.6))
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	add_child(mi)
+	_many(sleeper, spots, 160.0, 260.0)
+
+
+## Lots of the same thing, in tiles so what's far away isn't drawn
+func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colours: PackedColorArray = PackedColorArray()) -> void:
+	var by := {}
+	for i in spots.size():
+		var k := Vector2i(floori(spots[i].origin.x / tile), floori(spots[i].origin.z / tile))
+		if not by.has(k):
+			by[k] = []
+		by[k].append(i)
+	for k in by:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = colours.size() > 0
+		mm.mesh = mesh
+		mm.instance_count = by[k].size()
+		var c := Vector3((k.x + 0.5) * tile, 0.0, (k.y + 0.5) * tile)
+		for j in by[k].size():
+			var tr: Transform3D = spots[by[k][j]]
+			tr.origin -= c
+			mm.set_instance_transform(j, tr)
+			if mm.use_colors:
+				mm.set_instance_color(j, colours[by[k][j]])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.position = c
+		if far > 0.0:
+			mi.visibility_range_end = far + tile * 0.7
+		add_child(mi)
+
+
+# ------------------------------------------------------------------ trees and allotment huts
+func _plants() -> void:
+	var by := [[], [], []]
+	for t in head["trees"]:
+		by[int(t[3]) % 3].append(t)
+	for k in 3:
+		var spots: Array[Transform3D] = []
+		for t in by[k]:
+			var h := hash(Vector2(t[0], t[1]))
+			var s: float = t[2]
+			spots.append(Transform3D(Basis(Vector3.UP, float(h % 628) / 100.0).scaled(Vector3(s, s * (0.9 + float(h % 23) / 100.0), s)), Vector3(t[0], height(t[0], t[1]) - 0.05, t[1])))
+		_many(Trees.tree_mesh("temperate", k), spots, 200.0, 1100.0)
+
+
+func _huts() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := 1.9
+	var l := 1.6
+	var h := 2.1
+	var c := [Vector3(-w, -0.5, -l), Vector3(w, -0.5, -l), Vector3(w, -0.5, l), Vector3(-w, -0.5, l), Vector3(-w, h, -l), Vector3(w, h, -l), Vector3(w, h, l), Vector3(-w, h, l)]
+	var r0 := Vector3(-w, h + 0.95, 0)
+	var r1 := Vector3(w, h + 0.95, 0)
+	st.set_color(Color.WHITE)
+	for q in [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]:
+		_quad(st, c[q[0]], c[q[1]], c[q[2]], c[q[3]])
+	for t in [c[4], r0, c[7], c[5], c[6], r1]:
+		st.add_vertex(t)
+	st.set_color(Color(0.42, 0.26, 0.20))
+	var o := Vector3(0.25, 0, 0)
+	_quad(st, c[4] - o + Vector3(0, -0.15, -0.25), c[5] + o + Vector3(0, -0.15, -0.25), r1 + o, r0 - o)
+	_quad(st, r0 - o, r1 + o, c[6] + o + Vector3(0, -0.15, 0.25), c[7] - o + Vector3(0, -0.15, 0.25))
+	st.set_color(Color(0.22, 0.17, 0.13))
+	_quad(st, Vector3(-0.42, 0, l + 0.02), Vector3(0.42, 0, l + 0.02), Vector3(0.42, 1.85, l + 0.02), Vector3(-0.42, 1.85, l + 0.02))
+	st.generate_normals()
+	var m := st.commit()
+	var mat := _paintbox(Color.WHITE)
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.surface_set_material(0, mat)
+	var spots: Array[Transform3D] = []
+	var cols := PackedColorArray()
+	var pal := [Color(0.55, 0.38, 0.24), Color(0.36, 0.45, 0.33), Color(0.72, 0.66, 0.50), Color(0.45, 0.30, 0.20), Color(0.40, 0.48, 0.55), Color(0.62, 0.30, 0.22)]
+	for u in head["huts"]:
+		spots.append(Transform3D(Basis(Vector3.UP, u[2]), Vector3(u[0], height(u[0], u[1]), u[1])))
+		cols.append(pal[absi(hash(u[0])) % pal.size()])
+	_many(m, spots, 200.0, 700.0, cols)
+
+
+# ------------------------------------------------------------------ things made by hand
+func _street_things() -> void:
+	_column(Vector3(-1.0, height(-1.0, 3.5), 3.5))
+	_flag(Vector3(24.5, 0, -448.5), 31.0)
+	for c in head["chimneys"]:
+		if absf(c[0]) < half and absf(c[1]) < half:
+			var cy := CylinderMesh.new()
+			cy.height = c[2]
+			cy.top_radius = 0.7 + c[2] * 0.012
+			cy.bottom_radius = 1.1 + c[2] * 0.025
+			cy.material = _paintbox(Color(0.50, 0.27, 0.20))
+			var mi := MeshInstance3D.new()
+			mi.mesh = cy
+			mi.position = Vector3(c[0], height(c[0], c[1]) + c[2] * 0.5 - 0.5, c[1])
+			add_child(mi)
+	# land beyond the edge of the map, so the world doesn't end in a drop
+	var far := PlaneMesh.new()
+	far.size = Vector2(16000, 16000)
+	far.material = _paintbox(Color(0.33, 0.38, 0.22), 1.0)
+	var fm := MeshInstance3D.new()
+	fm.mesh = far
+	fm.position.y = river - 3.5
+	add_child(fm)
+	# street lamps, on the pavements only
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_bar(st, Vector3(0, -0.3, 0), Vector3(0, 0.9, 0), 0.09)
+	_bar(st, Vector3(0, 0.9, 0), Vector3(0, 4.0, 0), 0.045)
+	st.generate_normals()
+	var lamp := st.commit()
+	st.clear()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for q in [[0.10, 0.17, 0.42, 4.24], [0.21, 0.03, 0.16, 4.53]]:
+		var cy2 := CylinderMesh.new()
+		cy2.radial_segments = 6
+		cy2.rings = 1
+		cy2.bottom_radius = q[0]
+		cy2.top_radius = q[1]
+		cy2.height = q[2]
+		st.append_from(cy2, 0, Transform3D(Basis(), Vector3(0, q[3], 0)))
+	lamp = st.commit(lamp)
+	lamp.surface_set_material(1, _paintbox(Color(0.55, 0.52, 0.42), 0.3))
+	lamp.surface_set_material(0, _paintbox(Color(0.07, 0.085, 0.08), 0.5, 0.4))
+	var spots: Array[Transform3D] = []
+	for nm in head["streets"]:
+		for line in head["streets"][nm]:
+			var side := 1.0
+			var pts := _along(line, 26.0)
+			for i in pts.size() - 1:
+				var t := pts[i + 1] - pts[i]
+				t.y = 0.0
+				if t.length() < 8.0 or Vector2(pts[i].x, pts[i].z).length() > 700.0:
+					continue
+				side = -side
+				var p := pts[i] + t * 0.5 + t.normalized().cross(Vector3.UP) * side * 4.6
+				if paint(1, 0, p.x, p.z) > 0.6 and paint(0, 0, p.x, p.z) < 0.3 and paint(0, 1, p.x, p.z) < 0.3:
+					spots.append(Transform3D(Basis(), Vector3(p.x, height(p.x, p.z), p.z)))
+	_many(lamp, spots, 200.0, 300.0)
+
+
+func _flag(at: Vector3, tall: float) -> void:
+	var y := height(at.x, at.z)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_bar(st, Vector3(0, 20, 0), Vector3(0, tall + 5.0, 0), 0.07)
+	st.generate_normals()
+	var pole := MeshInstance3D.new()
+	pole.mesh = st.commit()
+	pole.mesh.surface_set_material(0, _paintbox(Color(0.8, 0.8, 0.78), 0.4))
+	pole.position = Vector3(at.x, y, at.z)
+	add_child(pole)
+	for i in 2:
+		var q := PlaneMesh.new()
+		q.size = Vector2(4.2, 1.3)
+		q.subdivide_width = 16
+		q.orientation = PlaneMesh.FACE_Z
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = "shader_type spatial; render_mode cull_disabled; uniform vec3 c; void vertex(){ float k = UV.x; VERTEX.z += sin(k*7.0 - TIME*5.0)*0.28*k; VERTEX.y -= k*k*0.25; } void fragment(){ ALBEDO = c; ROUGHNESS = 0.9; BACKLIGHT = c*0.4; }"
+		m.set_shader_parameter("c", Vector3(0.93, 0.93, 0.92) if i == 0 else Vector3(0.78, 0.05, 0.12))
+		q.material = m
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.position = Vector3(at.x + 2.15, y + tall + 4.2 - i * 1.3, at.z)
+		add_child(mi)
+
+
+## The Column of Our Lady on the Rynek (1725-27): steps, a carved base, a twisting cloud column, the gilded figure
+func _column(at: Vector3) -> void:
+	var stone := _paintbox(Color(0.62, 0.55, 0.45), 0.9)
+	var gold := _paintbox(Color(0.86, 0.64, 0.25), 0.35, 0.85)
+	var add := func(m: Mesh, y: float, mat: Material, x := 0.0, z := 0.0, turn := 0.0) -> void:
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.material_override = mat
+		mi.position = at + Vector3(x, y, z)
+		mi.rotation.y = turn
+		add_child(mi)
+	for i in 3:
+		var b := CylinderMesh.new()
+		b.radial_segments = 8
+		b.top_radius = 4.6 - i * 0.6
+		b.bottom_radius = b.top_radius
+		b.height = 0.26
+		add.call(b, 0.1 + i * 0.24, stone, 0.0, 0.0, PI / 8)
+	for s in [[3.0, 1.5, 1.35], [2.5, 0.35, 2.25], [2.1, 1.7, 3.2], [2.6, 0.3, 4.2]]:
+		var bx := BoxMesh.new()
+		bx.size = Vector3(s[0], s[1], s[0])
+		add.call(bx, s[2], stone, 0.0, 0.0, PI / 4)
+	for k in 3:                                   # three saints round the base
+		var a := k * TAU / 3.0 + 0.5
+		_figure(at + Vector3(cos(a) * 2.1, 2.1, sin(a) * 2.1), 1.9, stone, -a + PI / 2)
+	for i in 34:                                  # clouds winding up the column
+		var f := i / 33.0
+		var a := f * TAU * 3.4
+		var sp := SphereMesh.new()
+		sp.radius = lerpf(0.62, 0.42, f) * (0.85 + 0.3 * float((i * 7) % 5) / 5.0)
+		sp.height = sp.radius * 1.7
+		sp.radial_segments = 12
+		sp.rings = 6
+		add.call(sp, 4.7 + f * 6.6, stone, cos(a) * 0.42, sin(a) * 0.42)
+	var core := CylinderMesh.new()
+	core.top_radius = 0.42
+	core.bottom_radius = 0.62
+	core.height = 7.0
+	add.call(core, 7.9, stone)
+	var ball := SphereMesh.new()
+	ball.radius = 0.62
+	ball.height = 1.24
+	add.call(ball, 11.75, gold)
+	_figure(at + Vector3(0, 12.2, 0), 2.5, stone, 0.0)
+	var halo := TorusMesh.new()
+	halo.inner_radius = 0.42
+	halo.outer_radius = 0.5
+	var hi := MeshInstance3D.new()
+	hi.mesh = halo
+	hi.material_override = gold
+	hi.position = at + Vector3(0, 14.75, 0)
+	hi.rotation.x = PI / 2
+	add_child(hi)
+	var st := SurfaceTool.new()                   # the iron fence
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 8:
+		var a := Vector3(cos(i * TAU / 8 + PI / 8), 0, sin(i * TAU / 8 + PI / 8)) * 5.2
+		var b := Vector3(cos((i + 1) * TAU / 8 + PI / 8), 0, sin((i + 1) * TAU / 8 + PI / 8)) * 5.2
+		for h in [0.18, 0.98]:
+			_bar(st, a + Vector3.UP * h, b + Vector3.UP * h, 0.022)
+		for j in 22:
+			var p := a.lerp(b, j / 22.0)
+			_bar(st, p, p + Vector3.UP * (1.3 if j == 0 else 1.12), 0.035 if j == 0 else 0.012)
+	st.generate_normals()
+	var fence := MeshInstance3D.new()
+	fence.mesh = st.commit()
+	fence.mesh.surface_set_material(0, _paintbox(Color(0.05, 0.05, 0.055), 0.5, 0.5))
+	fence.position = at
+	add_child(fence)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 5.2
+	cyl.height = 3.0
+	cs.shape = cyl
+	body.add_child(cs)
+	body.position = at + Vector3.UP
+	add_child(body)
+
+
+func _figure(at: Vector3, tall: float, mat: Material, turn: float) -> void:
+	var s := tall / 1.8
+	for q in [[0.34, 0.16, 1.25, 0.62], [0.20, 0.22, 0.5, 1.28]]:
+		var c := CylinderMesh.new()
+		c.bottom_radius = q[0] * s
+		c.top_radius = q[1] * s
+		c.height = q[2] * s
+		var mi := MeshInstance3D.new()
+		mi.mesh = c
+		mi.material_override = mat
+		mi.position = at + Vector3(0, q[3] * s, 0)
+		mi.rotation = Vector3(0.05, turn, 0.04)
+		add_child(mi)
+	var hd := SphereMesh.new()
+	hd.radius = 0.14 * s
+	hd.height = 0.32 * s
+	var m2 := MeshInstance3D.new()
+	m2.mesh = hd
+	m2.material_override = mat
+	m2.position = at + Vector3(0.03 * s, 1.68 * s, 0)
+	add_child(m2)
+
+
+## The street you're standing in, by its real name
+func street_at(x: float, z: float) -> String:
+	var best := 16.0
+	var name_ := ""
+	var p := Vector2(x, z)
+	for nm in head["streets"]:
+		for line in head["streets"][nm]:
+			for i in line.size() - 1:
+				var q := Geometry2D.get_closest_point_to_segment(p, Vector2(line[i][0], line[i][1]), Vector2(line[i + 1][0], line[i + 1][1]))
+				var d := q.distance_to(p)
+				if d < best:
+					best = d
+					name_ = nm
+	return name_
+
+
+# ------------------------------------------------------------------ checks
+func _test() -> void:
+	var bad := 0
+	for i in 3:
+		await get_tree().physics_frame
+	# every place you can jump to must be out in the open, and you must be able to walk away from it
+	for i in PLACES.size():
+		go_to(i)
+		for k in 30:
+			await get_tree().physics_frame
+		var p := walker.global_position
+		var up := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.UP * 60.0, 0xffffffff, [walker.get_rid()])
+		var roof := not get_world_3d().direct_space_state.intersect_ray(up).is_empty()
+		var free := 0
+		for a in 8:
+			var d := Vector3(cos(a * PI / 4), 0, sin(a * PI / 4)) * 4.0
+			var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP, p + Vector3.UP + d, 0xffffffff, [walker.get_rid()])
+			free += int(get_world_3d().direct_space_state.intersect_ray(q).is_empty())
+		var off := p.y - height(p.x, p.z)
+		var ok := not roof and free >= 5 and absf(off) < 1.6 and walker.is_on_floor()
+		bad += int(not ok)
+		print("%s place %d %s: roof over it %s, %d of 8 ways clear, %.2f m off the ground, standing %s, street %s" % ["ok  " if ok else "BAD ", i + 1, PLACES[i][0], roof, free, off, walker.is_on_floor(), street_at(p.x, p.z)])
+	# the Rynek has houses round it: walking straight on has to end at a wall
+	go_to(0)
+	var stopped := 0
+	for a in 12:
+		var c := walker.move_and_collide(Vector3(cos(a * PI / 6), 0.02, sin(a * PI / 6)) * 170.0, true)
+		stopped += int(c != null)
+	bad += int(stopped < 8)
+	print("%s walls stop you: %d of 12 ways out of the Rynek end at a wall" % ["ok  " if stopped >= 8 else "BAD ", stopped])
+	# every weapon must hurt a straw man
+	var man: Node3D = get_tree().get_nodes_in_group("target")[0]
+	for i in walker.arms.LIST.size():
+		var w: Dictionary = walker.arms.LIST[i]
+		var dist := 1.5 if w["kind"] == "cut" else (3.5 if w["kind"] == "stab" else 14.0)
+		man.hp = 1000.0
+		walker.place(man.global_position + Vector3(0, 0.1, dist), 0.0)
+		walker.cam.rotation.x = -0.28 if dist < 2.0 else -0.03
+		walker.arms.take(i)
+		await get_tree().create_timer(0.5).timeout
+		walker.arms.use()
+		await get_tree().create_timer(1.0).timeout
+		var ok: bool = man.hp < 1000.0
+		bad += int(not ok)
+		print("%s %s took %d" % ["ok  " if ok else "BAD ", w["name"], int(1000.0 - man.hp)])
+	man.hp = 1.0
+	walker.arms.take(7)
+	await get_tree().create_timer(0.5).timeout
+	walker.arms.use()
+	await get_tree().create_timer(0.3).timeout
+	bad += int(gold != 1)
+	print("%s knocking one down pays: %d gold złoty" % ["ok  " if gold == 1 else "BAD ", gold])
+	print("RESULT ", "ALL GOOD" if bad == 0 else "%d PROBLEMS" % bad)
+	get_tree().quit()
+
+
+# ------------------------------------------------------------------ pictures for checking
+func _shots(folder: String) -> void:
+	hud.visible = Settings.args.has("hud")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var only: PackedStringArray = Settings.args.get("only", "").split(",", false)
+	var list := [
+		["rynek", -14, 46, 1.7, 8, 3], ["james", 6, 24, 1.7, 48, 10], ["dluga", -274, -142, 1.7, -37, 3], ["farny", 10, 128, 1.7, 65, 12], ["bridge", 196, -262, 3.0, -22, 0],
+		["castle", 96, -414, 1.7, -72, 9], ["station", 380, 150, 1.7, 100, 2], ["roth", -150, 770, 1.7, -110, 0], ["bema", -38, 622, 1.7, -140, 8],
+		["above", -150, 420, 170.0, 12, -26], ["river", 40, -360, 40.0, 150, -14], ["roofs", -190, 130, 38.0, 55, -13],
+		["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],
+		["arm4", -14, 34, 1.66, 12, -2, 4], ["arm5", -14, 34, 1.66, 12, -2, 5], ["arm6", -14, 34, 1.66, 12, -2, 6], ["arm7", -14, 34, 1.66, 12, -2, 7],
+	]
+	for s in list:
+		if only.size() > 0 and not only.has(s[0]):
+			continue
+		walker.look_from(Vector3(s[1], height(s[1], s[2]) + s[3], s[2]), -deg_to_rad(s[4]), deg_to_rad(s[5]))
+		if s.size() > 6:
+			walker.arms.take(s[6])
+		walker.arms.visible = s.size() > 6 or Settings.args.has("arm")
+		for i in 45:
+			await get_tree().process_frame
+		var im := get_viewport().get_texture().get_image()
+		im.save_jpg(folder.path_join(s[0] + ".jpg"), 0.9)
+		print("SHOT %s  %d fps, %.1f million triangles" % [s[0], Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
+	get_tree().quit()

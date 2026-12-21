@@ -1,0 +1,25 @@
+# The Fight for Racibórz: project guide
+
+First-person, on foot, in the real town of Racibórz through the ages. Godot **4.8**. Started 2026-12-21.
+Read `ERAS.md` first (it wins over the older pages), then `STORY.md`, `DESIGN.md` and `PHASE-0..6.md`. Lines marked **(asked)** are the
+owner's; *(filled in)* are suggestions. History is loose on purpose; real places must stay recognisable.
+
+## Where things are
+- `tools/build_map.py`: material/*.zip (government 3D buildings and topographic data, not committed) -> `data/centre.bin`. Run `python3 -I tools/build_map.py`.
+  Game metres: the Rynek is 0,0; x = east, z = south; y = metres above the sea minus 180. The map is 2.4 km across.
+- `scripts/town.gd` builds everything from that file; `PLACES` = keys 1-9. `walker.gd` = you, `arms.gd` = weapons (`LIST`) and their models, `dummy.gd`, `hud.gd`.
+- `shaders/walls.gdshader` draws every window and door from the wall's size and the kind of building; `ground.gdshader` draws the ground from three painted pictures.
+- Borrowed from Goat War Front (don't change that game from here): `scripts/battle/look.gd`, `props_trees.gd`, `shaders/foliage_*`, `sky_*`, `water_*`, `terrain_ground`.
+
+## Checking
+- `tests/check.sh` (20 s, no window) must say ALL GOOD. `tests/shots.sh [names]` takes pictures into `shots/`, in a window off the screen.
+- Colours in the map file are ordinary sRGB: the shaders turn them linear with pow 2.2. Colours written in a shader are already linear.
+- The height map's collision shape must be scaled evenly (Jolt), so heights are divided by the cell size.
+
+## Known gaps
+- Ground heights are guessed from the feet of the buildings: the 1 m height files (sheets M-34-61-C-b-4-3, b-4-4, d-2-1, d-2-2, free on geoportal.gov.pl) would be better, above all by the river.
+- Buildings were measured in 2017. Churches, the castle and the Rynek need doing by hand from photos. The town looks modern in every era so far.
+- Credit when released: GUGiK (Polish national mapping agency) data, and OpenStreetMap if any of it is used.
+
+## The repo is public (MIT)
+No private details: no addresses, exact places that belong to somebody, emails, network names or saves. The President is never named. Commits use the GitHub noreply address.
