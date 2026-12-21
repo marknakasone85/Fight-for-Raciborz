@@ -11,10 +11,12 @@ var _arm := Label.new()
 var _fact := Label.new()
 var _gold := Label.new()
 var _next := 0.0
+var _with := Label.new()
+var _menu := Control.new()
 
 
 func _ready() -> void:
-	for l: Label in [_street, _way, _help, _arm, _fact, _gold]:
+	for l: Label in [_street, _way, _help, _arm, _fact, _gold, _with]:
 		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
 		l.add_theme_constant_override("shadow_offset_x", 2)
 		l.add_theme_constant_override("shadow_offset_y", 2)
@@ -29,7 +31,7 @@ func _ready() -> void:
 	_help.offset_bottom = -24
 	_help.offset_top = -24
 	_help.add_theme_font_size_override("font_size", 17)
-	for q in [[_arm, 30, 800], [_fact, 17, 844], [_gold, 26, 28]]:
+	for q in [[_arm, 30, 800], [_fact, 17, 844], [_gold, 26, 28], [_with, 18, 66]]:
 		q[0].add_theme_font_size_override("font_size", q[1])
 		q[0].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		q[0].set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -48,10 +50,51 @@ func _ready() -> void:
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(mid)
 	mid.add_child(dot)
-	var s := "W A S D  walk     Shift  run     Space  jump     click  use your weapon     mouse wheel or Q E  change it\nF  fly     H  hide this     Esc  free the mouse, again to quit\n"
+	var s := "W A S D  walk     Shift  run     Space  jump     click  use your weapon     mouse wheel or Q E  change it\nF  fly     H  hide this     Esc  menu\n"
 	for i in town.PLACES.size():
 		s += "\n%d  %s" % [i + 1, town.PLACES[i][0]]
 	_help.text = s
+	_pause_menu()
+
+
+func _pause_menu() -> void:
+	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_menu.visible = false
+	add_child(_menu)
+	var dark := ColorRect.new()
+	dark.color = Color(0, 0, 0, 0.55)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_menu.add_child(dark)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	box.custom_minimum_size = Vector2(440, 0)
+	box.add_theme_constant_override("separation", 14)
+	_menu.add_child(box)
+	for q in [["Back to the town", func() -> void: pause(false)], ["Leave, back to the first screen", func() -> void: Net.leave()], ["Quit", func() -> void: get_tree().quit()]]:
+		var b := Button.new()
+		b.text = q[0]
+		b.custom_minimum_size = Vector2(0, 54)
+		b.add_theme_font_size_override("font_size", 22)
+		b.pressed.connect(q[1])
+		box.add_child(b)
+	if Net.is_host():
+		var l := Label.new()
+		l.text = "Friends on this Wi-Fi can see your town in their list." + ("  The code: " + Net.join_code if Net.join_code != "" else "")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 18)
+		box.add_child(l)
+
+
+func paused() -> bool:
+	return _menu.visible
+
+
+func pause(on: bool) -> void:
+	_menu.visible = on
+	town.walker.arms.firing = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_CAPTURED
 
 
 func show_arm(w: Dictionary) -> void:
@@ -72,6 +115,14 @@ func _process(dt: float) -> void:
 	if _next > 0.0:
 		return
 	_next = 0.25
+	if Net.is_online():
+		var names := []
+		for id: int in Net.players:
+			if id != multiplayer.get_unique_id():
+				names.append(Net.player_name(id))
+		_with.text = "with " + ", ".join(names) if names.size() > 0 else "nobody has joined yet"
+		if Net.silence() > 3.0:
+			_with.text = "NO WORD FROM THE HOST for %d s" % int(Net.silence())
 	var p: Vector3 = town.walker.global_position
 	var nm: String = town.street_at(p.x, p.z)
 	if Vector2(p.x, p.z).length() < 48.0:

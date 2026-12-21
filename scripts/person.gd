@@ -1,0 +1,134 @@
+extends Node3D
+## Somebody you can see: a townsperson in a long coat, who walks, holds a weapon and swings it. Used for friends.
+
+const Arms := preload("res://scripts/arms.gd")
+const COATS := [Color(0.23, 0.27, 0.36), Color(0.40, 0.16, 0.14), Color(0.24, 0.32, 0.20), Color(0.42, 0.33, 0.20)]
+
+var goal := Vector3.ZERO
+var yaw := 0.0
+var pitch := 0.0
+var pace := 0.0
+var arm := -1
+var _legs: Array[Node3D] = []
+var _right := Node3D.new()
+var _left := Node3D.new()
+var _head := Node3D.new()
+var _held: Node3D
+var _step := 0.0
+var _label := Label3D.new()
+
+
+func setup(nm: String, i: int) -> void:
+	var coat := _m(COATS[posmod(i, COATS.size())], 0.95)
+	var skin := _m(Color(0.76, 0.56, 0.45), 0.7)
+	var dark := _m(Color(0.10, 0.08, 0.07), 0.9)
+	var trousers := _m(Color(0.17, 0.155, 0.14), 0.95)
+	var belt := _m(Color(0.28, 0.17, 0.09), 0.7)
+	for s in [1.0, -1.0]:
+		var l := Node3D.new()
+		l.position = Vector3(0.10 * s, 0.86, 0)
+		add_child(l)
+		_legs.append(l)
+		_cyl(l, 0.062, 0.095, 0.80, Vector3(0, -0.40, 0), trousers)
+		_cyl(l, 0.070, 0.078, 0.34, Vector3(0, -0.62, 0), dark)
+		var boot := _ball(l, 0.075, Vector3(0, -0.81, -0.045), dark)
+		boot.scale = Vector3(0.9, 0.7, 1.75)
+	_cyl(self, 0.27, 0.185, 0.52, Vector3(0, 0.78, 0), coat)            # the skirt of the coat
+	_cyl(self, 0.185, 0.215, 0.50, Vector3(0, 1.24, 0), coat)
+	_cyl(self, 0.196, 0.196, 0.055, Vector3(0, 1.01, 0), belt)
+	var sh := _ball(self, 0.215, Vector3(0, 1.45, 0), coat)
+	sh.scale = Vector3(1.08, 0.42, 0.78)
+	for h in [[_right, 0.235], [_left, -0.235]]:
+		h[0].position = Vector3(h[1], 1.43, 0)
+		add_child(h[0])
+		_cyl(h[0], 0.050, 0.068, 0.60, Vector3(0, -0.29, 0), coat)
+		_ball(h[0], 0.050, Vector3(0, -0.62, 0), skin)
+	_head.position = Vector3(0, 1.62, 0)
+	add_child(_head)
+	_cyl(_head, 0.060, 0.055, 0.12, Vector3(0, -0.07, 0), skin)
+	var f := _ball(_head, 0.115, Vector3(0, 0.07, 0), skin)
+	f.scale = Vector3(0.92, 1.16, 1.0)
+	_ball(_head, 0.022, Vector3(0, 0.055, -0.118), skin)
+	for x in [0.040, -0.040]:
+		_ball(_head, 0.0135, Vector3(x, 0.092, -0.100), dark)
+	_cyl(_head, 0.140, 0.128, 0.085, Vector3(0, 0.180, 0.008), dark)     # a fur cap
+	_ball(_head, 0.118, Vector3(0, 0.205, 0.008), coat).scale = Vector3(1, 0.62, 1)
+	_label.text = nm
+	_label.position.y = 2.15
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.font_size = 40
+	_label.pixel_size = 0.005
+	_label.outline_size = 10
+	_label.no_depth_test = true
+	add_child(_label)
+
+
+func _m(c: Color, r: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = r
+	return m
+
+
+func _cyl(to: Node3D, low: float, high: float, tall: float, at: Vector3, m: Material) -> MeshInstance3D:
+	var c := CylinderMesh.new()
+	c.bottom_radius = low
+	c.top_radius = high
+	c.height = tall
+	c.radial_segments = 16
+	return _put(to, c, at, m)
+
+
+func _ball(to: Node3D, r: float, at: Vector3, m: Material) -> MeshInstance3D:
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = r * 2.0
+	return _put(to, s, at, m)
+
+
+func _put(to: Node3D, mesh: Mesh, at: Vector3, m: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = at
+	mi.material_override = m
+	to.add_child(mi)
+	return mi
+
+
+func hold(i: int) -> void:
+	if i == arm or i < 0 or i >= Arms.LIST.size():
+		return
+	arm = i
+	if _held:
+		_held.queue_free()
+	_held = Arms.held(Arms.LIST[i]["id"])
+	_held.position = Vector3(0, -0.62, 0)
+	_held.rotation.x = -PI / 2
+	_right.add_child(_held)
+
+
+## What you see when they use it
+func use(i: int) -> void:
+	hold(i)
+	var t := create_tween()
+	if Arms.LIST[arm]["kind"] in ["cut", "stab"]:
+		t.tween_property(_right, "rotation", Vector3(2.5, 0, 0.3), 0.14)
+		t.tween_property(_right, "rotation", Vector3(0.5, 0, -0.5), 0.12)
+	else:
+		t.tween_property(_right, "rotation:x", 1.75, 0.04)
+	t.tween_interval(0.12)
+
+
+func _process(dt: float) -> void:
+	if position.distance_to(goal) > 8.0:
+		position = goal
+	position = position.lerp(goal, minf(1.0, dt * 12.0))
+	rotation.y = lerp_angle(rotation.y, yaw, minf(1.0, dt * 14.0))
+	_head.rotation.x = clampf(pitch, -0.7, 0.7)
+	_step += pace * dt * 1.9
+	var a := sin(_step) * clampf(pace / 5.0, 0.0, 1.0) * 0.75
+	_legs[0].rotation.x = a
+	_legs[1].rotation.x = -a
+	_left.rotation.x = lerpf(_left.rotation.x, 1.15 if arm in [1, 3, 4, 6, 7] else a * 0.8, minf(1.0, dt * 10.0))
+	_left.rotation.z = lerpf(_left.rotation.z, 0.55 if arm in [1, 3, 4, 6, 7] else 0.0, minf(1.0, dt * 10.0))
+	_right.rotation = _right.rotation.lerp(Vector3(1.35 + clampf(pitch, -0.6, 0.6), 0, 0), minf(1.0, dt * 6.0))

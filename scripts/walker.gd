@@ -39,6 +39,10 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+func _exit_tree() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
 func place(p: Vector3, yaw: float) -> void:
 	global_position = p
 	velocity = Vector3.ZERO
@@ -59,15 +63,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		rotation.y -= e.relative.x * Settings.mouse
 		_pitch = clampf(_pitch - e.relative.y * Settings.mouse, -1.5, 1.5)
 		cam.rotation.x = _pitch
-	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not town.hud.paused():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_ESCAPE:
-				if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-					Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-				else:
-					get_tree().quit()
+				town.hud.pause(not town.hud.paused())
 			KEY_F:
 				flying = not flying
 			KEY_H:
@@ -88,7 +89,8 @@ func steps() -> float:
 func _physics_process(dt: float) -> void:
 	if frozen:
 		return
-	var k := func(a: Key, b: Key) -> float: return float(Input.is_physical_key_pressed(b)) - float(Input.is_physical_key_pressed(a))
+	var still: bool = town.hud.paused()
+	var k := func(a: Key, b: Key) -> float: return 0.0 if still else float(Input.is_physical_key_pressed(b)) - float(Input.is_physical_key_pressed(a))
 	var move := Vector3(k.call(KEY_A, KEY_D), 0, k.call(KEY_W, KEY_S))
 	var fast := Input.is_physical_key_pressed(KEY_SHIFT)
 	if flying:

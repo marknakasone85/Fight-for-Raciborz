@@ -1,0 +1,209 @@
+extends Node
+## Playing together. The host decides (straw men, gold); everybody sends where they are 20 times a second and the host
+## passes it on. Lives at /root/Town/Together on every computer.
+
+const Person := preload("res://scripts/person.gd")
+const Arms := preload("res://scripts/arms.gd")
+
+var town: Node3D
+var people := {}          # peer id -> Person (everybody but me)
+var _moves := {}          # the host: peer id -> [place, yaw, pitch, arm, pace]
+var _here := {}           # the host: friends whose town is built and listening
+var _gold := {}           # the host: player's own id -> gold, so it's there when they join again
+var _welcomed := false
+var _t := 0.0
+var _hello_t := 0.0
+
+
+func _ready() -> void:
+	Net.player_left.connect(_left)
+
+
+## 0 for the host, then 1, 2, 3 as friends come: where they stand at first, and the colour of their coat
+func seat(id: int) -> int:
+	return maxi(0, Net.players.keys().find(id))          # (in the order they came: everybody has the same list)
+
+
+func _me() -> Array:
+	var w: Node3D = town.walker
+	return [w.global_position, w.rotation.y, w.cam.rotation.x, w.arms.now, w.pace()]
+
+
+func _physics_process(dt: float) -> void:
+	if not Net.is_online():
+		return
+	_t += dt
+	if not multiplayer.is_server() and not _welcomed:          # keep knocking until the host answers
+		_hello_t -= dt
+		if _hello_t <= 0.0:
+			_hello_t = 0.7
+			_c_hello.rpc_id(1)
+	if _t < 0.05:
+		return
+	_t = 0.0
+	if multiplayer.is_server():
+		_moves[1] = _me()
+		for id: int in _here:
+			_s_moves.rpc_id(id, _moves)
+		_show(_moves)
+	elif _welcomed:
+		var m := _me()
+		_c_move.rpc_id(1, m[0], m[1], m[2], m[3], m[4])
+
+
+func _show(all: Dictionary) -> void:
+	var mine := multiplayer.get_unique_id()
+	for id: Variant in all:
+		if typeof(id) != TYPE_INT or id == mine or typeof(all[id]) != TYPE_ARRAY or all[id].size() != 5 or people.size() > 8:
+			continue
+		var m: Array = all[id]
+		if not people.has(id):
+			var p := Person.new()
+			p.setup(Net.player_name(id), seat(id))
+			add_child(p)
+			p.position = m[0]
+			people[id] = p
+		var q: Person = people[id]
+		q.goal = m[0]
+		q.yaw = m[1]
+		q.pitch = m[2]
+		q.pace = m[4]
+		q.hold(m[3])
+	for id: int in people.keys():
+		if not all.has(id):
+			people[id].queue_free()
+			people.erase(id)
+
+
+func _left(id: int) -> void:
+	_moves.erase(id)
+	_here.erase(id)
+	if people.has(id):
+		people[id].queue_free()
+		people.erase(id)
+
+
+# ---------------------------------------------------------------- from friends to the host
+@rpc("any_peer", "call_remote", "reliable")
+func _c_hello() -> void:
+	if not is_inside_tree() or not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not Net.players.has(id):
+		return
+	_here[id] = true
+	var men := []
+	for m in town.men:
+		men.append([m.hp, m.down])
+	_s_welcome.rpc_id(id, int(_gold.get(Net.player_pid(id), 0)), men)
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _c_move(p: Vector3, yaw: float, pitch: float, arm: int, pace: float) -> void:
+	if not is_inside_tree() or not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not _here.has(id) or not p.is_finite() or not is_finite(yaw) or not is_finite(pitch) or not is_finite(pace):
+		return
+	Net.heard(id)
+	_moves[id] = [p.clamp(Vector3(-town.half, -20, -town.half), Vector3(town.half, 400, town.half)), yaw, clampf(pitch, -1.6, 1.6), clampi(arm, 0, Arms.LIST.size() - 1), clampf(pace, 0.0, 12.0)]
+
+
+## I've used what I'm holding (so the others see it)
+func used(arm: int) -> void:
+	if not Net.is_online():
+		return
+	if multiplayer.is_server():
+		_tell_used(1, arm)
+	else:
+		_c_use.rpc_id(1, arm)
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _c_use(arm: int) -> void:
+	if not is_inside_tree() or not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if _here.has(id):
+		_tell_used(id, arm)
+		if people.has(id):
+			people[id].use(clampi(arm, 0, Arms.LIST.size() - 1))
+
+
+func _tell_used(who: int, arm: int) -> void:
+	for id: int in _here:
+		if id != who:
+			_s_use.rpc_id(id, who, arm)
+
+
+## I've hit straw man n
+func strike(n: int, arm: int, from: Vector3) -> void:
+	if Net.is_online() and not multiplayer.is_server():
+		_c_hit.rpc_id(1, n, arm, from)
+	else:
+		_hit(1, n, arm, from)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _c_hit(n: int, arm: int, from: Vector3) -> void:
+	if not is_inside_tree() or not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not _here.has(id) or not _moves.has(id) or n < 0 or n >= town.men.size() or arm < 0 or arm >= Arms.LIST.size() or not from.is_finite():
+		return
+	# (they must really be near enough to reach it; two metres' grace for the Wi-Fi)
+	if (_moves[id][0] as Vector3).distance_to(town.men[n].global_position) <= float(Arms.LIST[arm]["reach"]) + 2.5:
+		_hit(id, n, arm, from)
+
+
+func _hit(who: int, n: int, arm: int, from: Vector3) -> void:
+	var m: Node3D = town.men[n]
+	if m.down:
+		return
+	var hp: float = m.hp - float(Arms.LIST[arm]["dmg"])
+	m.show_hit(hp, from)
+	for id: int in _here:
+		_s_man.rpc_id(id, n, hp, from)
+	if hp <= 0.0:
+		if who == 1:
+			town.earn(1)
+		else:
+			var pid := Net.player_pid(who)
+			_gold[pid] = int(_gold.get(pid, 0)) + 1
+			_s_gold.rpc_id(who, _gold[pid])
+
+
+# ---------------------------------------------------------------- from the host to friends
+@rpc("authority", "call_remote", "reliable")
+func _s_welcome(gold: int, men: Array) -> void:
+	if not is_inside_tree():
+		return
+	_welcomed = true
+	town.set_gold(gold)
+	for i in mini(men.size(), town.men.size()):
+		town.men[i].hp = float(men[i][0])
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _s_moves(all: Dictionary) -> void:
+	if is_inside_tree():
+		Net.heard(1)
+		_show(all)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _s_use(who: int, arm: int) -> void:
+	if is_inside_tree() and people.has(who):
+		people[who].use(arm)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_man(n: int, hp: float, from: Vector3) -> void:
+	if is_inside_tree() and n >= 0 and n < town.men.size():
+		town.men[n].show_hit(hp, from)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_gold(gold: int) -> void:
+	if is_inside_tree():
+		town.set_gold(gold)

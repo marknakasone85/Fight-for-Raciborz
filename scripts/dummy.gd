@@ -3,8 +3,9 @@ extends StaticBody3D
 
 var hp := 100.0
 var town: Node3D
+var n := 0                 # which one this is
+var down := false
 var _tilt := Node3D.new()
-var _down := false
 
 
 func _ready() -> void:
@@ -67,18 +68,24 @@ static func _straw() -> ImageTexture:
 	return _tex
 
 
-func hit(dmg: float, from: Vector3) -> void:
-	if _down:
+## Somebody on this computer has hit it: the host decides what comes of that
+func hit(arm: int, from: Vector3) -> void:
+	if not down:
+		town.together.strike(n, arm, from)
+
+
+## What everybody sees
+func show_hit(left: float, from: Vector3) -> void:
+	if down:
 		return
-	hp -= dmg
+	hp = left
 	var push := (global_basis.inverse() * from).normalized()
 	var t := create_tween()
 	if hp > 0.0:
 		t.tween_property(_tilt, "rotation", Vector3(push.z, 0, -push.x) * 0.22, 0.05)
 		t.tween_property(_tilt, "rotation", Vector3.ZERO, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		return
-	_down = true
-	town.earn(1)
+	down = true
 	t.tween_property(_tilt, "rotation", Vector3(push.z, 0, -push.x) * 1.5, 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	t.tween_interval(3.0)
 	t.tween_property(_tilt, "rotation", Vector3.ZERO, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -87,4 +94,4 @@ func hit(dmg: float, from: Vector3) -> void:
 
 func _up() -> void:
 	hp = 100.0
-	_down = false
+	down = false

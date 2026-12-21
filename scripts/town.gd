@@ -7,6 +7,7 @@ const Trees := preload("res://scripts/battle/props_trees.gd")
 const Walker := preload("res://scripts/walker.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Dummy := preload("res://scripts/dummy.gd")
+const Together := preload("res://scripts/together.gd")
 
 ## Places to jump to: name, x, z, which way to look (degrees, 0 = north), up or down
 const PLACES := [
@@ -25,6 +26,8 @@ var walker: Walker
 var hud: Hud
 var sun: DirectionalLight3D
 var gold := 0
+var men: Array[Node3D] = []       # the straw men
+var together := Together.new()
 var _bytes := PackedByteArray()
 var _base := 0
 var _pics: Array[Image] = []
@@ -43,6 +46,9 @@ func _ready() -> void:
 	_plants()
 	_huts()
 	_street_things()
+	together.name = "Together"
+	together.town = self
+	add_child(together)
 	walker = Walker.new()
 	walker.town = self
 	add_child(walker)
@@ -53,19 +59,31 @@ func _ready() -> void:
 	for p in [[-9, 24], [-6, 22.5], [-3, 24], [-20, 14], [10, 26]]:        # straw men on the Rynek to practise on
 		var d := Dummy.new()
 		d.town = self
+		d.n = men.size()
+		men.append(d)
 		d.position = Vector3(p[0], height(p[0], p[1]), p[1])
 		add_child(d)
 	go_to(int(Settings.args.get("place", "0")))
+	if Net.is_online():              # side by side, not inside each other
+		walker.global_position += Vector3(together.seat(multiplayer.get_unique_id()) * 1.4 - 2.1, 0, 1.5)
 	print("TOWN ready in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	_bytes = PackedByteArray()
-	if Settings.args.has("test"):
+	if Settings.args.has("test") and Settings.args["test"] != "":
+		var t: Node = load("res://tests/%s.gd" % Settings.args["test"].validate_filename()).new()
+		t.town = self
+		add_child(t)
+	elif Settings.args.has("test"):
 		_test()
 	elif Settings.args.has("shots"):
 		_shots(Settings.args["shots"])
 
 
 func earn(n_: int) -> void:
-	gold += n_
+	set_gold(gold + n_)
+
+
+func set_gold(n_: int) -> void:
+	gold = n_
 	hud.gold(gold)
 
 
@@ -722,13 +740,15 @@ func _test() -> void:
 # ------------------------------------------------------------------ pictures for checking
 func _shots(folder: String) -> void:
 	hud.visible = Settings.args.has("hud")
+	if Settings.has_arg("wait"):          # for friends to arrive
+		await get_tree().create_timer(float(Settings.arg("wait"))).timeout
 	DirAccess.make_dir_recursive_absolute(folder)
 	var only: PackedStringArray = Settings.args.get("only", "").split(",", false)
 	var list := [
 		["rynek", -14, 46, 1.7, 8, 3], ["james", 6, 24, 1.7, 48, 10], ["dluga", -274, -142, 1.7, -37, 3], ["farny", 10, 128, 1.7, 65, 12], ["bridge", 196, -262, 3.0, -22, 0],
 		["castle", 96, -414, 1.7, -72, 9], ["station", 380, 150, 1.7, 100, 2], ["roth", -150, 770, 1.7, -110, 0], ["bema", -38, 622, 1.7, -140, 8],
 		["above", -150, 420, 170.0, 12, -26], ["river", 40, -360, 40.0, 150, -14], ["roofs", -190, 130, 38.0, 55, -13],
-		["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],
+		["friends", -6, 41.2, 1.6, 180, -4], ["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],
 		["arm4", -14, 34, 1.66, 12, -2, 4], ["arm5", -14, 34, 1.66, 12, -2, 5], ["arm6", -14, 34, 1.66, 12, -2, 6], ["arm7", -14, 34, 1.66, 12, -2, 7],
 	]
 	for s in list:

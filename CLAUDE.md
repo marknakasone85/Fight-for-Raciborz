@@ -11,6 +11,13 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - `shaders/walls.gdshader` draws every window and door from the wall's size and the kind of building; `ground.gdshader` draws the ground from three painted pictures.
 - Borrowed from Goat War Front (don't change that game from here): `scripts/battle/look.gd`, `props_trees.gd`, `shaders/foliage_*`, `sky_*`, `water_*`, `terrain_ground`.
 
+## Playing together
+- `autoload/net.gd` comes from Fog Apocalypse (hosting, finding, joining, codes, rejoining; read that project's CLAUDE.md for what was learnt). There's no lobby: the host goes
+  straight in and friends drop in. `scripts/together.gd` (/root/Town/Together) is what happens in the town: friends send `_c_*`, the host decides and answers `_s_*`.
+- Change `NET_VERSION` in `scripts/data/game_data.gd` when messages change. Check everything a friend sends. Ports 24790-24792.
+- `tests/wifi.sh` (15 s): joining from the list, leaving, coming back with your gold, four at once, a wrong code. Must say ALL GOOD. One Mac can't show Local Network
+  trouble between two real computers.
+
 ## Checking
 - `tests/check.sh` (20 s, no window) must say ALL GOOD. `tests/shots.sh [names]` takes pictures into `shots/`, in a window off the screen.
 - Colours in the map file are ordinary sRGB: the shaders turn them linear with pow 2.2. Colours written in a shader are already linear.

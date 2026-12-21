@@ -87,6 +87,7 @@ func use() -> void:
 		return
 	var w: Dictionary = LIST[now]
 	busy = w["every"]
+	town.together.used(now)
 	match w["kind"]:
 		"cut":
 			var side := 1.0 if randf() < 0.5 else -1.0
@@ -119,7 +120,7 @@ func _strike(w: Dictionary) -> void:
 	for d in get_tree().get_nodes_in_group("target"):
 		var to: Vector3 = d.global_position + Vector3.UP * 1.2 - a
 		if to.length() < float(w["reach"]) + 0.3 and fwd.dot(to.normalized()) > (0.9 if w["kind"] == "stab" else 0.55):
-			d.hit(w["dmg"], fwd)
+			d.hit(LIST.find(w), fwd)
 			if w["kind"] == "stab":
 				return
 
@@ -167,7 +168,7 @@ func _land(r: Dictionary, w: Dictionary) -> void:
 		return
 	var o: Object = r["collider"]
 	if is_instance_valid(o) and o.has_method("hit"):
-		o.hit(w["dmg"], -cam.global_basis.z)
+		o.hit(LIST.find(w), -cam.global_basis.z)
 	elif w["kind"] != "bolt":
 		var p := CPUParticles3D.new()
 		p.one_shot = true
@@ -188,6 +189,17 @@ func _land(r: Dictionary, w: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ making the models
+## Just the weapon, without a hand: for other people to hold
+static func held(id: String) -> Node3D:
+	var a: Node3D = load("res://scripts/arms.gd").new()
+	var m := Node3D.new()
+	a.call("_make_" + id, m)
+	a._hand.free()
+	a._flash.free()
+	a.free()
+	return m
+
+
 func _mat(k: String) -> StandardMaterial3D:
 	if _mats.has(k):
 		return _mats[k]

@@ -32,6 +32,25 @@ This page decides, where it differs from the older pages. **(asked)** = the owne
 | 8 | **1981-1989** | Solidarity | the communist state, with Moscow behind it | their water cannon |
 | 9 | **The future** | The EU led by Germany, allied with Ukraine **(asked)** | their armies and machines, and the zombies | what Poland builds by then |
 
+## Side quest: the Poles of Haiti, 1802-1804 **(asked)**
+*(filled in, loosely based on what really happened)* It opens after phase 4. Poland has been wiped off the map, and a young man from a village near Racibórz, let's call him **Wojtek**, joins
+Napoleon's Polish Legions because he's promised it's the way to win her back. Instead about five thousand Poles are shipped to Saint-Domingue, to put down people who are fighting to stop
+being slaves. He's been sent across an ocean to do to somebody else what was done to him.
+
+| Level | Stages | |
+|---|---|---|
+| **The Promise** | the recruiting table on the Rynek · the ship · the landing | You fight for the French, and it feels worse every stage |
+| **Whose Freedom?** | the burned plantation · the order · **the choice** | You change sides. Some of your friends do too |
+| **Vertières** | the ridge · the guns · the gate | November 1803, the last battle, beside the Haitians |
+
+- **Weapons of its time:** the Legion's musket and bayonet, the lancer's lance, and a machete somebody hands you.
+- **The celebration:** 1 January 1804. Haiti is free, and the first thing everybody eats is *soup joumou*, pumpkin soup, which only the masters were allowed before. Wojtek tries to explain pierogi.
+- **What's true:** some of the Poles really did change sides, a few hundred stayed for good, Haiti's first constitution made them citizens, and in the village of Cazale people still tell of their Polish
+  great-great-grandfathers. Nobody knows of one from Racibórz itself, so Wojtek is made up.
+- **How it comes home:** he carries a little picture of the Black Madonna. The picture in Our Lady's church in Racibórz is a copy of the same one, and the story goes that the Poles' pictures lived on in Haiti too. In the
+  last phase, a letter comes to Racibórz from Cazale.
+- It's their revolution. Haitians lead it and win it; Wojtek is one of the people who helped.
+
 ## Weapons and armour by age
 **Polish stars in bold.** Prices are in gold złoty and only a first guess *(filled in)*.
 

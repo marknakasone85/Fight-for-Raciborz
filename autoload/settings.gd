@@ -18,3 +18,11 @@ func _ready() -> void:
 	if h > 1200:
 		get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
 		get_viewport().scaling_3d_scale = clampf(1080.0 / h, 0.5, 1.0)
+
+
+func has_arg(n: String) -> bool:
+	return args.has(n)
+
+
+func arg(n: String, fallback := "") -> String:
+	return str(args.get(n, fallback))

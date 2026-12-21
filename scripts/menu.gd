@@ -1,0 +1,188 @@
+extends Control
+## The first screen: your name, on your own, open your town to friends, or join one on this Wi-Fi.
+
+var _name := LineEdit.new()
+var _code := LineEdit.new()
+var _list := VBoxContainer.new()
+var _status := Label.new()
+var _again := Button.new()
+
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# started by a test, for pictures, or straight into a game
+	for a in ["shots", "test", "solo"]:
+		if Settings.has_arg(a) and not Settings.has_arg("host") and not Settings.has_arg("join"):
+			Net.start_offline({})
+			return
+	_build()
+	Net.hosts_changed.connect(_show_hosts)
+	Net.status.connect(func(t: String) -> void: _say(t))
+	if Net.last_status != "":
+		_say(Net.last_status)
+	if Settings.has_arg("host"):
+		_host()
+	elif Settings.arg("join") == "find":          # a test: the first town that turns up in the list
+		Net.start_listening()
+		while Net.found_hosts.is_empty():
+			await get_tree().create_timer(0.2).timeout
+		var h: Dictionary = Net.found_hosts.values()[0]
+		print("FOUND ", h["host"])
+		_join(h["ip"], h["port"])
+	elif Settings.has_arg("join"):
+		_join(Settings.arg("join"), 0)
+	else:
+		Net.start_listening()
+	if Settings.has_arg("menu-shot"):
+		await get_tree().create_timer(2.0).timeout
+		get_viewport().get_texture().get_image().save_jpg(Settings.arg("menu-shot"), 0.9)
+		get_tree().quit()
+
+
+func _build() -> void:
+	var pic := TextureRect.new()
+	pic.texture = load("res://art/menu.jpg")
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(pic)
+	var dark := ColorRect.new()
+	dark.color = Color(0.03, 0.03, 0.05, 0.55)
+	dark.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(dark)
+	var red := ColorRect.new()          # white over red, down the left side
+	red.color = Color(0.78, 0.05, 0.12)
+	red.position = Vector2(84, 178)
+	red.size = Vector2(8, 60)
+	add_child(red)
+	var white := ColorRect.new()
+	white.color = Color(0.95, 0.95, 0.94)
+	white.position = Vector2(84, 118)
+	white.size = Vector2(8, 60)
+	add_child(white)
+	var t := _text("The Fight for Racibórz", 58)
+	t.position = Vector2(112, 104)
+	add_child(t)
+	var s := _text("One real town. Eight hundred years of not giving in.", 21)
+	s.position = Vector2(114, 186)
+	s.modulate = Color(1, 1, 1, 0.85)
+	add_child(s)
+
+	var left := VBoxContainer.new()
+	left.position = Vector2(112, 290)
+	left.custom_minimum_size = Vector2(480, 0)
+	left.add_theme_constant_override("separation", 14)
+	add_child(left)
+	left.add_child(_text("Your name", 18))
+	_name.text = str(Profile.data["name"])
+	_name.placeholder_text = "Friend"
+	_name.max_length = 16
+	_name.add_theme_font_size_override("font_size", 22)
+	_name.text_changed.connect(func(x: String) -> void:
+		Profile.data["name"] = x
+		Profile.save())
+	left.add_child(_name)
+	left.add_child(_button("Walk around on my own", func() -> void: Net.start_offline({})))
+	left.add_child(_button("Open my town to friends on this Wi-Fi", _host))
+	var ask := CheckBox.new()
+	ask.text = "Ask friends for a code"
+	ask.button_pressed = Profile.data["ask_code"]
+	ask.add_theme_font_size_override("font_size", 17)
+	ask.toggled.connect(func(on: bool) -> void: Net.set_ask_code(on))
+	left.add_child(ask)
+	left.add_child(_button("Quit", func() -> void: get_tree().quit()))
+
+	var right := VBoxContainer.new()
+	right.position = Vector2(760, 290)
+	right.custom_minimum_size = Vector2(700, 0)
+	right.add_theme_constant_override("separation", 12)
+	add_child(right)
+	right.add_child(_text("Friends' towns on this Wi-Fi", 24))
+	_list.add_theme_constant_override("separation", 10)
+	right.add_child(_list)
+	_code.placeholder_text = "The host's 4-digit code"
+	_code.max_length = 4
+	_code.visible = Net.need_code
+	_code.add_theme_font_size_override("font_size", 22)
+	right.add_child(_code)
+	var r := Net.rejoin_info()
+	_again.visible = not r.is_empty()
+	_again.text = "Join %s's town again" % r.get("host", "")
+	_again.add_theme_font_size_override("font_size", 21)
+	_again.pressed.connect(func() -> void:
+		var e := Net.rejoin()
+		if e != "":
+			_say(e))
+	right.add_child(_again)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size = Vector2(700, 0)
+	_status.add_theme_font_size_override("font_size", 18)
+	_status.modulate = Color(1.0, 0.86, 0.5)
+	right.add_child(_status)
+	_show_hosts()
+
+
+func _text(s: String, size_: int) -> Label:
+	var l := Label.new()
+	l.text = s
+	l.add_theme_font_size_override("font_size", size_)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	l.add_theme_constant_override("shadow_offset_x", 2)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	return l
+
+
+func _button(s: String, f: Callable) -> Button:
+	var b := Button.new()
+	b.text = s
+	b.custom_minimum_size = Vector2(0, 52)
+	b.add_theme_font_size_override("font_size", 22)
+	b.pressed.connect(f)
+	return b
+
+
+func _say(t: String) -> void:
+	_status.text = t
+	if Net.need_code:
+		_code.visible = true
+
+
+func _host() -> void:
+	var e := Net.host_game()
+	if e != "":
+		_say(e)
+		return
+	Net.start_game({})
+
+
+func _join(ip: String, port: int) -> void:
+	Net.typed_code = _code.text.strip_edges()
+	var e := Net.join_game(ip, port)
+	if e != "":
+		_say(e)
+
+
+func _show_hosts() -> void:
+	for c in _list.get_children():
+		c.queue_free()
+	if Net.found_hosts.is_empty():
+		var l := _text("Nobody yet. When somebody on this Wi-Fi opens their town, it shows here by itself.", 18)
+		l.modulate = Color(1, 1, 1, 0.75)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(700, 0)
+		_list.add_child(l)
+		return
+	for k: String in Net.found_hosts:
+		var h: Dictionary = Net.found_hosts[k]
+		var b := _button("Join %s's town   (%d here)" % [h["host"], h["players"]], _join.bind(h["ip"], h["port"]))
+		b.disabled = not h["same"]
+		_list.add_child(b)
+		if not h["same"]:
+			_list.add_child(_text("A different version of the game: put the newest one on both computers.", 16))
+		elif h["warned"] and not h["direct"]:
+			var w := _text(Net.cant_reach(), 16)
+			w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			w.custom_minimum_size = Vector2(700, 0)
+			_list.add_child(w)
+		if h["code"]:
+			_code.visible = true
