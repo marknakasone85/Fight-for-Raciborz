@@ -175,14 +175,14 @@ BLOCK = [(0.88, 0.86, 0.80), (0.86, 0.80, 0.66), (0.80, 0.84, 0.82), (0.89, 0.82
 TILE = [(0.58, 0.35, 0.27), (0.53, 0.32, 0.25), (0.61, 0.39, 0.30), (0.47, 0.30, 0.25), (0.43, 0.31, 0.27), (0.56, 0.38, 0.30)]
 OLD = [(0.47, 0.37, 0.29), (0.70, 0.56, 0.38), (0.56, 0.58, 0.53), (0.72, 0.65, 0.53), (0.60, 0.50, 0.42), (0.76, 0.70, 0.60), (0.62, 0.42, 0.33),
        (0.52, 0.47, 0.42), (0.80, 0.66, 0.47), (0.66, 0.62, 0.55), (0.74, 0.58, 0.50), (0.58, 0.55, 0.47)]
-STYLES = {"shed": 0, "house": 1, "tenement": 2, "block": 3, "works": 4, "church": 5, "castle": 6, "arcade": 7, "balconies": 8}
+STYLES = {"shed": 0, "house": 1, "tenement": 2, "block": 3, "works": 4, "church": 5, "castle": 6, "arcade": 7, "balconies": 8, "hospital": 9, "ribbed": 10}
 RED, SLATE, METAL, GREY = ((0.60, 0.33, 0.25), 0.0), ((0.27, 0.29, 0.33), 0.12), ((0.47, 0.49, 0.51), 0.25), ((0.62, 0.63, 0.62), 0.25)
 WHITE = (0.89, 0.87, 0.81)
 # Buildings done from photos (free ones, on Wikimedia Commons). Key: characters 9 to 12 of the building's number.
 # style, wall colour, roof, parapet (kind, colour, which sides: n e s w), white: sides that are white plaster on a brick church
 BYHAND = {
     # the Rynek, west side, south to north: the mauve house with the sundial, the beige one, the dark one with the arches, the brown one
-    "F83C": {"style": "arcade", "col": (0.50, 0.42, 0.44), "roof": RED, "top": ("obelisks", (0.86, 0.84, 0.80), "se")},
+    "F83C": {"style": "arcade", "col": (0.45, 0.36, 0.37), "roof": RED, "top": ("obelisks", (0.86, 0.84, 0.80), "se")},
     "F846": {"style": "arcade", "col": (0.69, 0.64, 0.55), "roof": RED, "top": ("rounds", (0.88, 0.86, 0.80), "e")},
     "FC43": {"style": "arcade", "col": (0.47, 0.43, 0.37), "roof": RED, "top": ("arches", (0.86, 0.80, 0.66), "en")},
     "F6C3": {"style": "arcade", "col": (0.50, 0.42, 0.35), "roof": RED, "top": ("obelisks", (0.70, 0.62, 0.52), "es")},
@@ -191,12 +191,30 @@ BYHAND = {
     "FE7F": {"style": "tenement", "col": (0.80, 0.77, 0.69), "roof": RED},
     "F43F": {"style": "arcade", "col": (0.76, 0.60, 0.32), "roof": RED, "top": ("rounds", (0.84, 0.72, 0.48), "s")},
     # south side
-    "F90D": {"style": "arcade", "col": (0.82, 0.80, 0.77), "roof": RED}, "F3F6": {"style": "tenement", "col": (0.83, 0.70, 0.65), "roof": RED},
+    "F90D": {"style": "arcade", "col": (0.84, 0.81, 0.75), "roof": RED, "top": ("bands", (0.52, 0.16, 0.14), "ens")}, "F3F6": {"style": "tenement", "col": (0.83, 0.70, 0.65), "roof": RED},
     "EDEA": {"style": "tenement", "col": (0.80, 0.74, 0.68), "roof": RED}, "EDEB": {"style": "tenement", "col": (0.84, 0.72, 0.68), "roof": RED},
     "F604": {"style": "tenement", "col": (0.78, 0.72, 0.65), "roof": RED},
     # east side: flats from the 1960s
     "FB72": {"style": "balconies", "col": (0.90, 0.83, 0.58)}, "EB37": {"style": "balconies", "col": (0.80, 0.77, 0.70)}, "F775": {"style": "balconies", "col": (0.66, 0.59, 0.47)},
     "FAB0": {"style": "balconies", "col": (0.64, 0.57, 0.45)}, "F76E": {"style": "balconies", "col": (0.70, 0.64, 0.53)}, "F6B0": {"style": "balconies", "col": (0.83, 0.79, 0.74)},
+    # ul. Długa, both sides of the curve
+    "F5DA": {"style": "tenement", "col": (0.72, 0.55, 0.33), "roof": RED}, "F5DB": {"style": "tenement", "col": (0.58, 0.60, 0.54), "roof": RED}, "F90B": {"style": "tenement", "col": (0.55, 0.40, 0.30), "roof": RED},
+    "F6A2": {"style": "tenement", "col": (0.52, 0.37, 0.24), "roof": RED}, "F6A3": {"style": "tenement", "col": (0.31, 0.45, 0.31), "roof": RED}, "F6A4": {"style": "tenement", "col": (0.77, 0.75, 0.70), "roof": RED},
+    "F6A5": {"style": "tenement", "col": (0.81, 0.63, 0.36), "roof": RED}, "FE9A": {"style": "tenement", "col": (0.66, 0.62, 0.55), "roof": RED}, "F845": {"style": "tenement", "col": (0.62, 0.48, 0.31), "roof": RED},
+    "F442": {"style": "tenement", "col": (0.84, 0.73, 0.43), "roof": RED}, "0027": {"style": "tenement", "col": (0.69, 0.61, 0.51), "roof": RED},
+    "F3BE": {"style": "tenement", "col": (0.42, 0.31, 0.24), "roof": RED, "top": ("bands", (0.80, 0.76, 0.68), "sw")}, "FCF7": {"style": "tenement", "col": (0.68, 0.51, 0.31), "roof": RED},
+    "FE86": {"style": "tenement", "col": (0.58, 0.36, 0.28), "roof": RED}, "FCF4": {"style": "tenement", "col": (0.62, 0.60, 0.56), "roof": RED}, "FCF3": {"style": "tenement", "col": (0.81, 0.74, 0.61), "roof": RED},
+    "FB5D": {"style": "tenement", "col": (0.72, 0.55, 0.49), "roof": RED}, "FC17": {"style": "tenement", "col": (0.74, 0.60, 0.40), "roof": RED}, "000C": {"style": "tenement", "col": (0.74, 0.50, 0.33), "roof": RED},
+    # the Holy Spirit church, now the museum: dark brick, red roofs, a clock tower with a copper cap
+    "F1FD": {"style": "church", "col": (0.52, 0.35, 0.28), "roof": RED, "copper": 29.0}, "F327": {"style": "church", "col": (0.52, 0.35, 0.28), "roof": RED}, "EEC3": {"style": "church", "col": (0.52, 0.35, 0.28), "roof": RED},
+    "FD19": {"style": "tenement", "col": (0.80, 0.75, 0.64), "roof": RED},
+    # the court; round the station: the post office, the brick office block, the green hotel, the coloured flats, the station of 1979
+    "F925": {"style": "tenement", "col": (0.90, 0.86, 0.75), "roof": GREY}, "F91D": {"style": "tenement", "col": (0.60, 0.36, 0.28), "roof": RED}, "F9C8": {"style": "tenement", "col": (0.62, 0.37, 0.29), "roof": RED},
+    "214E": {"style": "tenement", "col": (0.63, 0.73, 0.63)}, "FC3F": {"style": "balconies", "col": (0.92, 0.82, 0.52)}, "FC3E": {"style": "balconies", "col": (0.89, 0.68, 0.50)},
+    "E902": {"style": "ribbed", "col": (0.68, 0.71, 0.72)},
+    # the Strzecha, and the old hospital
+    "F9CF": {"style": "tenement", "col": (0.65, 0.73, 0.55)}, "F9CE": {"style": "tenement", "col": (0.65, 0.73, 0.55)}, "FB81": {"style": "tenement", "col": (0.65, 0.73, 0.55)},
+    "2082": {"style": "hospital", "col": (0.55, 0.30, 0.23), "roof": SLATE}, "3AB9": {"style": "hospital", "col": (0.55, 0.30, 0.23), "roof": SLATE}, "3ABA": {"style": "hospital", "col": (0.56, 0.32, 0.25), "roof": SLATE},
     # St James's and the Assumption
     "F2FA": {"style": "church", "col": (0.62, 0.39, 0.30), "roof": GREY, "white": "w", "copper": 24.0}, "F328": {"style": "church", "col": (0.63, 0.40, 0.31), "roof": SLATE, "copper": 42.0},
     # the castle: the brewery wing, the duke's house, the chapel of St Thomas, the gatehouse
@@ -207,6 +225,12 @@ BYHAND = {
 }
 # the castle courtyard (cobbled, no trees but the chestnut)
 YARD = [(31, -450), (54, -463), (70, -436), (84, -424), (84, -414), (93, -412), (91, -384), (34, -384), (34, -412)]
+def hand_area(x, z):
+    """Only look for hand-made buildings where they are: four characters aren't unique in the whole county"""
+    return (math.hypot(x, z + 200) < 420 or math.hypot(x + 100, z - 660) < 100 or math.hypot(x - 410, z - 190) < 110 or math.hypot(x + 645, z + 503) < 45
+            or math.hypot(x + 60, z - 300) < 60)
+
+
 SIDES = {"n": (0, -1), "e": (1, 0), "s": (0, 1), "w": (-1, 0)}
 
 
@@ -214,8 +238,8 @@ def style_of(at, faces, storeys, area, x, z):
     f = (at.get("funkcjaSzczegolowaBudynku", "") + " " + at.get("przewazajacaFunkcjaBudynku", "")).lower()
     if re.search("kości|kaplic|klasztor|sakral|religij", f):
         return "church"
-    if any(math.hypot(x - cx, z - cz) < r and area > 200 for cx, cz, r in ((66, 118, 34), (-170, -108, 30))):
-        return "church"                 # the Assumption, and the old Dominican nuns' church that's now the museum
+    if any(math.hypot(x - cx, z - cz) < r and area > 200 for cx, cz, r in ((66, 118, 34),)):
+        return "church"                 # the Assumption
     if re.search("zamek|zamk", f) or (math.hypot(x - 30, z + 455) < 62 and area > 120):
         return "castle"
     if re.search("gospodarczy|garaż", f) or area < 45:
@@ -353,6 +377,39 @@ def main():
     pics = [np.dstack(c) for c in ((asphalt, cobble, dirt), (walk, field, wood), (garden, yard, rail))]
     busy = ((asphalt > 90) | (cobble > 90) | (dirt > 120) | (rail > 60))
 
+    stacks, dormers = [], []
+
+    def attic(P, r, old_town, wall, tile_):
+        """A chimney or two along the ridge, and little windows in the big slopes of the old town"""
+        n_ = sum((np.cross(P[i] - P[0], P[i + 1] - P[0]) for i in range(1, len(P) - 1)), np.zeros(3))
+        a_ = np.linalg.norm(n_) / 2
+        if a_ < 22:
+            return
+        n_ = n_ / np.linalg.norm(n_)
+        if not 0.45 < n_[1] < 0.93:
+            return
+        hi, lo = P[:, 1].max(), P[:, 1].min()
+        top = P[P[:, 1] > hi - 0.25]
+        flat_ = np.array([n_[0], 0, n_[2]]) / math.hypot(n_[0], n_[2])
+        side = np.array([-flat_[2], 0, flat_[0]])
+        if len(top) >= 2:
+            u = top @ side
+            a0, b0 = top[u.argmin()], top[u.argmax()]
+            ln = np.linalg.norm(b0 - a0)
+            if ln > 5 and r.random() < 0.62:
+                q = a0 + (b0 - a0) * r.uniform(0.12, 0.88) + flat_ * r.uniform(0.3, 1.1)
+                stacks.append([round(float(v), 2) for v in (q[0], hi - 0.7, q[2], math.atan2(side[2], side[0]), r.uniform(0.8, 1.7))])
+        if old_town and hi - lo > 3.0 and a_ > 45 and r.random() < 0.7:
+            u = P @ side
+            w_ = u.max() - u.min()
+            k = int((w_ - 3.0) // 4.4)
+            for i in range(k):
+                q0 = u.min() + (w_ - (k - 1) * 4.4) / 2 + i * 4.4
+                y_ = lo + (hi - lo) * 0.30
+                d_ = float(((P[0] @ n_) - n_[1] * y_ - q0 * (side @ n_)) / (flat_ @ n_))
+                c_ = side * q0 + flat_ * d_
+                dormers.append([round(float(v), 2) for v in (c_[0], y_, c_[2], math.atan2(flat_[0], flat_[2]))] + [round(float(v), 2) for v in wall] + [round(float(v), 2) for v in tile_])
+
     # --- buildings
     chunks = collections.defaultdict(lambda: {"wall": [], "roof": []})
     foot = Image.new("L", (TEX, TEX), 0); fd = ImageDraw.Draw(foot); k = TEX / (2 * HALF)
@@ -366,17 +423,16 @@ def main():
         area = sum(abs(sum(a[0] * b[2] - b[0] * a[2] for a, b in zip(p, p[1:] + p[:1]))) / 2 for p in g)
         base, top = min(q[1] for p in g for q in p), max(q[1] for _, p in fs for q in p)
         a = info.get(gid, {})
-        st = BYHAND.get(gid[9:13], {}).get("style") if math.hypot(x, z + 200) < 420 and gid[9:13] in BYHAND else style_of(a, fs, int(a.get("liczbaKondygnacji", "0") or 0), area, x, z)
+        st = BYHAND.get(gid[9:13], {}).get("style") if hand_area(x, z) and gid[9:13] in BYHAND else style_of(a, fs, int(a.get("liczbaKondygnacji", "0") or 0), area, x, z)
         stats[st] += 1
         for p in g:
             fd.polygon([((q[0] + HALF) * k, (q[2] + HALF) * k) for q in p], fill=255)
         r = random.Random(gid or str(x))
-        hand = BYHAND.get(gid[9:13], {}) if math.hypot(x, z + 200) < 420 else {}
+        hand = BYHAND.get(gid[9:13], {}) if hand_area(x, z) else {}
         near_old = math.hypot(x + 20, z + 10) < 420
         col = r.choice(BLOCK if st == "block" else (OLD if near_old else PLASTER))
         if st == "church": col = (0.60, 0.38, 0.30)
         if st == "castle": col = (0.87, 0.83, 0.74)
-        if st in ("tenement", "block") and area > 180 and math.hypot(x + 130, z - 645) < 75: col = (0.60, 0.37, 0.30)     # the old hospital: red clinker brick
         if st == "works": col = r.choice([(0.58, 0.38, 0.31), (0.66, 0.66, 0.64), (0.72, 0.70, 0.64), (0.54, 0.36, 0.30)])
         if st == "shed": col = r.choice([(0.70, 0.67, 0.60), (0.55, 0.32, 0.24), (0.62, 0.60, 0.56), (0.76, 0.72, 0.64)])
         j = r.uniform(-0.03, 0.03); col = tuple(min(1, max(0, c + j)) for c in col)
@@ -388,6 +444,8 @@ def main():
             if kd == "G" or hand.get("skip"):
                 continue
             P = np.array(p)
+            if kd == "R" and st in ("tenement", "arcade", "house") and "ribbed" != st:
+                attic(P, r, near_old, hand.get("col", col), tile if "roof" not in hand else hand["roof"][0])
             nv = sum((np.cross(P[i] - P[0], P[i + 1] - P[0]) for i in range(1, len(P) - 1)), np.zeros(3))
             ln = np.linalg.norm(nv)
             if ln < 1e-4:
@@ -448,11 +506,35 @@ def main():
                 ln = np.concatenate([[0], np.cumsum([math.dist(p_, q_) for p_, q_ in zip(wx, wx[1:])])])
                 ya, yb = land(*wx[0]), land(*wx[-1])
                 decks.append({"w": extra or wid(a) + 3.0, "rail": extra == 4.0, "pts": [[round(x, 2), round(ya + (yb - ya) * float(t / max(ln[-1], 1e-3)) + 0.12, 2), round(z, 2)] for (x, z), t in zip(wx, ln)]})
+    # --- Park Roth: the round square on the shore towards ul. Bema, the wooded islet, the concert shell (its place is a guess)
+    pond = max((w_ for w_ in sheets if not w_["river"] and w_["level"] > 2.0), key=lambda w_: len(w_["cells"]))
+    pc = np.zeros((n, n), bool)
+    for j_, i_ in pond["cells"]:
+        pc[i_, j_] = True
+    room = ndimage.distance_transform_edt(pc) * CELL
+    mid = np.array([np.mean([c[0] for c in pond["cells"]]), np.mean([c[1] for c in pond["cells"]])]) * CELL - HALF
+    def shore(tx, tz, back):
+        d_ = np.array([tx, tz]) - mid; d_ = d_ / np.linalg.norm(d_)
+        for t_ in range(5, 160):
+            q = mid + d_ * t_
+            if not pc[int((q[1] + HALF) / CELL), int((q[0] + HALF) / CELL)] and at(dry, *q) > pond["level"] + 0.3:
+                q = q + d_ * back
+                return [round(float(q[0]), 1), round(float(q[1]), 1), round(float(math.atan2(-d_[0], -d_[1])), 2)]
+        return [float(mid[0]), float(mid[1]), 0.0]
+    square, shell = shore(-120, 690, 9.0), shore(-420, 830, 13.0)
+    best = None
+    for i_, j_ in zip(*np.nonzero(room > 9.0)):
+        x_, z_ = j_ * CELL - HALF, i_ * CELL - HALF
+        far_ = math.hypot(x_ - square[0], z_ - square[1])
+        if best is None or far_ + room[i_, j_] > best[0]:
+            best = (far_ + room[i_, j_], x_, z_)
+    park = {"square": square, "shell": shell, "isle": [best[1], best[2]], "level": pond["level"]}
+    print("Park Roth:", park)
     # --- trees
     trees = []
 
     def tree(x, z, s, kind):
-        if abs(x) >= HALF - 4 or abs(z) >= HALF - 4 or (22 < x < 104 and -470 < z < -372):
+        if abs(x) >= HALF - 4 or abs(z) >= HALF - 4 or (22 < x < 104 and -470 < z < -372) or math.hypot(x - square[0], z - square[1]) < 16 or math.hypot(x - shell[0], z - shell[1]) < 13 or (0 < x < 46 and 303 < z < 322):
             return
         i, j = int((z + HALF) * k), int((x + HALF) * k)
         if footm[max(0, i - 3):i + 4, max(0, j - 3):j + 4].any() or busy[i, j]:
@@ -516,7 +598,7 @@ def main():
                 # position, normal, uv, uv2, colour: kept apart so the game can load each in one go
                 put("%s_%d_%d" % (kd, i, j), np.concatenate([arr[:, 0:3].ravel(), arr[:, 3:6].ravel(), arr[:, 6:8].ravel(), arr[:, 8:10].ravel(), arr[:, 10:14].ravel()]).tobytes())
     head = {"half": HALF, "cell": CELL, "n": n, "h0": H0, "e0": E0, "n0": N0, "chunk": CHUNK, "toc": toc, "water": sheets, "decks": decks, "trees": trees,
-            "huts": huts, "streets": streets, "chimneys": chim, "marks": signs, "tracks": tracks, "places": places, "parapets": parapets}
+            "huts": huts, "streets": streets, "chimneys": chim, "marks": signs, "tracks": tracks, "places": places, "parapets": parapets, "stacks": stacks, "dormers": dormers, "park": park}
     h = json.dumps(head, ensure_ascii=False, separators=(",", ":")).encode()
     h += b" " * (-(len(h) + 8) % 16)
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)

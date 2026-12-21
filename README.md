@@ -6,12 +6,14 @@ war scythe, the Vis, the Błyskawica, the Grot.
 
 Made with [Godot](https://godotengine.org) 4.8. **It's early days:** right now it's a town to walk around in, alone or with friends, with eight weapons to try.
 
-![The Rynek, with a Polish sabre](previews/town-rynek.jpg)
+![The Rynek](previews/town-rynek.jpg)
 
 | | |
 |---|---|
 | ![The castle courtyard](previews/town-castle.jpg) | ![The old town](previews/town-roofs.jpg) |
-| ![The pond in Park Roth](previews/town-park.jpg) | ![The old hospital](previews/town-hospital.jpg) |
+| ![The prison tower and the old town wall](previews/town-tower.jpg) | ![The Holy Spirit church, now the museum](previews/town-museum.jpg) |
+| ![Halinka, the engine by the station](previews/town-halinka.jpg) | ![The old hospital](previews/town-hospital.jpg) |
+| ![The pond in Park Roth](previews/town-park.jpg) | ![The Zamkowy bridge](previews/town-bridge.jpg) |
 
 ## Play
 
@@ -35,8 +37,8 @@ The straw men on the Rynek are there to be hit. Each one you knock down is worth
 ## What's real
 
 3,345 buildings in their real places with their real roofs, 173 streets with their real names, the river, the railway, and most of the
-trees. The ground is measured to the metre: the castle really does stand ten metres above the river. The houses round the Rynek and the castle are done by hand from
-photos. Everywhere else the plaster, windows and doors are still made up, and will be done street by street.
+trees. The ground is measured to the metre: the castle really does stand ten metres above the river. The Rynek, ul. Długa, the castle, the prison tower, the museum church,
+the station square, the Strzecha and the old hospital are done by hand from photos. Everywhere else the plaster, windows and doors are still made up, and will be done street by street.
 
 ## What's coming
 
@@ -50,7 +52,7 @@ The plans are in [ERAS.md](ERAS.md), [STORY.md](STORY.md) and [DESIGN.md](DESIGN
 ## The map
 
 Built by `tools/build_map.py` from open data of the Polish national mapping agency, GUGiK
-([geoportal.gov.pl](https://www.geoportal.gov.pl)): buildings, roads, water, trees and ground heights. The Rynek and the castle were modelled by looking at photos on
+([geoportal.gov.pl](https://www.geoportal.gov.pl)): buildings, roads, water, trees and ground heights. These places were modelled by looking at photos on
 [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Racib%C3%B3rz); no photos are used in the game itself.
 
 ## Free to use

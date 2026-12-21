@@ -27,8 +27,10 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - The height map's collision shape must be scaled evenly (Jolt), so heights are divided by the cell size.
 
 ## Known gaps
-- Buildings were measured in 2017. Done by hand from photos: the Rynek's west side, the flats, St James's, the castle. Not yet: ul. Długa, the station, the Strzecha, the hospital's gables, the
-  concert shell and island in Park Roth. The town looks modern in every era so far.
+- Buildings were measured in 2017. Done by hand from photos: the Rynek, ul. Długa's colours, the castle, the prison tower and town wall, the Holy Spirit church, the station square, the Strzecha,
+  the old hospital. The station is the one from 1979; it was pulled down in 2022 and the new one isn't in. Guesses: which colour belongs to which house in ul. Długa beyond the Rynek end,
+  where Halinka and the concert shell stand, Park Roth's islet. Not yet: the court's portico, the post office's gables, the water towers, the prison. The town looks modern in every era so far.
+- Check positions against the map files before building something by hand (`OIOR_L` has the historic walls; Commons photos have coordinates): the prison tower was first put 450 m away from where it stands.
 - Credit when released: GUGiK (Polish national mapping agency) data, and OpenStreetMap if any of it is used.
 
 ## The repo is public (MIT)

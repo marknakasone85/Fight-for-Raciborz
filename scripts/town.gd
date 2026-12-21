@@ -15,7 +15,7 @@ const Grass := preload("res://scripts/grass.gd")
 const PLACES := [
 	["The Rynek", -6.0, 44.0, 0.0], ["St James's church", 22.0, -4.0, -70.0], ["Church of the Assumption", 16.0, 128.0, -75.0],
 	["ul. Długa", -274.0, -142.0, -37.0], ["The Zamkowy bridge", 172.0, -248.0, 25.0], ["The castle", 122.0, -417.0, -90.0],
-	["The station", 405.0, 175.0, -80.0], ["Park Roth", -196.0, 748.0, -140.0], ["The old hospital, ul. Bema", -38.0, 622.0, -140.0],
+	["The station", 392.0, 176.0, 160.0], ["Park Roth", -196.0, 748.0, -140.0], ["The old hospital, ul. Bema", -38.0, 622.0, -140.0],
 ]
 
 var head := {}
@@ -28,6 +28,7 @@ var walker: Walker
 var hud: Hud
 var sun: DirectionalLight3D
 var gold := 0
+var halinka := Vector2.ZERO
 var men: Array[Node3D] = []       # the straw men
 var together := Together.new()
 var _bytes := PackedByteArray()
@@ -738,9 +739,10 @@ func _shots(folder: String) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	var only: PackedStringArray = Settings.args.get("only", "").split(",", false)
 	var list := [
-		["rynek", 8, 44, 1.7, -28, 5], ["rynek_n", -4, 40, 1.7, 2, 6], ["james", -14, 12, 1.7, 62, 9], ["east", -16, 34, 1.7, 95, 6], ["dluga", -120, 38, 1.7, 88, 4], ["gate", -8, -4, 1.7, -78, 5],
+		["rynek", 8, 44, 1.7, -28, 5], ["rynek_n", -4, 40, 1.7, 2, 6], ["james", -14, 12, 1.7, 62, 9], ["east", -16, 34, 1.7, 95, 6], ["dluga", -14, 40, 1.7, -76, 8], ["gate", -8, -4, 1.7, -78, 5],
 		["farny", 10, 128, 1.7, 65, 12], ["bridge", 196, -262, 2.6, -22, 0], ["castle", 48, -392, 1.7, 8, 7], ["castle_e", 40, -432, 1.7, 98, 6], ["castle_gate", 118, -417, 1.7, -88, 5],
-		["station", 380, 150, 1.7, 100, 2], ["roth", -196, 748, 2.4, -140, 1], ["bema", -38, 622, 1.7, -140, 8], ["above", -150, 420, 170.0, 12, -26], ["river", 40, -330, 26.0, 190, -10],
+		["station", 372, 262, 1.7, 40, 5], ["square", 404, 186, 1.7, -70, 8], ["halinka", 0, 0, 1.6, 0, 0], ["tower", 38, 328, 1.7, -58, 12], ["sundial", -44, 45, 1.7, 8, 24], ["museum", -207, -122, 1.7, -32, 22], ["strzecha", -690, -470, 1.7, 65, 9], ["court", -10, 330, 1.7, -60, 6],
+		["dluga2", -196, -4, 1.7, -45, 6], ["dluga3", -128, 30, 1.7, -68, 6], ["roth2", 0, 0, 1.7, 0, 0], ["shell", 0, 0, 1.7, 0, 0], ["bema2", -150, 700, 1.7, -30, 8], ["roth", -196, 748, 2.4, -140, 1], ["bema", -38, 622, 1.7, -140, 8], ["above", -150, 420, 170.0, 12, -26], ["river", 40, -330, 26.0, 190, -10],
 		["bank", 150, -300, 3.0, -80, -3], ["roofs", -190, 130, 38.0, 55, -13], ["castle_air", 150, -560, 60.0, 215, -28],
 		["friends", -6, 41.2, 1.6, 180, -4], ["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],
 		["arm4", -14, 34, 1.66, 12, -2, 4], ["arm5", -14, 34, 1.66, 12, -2, 5], ["arm6", -14, 34, 1.66, 12, -2, 6], ["arm7", -14, 34, 1.66, 12, -2, 7],
@@ -748,6 +750,20 @@ func _shots(folder: String) -> void:
 	for s in list:
 		if only.size() > 0 and not only.has(s[0]):
 			continue
+		if s[0] == "halinka":
+			s[1] = halinka.x + 11.5
+			s[2] = halinka.y - 0.5
+			s[4] = -98
+		elif s[0] == "roth2":
+			var q: Array = head["park"]["square"]
+			s[1] = q[0] - sin(q[2]) * 14.0
+			s[2] = q[1] - cos(q[2]) * 14.0
+			s[4] = 180.0 - rad_to_deg(q[2])
+		elif s[0] == "shell":
+			var q: Array = head["park"]["shell"]
+			s[1] = q[0] + sin(q[2]) * 15.0 + 4.0
+			s[2] = q[1] + cos(q[2]) * 15.0
+			s[4] = -rad_to_deg(q[2]) - 8.0
 		walker.look_from(Vector3(s[1], height(s[1], s[2]) + s[3], s[2]), -deg_to_rad(s[4]), deg_to_rad(s[5]))
 		if s.size() > 6:
 			walker.arms.take(s[6])

@@ -22,14 +22,19 @@ func build() -> void:
 	_gateway()
 	_gatehouse()
 	_wall_walk()
+	_west_wall()
 	_duke_gallery()
 	_well()
+	_prison_tower()
+	_park()
+	_halinka()
 	var solid := _finish(true)
 	solid.name = "Handmade"
 	_sundial()
 	_lamps()
 	_furniture()
 	_fountains()
+	roofs()
 
 
 func _finish(collide: bool) -> MeshInstance3D:
@@ -153,6 +158,9 @@ func arch_wall(a: Vector3, b: Vector3, n: Vector3, top: float, deep: float, w: f
 
 # ------------------------------------------------------------------ the Rynek
 func _parapet(p: Array) -> void:
+	if p[0] == "bands":
+		_bands(p)
+		return
 	var a := Vector3(p[1], p[5] - town_low(), p[2])
 	var b := Vector3(p[3], p[5] - town_low(), p[4])
 	var n := Vector3(p[6], 0, p[7])
@@ -225,7 +233,7 @@ func _gateway() -> void:
 ## The mosaic sundial on the end of the mauve house, where ul. Długa meets the Rynek
 func _sundial() -> void:
 	for p in town.head["parapets"]:
-		if p[0] != "obelisks" or p[6] < 0.8 or absf(p[2] - 28.0) > 9.0 or p[1] > -30.0:
+		if p[0] != "obelisks" or p[7] < 0.9 or p[2] < 25.0 or p[1] > -30.0:
 			continue
 		var im := Image.create(192, 240, false, Image.FORMAT_RGB8)
 		var r := RandomNumberGenerator.new()
@@ -259,10 +267,28 @@ func _sundial() -> void:
 		mi.mesh = q
 		mi.material_override = m
 		var n := Vector3(p[6], 0, p[7])
-		mi.position = Vector3((p[1] + p[3]) * 0.5, p[5] - 4.4, (p[2] + p[4]) * 0.5) + n * 0.07
+		var e := Vector3(maxf(p[1], p[3]), 0, p[4] if p[3] > p[1] else p[2])          # near the corner of the Rynek
+		mi.position = e - Vector3.UP.cross(n) * 2.6 + Vector3.UP * (p[5] - 4.3) + n * 0.07
 		mi.basis = Basis(Vector3.UP.cross(n), Vector3.UP, n)
 		add_child(mi)
 		return
+
+
+## Coloured pilasters from the ground to the eaves, and a cornice
+func _bands(p: Array) -> void:
+	var a := Vector3(p[1], p[5], p[2])
+	var b := Vector3(p[3], p[5], p[4])
+	var n := Vector3(p[6], 0, p[7])
+	var x := (b - a).normalized()
+	var l := a.distance_to(b)
+	var trim := Color(p[11], p[12], p[13])
+	var k := maxi(1, int(roundf(l / 5.2)))
+	for i in k + 1:
+		var o := a + x * clampf(l * i / k, 0.4, l - 0.4)
+		var foot := ground(o.x, o.z).y + 4.1
+		box(Vector3(o.x, foot, o.z) + n * 0.06, x, n, Vector3(0.72, p[5] - foot, 0.14), trim)
+	for y in [p[5] - 0.45, ground(a.x, a.z).y + 3.95]:
+		box(Vector3(0, y, 0) + Vector3((a.x + b.x) * 0.5, 0, (a.z + b.z) * 0.5) + n * 0.1, x, n, Vector3(l, 0.34, 0.3), trim)
 
 
 # ------------------------------------------------------------------ the castle
@@ -305,8 +331,8 @@ func _gatehouse() -> void:
 
 ## South of the gate: the old wall with blind arches and a covered wooden walk on top
 func _wall_walk() -> void:
-	var a := ground(88.6, -412.8)
-	var b := ground(86.4, -385.0)
+	var a := ground(90.0, -412.8)
+	var b := ground(90.6, -383.0)
 	a.y = minf(a.y, b.y) - 0.3
 	b.y = a.y
 	var x := (b - a).normalized()
@@ -330,6 +356,20 @@ func _wall_walk() -> void:
 	st.set_color(TILE)
 	quad(a + n * 2.1 + Vector3.UP * 6.35, b + n * 2.1 + Vector3.UP * 6.35, b - n * 1.1 + Vector3.UP * 7.9, a - n * 1.1 + Vector3.UP * 7.9)
 	quad(b - n * 1.1 + Vector3.UP * 7.9, a - n * 1.1 + Vector3.UP * 7.9, a - n * 1.4 + Vector3.UP * 6.9, b - n * 1.4 + Vector3.UP * 6.9)
+
+
+## The other old wall, on the river side of the courtyard
+func _west_wall() -> void:
+	var a := Vector3(18, 0, -412)
+	var b := Vector3(21, 0, -374)
+	var x := (b - a).normalized()
+	var n := Vector3(x.z, 0, -x.x)
+	for i in 12:
+		var p := a.lerp(b, (i + 0.5) / 12.0)
+		var g := ground(p.x, p.z)
+		var h: float = 3.2 + 0.5 * sin(i * 2.1) - 0.09 * i
+		box(g - Vector3.UP * 0.5, x, n, Vector3(3.2, h + 0.5, 1.0), BRICK.darkened(0.08 + 0.05 * float(i % 3)))
+		box(g + Vector3.UP * h, x, n, Vector3(3.22, 0.14, 1.2), TILE.darkened(0.15))
 
 
 func _railing(p: Vector3, q: Vector3) -> void:
@@ -365,6 +405,168 @@ func _duke_gallery() -> void:
 			_railing(a + x * (l * i / k) + n * 1.9 + Vector3.UP * 4.1, a + x * (l * (i + 1) / k) + n * 1.9 + Vector3.UP * 4.1)
 	st.set_color(TILE)
 	quad(a + n * 2.4 + Vector3.UP * 7.5, b + n * 2.4 + Vector3.UP * 7.5, b + Vector3.UP * 8.7, a + Vector3.UP * 8.7)
+
+
+## The prison tower (1574) with its four turrets, and a stretch of the old town wall
+func _prison_tower() -> void:
+	var x := Vector3(0.979, 0, 0.203)
+	var z := Vector3(-0.203, 0, 0.979)
+	var o := ground(8.8, 310.1)
+	o.y -= 0.4
+	var white := Color(0.91, 0.89, 0.83)
+	box(o, x, z, Vector3(8.6, 10.6, 8.6), white)
+	box(o + Vector3.UP * 10.6, x, z, Vector3(9.3, 0.22, 9.3), TILE)
+	box(o + Vector3.UP * 10.8, x, z, Vector3(8.7, 3.3, 8.7), white)
+	box(o + Vector3.UP * 14.1, x, z, Vector3(9.4, 0.25, 9.4), white.darkened(0.1))
+	var top := o + Vector3.UP * 14.3
+	st.set_color(TILE)
+	var c := [top - x * 4.7 - z * 4.7, top + x * 4.7 - z * 4.7, top + x * 4.7 + z * 4.7, top - x * 4.7 + z * 4.7]
+	for i in 4:
+		tri(c[i], c[(i + 1) % 4], top + Vector3.UP * 2.7)
+	for d: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var t := top + x * d.x * 3.95 + z * d.y * 3.95 - Vector3.UP * 0.2
+		box(t, x, z, Vector3(1.5, 1.3, 1.5), white)
+		box(t + Vector3.UP * 1.3, x, z, Vector3(1.75, 0.14, 1.75), Color(0.25, 0.2, 0.18))
+		box(t + Vector3.UP * 1.44, x, z, Vector3(1.3, 1.5, 1.3), white)
+		for q: Array in [[x, z], [z, x]]:
+			for s: float in [-1.0, 1.0]:
+				window(t + Vector3.UP * 1.95 + q[1] * 0.65 * s, q[0], q[1] * s, 0.36, 0.5, DARK)
+		spike(t + Vector3.UP * 2.9, x, z, 1.75, 2.5, Color(0.17, 0.16, 0.17))
+	for q: Array in [[x, z], [z, x]]:                       # the frieze: little niches under a scalloped edge
+		for s: float in [-1.0, 1.0]:
+			for i in 7:
+				var m: Vector3 = o + Vector3.UP * 11.3 + q[0] * (i - 3) * 1.18 + q[1] * 4.35 * s
+				arch(m, q[0], q[1] * s, 0.86, 1.5, white.darkened(0.12), 0.03)
+			arch(o + Vector3.UP * 8.0 + q[1] * 4.3 * s, q[0], q[1] * s, 0.8, 1.0, white.darkened(0.18), 0.03)
+	var w := o + x * 4.3
+	for i in 10:                                            # the wall steps down as it leaves the tower
+		var h: float = [7.6, 7.6, 5.6, 5.4, 5.3, 5.3, 5.1, 5.0, 4.2, 3.4][i]
+		var g := ground(w.x + x.x * (i * 3.0 + 1.5), w.z + x.z * (i * 3.0 + 1.5))
+		box(g - Vector3.UP * 0.4, x, z, Vector3(3.02, h, 1.1), Color(0.60, 0.40, 0.30).darkened(0.06 * float(i % 3)))
+		box(g + Vector3.UP * (h - 0.4), x, z, Vector3(3.02, 0.16, 1.4), TILE)
+		if i % 2 == 1:
+			box(g + Vector3.UP * (h - 2.4), x, z, Vector3(0.22, 0.8, 1.14), DARK)
+
+
+## Park Roth: the round square on the shore, the wooded islet, the concert shell
+func _park() -> void:
+	var k: Dictionary = town.head["park"]
+	var y: float = maxf(k["level"] + 0.55, town.height(k["square"][0], k["square"][1]) + 0.05)
+	var o := Vector3(k["square"][0], y, k["square"][1])
+	for i in 40:
+		var a := Vector3(cos(TAU * i / 40.0), 0, sin(TAU * i / 40.0))
+		var b := Vector3(cos(TAU * (i + 1) / 40.0), 0, sin(TAU * (i + 1) / 40.0))
+		var rings := [[0.0, 1.2, Color(0.30, 0.30, 0.31)], [1.2, 3.4, Color(0.55, 0.54, 0.51)], [3.4, 3.9, Color(0.26, 0.26, 0.27)], [3.9, 12.4, Color(0.66, 0.66, 0.65)], [12.4, 13.0, Color(0.50, 0.49, 0.47)]]
+		for r in rings:
+			st.set_color((r[2] as Color).darkened(0.05 * float(i % 2)))
+			quad(o + a * r[0], o + b * r[0], o + b * r[1], o + a * r[1])
+		st.set_color(Color(0.45, 0.42, 0.38))
+		quad(o + a * 13.0, o + b * 13.0, o + b * 13.0 - Vector3.UP * 3.0, o + a * 13.0 - Vector3.UP * 3.0)
+	var c := Vector3(k["isle"][0], k["level"], k["isle"][1])
+	for i in 24:
+		var a := Vector3(cos(TAU * i / 24.0) * (6.0 + sin(i * 1.7) * 0.7), 0, sin(TAU * i / 24.0) * (4.6 + cos(i * 2.3) * 0.5))
+		var j := (i + 1) % 24
+		var b := Vector3(cos(TAU * j / 24.0) * (6.0 + sin(j * 1.7) * 0.7), 0, sin(TAU * j / 24.0) * (4.6 + cos(j * 2.3) * 0.5))
+		st.set_color(Color(0.27, 0.36, 0.15))
+		tri(c + Vector3.UP * 0.62, c + a * 0.82 + Vector3.UP * 0.42, c + b * 0.82 + Vector3.UP * 0.42)
+		st.set_color(Color(0.33, 0.27, 0.19))
+		quad(c + a * 0.82 + Vector3.UP * 0.42, c + b * 0.82 + Vector3.UP * 0.42, c + b - Vector3.UP * 0.5, c + a - Vector3.UP * 0.5)
+	for q in [[-2.4, 0.4, 0.42, 1], [1.7, -0.9, 0.5, 0], [2.6, 1.4, 0.34, 2]]:
+		var t := MeshInstance3D.new()
+		t.mesh = Trees.tree_mesh("temperate", q[3])
+		t.position = c + Vector3(q[0], 0.45, q[1])
+		t.scale = Vector3.ONE * q[2]
+		add_child(t)
+	var h := ground(k["shell"][0], k["shell"][1])               # a white shell over a low stage, looking at the water
+	var f := Vector3(sin(k["shell"][2]), 0, cos(k["shell"][2]))
+	var s := Vector3(f.z, 0, -f.x)
+	box(h - Vector3.UP * 0.3, s, f, Vector3(11.0, 1.15, 7.0), Color(0.56, 0.54, 0.50))
+	var g := h + Vector3.UP * 0.85 + f * 1.6
+	for i in 12:
+		for j in 7:
+			var p := func(u: float, v: float) -> Vector3: return g + s * cos(PI * u) * 5.0 + (Vector3.UP * sin(PI * 0.5 * v) + -f * cos(PI * 0.5 * v)) * sin(PI * u) * 5.0
+			st.set_color(Color(0.93, 0.92, 0.88) if i % 2 == 0 else Color(0.86, 0.85, 0.81))
+			quad(p.call(i / 12.0, j / 7.0), p.call((i + 1) / 12.0, j / 7.0), p.call((i + 1) / 12.0, (j + 1) / 7.0), p.call(i / 12.0, (j + 1) / 7.0))
+
+
+## "Halinka", the green tank engine that stands on the grass in front of the station
+func _halinka() -> void:
+	var at := Vector2(392, 196)
+	for r in range(0, 60, 2):                                   # the nearest piece of open grass big enough for her
+		var found := false
+		for i in 16:
+			var p := at + Vector2.from_angle(TAU * i / 16.0) * r
+			var free := true
+			for q in [Vector2.ZERO, Vector2(4.5, 0), Vector2(-4.5, 0), Vector2(0, 4.5), Vector2(0, -4.5), Vector2(3, 3), Vector2(-3, -3), Vector2(3, -3), Vector2(-3, 3)]:
+				var a: Color = town.pixel(0, p.x + q.x, p.y + q.y)
+				var b: Color = town.pixel(1, p.x + q.x, p.y + q.y)
+				free = free and a.r + a.g + a.b + b.r < 0.35 and town.pixel(3, p.x + q.x, p.y + q.y).r < 0.05
+			if free:
+				at = p
+				found = true
+				break
+		if found:
+			break
+	town.halinka = at
+	var f := Vector3(0.80, 0, -0.60)                             # the way she faces
+	var s := Vector3(-f.z, 0, f.x)
+	var o := ground(at.x, at.y) + Vector3.UP * 0.12
+	var green := Color(0.27, 0.50, 0.25)
+	var black := Color(0.09, 0.09, 0.10)
+	var red := Color(0.55, 0.14, 0.10)
+	for k in [0.75, -0.75]:
+		box(o + s * k, f, s, Vector3(12.5, 0.16, 0.12), Color(0.30, 0.22, 0.17))
+	for i in 14:
+		box(o + f * (i * 0.9 - 5.9) - Vector3.UP * 0.12, s, f, Vector3(2.5, 0.14, 0.24), Color(0.25, 0.20, 0.16))
+	var u := o + Vector3.UP * 0.16
+	for i in 5:
+		for k in [0.78, -0.78]:
+			_disc(u + f * (i * 1.32 - 2.5) + s * k + Vector3.UP * 0.56, f, s * signf(k), 0.56, red)
+	box(u + Vector3.UP * 1.0, f, s, Vector3(9.6, 0.22, 2.7), red.darkened(0.25))
+	for k in [1.42, -1.42]:                                     # rods, and the cylinders in front
+		box(u + f * 0.1 + s * k * 0.68 + Vector3.UP * 0.5, f, s, Vector3(5.4, 0.12, 0.07), Color(0.6, 0.6, 0.6))
+		box(u + f * 3.75 + s * k * 0.80 + Vector3.UP * 0.35, f, s, Vector3(1.3, 0.85, 0.75), black)
+		box(u + f * 1.0 + s * k * 0.70 + Vector3.UP * 1.2, f, s, Vector3(5.6, 1.35, 0.72), green)
+	_tube(u + Vector3.UP * 2.25 - f * 1.9, u + Vector3.UP * 2.25 + f * 4.7, 0.86, black)
+	_disc(u + Vector3.UP * 2.25 + f * 4.72, s, f, 0.86, black.lightened(0.08))
+	_disc(u + Vector3.UP * 2.25 + f * 4.76, s, f, 0.62, Color(0.16, 0.16, 0.17))
+	_tube(u + Vector3.UP * 3.0 + f * 3.9, u + Vector3.UP * 4.0 + f * 3.9, 0.30, black)
+	for q in [[1.9, 0.42], [0.2, 0.46]]:
+		_tube(u + Vector3.UP * 2.9 + f * q[0], u + Vector3.UP * 3.45 + f * q[0], q[1], black)
+	box(u + Vector3.UP * 1.2 - f * 3.3, f, s, Vector3(2.7, 2.35, 2.75), green)        # the cab
+	box(u + Vector3.UP * 3.55 - f * 3.3, f, s, Vector3(3.1, 0.14, 3.0), black)
+	for k in [1.39, -1.39]:
+		for e in [-3.85, -2.75]:
+			box(u + Vector3.UP * 2.45 + f * e + s * k, f, s, Vector3(0.72, 0.75, 0.03), Color(0.04, 0.05, 0.06))
+	box(u + Vector3.UP * 0.75 + f * 5.0, s, f, Vector3(2.7, 0.42, 0.18), red)
+	for k in [0.88, -0.88]:                                     # buffers and lamps
+		_tube(u + Vector3.UP * 0.95 + f * 5.0 + s * k, u + Vector3.UP * 0.95 + f * 5.55 + s * k, 0.12, black)
+		_disc(u + Vector3.UP * 0.95 + f * 5.57 + s * k, s, f, 0.24, Color(0.8, 0.8, 0.78))
+		_tube(u + Vector3.UP * 1.55 + f * 4.75 + s * k, u + Vector3.UP * 1.55 + f * 5.0 + s * k, 0.21, green)
+		_disc(u + Vector3.UP * 1.55 + f * 5.02 + s * k, s, f, 0.18, Color(0.85, 0.87, 0.85))
+	_tube(u + Vector3.UP * 3.35 + f * 4.7, u + Vector3.UP * 3.35 + f * 4.95, 0.22, green)
+	_disc(u + Vector3.UP * 3.35 + f * 4.97, s, f, 0.19, Color(0.85, 0.87, 0.85))
+
+
+func _disc(o: Vector3, x: Vector3, n: Vector3, r: float, col: Color) -> void:
+	st.set_color(col)
+	var y := n.cross(x).normalized()
+	for i in 18:
+		var a := TAU * i / 18.0
+		var b := TAU * (i + 1) / 18.0
+		tri(o, o + (x * cos(a) + y * sin(a)) * r, o + (x * cos(b) + y * sin(b)) * r)
+
+
+func _tube(a: Vector3, b: Vector3, r: float, col: Color) -> void:
+	st.set_color(col)
+	var t := (b - a).normalized()
+	var x := t.cross(Vector3.UP if absf(t.y) < 0.9 else Vector3.RIGHT).normalized()
+	var y := t.cross(x)
+	for i in 18:
+		var p := (x * cos(TAU * i / 18.0) + y * sin(TAU * i / 18.0)) * r
+		var q := (x * cos(TAU * (i + 1) / 18.0) + y * sin(TAU * (i + 1) / 18.0)) * r
+		quad(a + p, a + q, b + q, b + p)
+		tri(b, b + p, b + q)
 
 
 func _well() -> void:
@@ -473,6 +675,42 @@ func _lamps() -> void:
 	town._many(plain, rest, 200.0, 400.0)
 
 
+## Chimneys along the ridges and dormer windows in the old town's roofs
+func roofs() -> void:
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	box(Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, Vector3(0.95, 1.0, 0.62), Color(0.55, 0.36, 0.28))
+	box(Vector3.UP, Vector3.RIGHT, Vector3.BACK, Vector3(1.08, 0.12, 0.75), Color(0.50, 0.48, 0.45))
+	for x in [-0.25, 0.25]:
+		box(Vector3(x, 1.1, 0), Vector3.RIGHT, Vector3.BACK, Vector3(0.24, 0.16, 0.24), Color(0.42, 0.25, 0.19))
+	var stack := _take_mesh()
+	var spots: Array[Transform3D] = []
+	for q in town.head["stacks"]:
+		spots.append(Transform3D(Basis(Vector3.UP, -q[3]) * Basis().scaled(Vector3(1, 0.7 + q[4], 1)), Vector3(q[0], q[1], q[2])))
+	town._many(stack, spots, 240.0, 900.0)
+	var front := Color(1, 1, 1)
+	st.set_color(front)
+	quad(Vector3(-0.72, -0.4, 0.62), Vector3(0.72, -0.4, 0.62), Vector3(0.72, 1.35, 0.62), Vector3(-0.72, 1.35, 0.62))
+	tri(Vector3(-0.72, 1.35, 0.62), Vector3(0.72, 1.35, 0.62), Vector3(0, 1.95, 0.62))
+	for x in [-0.72, 0.72]:
+		quad(Vector3(x, -0.4, 0.62), Vector3(x, 1.35, 0.62), Vector3(x, 1.35, -1.9), Vector3(x, -0.4, -1.9))
+	window(Vector3(0, 0.12, 0.62), Vector3.RIGHT, Vector3.BACK, 0.92, 1.12, Color(0.9, 0.9, 0.88))
+	var body := _take_mesh()
+	st.set_color(front)
+	for s: float in [-1.0, 1.0]:
+		quad(Vector3(0.92 * s, 1.22, 0.85), Vector3(0, 2.06, 0.85), Vector3(0, 2.06, -3.0), Vector3(0.92 * s, 1.22, -2.2))
+	var cap := _take_mesh()
+	var at: Array[Transform3D] = []
+	var walls := PackedColorArray()
+	var tiles := PackedColorArray()
+	for q in town.head["dormers"]:
+		at.append(Transform3D(Basis(Vector3.UP, q[3]), Vector3(q[0], q[1], q[2])))
+		walls.append(Color(q[4], q[5], q[6]).lightened(0.15).srgb_to_linear())
+		tiles.append(Color(q[7], q[8], q[9]).srgb_to_linear())
+	town._many(body, at, 240.0, 500.0, walls)
+	town._many(cap, at, 240.0, 500.0, tiles)
+
+
 func _furniture() -> void:
 	# benches
 	for z in [-0.18, -0.06, 0.06, 0.18]:
@@ -558,6 +796,8 @@ func _jets(wet: Dictionary, pond: Dictionary) -> void:
 			if ok:
 				best.append(c)
 	for c in best:
+		if Vector2(c.x * town.cell - town.half - town.head["park"]["isle"][0], c.y * town.cell - town.half - town.head["park"]["isle"][1]).length() < 12.0:
+			continue
 		_jet_at.append(Vector3(c.x * town.cell - town.half, pond["level"], c.y * town.cell - town.half))
 
 
