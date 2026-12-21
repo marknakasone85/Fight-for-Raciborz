@@ -43,6 +43,7 @@ func _init() -> void:
 	STAGES = ["", "Across the town", "The huts"]
 	SUBTITLES = ["", "Holy Thursday, the next morning", "The allotments off ul. Ogrodowa"]
 	HOURS = ["day", "day", "day"]
+	SEASONS = ["bare", "bare", "bare"]
 	SPAWN_STAGE = 2
 	GATE_HP = 1000.0
 	START_GOLD = 20

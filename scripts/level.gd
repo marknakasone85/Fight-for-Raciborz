@@ -15,6 +15,7 @@ var NAME := ""                    # for the save: how far you've got
 var STAGES: Array = [""]          # names of the stages, from 1
 var SUBTITLES: Array = [""]       # what the title says under each name
 var HOURS: Array = ["day"]        # the time of day each stage starts at
+var SEASONS: Array = []           # and its season, in today's town: summer, bare, winter, autumn (town.gd set_season)
 var DRUM_STAGES: Array = []       # stages with war drums under them
 var CUTS := {}                    # cut-scenes: stage (or "end") -> shots for scripts/cutscene.gd
 var GATE_HP := 1500.0
@@ -1294,7 +1295,8 @@ func _begin(s: int) -> void:
 	_gate = GATE_HP
 	_stage_start(s)
 	Profile.reached(NAME, s)
-	_show({"stage": s, "goal": "", "mark": null, "note": "", "gate": _gate / GATE_HP if _gated(s) else -1.0, "bell": false, "well": false, "party": false, "hour": HOURS[s], "downs": [], "end": {}})
+	_show({"stage": s, "goal": "", "mark": null, "note": "", "gate": _gate / GATE_HP if _gated(s) else -1.0, "bell": false, "well": false, "party": false, "hour": HOURS[s], "downs": [], "end": {},
+		"season": SEASONS[s] if s < SEASONS.size() else "summer"})
 	_stable(s)
 	_stage(s)
 	if s > 1 or _t == 0.0:
@@ -1323,6 +1325,8 @@ func _note(s: String) -> void:
 
 ## Something in the view has changed: the same on every computer
 func _seen(was: Dictionary) -> void:
+	if str(view.get("season", "summer")) != str(was.get("season", "summer")) and town.has_method("set_season"):
+		town.set_season(view["season"])
 	if view["hour"] != was["hour"]:
 		town.era.set_hour(view["hour"], 0.0 if int(was["stage"]) == 0 else (20.0 if view["hour"] != "dawn" else 11.0))
 	if view["stage"] != was["stage"]:

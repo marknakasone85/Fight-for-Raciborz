@@ -169,7 +169,7 @@ happens near you, and drains slowly. *(filled in: at full rage your blows and sh
 ## Four seasons **(asked)**
 Racibórz has four real seasons, snowy winters and hot summers, and **one phase can run across them (asked): things destroyed in the winter, then the
 successful counter-attack in the summer.** *(filled in: each stage says its own season, so the same streets are seen under snow, with bare trees, in
-spring green and in full summer; the snow on the roofs and the ground already switches on and off, and the time of day glides from one hour to the next.
+spring green and in full summer. Built: winter, bare (late autumn to early spring), summer and autumn, per stage; the Fall and Uncle's allotment are bare, late March.
 A phase that loses the town in winter takes it back in summer, and the people you saved have rebuilt in between.)*
 
 ## Language **(asked)**

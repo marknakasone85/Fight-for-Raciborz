@@ -46,6 +46,8 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   `tests/allot.sh` (about 60 s, alone): the computer player plays Uncle's allotment (`play_allot.gd`). `tests/where.gd --pts="x,z;x,z" --ref="x,z"`
   says whether places are open and joined on the paths, and what walls are near (for a stuck computer player).
   `tests/game.pl 60 --path . --resolution 1280x720 --position 3200,2200 -- --test=cuts --cuts --year=2027 --stage=N` films a stage's cut-scene into shots/.
+- Seasons (asked): `town.set_season("summer"|"bare"|"winter"|"autumn")` swaps the trees (bare oaks and birches: `props_trees.gd` "bare"), snow on the ground, walls and
+  roofs, dry grass, and hides the grass near you in winter. A level's SEASONS gives each stage's; `--season=winter` for pictures. Today's town only.
 - Cut-scenes: `scripts/cutscene.gd`, shots in each level's CUTS (stage or "end"). They don't play in tests or pictures unless `--cuts`.
   `tests/wifi1241.sh` (40 s): a friend joins 1241, buys, fights, goes down and gets up. `tests/film.sh 2 4` films the computer player (pictures every 7 s into shots/).
   `tests/kit.sh` (25 s): every weapon, armour, food, trap, the horse and the wagon in 1241, and that the shops only sell what belongs to 1241.

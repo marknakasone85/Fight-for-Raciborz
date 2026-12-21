@@ -117,6 +117,7 @@ func _ready() -> void:
 	add_child(walker)
 	if year != 1241:
 		var grass := Grass.new()
+		grass.name = "Grass"
 		grass.town = self
 		add_child(grass)
 	hud = Hud.new()
@@ -139,6 +140,8 @@ func _ready() -> void:
 		add_child(level)
 	if Net.is_online() and year == 0:              # side by side, not inside each other
 		walker.global_position += Vector3(together.seat(multiplayer.get_unique_id()) * 1.4 - 2.1, 0, 1.5)
+	if Settings.has_arg("season"):              # (for pictures: --season=winter)
+		set_season(Settings.arg("season"))
 	print("TOWN ready in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	_books.clear()
 	if Settings.args.has("test") and Settings.args["test"] != "":
@@ -322,8 +325,10 @@ func biome() -> String:
 
 
 # ------------------------------------------------------------------ the ground
+var _ground_mat: ShaderMaterial
 func _ground() -> void:
 	var mat := ShaderMaterial.new()
+	_ground_mat = mat
 	mat.shader = preload("res://shaders/ground.gdshader") if year != 1241 else preload("res://shaders/ground_1241.gdshader")
 	if year == 1241:
 		WorkerThreadPool.wait_for_task_completion(_old_pic)
@@ -631,7 +636,44 @@ func _plants() -> void:
 			var h := hash(Vector2(t[0], t[1]))
 			var s: float = t[2]
 			spots.append(Transform3D(Basis(Vector3.UP, float(h % 628) / 100.0).scaled(Vector3(s, s * (0.9 + float(h % 23) / 100.0), s)), Vector3(t[0], height(t[0], t[1]) - 0.05, t[1])))
-		_many(Trees.tree_mesh(biome(), k), spots, 200.0, 1100.0 if year != 1241 else 620.0)
+		var groups := {}
+		for q: Array in _many(Trees.tree_mesh(biome(), k), spots, 200.0, 1100.0 if year != 1241 else 620.0):
+			groups[q[0]] = true
+		_tree_groups.append(groups.keys())
+
+
+## The season (asked: one phase can run from winter to summer): "summer" (leaves), "bare" (late March, late November: no
+## leaves, no snow), "winter" (snow on the ground, the roofs and the walls, snowy firs, no grass) or "autumn" (dry, yellowing).
+## Today's town only; 1241 has its own snow.
+var season := "summer"
+var _tree_groups: Array = []
+var seasonal: Array = []          # single trees that change with the season too: [MeshInstance3D, which kind]
+func set_season(s: String) -> void:
+	if year == 1241 or s == season or not s in ["summer", "bare", "winter", "autumn"]:
+		return
+	season = s
+	var kinds: Array = Trees.species("temperate")
+	for k in _tree_groups.size():
+		var sp: String = kinds[k % kinds.size()]
+		var mesh: Mesh = Trees.tree_mesh("temperate", k)
+		if s in ["bare", "winter"] and sp != "pine":
+			mesh = Trees.tree_mesh("bare", k)                      # (the same tree, without its leaves)
+		elif s == "winter":
+			mesh = Trees.tree_mesh("snow", 0)
+		for mi: MultiMeshInstance3D in _tree_groups[k]:
+			mi.multimesh.mesh = mesh
+	for q: Array in seasonal:
+		var bare: bool = s in ["bare", "winter"] and kinds[int(q[1]) % kinds.size()] != "pine"
+		(q[0] as MeshInstance3D).mesh = Trees.tree_mesh("bare" if bare else "temperate", int(q[1]))
+	var snow := 1.0 if s == "winter" else 0.0
+	_walls.set_shader_parameter("snow", snow)
+	_roofs.set_shader_parameter("snow", snow)
+	if _ground_mat:
+		_ground_mat.set_shader_parameter("snow", snow)
+		_ground_mat.set_shader_parameter("dry", {"summer": 0.0, "bare": 0.55, "winter": 0.3, "autumn": 0.8}[s])
+	var g := get_node_or_null("Grass")
+	if g:
+		g.visible = s != "winter"
 
 
 func _huts() -> void:

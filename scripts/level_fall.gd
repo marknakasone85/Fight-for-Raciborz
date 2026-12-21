@@ -46,6 +46,7 @@ func _init() -> void:
 	STAGES = ["", "The last train", "The road from the east", "The Zamkowy bridge", "The castle gate"]
 	SUBTITLES = ["", "Racibórz, Wednesday, late March", "Ul. Bosacka, where it goes under the railway", "Night", "The last hours of the night"]
 	HOURS = ["dusk", "dusk", "dusk", "night", "night"]
+	SEASONS = ["bare", "bare", "bare", "bare", "bare"]          # late March: no leaves yet
 	var V := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
 	CUTS = {
 		1: [{"from": V.call(620, 150, -420), "to": V.call(360, 120, -260), "look": V.call(60, 15, -40), "look2": V.call(0, 15, 30), "secs": 9.0, "title": "Racibórz",

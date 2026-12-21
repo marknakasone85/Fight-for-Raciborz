@@ -639,6 +639,7 @@ func _park() -> void:
 	for q in [[-2.4, 0.4, 0.42, 1], [1.7, -0.9, 0.5, 0], [2.6, 1.4, 0.34, 2]]:
 		var t := MeshInstance3D.new()
 		t.mesh = Trees.tree_mesh("temperate", q[3])
+		town.seasonal.append([t, q[3]])
 		t.position = c + Vector3(q[0], 0.45, q[1])
 		t.scale = Vector3.ONE * q[2]
 		add_child(t)
@@ -760,6 +761,7 @@ func _well() -> void:
 		tri(o + Vector3.UP * 0.12, o + d0 * 0.92 + Vector3.UP * 0.12, o + d1 * 0.92 + Vector3.UP * 0.12)
 	var chest := MeshInstance3D.new()                     # the big chestnut
 	chest.mesh = Trees.tree_mesh("temperate", 0)
+	town.seasonal.append([chest, 0])
 	chest.position = ground(56.5, -443.0)
 	chest.scale = Vector3.ONE * 0.95
 	add_child(chest)

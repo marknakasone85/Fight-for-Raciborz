@@ -669,6 +669,7 @@ static func bark_material(style: int, a: Color, b: Color, moss: float, snow: flo
 ## Every tree kind a biome uses, in variant order. Each: [builder, params].
 const SPECIES := {
 	"temperate": ["oak", "oak_wide", "birch", "pine"],
+	"bare": ["oak_bare", "oak_wide_bare", "birch_bare", "pine"],          # (Racibórz: the same trees with no leaves, for late autumn to early spring)
 	"jungle": ["emergent", "jungle_tree", "palm_jungle", "banana"],
 	"snow": ["spruce_snow", "fir_snow", "spruce_tall_snow"],
 	"mountains": ["spruce", "pine_mtn", "fir"],
@@ -694,7 +695,7 @@ static func tree_mesh(biome: String, variant: int) -> Mesh:
 	if _meshes.has(sp):
 		return _meshes[sp]
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(sp) & 0x7fffffff
+	rng.seed = hash(sp.trim_suffix("_bare")) & 0x7fffffff          # (a bare tree has the leafy one's branches)
 	var mesh: ArrayMesh
 	match sp:
 		"oak": mesh = _broadleaf(rng, {"h": 15.0, "r": 0.45, "fork": 4.2, "crown": Vector3(0, 10.0, 0), "cr": Vector3(6.2, 4.6, 6.2),
@@ -703,6 +704,15 @@ static func tree_mesh(biome: String, variant: int) -> Mesh:
 		"oak_wide": mesh = _broadleaf(rng, {"h": 13.0, "r": 0.5, "fork": 3.0, "crown": Vector3(0.6, 8.5, 0), "cr": Vector3(7.5, 4.0, 6.8),
 			"limbs": 6, "cards": 156, "size": [2.6, 3.8], "leaf": "broad", "tint": Color(0.92, 0.98, 0.9), "bark": 0,
 			"bark_a": Color(0.40, 0.36, 0.31), "bark_b": Color(0.19, 0.16, 0.13), "moss": 0.6})
+		"oak_bare": mesh = _broadleaf(rng, {"h": 15.0, "r": 0.45, "fork": 4.2, "crown": Vector3(0, 10.0, 0), "cr": Vector3(6.2, 4.6, 6.2),
+			"limbs": 5, "cards": 0, "size": [2.6, 3.6], "leaf": "broad", "tint": Color(1, 1, 1), "bark": 0,
+			"bark_a": Color(0.42, 0.38, 0.33), "bark_b": Color(0.20, 0.17, 0.14), "moss": 0.5})
+		"oak_wide_bare": mesh = _broadleaf(rng, {"h": 13.0, "r": 0.5, "fork": 3.0, "crown": Vector3(0.6, 8.5, 0), "cr": Vector3(7.5, 4.0, 6.8),
+			"limbs": 6, "cards": 0, "size": [2.6, 3.8], "leaf": "broad", "tint": Color(0.92, 0.98, 0.9), "bark": 0,
+			"bark_a": Color(0.40, 0.36, 0.31), "bark_b": Color(0.19, 0.16, 0.13), "moss": 0.6})
+		"birch_bare": mesh = _broadleaf(rng, {"h": 17.0, "r": 0.2, "fork": 7.0, "crown": Vector3(0, 12.0, 0), "cr": Vector3(3.2, 5.2, 3.2),
+			"limbs": 4, "cards": 0, "size": [2.2, 3.0], "leaf": "birch", "tint": Color(1, 1, 1), "bark": 1,
+			"bark_a": Color(0.86, 0.85, 0.80), "bark_b": Color(0.12, 0.11, 0.10), "moss": 0.0, "leader": 0.9})
 		"birch": mesh = _broadleaf(rng, {"h": 17.0, "r": 0.2, "fork": 7.0, "crown": Vector3(0, 12.0, 0), "cr": Vector3(3.2, 5.2, 3.2),
 			"limbs": 4, "cards": 102, "size": [2.2, 3.0], "leaf": "birch", "tint": Color(1, 1, 1), "bark": 1,
 			"bark_a": Color(0.86, 0.85, 0.80), "bark_b": Color(0.12, 0.11, 0.10), "moss": 0.0, "leader": 0.9})

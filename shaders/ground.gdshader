@@ -7,6 +7,8 @@ uniform sampler2D pic2 : filter_linear_mipmap_anisotropic, repeat_disable;   // 
 uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float half_size = 1200.0;
 uniform float river = 3.0;
+uniform float snow = 0.0;          // the season (scripts/town.gd set_season): snow lying, and grass gone dry
+uniform float dry = 0.0;
 varying vec3 wp;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -77,6 +79,11 @@ void fragment() {
 
 	float shore = smoothstep(river + 1.6, river + 0.2, wp.y);
 	col = mix(col, vec3(0.060, 0.046, 0.028) * (0.7 + 0.5 * n2.g), shore);
+	float green = clamp((col.g - max(col.r, col.b)) * 14.0, 0.0, 1.0);             // grass and crops: browner when the season's dry
+	col = mix(col, col.ggg * vec3(1.45, 1.05, 0.55) + vec3(0.025, 0.012, 0.0), green * dry);
+	float lies = snow * smoothstep(0.25, 0.55, n1.r * 0.6 + n0.g * 0.6 - as * 0.55 - k * 0.25 + 0.2);          // snow: thinner where people walk and drive
+	col = mix(col, vec3(0.70, 0.74, 0.80) * (0.88 + 0.14 * n2.g), lies);
+	rough = mix(rough, 0.8, lies);
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	SPECULAR = 0.25;
