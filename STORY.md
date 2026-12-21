@@ -13,6 +13,10 @@ The phases are agreed **(asked, 2026-12-21)**. Worked out scene by scene so far:
 - **You live on pierogi, bread, honey and beer, from what you grow yourselves. (asked)**
 
 ## The phases at a glance *(filled in)*
+**Built so far (21-22 December 2026):** phase 0 (the Fall, and Uncle's allotment: `LEVEL-FALL.md`), phase 1 (1241: `LEVEL-1241.md`), phase 9
+(2032, the last Polish pocket: `LEVEL-2032.md`) and the first monster hunt (`LEVEL-HUNT.md`). Phases 2 to 8 are still plans; phase 2's places (the Ulga
+canal, Brzezie, the arboretum) are outside today's map, which has to grow first.
+
 | | Phase | Moment in history | Who attacks | Season | How it ends |
 |---|---|---|---|---|---|
 | 0 | **The Fall** | today | everyone, far away, then close | late March | The flag goes up on the castle. *Bread and salt* |

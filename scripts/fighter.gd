@@ -187,6 +187,10 @@ func _process(dt: float) -> void:
 		return
 	folk.pace = speed_now
 	rotation.y = yaw
+	if kind == "robot" and folk.get_child_count() > 0:     # it rocks from foot to foot as it walks
+		var r: Node3D = folk.get_child(folk.get_child_count() - 1)
+		r.rotation.z = sin(Time.get_ticks_msec() * 0.006) * 0.06 * clampf(speed_now / 2.0, 0.0, 1.0)
+		r.position.y = absf(sin(Time.get_ticks_msec() * 0.006)) * 0.08 * clampf(speed_now / 2.0, 0.0, 1.0)
 	_voice -= dt
 	if _voice < 0.0:
 		_voice = randf_range(5.0, 14.0)

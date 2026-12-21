@@ -812,6 +812,12 @@ func _process(dt: float) -> void:
 	if _shove > 0.0:                    # thrown back by a blow
 		_shove = maxf(0.0, _shove - dt * 2.2)
 		_body.rotation.x += _shove * 0.9
+	if kind == "hero":                                    # the wings: half open, beating when he moves or strikes
+		var beat := sin(_t * (9.0 if pace > 2.0 or _swing > 0.0 else 1.6)) * (0.35 if pace > 2.0 or _swing > 0.0 else 0.06)
+		for s: float in [-1.0, 1.0]:
+			var wg := _body.get_node_or_null("wing_l" if s < 0.0 else "wing_r")
+			if wg:
+				wg.rotation = Vector3(0, s * (0.35 + beat), s * beat * 0.6)
 	var w := minf(1.0, dt * (22.0 if _swing > 0.0 else 11.0))
 	_arm[0].rotation = _arm[0].rotation.lerp(right, w)
 	_arm[1].rotation = _arm[1].rotation.lerp(left, w)
