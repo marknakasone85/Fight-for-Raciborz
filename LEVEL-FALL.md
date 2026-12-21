@@ -23,7 +23,7 @@ four stages, so the first thing you play has the whole arc, from the train to th
   riot shield. Food: bread, żurek, kabanosy, tea with lemon, first-aid kits.
 - **Rage (asked):** seeing one of ours fall, or a mortar land near you, fills the rage bar; at full rage you hit half as hard again. It drains after a while.
 - **Blood (asked):** hits bleed, the fallen leave a pool, and a blast blows people apart. *Blood* on the first screen switches it off.
-- **Polski or English (asked):** chosen on the first screen; Polish is the main language. The menu and nearly everything in this level are in Polish; the end panel and 1241 are still in English.
+- **Polski or English (asked):** chosen on the first screen; Polish is the main language. The menu, this level, 1241 and every weapon are in Polish (386 lines); `tests/words.gd` checks them.
 - **With friends on Wi-Fi:** as in 1241. A friend who joins late gets the weapons the others have by then.
 
 ## Choices to review

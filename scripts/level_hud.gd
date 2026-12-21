@@ -257,23 +257,24 @@ func v_goal() -> String:
 func _words() -> void:
 	var k: Dictionary = level.kit
 	var s := PackedStringArray()
-	for q: Array in [["mail", "mail shirt"], ["hat", "kettle hat"], ["shield", "shield (right button)"]]:
-		if k[q[0]]:
-			s.append(q[1])
+	var named := func(id: String) -> String: return Words.of(level.GOODS[id][0]).to_lower() if level.GOODS.has(id) else Words.of(id)
+	for q: String in ["mail", "hat", "shield"]:
+		if k[q]:
+			s.append(named.call(q) + (Words.of("  (right button)") if q == "shield" else ""))
 	var food := PackedStringArray()
 	for f: String in k["food"]:
 		if int(k["food"][f]) > 0:
-			food.append("%s %d" % [f, int(k["food"][f])])
+			food.append("%s %d" % [named.call(f), int(k["food"][f])])
 	if food.size() > 0:
-		s.append(", ".join(food) + "  (R to eat)")
+		s.append(", ".join(food) + Words.of("  (R to eat)"))
 	if k["arms"].has(1):
-		s.append("%d bolts" % level.bolts)
+		s.append(Words.of("%d bolts" % level.bolts))
 	var traps := PackedStringArray()
 	for t: String in level.TRAPS:
 		if int(k.get("traps", {}).get(t, 0)) > 0:
-			traps.append("%s%s %d" % ["» " if t == level.trap_pick else "", {"garlic": "iron garlic", "fence": "stake fence", "pitch": "pitch"}[t], int(k["traps"][t])])
+			traps.append("%s%s %d" % ["» " if t == level.trap_pick else "", named.call(t), int(k["traps"][t])])
 	if traps.size() > 0:
-		s.append(", ".join(traps) + "  (G to use, T for another)")
+		s.append(", ".join(traps) + Words.of("  (G to use, T for another)"))
 	_bag.text = "   ·   ".join(s)
 	var o: Array = level.offer()
 	_hint.text = Words.of(o[1]) if o.size() > 0 and level.shop == "" else ""
@@ -293,9 +294,9 @@ func _words() -> void:
 	if not level.view["end"].is_empty() and not _end.visible and _title_t < 0.0:
 		var e: Dictionary = level.view["end"]
 		_end.visible = true
-		_end_text.text = level.end_words(e) if level.end_words(e) != "" else ("%d people of Racibórz got to the castle alive.\n%d Mongols and drowned didn't.\nIt took you %s.\n\nYour %d gold złoty are in the castle well. They'll still be there in 1648.\n\n" % [e["saved"], e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0), level.town.gold]
-			+ "WHAT'S TRUE\nIn January 1241 a Mongol army came to Racibórz, and the castle didn't fall. In April they beat the Polish knights at Legnica, and the next year they went home. The story of the single arrow, the hunter with Lasota, and the stone head that looks at the well is an old legend of this town.\n\n"
-			+ "Stay and eat as long as you like. Esc to leave.")
+		_end_text.text = level.end_words(e) if level.end_words(e) != "" else (Words.of("%d people of Racibórz got to the castle alive.\n%d Mongols and drowned didn't.\nIt took you %s.\n\nYour %d gold złoty are in the castle well. They'll still be there in 1648.\n\n" % [e["saved"], e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0), level.town.gold])
+			+ Words.of("WHAT'S TRUE\nIn January 1241 a Mongol army came to Racibórz, and the castle didn't fall. In April they beat the Polish knights at Legnica, and the next year they went home. The story of the single arrow, the hunter with Lasota, and the stone head that looks at the well is an old legend of this town.\n\n")
+			+ Words.of("Stay and eat as long as you like. Esc to leave."))
 
 
 ## The way to go; or, when there's fighting to do, the way to the nearest of them if they aren't close

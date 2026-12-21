@@ -15,6 +15,7 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   from today's footprints (pic3) and the parked cars. `--year=2027 --stage=N`.
 - **Polish first, English optional** (asked): `scripts/data/words.gd` (PL table; `Words.of(s)` at display time, patterns with %d/%s; fixed labels by
   TranslationServer). Write new lines in English and add their Polish there. `Profile.data["lang"]`, `--lang=en`.
+  `tests/game.pl 30 --headless --path . -- --test=words --year=2027 --nolevel` checks the lines with numbers or names in them.
 - **1241** (`LEVEL-1241.md`): `tools/old_town.py` (called by build_map.py) makes `data/1241.bin`: wooden houses, palisades, tracks, where you can walk. `scripts/old_town.gd` builds
   it in the game (gate, platforms, stalls, fires, snow, `set_hour`). `level_1241.gd` (/root/Town/Level) is the 1241 story;
   `fighter.gd` is everyone the computer moves, `folk.gd` their bodies and horses, `paths.gd` the way round things (AStarGrid2D, 1.5 m; long trips go corner to corner of

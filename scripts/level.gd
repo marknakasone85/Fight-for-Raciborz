@@ -378,7 +378,7 @@ func _hunger(dt: float) -> void:
 		hp -= dt * 0.35                      # starving: slowly, never all the way
 	if hunger < 25.0 and not _hungry_said:
 		_hungry_said = true
-		screen.say("", "You're hungry. R to eat" + ("" if _has_food() else "; " + FOOD_HINT) + ".")
+		screen.say("", "You're hungry. R to eat." if _has_food() else "You're hungry. R to eat; %s." % FOOD_HINT)
 	elif hunger > 35.0:
 		_hungry_said = false
 
@@ -412,7 +412,7 @@ func eat() -> void:
 			score = good
 			best = f
 	if best == "":
-		screen.say("", "Nothing to eat: " + FOOD_HINT + "." if not _has_food() else "You're not hungry.")
+		screen.say("", "Nothing to eat: %s." % FOOD_HINT if not _has_food() else "You're not hungry.")
 		return
 	kit["food"][best] = int(kit["food"][best]) - 1
 	hunger = minf(100.0, hunger + float(FOOD[best][0]))

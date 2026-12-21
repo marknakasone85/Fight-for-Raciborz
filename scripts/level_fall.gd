@@ -773,8 +773,11 @@ func cheer() -> void:
 
 func end_words(e: Dictionary) -> String:
 	var cart: Array = view.get("cart", [])
-	var left := TAKE.filter(func(k: String) -> bool: return not cart.has(k)).map(func(k: String) -> String: return TAKE_NAMES[k].to_lower())
-	return ("%d people came in on the road from the east while you held it.\n%d soldiers with no flag didn't get past.\nIt took you %s.\n\nOn the handcart: %s. Left on the platform: %s. People will remember.\n\n" % [e["saved"], e["killed"],
-		"1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0), ", ".join(cart.map(func(k: String) -> String: return TAKE_NAMES[k].to_lower())), ", ".join(left)]
-		+ "WHAT'S TRUE\nThe castle stands where the road from the east meets the bridge into the town. In 1945 the retreating army really did blow up the Zamkowy bridge. The Church of the Assumption has a Polish Chapel, and the town's patron is St Marcellus. The war is a story that hasn't happened.\n\n"
-		+ "Something's down the castle well. Esc to leave.")
+	var left := TAKE.filter(func(k: String) -> bool: return not cart.has(k))
+	var W := preload("res://scripts/data/words.gd")
+	var names := func(a: Array) -> String: return ", ".join(a.map(func(k: String) -> String: return W.of(TAKE_NAMES[k].to_lower()) if TAKE_NAMES.has(k) else W.of(k)))
+	return (W.of("%d people came in on the road from the east while you held it.\n%d soldiers with no flag didn't get past.\nIt took you %s.\n\n" % [e["saved"], e["killed"],
+		"1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0)])
+		+ W.of("On the handcart: %s. Left on the platform: %s. People will remember.\n\n" % [names.call(cart), names.call(left)])
+		+ W.of("WHAT'S TRUE\nThe castle stands where the road from the east meets the bridge into the town. In 1945 the retreating army really did blow up the Zamkowy bridge. The Church of the Assumption has a Polish Chapel, and the town's patron is St Marcellus. The war is a story that hasn't happened.\n\n")
+		+ W.of("Something's down the castle well. Esc to leave."))
