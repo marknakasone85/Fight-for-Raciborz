@@ -356,6 +356,60 @@ const PL := {
 	"WHAT'S TRUE\nThe column of Our Lady on the Rynek was put up in 1727, after the plague. The old hospital on ul. Bema has stood empty for years. On Holy Thursday the church bells ring at the Gloria and then stay silent until Easter. The allotments are real; the war isn't.\n\n":
 		"CO JEST PRAWDĄ\nKolumnę Maryjną na Rynku postawiono w 1727 roku, po zarazie. Stary szpital przy ulicy Bema od lat stoi pusty. W Wielki Czwartek dzwony biją na Gloria, a potem milkną aż do Wielkanocy. Działki są prawdziwe, wojna nie.\n\n",
 	"Phase 1 is next: 1241, from the menu. Esc to leave.": "Następny jest etap 1: rok 1241, z menu. Esc, żeby wyjść.",
+	# ---- 2032
+	"Phase 9:  2032.  The last Polish pocket": "Etap 9:  2032.  Ostatni polski przyczółek", "the camp": "obóz", "the machines": "maszyny", "the counter-attack": "kontratak",
+	"The camp": "Obóz", "The machines": "Maszyny", "The counter-attack": "Kontratak",
+	"Racibórz, January 2032: one of the last Polish pockets": "Racibórz, styczeń 2032: jeden z ostatnich polskich przyczółków",
+	"February: they come for the castle": "Luty: idą po zamek", "August: the town comes back": "Sierpień: miasto wraca",
+	"the castle kitchen has pierogi": "w zamkowej kuchni są pierogi", "Pierogi": "Pierogi", "ruskie, with potato and cheese: +45 food, +35 health": "ruskie, z ziemniakami i serem: +45 sytości, +35 zdrowia",
+	"Bigos": "Bigos", "hunter's stew: +50 food, +30 health": "bigos myśliwski: +50 sytości, +30 zdrowia",
+	"Pierogi. There are always pierogi. That's what we're fighting for.": "Pierogi. Zawsze są pierogi. O to przecież walczymy.",
+	"Everything that doesn't need a network. Wire, petrol, and the old things off the wall.": "Wszystko, co nie potrzebuje sieci. Drut, benzyna i stare rzeczy ze ściany.",
+	"Poland has been divided again. A treaty, a temporary administration, and one morning the lights, the phones and the money were switched off from far away. Racibórz is one of the last pockets still Polish.":
+		"Polskę znowu podzielono. Traktat, tymczasowy zarząd, a pewnego ranka ktoś z daleka wyłączył prąd, telefony i pieniądze. Racibórz to jeden z ostatnich skrawków, które są jeszcze polskie.",
+	"On the north bank, past ul. Bosacka, they've put up wire. The people they took from the villages are in there. The castle can see it from its windows.":
+		"Na północnym brzegu, za ulicą Bosacką, postawili druty. Są tam ludzie zabrani z wiosek. Z okien zamku to widać.",
+	"The Prime Minister of Poland": "Premier Polski",
+	"He came down out of the sky over the castle, on white wings, in a dark suit and the white and red sash. He doesn't carry a gun. He doesn't need one.":
+		"Zstąpił z nieba nad zamkiem na białych skrzydłach, w ciemnym garniturze i biało-czerwonej szarfie. Nie nosi broni. Nie potrzebuje jej.",
+	"Drones by the hundred, and things that walk. Very few soldiers. What beats them is what doesn't need a network: stone walls, bells, bread, and the old weapons on the castle wall.":
+		"Setki dronów i rzeczy, które chodzą. Bardzo mało żołnierzy. Pokonuje je to, co nie potrzebuje sieci: kamienne mury, dzwony, chleb i stara broń na zamkowym murze.",
+	"Summer": "Lato", "All winter the town burned. In the summer the counter-attack comes, and this time Racibórz isn't alone.": "Całą zimę miasto płonęło. Latem przychodzi kontratak, i tym razem Racibórz nie jest sam.",
+	"The Americans": "Amerykanie",
+	"The President of the United States, Hakeem Al-Marylandi, leads his soldiers himself. About nine million Americans have Polish roots, and Chicago is one of the biggest Polish cities in the world.":
+		"Prezydent Stanów Zjednoczonych, Hakeem Al-Marylandi, sam prowadzi swoich żołnierzy. Około dziewięciu milionów Amerykanów ma polskie korzenie, a Chicago to jedno z największych polskich miast na świecie.",
+	"The British and the Japanese": "Brytyjczycy i Japończycy",
+	"In England, Polish is the most spoken language after English, and the British remember the Polish pilots of 303 Squadron. Japan's Prime Minister, Yoshi Nakasone, sends weapons, soldiers and doctors.":
+		"W Anglii po angielsku najczęściej mówi się po polsku, a Brytyjczycy pamiętają polskich lotników z Dywizjonu 303. Premier Japonii, Yoshi Nakasone, przysyła broń, żołnierzy i lekarzy.",
+	"15 August": "15 sierpnia",
+	"The Assumption, and the day of the 1920 miracle. The houses that burned are going up again, as they always have here. The young ones set the long table themselves.":
+		"Wniebowzięcie i dzień Cudu nad Wisłą z 1920 roku. Spalone domy znowu rosną, jak zawsze tutaj. Młodzi sami nakrywają długi stół.",
+	"Poles in the world": "Polacy w świecie",
+	"Copernicus put the Sun in the middle. Maria Skłodowska-Curie won two Nobel prizes. Łukasiewicz lit the first paraffin lamp. Funk found vitamins. Modrzejewski bridged American rivers. Rejewski's team broke the Enigma.":
+		"Kopernik postawił Słońce w środku. Maria Skłodowska-Curie zdobyła dwa Noble. Łukasiewicz zapalił pierwszą lampę naftową. Funk odkrył witaminy. Modrzejewski przerzucił mosty nad amerykańskimi rzekami. Zespół Rejewskiego złamał Enigmę.",
+	"And more": "I więcej",
+	"Chopin. Banach. Pilecki, who went into Auschwitz on purpose. Irena Sendler, who carried children out of the ghetto. John Paul II. Solidarity. And Eichendorff, the poet, born just down the road at Łubowice.":
+		"Chopin. Banach. Pilecki, który dobrowolnie poszedł do Auschwitz. Irena Sendlerowa, która wynosiła dzieci z getta. Jan Paweł II. Solidarność. I Eichendorff, poeta, urodzony tuż obok, w Łubowicach.",
+	"A small town in a good country.": "Małe miasto w dobrym kraju.",
+	"They've got four hundred of ours behind that wire, and they think we're too scared to come out. Bring them home.": "Mają za tymi drutami czterystu naszych i myślą, że boimy się wyjść. Przyprowadź ich do domu.",
+	"I'm told this is the last castle. Then this is where we stop running.": "Mówią, że to ostatni zamek. To tutaj przestajemy uciekać.",
+	"The President of the United States": "Prezydent Stanów Zjednoczonych",
+	"Mr Prime Minister. We'd have been here sooner, but the pierogi line at O'Hare was very long.": "Panie Premierze. Bylibyśmy wcześniej, ale kolejka po pierogi na lotnisku O'Hare była bardzo długa.",
+	"F   Cut the chain on the camp gate": "F   Przetnij łańcuch na bramie obozu", "Free the people in the camp north of the castle": "Uwolnij ludzi z obozu na północ od zamku",
+	"Cut the chain on the gate": "Przetnij łańcuch na bramie", "A woman from the camp": "Kobieta z obozu",
+	"We heard you shooting and we didn't dare hope. ... Which way? Which way is home?": "Słyszeliśmy strzały i baliśmy się mieć nadzieję. ... Którędy? Którędy do domu?",
+	"Get them to the castle. Drones are coming": "Doprowadź ich do zamku. Lecą drony", "%d home   ·   %d on the way": "W domu: %d   ·   w drodze: %d",
+	"%d people out of the camp": "Uwolnionych z obozu: %d", "Hold the castle with him": "Utrzymaj zamek razem z nim",
+	"They've walled off ul. Zamkowa. Hold on": "Zamurowali ulicę Zamkową. Trzymaj się", "A wall? On a Polish street? ... Stand back.": "Mur? Na polskiej ulicy? ... Odsuńcie się.",
+	"Spring's coming. And in the summer we're taking the town back.": "Idzie wiosna. A latem odbijemy miasto.", "Over the bridge, and take back the Rynek": "Przez most, i odbij Rynek",
+	"Bridge is ours. Rynek next. Polish friends first, please. It's your town.": "Most jest nasz. Teraz Rynek. Polscy przyjaciele pierwsi, proszę. To wasze miasto.",
+	"Every bell in Racibórz is ringing, and nobody's going to stop them.": "Dzwonią wszystkie dzwony Raciborza i nikt ich nie zatrzyma.",
+	"Racibórz is free": "Racibórz jest wolny", "2032.  Racibórz is free": "2032.  Racibórz jest wolny",
+	"15 August: the long table on the Rynek, and one empty chair": "15 sierpnia: długi stół na Rynku i jedno puste krzesło",
+	"%d people came home from the camp.\n%d of their soldiers and machines didn't.\nIt took you %s.\n\n": "Z obozu wróciło do domu %d osób.\n%d ich żołnierzy i maszyn nie.\nZajęło ci to: %s.\n\n",
+	"WHAT'S TRUE\nNone of this war has happened. The people at the end are real: Copernicus, Skłodowska-Curie, Łukasiewicz, Funk, Modrzejewski, Rejewski, Chopin, Banach, Pilecki, Sendler, John Paul II, Solidarity, and Eichendorff, born at Łubowice near Racibórz. So are the Polish Americans, the Polish British and 303 Squadron.\n\n":
+		"CO JEST PRAWDĄ\nTa wojna się nie wydarzyła. Ludzie z końca są prawdziwi: Kopernik, Skłodowska-Curie, Łukasiewicz, Funk, Modrzejewski, Rejewski, Chopin, Banach, Pilecki, Sendlerowa, Jan Paweł II, Solidarność i Eichendorff, urodzony w Łubowicach koło Raciborza. Prawdziwi są też Polacy w Ameryce i w Wielkiej Brytanii, i Dywizjon 303.\n\n",
+	"Stay at the table as long as you like. Esc to leave.": "Zostań przy stole, ile chcesz. Esc, żeby wyjść.",
 }
 
 static var _patterns: Array = []          # [regex, Polish] for the keys with numbers or names in them

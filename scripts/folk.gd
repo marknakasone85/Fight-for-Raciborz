@@ -83,7 +83,8 @@ func setup(k: String, n: int) -> void:
 		"guard": hold("spear")
 		"captain": hold("sword")
 		"soldier": hold("ak")
-		"trooper": hold("grot")
+		"trooper", "ally", "leader": hold("grot")
+		"hero": _wings()
 		"priest":
 			hold("lantern")
 			_held.position = Vector3(0, -0.05, -0.05)
@@ -242,7 +243,7 @@ static func parts(k: String, n: int) -> Dictionary:
 		coat = Color(0.52, 0.44, 0.34)
 	if k == "bowman":
 		coat = Color(0.40, 0.42, 0.26)
-	var war := k in ["soldier", "trooper"]
+	var war := k in ["soldier", "trooper", "ally"]
 	if k == "soldier":                                    # grey-green, no badge, no flag, faces covered
 		coat = Color(0.27, 0.29, 0.25).darkened(0.04 * v)
 		legs = coat.darkened(0.08)
@@ -253,13 +254,20 @@ static func parts(k: String, n: int) -> Dictionary:
 	elif k == "priest":
 		coat = Color(0.055, 0.055, 0.065)
 		legs = coat
+	elif k == "ally":                                     # American, British, Japanese: by who they are (n % 3)
+		coat = [Color(0.52, 0.47, 0.36), Color(0.40, 0.38, 0.28), Color(0.29, 0.35, 0.25)][n % 3]
+		legs = coat.darkened(0.06)
+	elif k in ["hero", "leader"]:                         # a dark suit
+		coat = Color(0.07, 0.08, 0.12) if k == "hero" else Color(0.10, 0.11, 0.15)
+		legs = coat
 	if k == "player":
 		coat = [Color(0.23, 0.30, 0.46), Color(0.46, 0.18, 0.15), Color(0.26, 0.38, 0.22), Color(0.48, 0.38, 0.20), Color(0.35, 0.25, 0.4)][v]
 	# ---- the body
 	var t := _new()
 	var belt := Color(0.22, 0.13, 0.08)
-	var hem: float = {"woman": 0.10, "monk": 0.12, "priest": 0.08, "guard": 0.52, "captain": 0.48, "heavy": 0.42, "today": 0.84, "today_w": 0.50, "soldier": 0.82, "trooper": 0.82}.get(k, 0.50 if mongol else 0.60)
-	var flare := 0.30 if k in ["woman", "monk"] else (0.19 if k in ["today", "soldier", "trooper"] else (0.24 if k == "priest" else 0.225))
+	var hem: float = {"woman": 0.10, "monk": 0.12, "priest": 0.08, "guard": 0.52, "captain": 0.48, "heavy": 0.42, "today": 0.84, "today_w": 0.50, "soldier": 0.82, "trooper": 0.82,
+		"ally": 0.82, "hero": 0.80, "leader": 0.80}.get(k, 0.50 if mongol else 0.60)
+	var flare := 0.30 if k in ["woman", "monk"] else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader"] else (0.24 if k == "priest" else 0.225))
 	var chest: Color = coat
 	var skirt: Color = coat.darkened(0.08)
 	if k == "guard":
@@ -299,6 +307,17 @@ static func parts(k: String, n: int) -> Dictionary:
 			_loft(t, [[Vector3(s, 1.02, -0.165), Vector3(0.036, 0, 0), Vector3(0, 0, -0.03), vc.darkened(0.15)], [Vector3(s, 1.14, -0.168), Vector3(0.036, 0, 0), Vector3(0, 0, -0.03), vc.darkened(0.1)]], 6)
 		if k == "trooper":                               # the white and red on the arm
 			_loft(t, [_y(1.27, 0.214, 0.150, Color(0.86, 0.86, 0.84)), _y(1.285, 0.214, 0.150, Color(0.86, 0.86, 0.84)), _y(1.29, 0.214, 0.150, Color(0.75, 0.08, 0.10)), _y(1.305, 0.212, 0.150, Color(0.75, 0.08, 0.10))], 14, false)
+		if k == "ally":                                  # their own colours on the arm: blue and red, red white and blue, white with a red sun
+			var a1: Color = [Color(0.15, 0.20, 0.45), Color(0.12, 0.16, 0.42), Color(0.92, 0.92, 0.90)][n % 3]
+			var a2: Color = [Color(0.72, 0.10, 0.12), Color(0.78, 0.10, 0.12), Color(0.78, 0.08, 0.10)][n % 3]
+			_loft(t, [_y(1.27, 0.214, 0.150, a1), _y(1.287, 0.214, 0.150, a1), _y(1.29, 0.214, 0.150, a2), _y(1.305, 0.212, 0.150, a2)], 14, false)
+	if k == "hero":                                       # a white and red sash, over the shoulder
+		_loft(t, [[Vector3(0.17, 1.38, -0.14), Vector3(0.05, 0.02, 0), Vector3(0, 0, -0.015), Color(0.92, 0.92, 0.90)], [Vector3(-0.17, 0.98, -0.16), Vector3(0.05, 0.02, 0), Vector3(0, 0, -0.015), Color(0.75, 0.06, 0.10)]], 6)
+	if k in ["hero", "leader"]:                           # a white shirt and a tie
+		_loft(t, [_y(1.30, 0.04, 0.02, Color(0.93, 0.93, 0.92), 0, -0.13), _y(1.43, 0.05, 0.02, Color(0.93, 0.93, 0.92), 0, -0.11)], 6)
+		_loft(t, [_y(1.05, 0.018, 0.01, Color(0.55, 0.06, 0.08) if k == "hero" else Color(0.15, 0.20, 0.45), 0, -0.148), _y(1.40, 0.022, 0.01, Color(0.55, 0.06, 0.08) if k == "hero" else Color(0.15, 0.20, 0.45), 0, -0.125)], 6)
+		if k == "leader":                                # a vest over the suit
+			_loft(t, [_y(1.0, 0.195, 0.155, Color(0.25, 0.26, 0.22)), _y(1.32, 0.212, 0.152, Color(0.25, 0.26, 0.22))], 14, false)
 	if k == "priest":                                     # the white collar
 		_loft(t, [_y(1.44, 0.150, 0.100, Color(0.92, 0.92, 0.90)), _y(1.47, 0.110, 0.090, Color(0.92, 0.92, 0.90))], 12, false)
 	if k == "smith":
@@ -361,8 +380,8 @@ static func parts(k: String, n: int) -> Dictionary:
 			if v % 2 == 1:
 				_loft(h, [_y(0.205, 0.100, 0.112, coat.darkened(0.25)), _y(0.240, 0.098, 0.108, coat.darkened(0.2)), _y(0.290, 0.060, 0.070, coat.darkened(0.15)), _y(0.305, 0.010, 0.012, coat)], 12)
 			_loft(h, [_y(-0.09, 0.150, 0.125, coat.darkened(0.15), 0, 0.01), _y(-0.03, 0.115, 0.100, coat.darkened(0.12), 0, 0.02), _y(0.02, 0.085, 0.070, coat.darkened(0.2), 0, 0.045)], 12)
-		"soldier", "trooper":                            # a helmet with a cover
-			var hc := Color(0.25, 0.27, 0.22) if k == "soldier" else Color(0.30, 0.33, 0.21)
+		"soldier", "trooper", "ally":                    # a helmet with a cover
+			var hc := Color(0.25, 0.27, 0.22) if k == "soldier" else (Color(0.30, 0.33, 0.21) if k == "trooper" else coat.darkened(0.05))
 			_loft(h, [_y(0.13, 0.118, 0.128, hc.darkened(0.1)), _y(0.155, 0.116, 0.126, hc), _y(0.24, 0.108, 0.118, hc), _y(0.30, 0.080, 0.088, hc), _y(0.335, 0.030, 0.034, hc), _y(0.342, 0.004, 0.004, hc)], 16)
 			if k == "soldier":                           # goggles on the front
 				_loft(h, [[Vector3(-0.06, 0.255, -0.112), Vector3(0, 0.016, 0), Vector3(0, 0, -0.012), Color(0.05, 0.05, 0.05)], [Vector3(0.06, 0.255, -0.112), Vector3(0, 0.016, 0), Vector3(0, 0, -0.012), Color(0.05, 0.05, 0.05)]], 6)
@@ -397,6 +416,58 @@ static func parts(k: String, n: int) -> Dictionary:
 	out["shin"] = _done(sh)
 	_made[key] = out
 	return out
+
+
+## The Prime Minister of Poland's wings (asked): two great white wings, an eagle's, on his back
+func _wings() -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.95, 0.94, 0.90)
+	m.roughness = 0.8
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for s: float in [-1.0, 1.0]:
+		var w := Node3D.new()
+		w.name = "wing_l" if s < 0.0 else "wing_r"
+		w.position = Vector3(0.08 * s, 1.36, 0.16)
+		_body.add_child(w)
+		for i in 7:                                       # feathers, longer to the tip
+			var f := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.26 + i * 0.03, 0.02, 0.55 + 0.12 * i)
+			bm.material = m
+			f.mesh = bm
+			f.position = Vector3(s * (0.18 + i * 0.17), 0.18 - i * 0.07, 0.18 + i * 0.04)
+			f.rotation = Vector3(0.95 - i * 0.08, 0, s * (0.35 + i * 0.05))
+			w.add_child(f)
+		w.rotation = Vector3(0, s * 0.35, 0)
+
+
+## A walking machine: a box on two legs with a gun for an arm
+static func robot() -> Node3D:
+	if not _made.has("robot"):
+		var st := _new()
+		var g := Color(0.34, 0.35, 0.37, 0.5)
+		var dk := Color(0.07, 0.07, 0.08)
+		var parts := [[Vector3(0, 2.2, 0), Vector3(1.3, 0.9, 1.0), g], [Vector3(0, 2.85, -0.15), Vector3(0.6, 0.4, 0.55), g.darkened(0.1)], [Vector3(0, 2.88, -0.44), Vector3(0.46, 0.1, 0.02), Color(0.9, 0.12, 0.08)],
+			[Vector3(-0.42, 1.0, 0), Vector3(0.28, 1.6, 0.34), dk], [Vector3(0.42, 1.0, 0), Vector3(0.28, 1.6, 0.34), dk], [Vector3(-0.42, 0.1, -0.15), Vector3(0.42, 0.2, 0.7), g],
+			[Vector3(0.42, 0.1, -0.15), Vector3(0.42, 0.2, 0.7), g], [Vector3(0.8, 2.2, -0.5), Vector3(0.18, 0.18, 1.3), dk], [Vector3(-0.8, 2.3, 0), Vector3(0.22, 0.6, 0.5), g.darkened(0.15)]]
+		for q: Array in parts:
+			var a := BoxMesh.new()
+			a.size = q[1]
+			var arr := a.get_mesh_arrays()
+			var cols := PackedColorArray()
+			cols.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+			cols.fill(q[2])
+			arr[Mesh.ARRAY_COLOR] = cols
+			var mm := ArrayMesh.new()
+			mm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			st.append_from(mm, 0, Transform3D(Basis(), q[0]))
+		_made["robot"] = _done(st)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _made["robot"]
+	mi.visibility_range_end = 420.0
+	var n := Node3D.new()
+	n.add_child(mi)
+	return n
 
 
 ## The scout car of the soldiers with no flag: a low grey four-by-four with a machine gun on a ring
@@ -704,7 +775,7 @@ func _process(dt: float) -> void:
 		_head.rotation = Vector3(aim, sin(_t * 0.5) * 0.18 * (1.0 - k), 0)
 	if kind in ["archer", "bowman"]:
 		right = Vector3(0.5 - sin(_step) * 0.2 * k, 0, 0.1)
-	elif kind in ["soldier", "trooper"]:                  # the rifle across the body, both hands on it
+	elif kind in ["soldier", "trooper", "ally", "leader"]:          # the rifle across the body, both hands on it
 		right = Vector3(0.95 - sin(_step) * 0.08 * k, 0.15, 0.12)
 		left = Vector3(1.10, 0.75, 0.42)
 	elif kind == "priest":                                # the lantern held out

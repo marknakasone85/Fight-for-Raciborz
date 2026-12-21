@@ -9,7 +9,9 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   Game metres: the Rynek is 0,0; x = east, z = south; y = metres above the sea minus 180. The map is 2.4 km across.
 - **Levels** share one engine, `scripts/level.gd` (fighters, guns and blows, shops, food, traps, riding, downs and getting up, rage, blood, every Wi-Fi
   message); each level extends it with its story and fills in GOODS, FOOD, SHOPS, STAGES and the hooks (`_stage`, `_story`, `_use`, `_offer`, `_home`...).
-  `town.gd` LEVELS: name -> [year, script] ("fall", "allotment", "1241"); `--level=allotment` (or just `--year=`, for its first level);
+- **2032** (`LEVEL-2032.md`, phase 9): `scripts/level_pocket.gd`; war_town.gd's camp(), ruin()/rebuild() and table_at(). Fighters drone (flies:
+  fighter `_hover`), robot, hero (fists, wings), leader, ally (American, British, Japanese by id % 3). Real politicians' names stay out until the owner confirms them.
+  `town.gd` LEVELS: name -> [year, script] ("fall", "allotment", "1241", "pocket"); `--level=allotment` (or just `--year=`, for its first level);
   `net.gd` `_clean_cfg` lets the names and years through.
 - **The Fall, 2027** (`LEVEL-FALL.md`, phase 0): `scripts/level_fall.gd`, and `scripts/war_town.gd` (/root/Town/WarTown, extends old_town.gd) for the town at
   war: the train, sandbags, the castle's barricade, the bridge charges, smoke, sleet, the lights going out, the flag. Paths cover x -80..1160, z -580..300 at 2 m,
@@ -43,6 +45,7 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - `tests/level.sh` (about 60 s, needs the computer to itself): a computer player plays the four stages of 1241 at once, faster than real time; each must say ALL GOOD.
   `tests/fall.sh` (about 100 s, alone too): the same for the Fall (`play2027.gd`). `tests/wififall.sh` (40 s): a friend in the Fall loads the handcart, shoots,
   gets angry, carries a wounded man, goes down and gets up. `tests/probe.gd` is a scratch test for looking into one thing.
+  `tests/pocket.sh` (about 60 s, alone): the computer player plays 2032 (`play_pocket.gd`).
   `tests/allot.sh` (about 60 s, alone): the computer player plays Uncle's allotment (`play_allot.gd`). `tests/where.gd --pts="x,z;x,z" --ref="x,z"`
   says whether places are open and joined on the paths, and what walls are near (for a stuck computer player).
   `tests/game.pl 60 --path . --resolution 1280x720 --position 3200,2200 -- --test=cuts --cuts --year=2027 --stage=N` films a stage's cut-scene into shots/.

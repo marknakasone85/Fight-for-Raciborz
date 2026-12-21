@@ -619,7 +619,7 @@ func choose(f: Fighter) -> int:
 			best = id
 	var limit := 400.0 if f.hunt else 26.0
 	if f.d["side"] == 0:
-		limit = 46.0 if f.d["how"] == "bow" else (58.0 if f.d["how"] == "gun" else 24.0)
+		limit = 46.0 if f.d["how"] == "bow" else (58.0 if f.d["how"] == "gun" else (90.0 if f.kind == "hero" else 24.0))
 	return best if far < limit else 0
 
 
@@ -720,9 +720,15 @@ func blow(f: Fighter, key: int, dmg: float) -> void:
 		else:
 			_s_hurt.rpc_id(key, dmg, f.global_position, f.d["how"])
 	elif fighters.has(key):
-		_take(key, dmg, f.global_position.direction_to(place_of(key)), 0)
+		var dir := f.global_position.direction_to(place_of(key))
+		if f.kind == "hero":                           # his fists: machines too, and they go flying
+			if fighters[key].kind in Fighter.MACHINES:
+				dmg *= 3.0
+			sound("boom", fighters[key].heart(), -6.0)
+			puff(fighters[key].heart(), Color(0.3, 0.3, 0.3), 12)
+		_take(key, dmg, dir, 0)
 		if fighters.has(key):
-			fighters[key].stagger(f.global_position.direction_to(place_of(key)), 0.6)
+			fighters[key].stagger(dir, 0.6 if f.kind != "hero" else 3.0)
 
 
 func arrow(f: Fighter, key: int) -> void:
@@ -1327,7 +1333,7 @@ func _note(s: String) -> void:
 func _seen(was: Dictionary) -> void:
 	if str(view.get("season", "summer")) != str(was.get("season", "summer")) and town.has_method("set_season"):
 		town.set_season(view["season"])
-	if view["hour"] != was["hour"]:
+	if view["hour"] != was["hour"] or (int(was["stage"]) == 0 and int(view["stage"]) != 0):          # (and always at the start: the town may begin in another hour)
 		town.era.set_hour(view["hour"], 0.0 if int(was["stage"]) == 0 else (20.0 if view["hour"] != "dawn" else 11.0))
 	if view["stage"] != was["stage"]:
 		var s: int = view["stage"]

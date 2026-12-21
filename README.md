@@ -4,8 +4,8 @@ A first-person game about one real Polish town that wouldn't give in: **Racibór
 hasn't happened yet. You walk its real streets and fight with the weapons of each age, many of them made in Poland: the hussar's lance, the
 war scythe, the Vis, the Błyskawica, the Grot.
 
-Made with [Godot](https://godotengine.org) 4.8. **It's early days:** there are three levels so far, **the Fall** and **Uncle's allotment** (phase 0, today) and
-**1241: the Mongols at the gate**, alone or with friends, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
+Made with [Godot](https://godotengine.org) 4.8. **It's early days:** there are four levels so far, **the Fall** and **Uncle's allotment** (phase 0, today),
+**1241: the Mongols at the gate**, and **2032: the last Polish pocket**, alone or with friends, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
 
 ![Racibórz in January 1241: the town, the river and the bridge to the castle](previews/1241-castle.jpg)
 
@@ -27,6 +27,16 @@ ul. Ogrodowa, where a patrol is going hut to hut. Then dig, plant and cook, and 
 | | |
 |---|---|
 | ![The Rynek](previews/allotment-the-rynek.jpg) | ![The allotments](previews/allotment-the-gardens.jpg) |
+
+## 2032 (phase 9)
+
+Poland divided again, and Racibórz one of the last Polish pockets. Free the people from a camp in the snow north of the castle; hold the castle against
+drones and walking machines beside Poland's Prime Minister, who comes down on white wings and fights with his fists; and in the summer, with the
+Americans, the British and the Japanese, take the burned town back. Then 15 August, and the Poles who changed the world. In full in [LEVEL-2032.md](LEVEL-2032.md).
+
+| | |
+|---|---|
+| ![The camp](previews/2032-the-camp.jpg) | ![The Prime Minister of Poland](previews/2032-the-prime-minister.jpg) |
 
 ## 1241
 

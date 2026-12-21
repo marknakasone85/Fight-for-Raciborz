@@ -198,7 +198,123 @@ static func drone() -> Node3D:
 	return n
 
 
-# ------------------------------------------------------------------ sandbags
+# ------------------------------------------------------------------ 2032: the camp, the bombed houses, the long table
+## A camp of wire on posts, with a gate on its south side and a watchtower; returns the gate (two leaves) and fills
+## blocks for the fence (the gate's own squares are in camp_gate, for the level to open)
+var camp_gate: Array = []
+func camp(o: Vector2, w: float, d: float) -> Array:
+	var corners := [o + Vector2(-w, -d) * 0.5, o + Vector2(w, -d) * 0.5, o + Vector2(w, d) * 0.5, o + Vector2(-w, d) * 0.5]
+	var wire := Color(0.35, 0.34, 0.32)
+	for i in 4:
+		var a: Vector2 = corners[i]
+		var b: Vector2 = corners[(i + 1) % 4]
+		var n := int(a.distance_to(b) / 3.0)
+		for j in n + 1:
+			var p := a.lerp(b, float(j) / n)
+			if i == 2 and absf(p.x - o.x) < 3.0:          # (the gate's gap)
+				continue
+			var g := ground(p.x, p.y)
+			beam(g - Vector3.UP * 0.3, g + Vector3.UP * 2.6, 0.06, DARK.lightened(0.1))
+			if j < n:
+				var q := a.lerp(b, float(j + 1) / n)
+				if not (i == 2 and absf(q.x - o.x) < 3.0):
+					var g2 := ground(q.x, q.y)
+					for h: float in [0.5, 1.2, 1.9, 2.5]:
+						beam(g + Vector3.UP * h, g2 + Vector3.UP * h, 0.012, wire)
+			blocks.append([p.x, p.y, 0.9])
+	var t := ground(corners[0].x + 3.0, corners[0].y + 3.0)          # the watchtower
+	for s2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		beam(t + Vector3(s2.x * 1.2, -0.3, s2.y * 1.2), t + Vector3(s2.x * 1.0, 5.5, s2.y * 1.0), 0.09, LOG)
+	box(t + Vector3.UP * 5.5, Vector3.RIGHT, Vector3.BACK, Vector3(2.8, 0.15, 2.8), PLANK)
+	box(t + Vector3.UP * 7.2, Vector3.RIGHT, Vector3.BACK, Vector3(3.2, 0.12, 3.2), DARK)
+	_finish()
+	var leaves: Array = []
+	for s2: float in [-1.0, 1.0]:
+		var leaf := Node3D.new()
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(2.8, 2.4, 0.08)
+		bm.material = town._paintbox(Color(0.30, 0.30, 0.29), 0.6, 0.4)
+		mi.mesh = bm
+		mi.position = Vector3(-s2 * 1.4, 1.2, 0)
+		leaf.add_child(mi)
+		leaf.position = ground(o.x + s2 * 2.9, o.y + d * 0.5)
+		add_child(leaf)
+		leaves.append(leaf)
+	for x in range(-2, 3):
+		camp_gate.append([o.x + x * 1.2, o.y + d * 0.5, 0.9])
+	return leaves
+
+
+## A house hit from the air: fire in its roof, a column of smoke, rubble in the street. rebuild() takes it all away again.
+var _ruins: Array[Node3D] = []
+func ruin(at: Vector2, tall: float) -> void:
+	var n := Node3D.new()
+	add_child(n)
+	var g := ground(at.x, at.y)
+	_begin()
+	for i in 14:
+		var h := absi(hash([at, i]))
+		var o := g + Vector3(float(h % 90) / 10.0 - 4.5, 0.1, float((h / 90) % 90) / 10.0 - 4.5)
+		box(o, Vector3.RIGHT.rotated(Vector3.UP, h % 7), Vector3.BACK.rotated(Vector3.UP, h % 7), Vector3(0.6 + float(h % 5) * 0.2, 0.3 + float(h % 3) * 0.25, 0.5 + float(h % 4) * 0.2), Color(0.42, 0.38, 0.34).darkened(0.08 * float(h % 4)))
+	var rubble := _finish(false)
+	rubble.reparent(n)
+	var before := get_child_count()
+	_fire(g + Vector3.UP * tall, true, 1.8)                # (fire up in the roof: its logs aren't wanted there)
+	var made: Array[Node] = []
+	for i in range(before, get_child_count()):
+		made.append(get_child(i))
+	for c: Node in made:
+		c.reparent(n)
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).visible = false
+	var p := CPUParticles3D.new()
+	p.amount = 18
+	p.lifetime = 16.0
+	p.preprocess = 16.0
+	p.direction = Vector3(0.2, 1, 0.05)
+	p.spread = 8.0
+	p.gravity = Vector3(0.4, 0.2, 0.1)
+	p.initial_velocity_min = 2.5
+	p.initial_velocity_max = 3.5
+	var g2 := Gradient.new()
+	g2.colors = PackedColorArray([Color(0.1, 0.09, 0.09, 0.0), Color(0.12, 0.11, 0.11, 0.6), Color(0.3, 0.3, 0.3, 0.0)])
+	g2.offsets = PackedFloat32Array([0.0, 0.1, 1.0])
+	p.color_ramp = g2
+	p.mesh = _puff(9.0, false)
+	p.position = g + Vector3.UP * (tall + 1.0)
+	p.visibility_range_end = 2500.0
+	n.add_child(p)
+	_ruins.append(n)
+
+
+func rebuild() -> void:
+	for n in _ruins:
+		for l in n.get_children():
+			if l is OmniLight3D:
+				_fires.erase(l)
+				fire_nodes.erase(l)
+		n.queue_free()
+	_ruins.clear()
+
+
+## The long table of 15 August, on the Rynek
+func table_at(o: Vector2, along: float) -> void:
+	for t: float in [-4.0, 4.0]:
+		var g := ground(o.x, o.y + t)
+		box(g + Vector3.UP * 0.74, Vector3.RIGHT, Vector3.BACK, Vector3(along, 0.08, 1.1), Color(0.93, 0.92, 0.88))
+		for i in int(along / 2.5):
+			for s2: float in [-0.4, 0.4]:
+				beam(g + Vector3(-along * 0.5 + 1.0 + i * 2.5, 0, s2), g + Vector3(-along * 0.5 + 1.0 + i * 2.5, 0.74, s2), 0.04, PLANK)
+		for i in int(along * 2.2):
+			var h := absi(hash([i, t]))
+			var p := g + Vector3(-along * 0.5 + 0.4 + i * 0.45, 0.82, -0.35 + 0.1 * float(h % 8))
+			var q: Array = [[Color(0.86, 0.76, 0.52), Vector3(0.22, 0.06, 0.22)], [Color(0.62, 0.40, 0.20), Vector3(0.32, 0.15, 0.22)], [Color(0.80, 0.70, 0.55), Vector3(0.14, 0.14, 0.14)], [Color(0.65, 0.12, 0.10), Vector3(0.16, 0.12, 0.16)]][h % 4]
+			box(p, Vector3.RIGHT, Vector3.BACK, q[1], q[0])
+	_finish()
+
+
+
 func _sandbag_line(a: Vector2, b: Vector2, tall: float) -> void:
 	var p := Vector3(a.x, 0, a.y)
 	var q := Vector3(b.x, 0, b.y)

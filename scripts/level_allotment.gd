@@ -108,7 +108,6 @@ func _level_ready() -> void:
 	for c: Node3D in town.era.charges:                    # (yesterday's charges are in the river)
 		c.visible = false
 	town.era.raise_flag()
-	town.era.set_hour("day")                              # (the town at war starts at dusk; this is the next morning)
 	town.era.castle_lit(false)
 	_hospital = OmniLight3D.new()                         # a light in a window of the old hospital
 	_hospital.light_color = Color(1.0, 0.85, 0.6)

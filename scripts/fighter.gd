@@ -24,9 +24,17 @@ const KINDS := {
 	"scout": {"side": 1, "hp": 900, "speed": 6.0, "dmg": 7, "reach": 75.0, "every": 2.8, "how": "mg", "gold": 30, "armour": 0.3},
 	"trooper": {"side": 0, "hp": 170, "speed": 3.8, "dmg": 16, "reach": 60.0, "every": 1.5, "how": "gun", "gold": 0},
 	"priest": {"side": 0, "hp": 60, "speed": 2.5, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
+	# ---- 2032 (phase 9): their machines; our heroes and allies
+	"drone": {"side": 1, "hp": 40, "speed": 8.0, "dmg": 6, "reach": 45.0, "every": 2.0, "how": "gun", "gold": 6},
+	"robot": {"side": 1, "hp": 520, "speed": 2.2, "dmg": 8, "reach": 60.0, "every": 2.4, "how": "mg", "gold": 20, "armour": 0.35},
+	"hero": {"side": 0, "hp": 6000, "speed": 7.0, "dmg": 140, "reach": 2.6, "every": 0.75, "how": "punch", "gold": 0, "wind": 0.2},
+	"leader": {"side": 0, "hp": 4000, "speed": 4.0, "dmg": 26, "reach": 60.0, "every": 1.1, "how": "gun", "gold": 0},
+	"ally": {"side": 0, "hp": 220, "speed": 3.9, "dmg": 16, "reach": 60.0, "every": 1.4, "how": "gun", "gold": 0},
 }
-const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest"]
-const MACHINES := ["ram", "horse", "cart", "scout"]          # not people
+const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest",
+	"drone", "robot", "hero", "leader", "ally"]
+const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot"]          # not people
+const FLIES := 14.0                # how high a drone keeps
 
 var level: Node
 var id := 0                       # below zero, so it can't be mistaken for a player
@@ -82,6 +90,13 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	if k == "ram":
 		folk._body.visible = false
 		folk.add_child(l.town.era.ram_mesh())
+	if k == "drone":
+		folk._body.visible = false
+		folk.add_child(preload("res://scripts/war_town.gd").drone())
+		Sfx.burn(self, "drone", 90.0, -4.0)
+	if k == "robot":
+		folk._body.visible = false
+		folk.add_child(Folk.robot())
 	if k == "scout":
 		folk._body.visible = false
 		folk.add_child(Folk.scout_car())
@@ -89,8 +104,8 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	add_child(folk)
 	var cs := CollisionShape3D.new()
 	var c := CapsuleShape3D.new()
-	c.radius = 0.62 if folk.riding else (1.05 if k == "scout" else 0.38)
-	c.height = 2.35 if folk.riding else (2.2 if k == "scout" else 1.85)
+	c.radius = 0.62 if folk.riding else (1.05 if k in ["scout", "robot"] else (0.7 if k == "drone" else 0.38))
+	c.height = 2.35 if folk.riding else (2.2 if k == "scout" else (3.2 if k == "robot" else (1.4 if k == "drone" else 1.85)))
 	cs.shape = c
 	cs.position.y = c.height * 0.5
 	add_child(cs)
@@ -106,6 +121,10 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 func heart() -> Vector3:
 	if kind in ["ram", "scout"]:
 		return global_position + Vector3.UP * 1.3
+	if kind == "robot":
+		return global_position + Vector3.UP * 2.0
+	if kind == "drone":
+		return global_position + Vector3.UP * 0.7
 	return global_position + Vector3.UP * (1.7 if folk.riding else 1.15)
 
 
@@ -119,6 +138,8 @@ func hit(arm: int, from: Vector3, at := Vector3.ZERO) -> void:
 func muzzle() -> Vector3:
 	if kind == "scout":
 		return global_position + Vector3.UP * 2.35 + global_basis * Vector3(0, 0, -1.3)
+	if kind in ["robot", "drone"]:
+		return heart() + global_basis * Vector3(0, -0.2, -0.9)
 	return heart() + Vector3.UP * 0.3 + global_basis * Vector3(0.1, 0, -0.6)
 
 
@@ -128,8 +149,14 @@ func fall(dir: Vector3) -> void:
 	down = true
 	collision_layer = 0
 	remove_from_group("target")
-	if kind == "scout":                   # it burns where it stops
+	if kind in ["scout", "robot"]:        # it burns where it stops
 		level.wreck(self)
+		return
+	if kind == "drone":                   # it falls out of the sky
+		level.sound("blast", heart(), -6.0)
+		var fall := create_tween()
+		fall.tween_property(self, "global_position:y", level.town.floor_at(global_position.x, global_position.z), 0.9).set_ease(Tween.EASE_IN)
+		fall.tween_callback(queue_free)
 		return
 	folk.fall(dir)
 	level.sound("groan" if kind == "utopek" else "hurt", heart())
@@ -205,6 +232,9 @@ func think(dt: float) -> void:
 		return
 	if kind == "ram":
 		_roll(dt)
+		return
+	if kind == "drone":
+		_hover(dt)
 		return
 	if fleeing:
 		_go(post, float(d["speed"]) * 1.35, dt)
@@ -290,6 +320,28 @@ func _roll(dt: float) -> void:
 			level.hit_gate(float(d["dmg"]))
 
 
+## A drone: straight there through the air, keeps some way off and above, shoots when it can see you
+func _hover(dt: float) -> void:
+	if _look_t <= 0.0:
+		_look_t = randf_range(0.5, 0.9)
+		target = level.choose(self)
+	var to: Vector3 = level.place_of(target) if target != 0 else Vector3.INF
+	var aim := post if to == Vector3.INF else to + (global_position - to).normalized() * 16.0
+	if aim == Vector3.INF:
+		return
+	var flat := Vector3(aim.x - global_position.x, 0, aim.z - global_position.z)
+	var v := flat.limit_length(float(d["speed"]) * dt)
+	var p := global_position + v
+	var floor_: float = level.town.floor_at(p.x, p.z)
+	p.y = lerpf(global_position.y, maxf(floor_ + FLIES, level.town.height(p.x, p.z) + FLIES), minf(1.0, dt * 2.0))
+	global_position = p
+	speed_now = v.length() / maxf(dt, 0.001)
+	if to != Vector3.INF:
+		_turn(to - global_position, dt, 5.0)
+		if _flat(to) < float(d["reach"]) and _cool <= 0.0 and level.sees(heart(), to + Vector3.UP * 1.2):
+			_begin(0.2)
+
+
 func _begin(secs: float) -> void:
 	_wind = secs
 	_wind_at = target
@@ -320,7 +372,7 @@ func _burst(key: int, n: int) -> void:
 
 ## Knocked back a little by a blow, and put off their stroke
 func stagger(dir: Vector3, k: float) -> void:
-	if kind in ["heavy", "ram", "chief", "scout"] or folk.riding:
+	if kind in ["heavy", "ram", "chief", "scout", "robot", "drone", "hero", "leader"] or folk.riding:
 		return
 	var away := Vector3(dir.x, 0, dir.z).normalized()
 	_move(away * 0.55 * k)
