@@ -45,8 +45,10 @@ func _grow(k: Vector2i) -> MultiMeshInstance3D:
 		var z := (k.y + rng.randf()) * TILE
 		if absf(x) > town.half - 5.0 or absf(z) > town.half - 5.0:
 			continue
-		var a: Color = town.pixel(0, x, z)
-		var b: Color = town.pixel(1, x, z)
+		var jx := x + rng.randf_range(-0.55, 0.55)
+		var jz := z + rng.randf_range(-0.55, 0.55)
+		var a: Color = town.pixel(0, jx, jz)
+		var b: Color = town.pixel(1, jx, jz)
 		var c: Color = town.pixel(2, x, z)
 		if a.r + a.g + a.b * 0.8 + b.r + b.g + c.g * 0.9 + c.b > 0.3 or town.pixel(3, x, z).r > 0.02 or (c.r > 0.5 and rng.randf() > 0.3) or (b.b > 0.5 and rng.randf() > 0.45):
 			continue

@@ -1,5 +1,6 @@
 // The front of every house in Racibórz. UV = metres along and up the wall, UV2 = the wall's length and the height of
-// its eaves, COLOR.rgb = plaster, COLOR.a = kind of building / 16 (0 shed, 1 house, 2 tenement, 3 flats, 4 works, 5 church, 6 castle, 7 a house with arches, 8 flats with balconies, 9 the old hospital, 10 ribbed metal).
+// its eaves, COLOR.rgb = plaster, COLOR.a = kind of building / 16 (0 shed, 1 house, 2 tenement, 3 flats, 4 works, 5 church, 6 castle, 7 a house with arches, 8 flats with balconies, 9 the old hospital, 10 ribbed metal,
+// 11 the prison, 12 the court, 13 the post office).
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 
@@ -43,12 +44,14 @@ void fragment() {
 	float h0 = hash(seed.xy + seed.z + floor(len * 3.0));
 
 	bool arcade = kind == 7, balcony = kind == 8, arched = kind == 9, ribbed = kind == 10;
-	if (arched) kind = 2;
+	bool jail = kind == 11, court = kind == 12, post = kind == 13;
+	if (arched || court || post) kind = 2;
+	if (jail) kind = 4;
 	if (arcade) kind = 2;
 	if (balcony) kind = 3;
-	bool brick = arched || (kind == 5 && base.r > base.g * 1.4) || (kind == 4 && base.r > base.g * 1.4) || (kind == 0 && base.r > base.g * 1.4) || ((kind == 2 || kind == 3) && base.r > base.g * 2.6);
+	bool brick = arched || jail || post || (kind == 5 && base.r > base.g * 1.4) || (kind == 4 && base.r > base.g * 1.4) || (kind == 0 && base.r > base.g * 1.4) || ((kind == 2 || kind == 3) && base.r > base.g * 2.6);
 	if (!brick && kind != 5 && kind != 6) {                  // old plaster is never a pure colour
-		col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, 0.66) * 0.94;
+		col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, kind == 3 ? 0.86 : 0.70) * 0.94;
 	}
 	if (brick) {
 		vec4 b = bricks(p, aa);
@@ -66,8 +69,12 @@ void fragment() {
 	if (arched) { fh = 4.3; sp = 2.7; win = vec2(0.62, 1.22); first = 1.1; }
 	if (kind == 6) { fh = 4.0; sp = 4.4; win = vec2(0.5, 0.8); first = 1.4; }
 	if (kind == 4) { fh = 4.6; sp = 3.6; win = vec2(1.3, 1.25); first = 1.0; }
+	if (jail) { fh = 3.4; sp = 2.7; win = vec2(0.40, 0.52); first = 0.8; }
+	if (court) { fh = 5.9; sp = 3.5; win = vec2(0.62, 1.22); first = -0.1; }
+	if (post) { fh = 5.0; sp = 3.2; win = vec2(0.72, 1.30); first = 0.9; }
 	float floors = floor((eave - first + 0.35) / fh);
-	float cols = floor((len - 0.5) / sp);
+	float cols = floor((len - 0.4) / sp + (kind == 6 ? 0.0 : 0.38));
+	if (cols > 0.5 && kind != 6) sp = (len - 0.5) / cols;             // spread evenly, so no wall is left blank
 	vec2 g = vec2(p.x - (len - cols * sp) * 0.5, p.y - first);
 	vec2 id = floor(g / vec2(sp, fh));
 	bool inside = id.x >= 0.0 && id.x < cols && id.y >= 0.0 && id.y < floors;
@@ -118,7 +125,9 @@ void fragment() {
 		float cx = floor(gx / sp);
 		if (cols > 0.0 && cx >= 0.0 && cx < cols) {
 			float x = gx - (cx + 0.5) * sp;
+			bool tower = eave > 17.0 && len < 9.5;                 // a tower: a lower window, and louvres where the bells hang
 			float lo = min(3.2, eave * 0.28), hi = eave - 2.2;
+			if (tower) { bool bell = p.y > eave - 7.0; lo = bell ? eave - 6.2 : lo; hi = bell ? eave - 2.0 : min(hi, 12.0); }
 			float w = min(0.62, len * 0.2);
 			float top = hi - pow(abs(x) / w, 1.5) * 1.5;
 			float inwin = (1.0 - smoothstep(w - aa, w + aa, abs(x))) * smoothstep(lo - aa, lo + aa, p.y) * (1.0 - smoothstep(top - aa, top + aa, p.y));
@@ -127,6 +136,7 @@ void fragment() {
 			vec2 pane = abs(fract(vec2(x * 1.6 + 0.5, p.y * 1.1)) - 0.5);
 			float lead = smoothstep(0.43, 0.47, max(pane.x, pane.y));
 			vec3 glass = mix(vec3(0.05, 0.07, 0.11), vec3(0.10, 0.05, 0.06), hash(floor(vec2(x * 1.6 + 0.5, p.y * 1.1)) + cx));
+			if (tower && p.y > eave - 7.0) { glass = vec3(0.05, 0.035, 0.025) * (0.5 + fract(p.y * 3.2)); lead = 0.0; }
 			col = mix(col, mix(glass, vec3(0.03), lead), inwin);
 			rough = mix(rough, 0.22, inwin * (1.0 - lead));
 			spec = mix(spec, 0.6, inwin);
@@ -134,10 +144,10 @@ void fragment() {
 		}
 		float butt = smoothstep(0.1, 0.0, abs(p.y - 1.1));
 		col = mix(col, vec3(0.27, 0.23, 0.18), butt * 0.6 + (p.y < 1.1 ? 0.35 : 0.0));
-	} else if (inside && len > 2.3 && kind != 0 && !(kind == 4 && r < 0.12)) {
+	} else if (inside && len > 2.3 && kind != 0 && !(kind == 4 && !jail && r < 0.12)) {
 		bool ground = id.y < 0.5;
 		bool door = ground && kind != 6 && kind != 4 && abs(id.x - floor(cols * h0)) < 0.5 && len > 5.0;
-		bool shop = ground && kind == 2 && !arched && len > 6.0 && h0 > 0.35 && !door;
+		bool shop = ground && kind == 2 && !arched && !court && !post && len > 6.0 && h0 > 0.35 && !door;
 		vec2 hs = win;
 		vec2 c = q;
 		if (shop) { hs = vec2(sp * 0.42, 1.12); c.y += 0.22; }
@@ -166,6 +176,7 @@ void fragment() {
 			float pane = box(c, hs - fr, aa) * (arched ? 1.0 - smoothstep(-aa, aa, c.y - (hs.y - 0.09 - 0.30 * pow(abs(c.x) / hs.x, 2.0))) : 1.0);
 			float mull = 1.0 - smoothstep(0.028, 0.028 + aa, abs(c.x));
 			float trans = 1.0 - smoothstep(0.028, 0.028 + aa, abs(c.y - hs.y * 0.38));
+			if (jail) { mull = 1.0 - smoothstep(0.014, 0.014 + aa, abs(mod(c.x + 0.06, 0.12) - 0.06)); trans = 1.0 - smoothstep(0.014, 0.014 + aa, abs(c.y)); }
 			if (shop) { mull = 1.0 - smoothstep(0.03, 0.03 + aa, abs(abs(c.x) - hs.x * 0.5)); trans = 0.0; }
 			float gl = pane * (1.0 - max(mull, kind == 3 ? 0.0 : trans));
 			vec3 frame = (kind == 4) ? vec3(0.06, 0.07, 0.075) : mix(vec3(0.70, 0.68, 0.64), vec3(0.12, 0.06, 0.03), arched ? 0.0 : step(0.62, h0));
@@ -184,7 +195,20 @@ void fragment() {
 		col = mix(col, vec3(0.09, 0.06, 0.04) * (0.8 + 0.3 * step(0.5, fract(p.x * 4.0))), d);
 	}
 
-	if (kind == 2 && !arcade && !ribbed) {                             // cornice and a band between the shop and the flats
+	if (court) {                                            // a yellow ground floor cut like big stones, cream above, a cornice with teeth
+		if (p.y < 5.7 && glow <= 0.0 && rough > 0.7) {
+			float joint = 1.0 - smoothstep(0.02, 0.02 + aa, abs(mod(p.y, 0.62) - 0.31));
+			col = mix(col * vec3(0.92, 0.80, 0.55), col * 0.45, joint * 0.5);
+		}
+		float ledge = box(vec2(0.0, p.y - 5.75), vec2(1e4, 0.16), aa) + box(vec2(0.0, p.y - eave + 0.35), vec2(1e4, 0.30), aa);
+		float teeth = box(vec2(0.0, p.y - eave + 0.95), vec2(1e4, 0.16), aa) * step(0.5, fract(p.x / 0.5));
+		col = mix(col, min(base.rgb * 1.15, vec3(0.85)), clamp(ledge + teeth, 0.0, 1.0) * 0.9);
+	}
+	if (post) {                                             // bands of pale stone between the floors
+		float st = box(vec2(0.0, p.y - 0.8), vec2(1e4, 0.13), aa) + box(vec2(0.0, p.y - 5.35), vec2(1e4, 0.20), aa) + box(vec2(0.0, p.y - 6.3), vec2(1e4, 0.09), aa) + box(vec2(0.0, p.y - eave + 0.3), vec2(1e4, 0.26), aa);
+		col = mix(col, vec3(0.42, 0.36, 0.25) * (0.85 + 0.3 * n2.r), clamp(st, 0.0, 1.0) * 0.9 * (glow > 0.0 ? 0.0 : 1.0));
+	}
+	if (kind == 2 && !arcade && !ribbed && !court && !post && floors > 1.5) {                             // cornice and a band between the shop and the flats
 		float band = box(vec2(0.0, p.y - (first + fh - 0.08)), vec2(1e4, 0.10), aa) + box(vec2(0.0, p.y - eave + 0.22), vec2(1e4, 0.20), aa);
 		col = mix(col, min(base.rgb * 1.25 + 0.03, vec3(0.8)), clamp(band, 0.0, 1.0) * 0.8 * step(4.0, eave));
 	}
@@ -204,6 +228,12 @@ void fragment() {
 		glow *= 1.0 - on_;
 	}
 	if (kind == 3) {                                        // the joints of a block of flats
+		// most blocks were insulated and painted in two colours
+		float hb = hash(seed.xy + seed.z * 0.7);
+		vec3 two = hb < 0.25 ? vec3(0.60, 0.33, 0.13) : (hb < 0.5 ? vec3(0.27, 0.40, 0.22) : (hb < 0.75 ? vec3(0.62, 0.44, 0.14) : vec3(0.24, 0.33, 0.42)));
+		float where_ = hb < 0.34 ? step(p.y, first + fh - 0.35) : (hb < 0.70 ? step(3.5, mod(id.x + 1.0, 5.0)) * step(0.0, id.x) * step(id.x, cols - 1.0) : step(eave - fh, p.y));
+		if (glow <= 0.0 && rough > 0.85 && !balcony) col = mix(col, mix(base.rgb, two, 0.62) * (0.9 + 0.2 * n1.r), where_ * 0.85);
+		col = mix(col, vec3(0.20, 0.205, 0.21), smoothstep(eave - 0.24 - aa, eave - 0.24 + aa, p.y) * step(5.0, eave));
 		float jt = 1.0 - smoothstep(0.012, 0.012 + aa, min(abs(fract(p.y / 2.8 - 0.19) - 0.5) * 2.8, 1e3));
 		col *= 1.0 - 0.18 * jt;
 	}
@@ -212,7 +242,7 @@ void fragment() {
 		col = mix(col, vec3(0.17, 0.155, 0.135), pl * 0.7 * (glow > 0.0 ? 0.0 : 1.0));
 	}
 	// rain and street dirt
-	float dirt = smoothstep(2.4, 0.0, p.y + n1.g * 1.4) * 0.4 + smoothstep(eave - 1.8, eave + 0.2, p.y + n1.r * 0.8) * 0.25 + smoothstep(0.5, 0.85, texture(noise_tex, vec2((wp.x + wp.z) * 0.16, wp.y * 0.018)).r) * 0.22;
+	float dirt = smoothstep(2.0, 0.0, p.y + n1.g * 1.4) * 0.30 + smoothstep(eave - 1.8, eave + 0.2, p.y + n1.r * 0.8) * 0.25 + smoothstep(0.55, 0.9, texture(noise_tex, vec2((wp.x + wp.z) * 0.31, wp.y * 0.03)).r) * smoothstep(5.0, 0.0, eave - p.y) * 0.16;
 	col *= 1.0 - dirt * (1.0 - glow * 0.6);
 	ALBEDO = col;
 	ROUGHNESS = rough;

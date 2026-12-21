@@ -63,9 +63,10 @@ void fragment() {
 	col = mix(col, mix(vec3(0.070, 0.060, 0.052), vec3(0.150, 0.132, 0.115), n2.b) * (0.6 + 0.7 * n2.a), rl);
 
 	float as = smoothstep(0.5 - w, 0.5 + w, a.r);
-	float kerb = smoothstep(0.18, 0.5, a.r) * (1.0 - as) * k;
-	col = mix(col, vec3(0.30, 0.29, 0.27), kerb * 0.8);
+	float kerb = smoothstep(0.33 - w, 0.33 + w, a.r) * (1.0 - as) * k;                // a kerbstone, 20 cm wide, with a dark gutter beside it
+	col = mix(col, vec3(0.245, 0.238, 0.225) * (0.8 + 0.3 * n2.g), kerb * 0.9);
 	col = mix(col, vec3(0.050, 0.050, 0.052) * (0.8 + 0.35 * n2.g) * (0.82 + 0.36 * n1.r), as);
+	col *= 1.0 - 0.45 * smoothstep(0.50, 0.53, a.r) * smoothstep(0.66, 0.54, a.r) * k;
 	rough = mix(rough, 0.88, as);
 	float cb = smoothstep(0.5 - w, 0.5 + w, a.g);                                   // cobbles
 	vec2 st = setts(wp.xz * mat2(vec2(0.97, 0.24), vec2(-0.24, 0.97)), vec2(0.20, 0.15), 0.006, aa);

@@ -26,6 +26,10 @@ func build() -> void:
 	_duke_gallery()
 	_well()
 	_prison_tower()
+	_court()
+	_post()
+	_water_tower()
+	_jail_wall()
 	_park()
 	_halinka()
 	var solid := _finish(true)
@@ -161,6 +165,9 @@ func _parapet(p: Array) -> void:
 	if p[0] == "bands":
 		_bands(p)
 		return
+	if p[0] == "merlons":
+		_merlons(p)
+		return
 	var a := Vector3(p[1], p[5] - town_low(), p[2])
 	var b := Vector3(p[3], p[5] - town_low(), p[4])
 	var n := Vector3(p[6], 0, p[7])
@@ -289,6 +296,154 @@ func _bands(p: Array) -> void:
 		box(Vector3(o.x, foot, o.z) + n * 0.06, x, n, Vector3(0.72, p[5] - foot, 0.14), trim)
 	for y in [p[5] - 0.45, ground(a.x, a.z).y + 3.95]:
 		box(Vector3(0, y, 0) + Vector3((a.x + b.x) * 0.5, 0, (a.z + b.z) * 0.5) + n * 0.1, x, n, Vector3(l, 0.34, 0.3), trim)
+
+
+## Battlements: the prison has them on nearly every wall
+func _merlons(p: Array) -> void:
+	var a := Vector3(p[1], p[5], p[2])
+	var b := Vector3(p[3], p[5], p[4])
+	var n := Vector3(p[6], 0, p[7])
+	var x := (b - a).normalized()
+	var l := a.distance_to(b)
+	var brick := Color(p[8], p[9], p[10])
+	box((a + b) * 0.5 - n * 0.14 - Vector3.UP * 0.35, x, n, Vector3(l + 0.3, 0.3, 0.62), brick.darkened(0.15))
+	box((a + b) * 0.5 - n * 0.16, x, n, Vector3(l, 0.45, 0.42), brick)
+	var k := maxi(1, int(roundf(l / 1.7)))
+	for i in k + 1:
+		var o := a + x * clampf(l * i / k, 0.42, maxf(l - 0.42, 0.42)) - n * 0.16 + Vector3.UP * 0.45
+		box(o, x, n, Vector3(0.84, 0.75, 0.42), brick)
+		box(o + Vector3.UP * 0.75, x, n, Vector3(0.94, 0.1, 0.52), brick.lightened(0.12))
+
+
+## The court: eight flat columns, a gable over them, steps and a doorway
+func _court() -> void:
+	var a := Vector3(-56.4, 0, 301.1)
+	var b := Vector3(-67.9, 0, 323.2)
+	var x := (b - a).normalized()
+	var n := Vector3(-x.z, 0, x.x)
+	if n.x < 0.0:
+		n = -n
+	var l := a.distance_to(b)
+	var low := 9.1
+	var top := low + 18.95
+	var cream := Color(0.93, 0.91, 0.86)
+	for i in 8:
+		var o := a + x * (0.55 + (l - 1.1) * i / 7.0) + n * 0.12
+		o.y = low + 5.95
+		box(o, x, n, Vector3(1.25, 0.45, 0.42), cream)
+		box(o + Vector3.UP * 0.45, x, n, Vector3(0.95, 10.9, 0.32), cream)
+		box(o + Vector3.UP * 11.35, x, n, Vector3(1.3, 0.5, 0.46), cream.lightened(0.2))
+	var mid := (a + b) * 0.5
+	mid.y = top
+	box(mid + n * 0.1 - Vector3.UP * 0.9, x, n, Vector3(l + 0.5, 0.9, 0.7), cream)
+	box(mid + n * 0.1, x, n, Vector3(l + 1.3, 0.28, 1.5), cream.lightened(0.2))
+	var p := mid + n * 0.35 + Vector3.UP * 0.28
+	var peak := 3.0
+	st.set_color(cream)
+	tri(p - x * (l * 0.5 + 0.3), p + x * (l * 0.5 + 0.3), p + Vector3.UP * peak)
+	for s: float in [-1.0, 1.0]:                             # the sloping edges, and the roof behind them
+		var q := p + x * (l * 0.5 + 0.65) * s + n * 0.45
+		var t := p + Vector3.UP * (peak + 0.12) + n * 0.45
+		st.set_color(cream.lightened(0.2))
+		quad(q, t, t + Vector3.UP * 0.32, q + Vector3.UP * 0.32)
+		quad(q, t, t - n * 0.5, q - n * 0.5)
+		st.set_color(Color(0.55, 0.57, 0.57))
+		quad(q + Vector3.UP * 0.32, t + Vector3.UP * 0.32, t + Vector3.UP * 0.32 - n * 9.0, q + Vector3.UP * 0.32 - n * 9.0)
+	_disc(p + Vector3.UP * peak * 0.40 + n * 0.05, x, n, 0.75, cream.darkened(0.18))
+	var door := mid
+	door.y = town.height(mid.x + n.x, mid.z + n.z)
+	for i in 6:
+		box(door + n * (0.5 + 0.32 * (5 - i)) - Vector3.UP * 0.35, x, n, Vector3(5.2 + 0.5 * (5 - i), 0.35 + 0.16 * (i + 1), 0.7), Color(0.55, 0.53, 0.49))
+	for s: float in [-1.0, 1.0]:
+		box(door + x * 1.75 * s + n * 0.55 + Vector3.UP * 0.8, x, n, Vector3(0.6, 3.5, 0.7), cream)
+	box(door + n * 0.6 + Vector3.UP * 4.3, x, n, Vector3(4.8, 0.5, 1.0), cream.lightened(0.15))
+	box(door + n * 0.12 + Vector3.UP * 0.8, x, n, Vector3(2.7, 3.4, 0.1), Color(0.24, 0.13, 0.08))
+	box(door + n * 0.15 + Vector3.UP * 0.8, x, n, Vector3(0.08, 3.4, 0.12), Color(0.12, 0.06, 0.04))
+
+
+## The post office: pale stone round its two gables and up its corners
+func _post() -> void:
+	var stone := Color(0.76, 0.71, 0.60)
+	var low := 3.7
+	var n := Vector3(-0.451, 0, -0.893)
+	var x := Vector3(0.893, 0, -0.451)
+	for g: Array in [[394.5, 13.2, 146.7, 396.7, 16.4, 145.6, 399.6, 12.2, 144.2], [414.6, 12.6, 136.6, 416.9, 16.4, 135.45, 419.5, 12.3, 134.2]]:
+		var a := Vector3(g[0], low + g[1], g[2])
+		var t := Vector3(g[3], low + g[4], g[5])
+		var b := Vector3(g[6], low + g[7], g[8])
+		for e: Array in [[a, t], [t, b]]:                     # steps of stone up both sides of the gable
+			for i in 5:
+				var q: Vector3 = e[0].lerp(e[1], (i + 0.5) / 5.0)
+				box(q + n * 0.08 - Vector3.UP * 0.35, x, n, Vector3(0.78, 0.95, 0.5), stone.darkened(0.04 * (i % 2)))
+		box(t + n * 0.08 + Vector3.UP * 0.5, x, n, Vector3(0.7, 0.7, 0.5), stone)
+		_cap(t + n * 0.08 + Vector3.UP * 1.2, x, n, 0.42, stone)
+		var m := (a + b) * 0.5
+		m.y = low + 11.4
+		box(m + n * 0.1 - Vector3.UP * 0.25, x, n, Vector3(3.1, 0.22, 0.4), stone)
+		for s: float in [-0.72, 0.72]:
+			box(m + x * s + n * 0.05, x, n, Vector3(1.3, 2.1, 0.12), stone)
+			window(m + x * s + n * 0.10 + Vector3.UP * 0.2, x, n, 0.95, 1.7, Color(0.86, 0.85, 0.80))
+		for c: Vector3 in [a, b]:                                # corner stones
+			for i in 22:
+				var y: float = town.height(c.x, c.z) + 0.2 + i * 0.5
+				if y < low + 11.8:
+					box(Vector3(c.x, y, c.z) + n * 0.05, x, n, Vector3(0.95 if i % 2 == 0 else 0.6, 0.46, 0.22), stone.darkened(0.03 * (i % 3)))
+
+
+## The brick water tower on ul. 1 Maja: eight sides, tall blind arches, a wider drum with round windows
+func _water_tower() -> void:
+	var o := Vector3(-5.4, 7.1, 1197.0)
+	var brick := Color(0.50, 0.31, 0.23)
+	var ring := func(y0: float, r0: float, y1: float, r1: float, col: Color) -> void:
+		st.set_color(col)
+		for i in 8:
+			var a := TAU * (i + 0.5) / 8.0
+			var b := TAU * (i + 1.5) / 8.0
+			var p := Vector3(cos(a), 0, sin(a))
+			var q := Vector3(cos(b), 0, sin(b))
+			quad(o + p * r0 + Vector3.UP * y0, o + q * r0 + Vector3.UP * y0, o + q * r1 + Vector3.UP * y1, o + p * r1 + Vector3.UP * y1)
+	ring.call(-12.0, 6.9, 2.2, 6.9, brick.darkened(0.12))
+	ring.call(2.2, 6.9, 2.6, 6.3, brick.lightened(0.1))
+	ring.call(2.6, 6.3, 21.5, 6.2, brick)
+	ring.call(21.5, 6.2, 23.2, 7.0, brick.darkened(0.08))
+	ring.call(23.2, 7.15, 23.7, 7.15, brick.lightened(0.12))
+	ring.call(23.7, 6.95, 30.6, 6.95, brick)
+	ring.call(30.6, 6.95, 31.4, 7.45, brick.darkened(0.1))
+	ring.call(31.4, 7.45, 32.5, 7.45, brick.lightened(0.05))
+	ring.call(32.5, 7.45, 33.2, 0.1, Color(0.30, 0.30, 0.31))
+	for i in 8:
+		var a := TAU * (i + 1.0) / 8.0
+		var n := Vector3(cos(a), 0, sin(a))
+		var x := Vector3(-n.z, 0, n.x)
+		var f := o + n * 6.2 * cos(PI / 8.0)
+		arch(f + Vector3.UP * 3.4, x, n, 3.3, 14.2, brick.darkened(0.22), 0.10)
+		arch(f + Vector3.UP * 3.7, x, n, 2.7, 13.9, brick.darkened(0.05), 0.13)
+		for y: float in [6.0, 10.5, 15.0]:
+			arch(f + Vector3.UP * y, x, n, 1.25, 1.2, Color(0.62, 0.45, 0.35), 0.16)
+			arch(f + Vector3.UP * (y + 0.15), x, n, 0.85, 1.1, DARK, 0.19)
+		var d := o + n * 6.95 * cos(PI / 8.0) + Vector3.UP * 27.2
+		_disc(d + n * 0.05, x, n, 1.05, Color(0.70, 0.62, 0.50))
+		_disc(d + n * 0.08, x, n, 0.80, DARK)
+		for k in 6:
+			_disc(d + n * 0.11 + x * cos(TAU * k / 6.0) * 0.48 + Vector3.UP * sin(TAU * k / 6.0) * 0.48, x, n, 0.17, Color(0.70, 0.62, 0.50))
+		var c := TAU * (i + 0.5) / 8.0
+		var q := Vector3(cos(c), 0, sin(c))
+		box(o + q * 6.95 + Vector3.UP * 23.7, q, Vector3(-q.z, 0, q.x), Vector3(0.6, 8.6, 0.9), brick.darkened(0.08))
+		box(o + q * 7.3 + Vector3.UP * 32.3, q, Vector3(-q.z, 0, q.x), Vector3(0.7, 1.1, 0.9), brick)
+
+
+## The wall round the prison
+func _jail_wall() -> void:
+	for w in town.head["jail"]:
+		var a := Vector3(w[0], 0, w[1])
+		var b := Vector3(w[2], 0, w[3])
+		var x := (b - a).normalized()
+		var n := Vector3(-x.z, 0, x.x)
+		var g := ground((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)
+		var l := a.distance_to(b)
+		box(g - Vector3.UP * 0.8, x, n, Vector3(l + 0.1, 5.6, 0.5), Color(0.38, 0.285, 0.245).darkened(0.05 * float(int(absf(a.x)) % 3)))
+		box(g + Vector3.UP * 4.8, x, n, Vector3(l + 0.1, 0.16, 0.7), Color(0.40, 0.38, 0.35))
+		box(Vector3(a.x, g.y - 0.8, a.z), x, n, Vector3(0.6, 5.8, 0.75), Color(0.33, 0.245, 0.21))
 
 
 # ------------------------------------------------------------------ the castle

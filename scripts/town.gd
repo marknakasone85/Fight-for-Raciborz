@@ -9,6 +9,7 @@ const Hud := preload("res://scripts/hud.gd")
 const Dummy := preload("res://scripts/dummy.gd")
 const Together := preload("res://scripts/together.gd")
 const Landmarks := preload("res://scripts/landmarks.gd")
+const Street := preload("res://scripts/street.gd")
 const Grass := preload("res://scripts/grass.gd")
 
 ## Places to jump to: name, x, z, which way to look (degrees, 0 = north), up or down
@@ -53,6 +54,11 @@ func _ready() -> void:
 	marks.town = self
 	add_child(marks)
 	marks.build()
+	var street := Street.new()
+	street.name = "Street"
+	street.town = self
+	add_child(street)
+	street.build()
 	together.name = "Together"
 	together.town = self
 	add_child(together)
@@ -741,12 +747,27 @@ func _shots(folder: String) -> void:
 	var list := [
 		["rynek", 8, 44, 1.7, -28, 5], ["rynek_n", -4, 40, 1.7, 2, 6], ["james", -14, 12, 1.7, 62, 9], ["east", -16, 34, 1.7, 95, 6], ["dluga", -14, 40, 1.7, -76, 8], ["gate", -8, -4, 1.7, -78, 5],
 		["farny", 10, 128, 1.7, 65, 12], ["bridge", 196, -262, 2.6, -22, 0], ["castle", 48, -392, 1.7, 8, 7], ["castle_e", 40, -432, 1.7, 98, 6], ["castle_gate", 118, -417, 1.7, -88, 5],
-		["station", 372, 262, 1.7, 40, 5], ["square", 404, 186, 1.7, -70, 8], ["halinka", 0, 0, 1.6, 0, 0], ["tower", 38, 328, 1.7, -58, 12], ["sundial", -44, 45, 1.7, 8, 24], ["museum", -207, -122, 1.7, -32, 22], ["strzecha", -690, -470, 1.7, 65, 9], ["court", -10, 330, 1.7, -60, 6],
+		["station", 372, 262, 1.7, 40, 5], ["square", 404, 186, 1.7, -70, 8], ["halinka", 0, 0, 1.6, 0, 0], ["tower", 38, 328, 1.7, -58, 12], ["sundial", -44, 45, 1.7, 8, 24], ["museum", -207, -122, 1.7, -32, 22], ["strzecha", -690, -470, 1.7, 65, 9], ["court", -34, 326, 1.7, -63, 14], ["post", 398, 116, 1.7, 158, 9], ["jail", -340, 1052, 1.7, -138, 9], ["water_tower", -48, 1176, 1.7, 116, 17], ["cars", 0, 0, 1.7, 0, 0], ["stop", 0, 0, 1.7, 0, 0], ["zebra", 0, 0, 1.7, 0, 0], ["corner", 0, 0, 1.7, 0, 0],
 		["dluga2", -196, -4, 1.7, -45, 6], ["dluga3", -128, 30, 1.7, -68, 6], ["roth2", 0, 0, 1.7, 0, 0], ["shell", 0, 0, 1.7, 0, 0], ["bema2", -150, 700, 1.7, -30, 8], ["roth", -196, 748, 2.4, -140, 1], ["bema", -38, 622, 1.7, -140, 8], ["above", -150, 420, 170.0, 12, -26], ["river", 40, -330, 26.0, 190, -10],
 		["bank", 150, -300, 3.0, -80, -3], ["roofs", -190, 130, 38.0, 55, -13], ["castle_air", 150, -560, 60.0, 215, -28],
 		["friends", -6, 41.2, 1.6, 180, -4], ["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],
 		["arm4", -14, 34, 1.66, 12, -2, 4], ["arm5", -14, 34, 1.66, 12, -2, 5], ["arm6", -14, 34, 1.66, 12, -2, 6], ["arm7", -14, 34, 1.66, 12, -2, 7],
 	]
+	if Settings.has_arg("audit"):          # random spots on real streets, looking along them: --audit=24 --seed=1
+		list = []
+		var r := RandomNumberGenerator.new()
+		r.seed = int(Settings.arg("seed", "1"))
+		var names: Array = head["streets"].keys()
+		while list.size() < int(Settings.arg("audit")):
+			var nm: String = names[r.randi() % names.size()]
+			var line: Array = head["streets"][nm][r.randi() % head["streets"][nm].size()]
+			var i := r.randi() % (line.size() - 1)
+			var a := Vector2(line[i][0], line[i][1])
+			var b := Vector2(line[i + 1][0], line[i + 1][1])
+			if a.distance_to(b) < 6.0 or absf(a.x) > 1050 or absf(a.y) > 1050:
+				continue
+			list.append(["audit%02d" % list.size(), a.x, a.y, 1.7, rad_to_deg(atan2(b.x - a.x, -(b.y - a.y))) + r.randf_range(-35, 35), 4])
+			print("AUDIT %02d %s at %d %d" % [list.size() - 1, nm, a.x, a.y])
 	for s in list:
 		if only.size() > 0 and not only.has(s[0]):
 			continue
@@ -759,6 +780,19 @@ func _shots(folder: String) -> void:
 			s[1] = q[0] - sin(q[2]) * 14.0
 			s[2] = q[1] - cos(q[2]) * 14.0
 			s[4] = 180.0 - rad_to_deg(q[2])
+		elif s[0] in ["cars", "stop", "zebra", "corner"]:       # the one nearest the middle of the town
+			var from: Vector2 = Vector2(float(Settings.arg("nx", "120")), float(Settings.arg("nz", "200")))
+			var best := 1e9
+			for q in head[{"cars": "cars", "stop": "stops", "zebra": "zebras", "corner": "corners"}[s[0]]]:
+				var o := Vector2(q[1], q[2]) if s[0] == "stop" else Vector2(q[0], q[1])
+				if o.distance_to(from) < best:
+					best = o.distance_to(from)
+					var turn: float = q[3] if s[0] == "stop" else (q[2][0][1] + PI / 2 + 0.3 if s[0] == "corner" else q[2] + (2.5 if s[0] == "cars" else 0.35))
+					var back: float = {"cars": 6.0, "stop": 7.0, "zebra": 11.0, "corner": 4.0}[s[0]]
+					s[1] = o.x + sin(turn) * back
+					s[2] = o.y + cos(turn) * back
+					s[4] = -rad_to_deg(turn)
+					s[5] = 9 if s[0] == "corner" else 0
 		elif s[0] == "shell":
 			var q: Array = head["park"]["shell"]
 			s[1] = q[0] + sin(q[2]) * 15.0 + 4.0

@@ -10,6 +10,7 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - `scripts/town.gd` builds everything from that file; `PLACES` = keys 1-9. `walker.gd` = you, `arms.gd` = weapons (`LIST`) and their models, `dummy.gd`, `hud.gd`.
 - `BYHAND` in build_map.py: colours, roofs, parapets and styles for single buildings (by characters 9-12 of their number). `scripts/landmarks.gd`: gatehouse, gallery, well, gateway, sundial,
   lamps, benches, fountains. `scripts/grass.gd`: grass near you.
+- `scripts/street.gd`: things of today (parked cars, crossings, street names, bus stops), all under /root/Town/Street, so a level in another age can leave them out. Their places come from build_map.py.
 - Heights: `material/*.asc` (1 m, not committed), lowered 0.40 m to match the buildings.
 - `shaders/walls.gdshader` draws every window and door from the wall's size and the kind of building; `ground.gdshader` draws the ground from three painted pictures.
 - Borrowed from Goat War Front (don't change that game from here): `scripts/battle/look.gd`, `props_trees.gd`, `shaders/foliage_*`, `sky_*`, `water_*`, `terrain_ground`.
@@ -23,13 +24,15 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 
 ## Checking
 - `tests/check.sh` (20 s, no window) must say ALL GOOD. `tests/shots.sh [names]` takes pictures into `shots/`, in a window off the screen.
+- `tests/shots.sh "" --audit=24 --seed=3` photographs 24 random street corners: the best way to find ugly places. The same seed gives the same corners, to compare before and after.
+  `tests/game.pl` runs the game for the tests and stops at once if a script doesn't load. Independent checks can run side by side; measure frames per second with nothing else running (45-60 on this Mac).
 - Colours in the map file are ordinary sRGB: the shaders turn them linear with pow 2.2. Colours written in a shader are already linear.
 - The height map's collision shape must be scaled evenly (Jolt), so heights are divided by the cell size.
 
 ## Known gaps
 - Buildings were measured in 2017. Done by hand from photos: the Rynek, ul. Długa's colours, the castle, the prison tower and town wall, the Holy Spirit church, the station square, the Strzecha,
-  the old hospital. The station is the one from 1979; it was pulled down in 2022 and the new one isn't in. Guesses: which colour belongs to which house in ul. Długa beyond the Rynek end,
-  where Halinka and the concert shell stand, Park Roth's islet. Not yet: the court's portico, the post office's gables, the water towers, the prison. The town looks modern in every era so far.
+  the old hospital, the court, the post office, the prison, the water tower on ul. 1 Maja. The station is the one from 1979; it was pulled down in 2022 and the new one isn't in. Guesses: which colour belongs to which house in ul. Długa beyond the Rynek end,
+  where Halinka and the concert shell stand, Park Roth's islet. The line of the prison's wall, the parked cars and the trees on the lawns are made up. Not yet: the gatehouse of the prison. The town looks modern in every era so far.
 - Check positions against the map files before building something by hand (`OIOR_L` has the historic walls; Commons photos have coordinates): the prison tower was first put 450 m away from where it stands.
 - Credit when released: GUGiK (Polish national mapping agency) data, and OpenStreetMap if any of it is used.
 

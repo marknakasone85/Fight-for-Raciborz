@@ -137,6 +137,12 @@ def measured(gx, gz):
 
 
 # ------------------------------------------------------------------ meshes
+def cross3(a, b):
+    """numpy's own cross is very slow for single vectors, and this is called 300,000 times"""
+    a0, a1, a2 = a; b0, b1, b2 = b
+    return np.array((a1 * b2 - a2 * b1, a2 * b0 - a0 * b2, a0 * b1 - a1 * b0), dtype=float)
+
+
 def triangulate(p, n):
     """Ear clipping on the face's own plane. p: Nx3, n: unit normal (outwards). Returns index triples."""
     a = int(np.argmax(np.abs(n)))
@@ -169,13 +175,73 @@ def triangulate(p, n):
     return out
 
 
+def eave_height(P, n):
+    """The model lets a church roof run down over every buttress: the height its long, straight edges have is the real eave"""
+    lo, hi = P[:, 1].min(), P[:, 1].max()
+    by = collections.Counter()
+    for a, b in zip(P, np.roll(P, -1, axis=0)):
+        if abs(a[1] - b[1]) < 0.15 and a[1] < lo + 0.6 * (hi - lo):
+            by[round((a[1] + b[1]) * 2.0) / 4.0] += math.hypot(a[0] - b[0], a[2] - b[2])
+    h = max(by, key=by.get) if by else lo
+    return h if h > lo + 0.25 else lo
+
+
+def cut(tri_, y):
+    """A triangle cut by the level y: (pieces above, pieces below)"""
+    out = ([], [])
+    for side, keep in enumerate((lambda q: q[1] >= y, lambda q: q[1] < y)):
+        poly = []
+        for a, b in zip(tri_, tri_[1:] + tri_[:1]):
+            if keep(a):
+                poly.append(a)
+            if keep(a) != keep(b):
+                poly.append(a + (b - a) * ((y - a[1]) / (b[1] - a[1])))
+        for i in range(1, len(poly) - 1):
+            out[side].append((poly[0], poly[i], poly[i + 1]))
+    return out
+
+
+def within(p, x, z):
+    c = False
+    for a, b in zip(p, p[1:] + p[:1]):
+        if (a[2] > z) != (b[2] > z) and x < (b[0] - a[0]) * (z - a[2]) / (b[2] - a[2]) + a[0]:
+            c = not c
+    return c
+
+
+def eaves(p, n, others, over, floor_y):
+    """The part of a roof that hangs out over the wall: [(outer edge a, b, wall a, b)] for each low, level side of the slope"""
+    d = np.array([n[0], 0.0, n[2]]); d /= np.linalg.norm(d)
+    drop = -math.hypot(n[0], n[2]) / n[1]
+    P = [np.array(q) for q in p]
+    mid = sum(P) / len(P)
+    out = []
+    for i, a in enumerate(P):
+        b = P[(i + 1) % len(P)]
+        e = b - a; l = math.hypot(e[0], e[2])
+        if l < 0.7 or abs(e[1]) > 0.1 * l or a[1] < floor_y - 0.12 or ((a + b) / 2 - mid) @ d < 0.05 or abs(e @ d) > 0.25 * l:
+            continue
+        m = (a + b) / 2 + d * 0.25
+        if any(within(o, m[0], m[2]) and max(q[1] for q in o) > a[1] - 0.5 for o in others):
+            continue
+        ends = []
+        for q, prev in ((a, P[i - 1]), (b, P[(i + 2) % len(P)])):          # follow the line of the hip, so two sides meet at the corner
+            h = q - prev; h[1] = 0
+            ln = np.linalg.norm(h)
+            g = h / ln if ln > 0.05 else d
+            g = g / (g @ d) if g @ d > 0.4 else d
+            ends.append(q + np.array([g[0], 0, g[2]]) * over + np.array([0, drop * over, 0]))
+        out.append((ends[0], ends[1], a, b))
+    return out
+
+
 PLASTER = [(0.89, 0.83, 0.68), (0.86, 0.76, 0.58), (0.80, 0.70, 0.58), (0.90, 0.87, 0.80), (0.78, 0.72, 0.64), (0.85, 0.70, 0.58),
            (0.74, 0.76, 0.68), (0.88, 0.80, 0.72), (0.70, 0.66, 0.60), (0.83, 0.79, 0.62), (0.77, 0.63, 0.52), (0.72, 0.74, 0.76)]
-BLOCK = [(0.88, 0.86, 0.80), (0.86, 0.80, 0.66), (0.80, 0.84, 0.82), (0.89, 0.82, 0.72), (0.82, 0.80, 0.78)]
+BLOCK = [(0.90, 0.85, 0.70), (0.91, 0.79, 0.55), (0.76, 0.83, 0.72), (0.91, 0.75, 0.60), (0.84, 0.82, 0.77), (0.90, 0.83, 0.62), (0.74, 0.80, 0.84), (0.88, 0.72, 0.64)]
 TILE = [(0.58, 0.35, 0.27), (0.53, 0.32, 0.25), (0.61, 0.39, 0.30), (0.47, 0.30, 0.25), (0.43, 0.31, 0.27), (0.56, 0.38, 0.30)]
-OLD = [(0.47, 0.37, 0.29), (0.70, 0.56, 0.38), (0.56, 0.58, 0.53), (0.72, 0.65, 0.53), (0.60, 0.50, 0.42), (0.76, 0.70, 0.60), (0.62, 0.42, 0.33),
-       (0.52, 0.47, 0.42), (0.80, 0.66, 0.47), (0.66, 0.62, 0.55), (0.74, 0.58, 0.50), (0.58, 0.55, 0.47)]
-STYLES = {"shed": 0, "house": 1, "tenement": 2, "block": 3, "works": 4, "church": 5, "castle": 6, "arcade": 7, "balconies": 8, "hospital": 9, "ribbed": 10}
+OLD = [(0.66, 0.48, 0.34), (0.80, 0.63, 0.40), (0.64, 0.69, 0.57), (0.83, 0.74, 0.56), (0.76, 0.60, 0.46), (0.86, 0.79, 0.65), (0.72, 0.47, 0.36),
+       (0.70, 0.62, 0.50), (0.86, 0.70, 0.46), (0.78, 0.73, 0.62), (0.82, 0.63, 0.53), (0.70, 0.67, 0.54)]
+STYLES = {"shed": 0, "house": 1, "tenement": 2, "block": 3, "works": 4, "church": 5, "castle": 6, "arcade": 7, "balconies": 8, "hospital": 9, "ribbed": 10, "prison": 11, "court": 12, "post": 13}
 RED, SLATE, METAL, GREY = ((0.60, 0.33, 0.25), 0.0), ((0.27, 0.29, 0.33), 0.12), ((0.47, 0.49, 0.51), 0.25), ((0.62, 0.63, 0.62), 0.25)
 WHITE = (0.89, 0.87, 0.81)
 # Buildings done from photos (free ones, on Wikimedia Commons). Key: characters 9 to 12 of the building's number.
@@ -209,9 +275,11 @@ BYHAND = {
     "F1FD": {"style": "church", "col": (0.52, 0.35, 0.28), "roof": RED, "copper": 29.0}, "F327": {"style": "church", "col": (0.52, 0.35, 0.28), "roof": RED}, "EEC3": {"style": "church", "col": (0.52, 0.35, 0.28), "roof": RED},
     "FD19": {"style": "tenement", "col": (0.80, 0.75, 0.64), "roof": RED},
     # the court; round the station: the post office, the brick office block, the green hotel, the coloured flats, the station of 1979
-    "F925": {"style": "tenement", "col": (0.90, 0.86, 0.75), "roof": GREY}, "F91D": {"style": "tenement", "col": (0.60, 0.36, 0.28), "roof": RED}, "F9C8": {"style": "tenement", "col": (0.62, 0.37, 0.29), "roof": RED},
+    "F925": {"style": "court", "col": (0.91, 0.89, 0.83), "roof": GREY}, "F91D": {"style": "post", "col": (0.60, 0.33, 0.25), "roof": RED}, "F9C8": {"style": "tenement", "col": (0.62, 0.37, 0.29), "roof": RED},
     "214E": {"style": "tenement", "col": (0.63, 0.73, 0.63)}, "FC3F": {"style": "balconies", "col": (0.92, 0.82, 0.52)}, "FC3E": {"style": "balconies", "col": (0.89, 0.68, 0.50)},
     "E902": {"style": "ribbed", "col": (0.68, 0.71, 0.72)},
+    # the brick water tower on ul. 1 Maja, right on the southern edge (built by hand in scripts/landmarks.gd)
+    "FAD0": {"style": "works", "skip": True},
     # the Strzecha, and the old hospital
     "F9CF": {"style": "tenement", "col": (0.65, 0.73, 0.55)}, "F9CE": {"style": "tenement", "col": (0.65, 0.73, 0.55)}, "FB81": {"style": "tenement", "col": (0.65, 0.73, 0.55)},
     "2082": {"style": "hospital", "col": (0.55, 0.30, 0.23), "roof": SLATE}, "3AB9": {"style": "hospital", "col": (0.55, 0.30, 0.23), "roof": SLATE}, "3ABA": {"style": "hospital", "col": (0.56, 0.32, 0.25), "roof": SLATE},
@@ -228,7 +296,7 @@ YARD = [(31, -450), (54, -463), (70, -436), (84, -424), (84, -414), (93, -412), 
 def hand_area(x, z):
     """Only look for hand-made buildings where they are: four characters aren't unique in the whole county"""
     return (math.hypot(x, z + 200) < 420 or math.hypot(x + 100, z - 660) < 100 or math.hypot(x - 410, z - 190) < 110 or math.hypot(x + 645, z + 503) < 45
-            or math.hypot(x + 60, z - 300) < 60)
+            or math.hypot(x + 60, z - 300) < 60 or math.hypot(x + 6, z - 1197) < 9)
 
 
 SIDES = {"n": (0, -1), "e": (1, 0), "s": (0, 1), "w": (-1, 0)}
@@ -236,6 +304,8 @@ SIDES = {"n": (0, -1), "e": (1, 0), "s": (0, 1), "w": (-1, 0)}
 
 def style_of(at, faces, storeys, area, x, z):
     f = (at.get("funkcjaSzczegolowaBudynku", "") + " " + at.get("przewazajacaFunkcjaBudynku", "")).lower()
+    if "zakład karny" in f:
+        return "prison"
     if re.search("kości|kaplic|klasztor|sakral|religij", f):
         return "church"
     if any(math.hypot(x - cx, z - cz) < r and area > 200 for cx, cz, r in ((66, 118, 34),)):
@@ -381,7 +451,7 @@ def main():
 
     def attic(P, r, old_town, wall, tile_):
         """A chimney or two along the ridge, and little windows in the big slopes of the old town"""
-        n_ = sum((np.cross(P[i] - P[0], P[i + 1] - P[0]) for i in range(1, len(P) - 1)), np.zeros(3))
+        n_ = sum((cross3(P[i] - P[0], P[i + 1] - P[0]) for i in range(1, len(P) - 1)), np.zeros(3))
         a_ = np.linalg.norm(n_) / 2
         if a_ < 22:
             return
@@ -424,6 +494,8 @@ def main():
         base, top = min(q[1] for p in g for q in p), max(q[1] for _, p in fs for q in p)
         a = info.get(gid, {})
         st = BYHAND.get(gid[9:13], {}).get("style") if hand_area(x, z) and gid[9:13] in BYHAND else style_of(a, fs, int(a.get("liczbaKondygnacji", "0") or 0), area, x, z)
+        if st == "shed" and top - base > 5.5:          # too tall for a shed: somebody lives there
+            st = "house"
         stats[st] += 1
         for p in g:
             fd.polygon([((q[0] + HALF) * k, (q[2] + HALF) * k) for q in p], fill=255)
@@ -433,6 +505,7 @@ def main():
         col = r.choice(BLOCK if st == "block" else (OLD if near_old else PLASTER))
         if st == "church": col = (0.60, 0.38, 0.30)
         if st == "castle": col = (0.87, 0.83, 0.74)
+        if st == "prison": col = (0.46, 0.30, 0.24)
         if st == "works": col = r.choice([(0.58, 0.38, 0.31), (0.66, 0.66, 0.64), (0.72, 0.70, 0.64), (0.54, 0.36, 0.30)])
         if st == "shed": col = r.choice([(0.70, 0.67, 0.60), (0.55, 0.32, 0.24), (0.62, 0.60, 0.56), (0.76, 0.72, 0.64)])
         j = r.uniform(-0.03, 0.03); col = tuple(min(1, max(0, c + j)) for c in col)
@@ -440,13 +513,21 @@ def main():
         if st == "church": tile = r.choice([(0.46, 0.29, 0.24), (0.42, 0.30, 0.26)])
         col = hand.get("col", col)
         ck = chunks[(int((x + HALF) // CHUNK), int((z + HALF) // CHUNK))]
+        roofs_ = [p for kd, p in fs if kd == "R"]
+        flats_ = [p[0][1] for p in roofs_ if max(q[1] for q in p) - min(q[1] for q in p) < 0.5]
+
+        def put_roof(a_, b_, c_, n_, s_, w_, col_, kind_):
+            if cross3(b_ - a_, c_ - a_) @ n_ > 0:
+                b_, c_ = c_, b_
+            for q in (a_, b_, c_):
+                ck["roof"].append((*q, *n_, q @ s_, q @ w_, 0, 0, *col_, kind_))
         for kd, p in fs:
             if kd == "G" or hand.get("skip"):
                 continue
             P = np.array(p)
-            if kd == "R" and st in ("tenement", "arcade", "house") and "ribbed" != st:
-                attic(P, r, near_old, hand.get("col", col), tile if "roof" not in hand else hand["roof"][0])
-            nv = sum((np.cross(P[i] - P[0], P[i + 1] - P[0]) for i in range(1, len(P) - 1)), np.zeros(3))
+            if kd == "R" and st in ("tenement", "arcade", "house", "post"):
+                attic(P, r, near_old or st == "post", hand.get("col", col), tile if "roof" not in hand else hand["roof"][0])
+            nv = sum((cross3(P[i] - P[0], P[i + 1] - P[0]) for i in range(1, len(P) - 1)), np.zeros(3))
             ln = np.linalg.norm(nv)
             if ln < 1e-4:
                 continue
@@ -455,9 +536,9 @@ def main():
             if not tri:
                 continue
             if kd == "W" and abs(nv[1]) < 0.4:
-                u = np.cross([0, 1, 0], nv); u /= np.linalg.norm(u)
+                u = cross3([0, 1, 0], nv); u /= np.linalg.norm(u)
                 U = P @ u; U -= U.min(); V = P[:, 1] - base
-                tops = [v for v in V if v > 0.3] or [0.0]
+                tops = [v for v in V if v > (0.3 if st == "church" or V.min() < 1.0 else V.min() + 0.3)] or [0.0]
                 Q = P.copy(); Q[P[:, 1] < base + 0.05, 1] -= 1.6      # down into the ground, so nothing floats
                 c = col
                 if "copper" in hand and P[:, 1].min() > base + hand["copper"] and hand["copper"] < 30:
@@ -467,6 +548,9 @@ def main():
                 if "top" in hand and U.max() > 3.0 and any(nv[0] * SIDES[q][0] + nv[2] * SIDES[q][1] > 0.72 for q in hand["top"][2]):
                     i0, i1 = int(np.argmin(U)), int(np.argmax(U))
                     parapets.append([hand["top"][0], *[round(float(q), 2) for q in (P[i0, 0], P[i0, 2], P[i1, 0], P[i1, 2], base + min(tops), nv[0], nv[2])], *hand["col"], *hand["top"][1]])
+                if st == "prison" and U.max() > 2.5 and max(tops) - min(tops) < 0.4 and any(abs(base + max(tops) - q) < 0.5 for q in flats_):
+                    i0, i1 = int(np.argmin(U)), int(np.argmax(U))
+                    parapets.append(["merlons", *[round(float(q), 2) for q in (P[i0, 0], P[i0, 2], P[i1, 0], P[i1, 2], base + max(tops), nv[0], nv[2])], *col, *col])
                 UV2 = (U.max(), min(tops) if st != "church" else max(min(tops), 0.62 * max(tops)))
                 for t3 in tri:
                     for i in (t3[0], t3[2], t3[1]):
@@ -481,11 +565,25 @@ def main():
                     c, kind = (0.45, 0.60, 0.53), 0.25
                 if kd == "W":
                     c, kind = col, 0.75
-                s = np.cross([0, 1, 0], nv); s = s / np.linalg.norm(s) if np.linalg.norm(s) > 1e-3 else np.array([1.0, 0, 0])
-                w = np.cross(nv, s)
+                s = cross3([0, 1, 0], nv); s = s / np.linalg.norm(s) if np.linalg.norm(s) > 1e-3 else np.array([1.0, 0, 0])
+                w = cross3(nv, s)
+                low_ = eave_height(P, nv) if st == "church" and kd == "R" and not flat else -99.0
                 for t3 in tri:
-                    for i in (t3[0], t3[2], t3[1]):
-                        ck["roof"].append((*P[i], *nv, P[i] @ s, P[i] @ w, 0, 0, *c, kind))
+                    if P[list(t3), 1].min() < low_ - 0.05:            # the caps of the buttresses are stone, the tiles stop at the eave
+                        up_, dn_ = cut([P[i] for i in t3], low_)
+                        for q in up_: put_roof(*q, nv, s, w, c, kind)
+                        for q in dn_: put_roof(*q, nv, s, w, tuple(v * 0.86 for v in col), 0.75)
+                    else:
+                        put_roof(P[t3[0]], P[t3[1]], P[t3[2]], nv, s, w, c, kind)
+                if kd == "R" and 0.2 < nv[1] < 0.985 and st != "prison":
+                    over = {"shed": 0.18, "church": 0.32, "works": 0.25, "court": 0.7}.get(st, 0.42)
+                    for a_, b_, wa, wb in eaves(p, nv, [o for o in roofs_ if o is not p], over, low_):
+                        dn = np.array([0, -0.15, 0]); lip = np.array([0, 0.012, 0])
+                        fr = np.array([nv[0], 0, nv[2]]); fr /= np.linalg.norm(fr)
+                        put_roof(wa + lip, wb + lip, b_ + lip, nv, s, w, c, kind); put_roof(wa + lip, b_ + lip, a_ + lip, nv, s, w, c, kind)
+                        put_roof(a_ + lip, b_ + lip, b_ + dn, fr, s, w, (0.40, 0.38, 0.36), 0.75); put_roof(a_ + lip, b_ + dn, a_ + dn, fr, s, w, (0.40, 0.38, 0.36), 0.75)
+                        under = np.array([0, -1.0, 0]); c2 = tuple(v * 0.9 for v in col)
+                        put_roof(a_ + dn, b_ + dn, wb + dn, under, s, w, c2, 0.75); put_roof(a_ + dn, wb + dn, wa + dn, under, s, w, c2, 0.75)
         if st in ("church", "castle") and area > 150 and top - base > 9:
             places.append([a.get("nazwa", st), round(x, 1), round(z, 1), round(top - base, 1)])
     print("kinds of building:", dict(stats))
@@ -534,7 +632,7 @@ def main():
     trees = []
 
     def tree(x, z, s, kind):
-        if abs(x) >= HALF - 4 or abs(z) >= HALF - 4 or (22 < x < 104 and -470 < z < -372) or math.hypot(x - square[0], z - square[1]) < 16 or math.hypot(x - shell[0], z - shell[1]) < 13 or (0 < x < 46 and 303 < z < 322):
+        if abs(x) >= HALF - 4 or abs(z) >= HALF - 4 or (22 < x < 104 and -470 < z < -372) or math.hypot(x - square[0], z - square[1]) < 16 or math.hypot(x - shell[0], z - shell[1]) < 13 or (0 < x < 46 and 303 < z < 322) or math.hypot(x + 44, z - 321) < 19:
             return
         i, j = int((z + HALF) * k), int((x + HALF) * k)
         if footm[max(0, i - 3):i + 4, max(0, j - 3):j + 4].any() or busy[i, j]:
@@ -559,6 +657,155 @@ def main():
     for i, j in zip(*np.nonzero(wm > 128)):
         if rnd.random() < 0.20:
             tree(j * 4 - HALF + rnd.uniform(-2, 2), i * 4 - HALF + rnd.uniform(-2, 2), rnd.uniform(0.6, 1.1), rnd.choice([0, 0, 1, 2]))
+    # lawns between the houses: the map only has the biggest trees, the real town has thousands
+    dist_h = ndimage.distance_transform_edt(~footm) / k
+    pixel = lambda A, x, z: A[min(TEX - 1, max(0, int((z + HALF) * k))), min(TEX - 1, max(0, int((x + HALF) * k)))]
+    keep_clear = [(0, 0, 80), (-50, 320, 26), (398, 130, 26), (404, 186, 48), (-6, 44, 10), (22, -4, 10), (16, 128, 12), (-274, -142, 12), (172, -248, 14), (122, -417, 16), (392, 176, 10), (-196, 748, 10), (-38, 622, 10), (38, 328, 14)]
+    free = lambda x, z: all(math.hypot(x - a, z - b) > c for a, b, c in keep_clear) and not (22 < x < 104 and -470 < z < -372)
+    lawn = (allt > 200) & (yard < 40) & (walk < 40) & (asphalt < 20) & (cobble < 20) & (dirt < 40) & (garden < 40) & (rail < 20) & (field < 40)
+    before = len(trees)
+    for i in range(0, 171):
+        for j in range(0, 171):
+            x, z = -HALF + 14 * i + rnd.uniform(0, 14), -HALF + 14 * j + rnd.uniform(0, 14)
+            if rnd.random() < 0.42 and abs(x) < HALF - 6 and abs(z) < HALF - 6 and pixel(lawn, x, z) and pixel(dist_h, x, z) > 5.0 and free(x, z):
+                tree(x, z, rnd.uniform(0.40, 0.80), rnd.choice([0, 1, 1, 2]))
+    print(len(trees) - before, "trees on the lawns")
+    # --- parked cars, crossings, dashes down the middle of the main roads, street names, bus stops
+    town_roads = [(a, p) for a, p, _ in on if surf(a) not in soft and a.get("klasaDrogi") != "droga wewnętrzna"]
+    key = lambda q: (round(q[0]), round(q[1]))
+    nodes = collections.defaultdict(list)
+    for a, p in town_roads:
+        nodes[key(p[0])].append((a, p)); nodes[key(p[-1])].append((a, p[::-1]))
+    node_xy = np.array([q for q, v in nodes.items() if len(v) > 2])
+    off_node = lambda x, z, d: np.hypot(node_xy[:, 0] - x, node_xy[:, 1] - z).min() > d
+    named = lambda a: " ".join(filter(None, [a.get("ulicaCecha", "ul."), a.get("ulicaNazwa2", ""), a.get("ulicaNazwa1", "")])) if a.get("ulicaNazwa1") else ""
+    cars, zebras, dashes, corners, stops = [], [], [], [], []
+
+    def car(x, z, dx, dz):
+        """dx, dz = which way it points"""
+        if abs(x) > HALF - 30 or abs(z) > HALF - 30 or not free(x, z) or wet[int(round((z + HALF) / CELL)), int(round((x + HALF) / CELL))]:
+            return
+        for t in (-1.9, 0, 1.9):
+            if pixel(dist_h, x + dx * t, z + dz * t) < 1.5 or pixel(rail, x + dx * t, z + dz * t) > 20 or pixel(asphalt, x + dx * t, z + dz * t) > 150:
+                return
+        if any(math.hypot(x - c[0], z - c[1]) < 2.45 or (abs((x - c[0]) * dz - (z - c[1]) * dx) < 2.1 and math.hypot(x - c[0], z - c[1]) < 4.9) for c in cars[-60:]):
+            return
+        cars.append([round(x, 2), round(z, 2), round(math.atan2(-dx, -dz), 3), rnd.choices([0, 1, 2], [5, 4, 1])[0]])
+    chance = {"droga dojazdowa": 0.17, "droga lokalna": 0.15, "droga zbiorcza": 0.04}
+    for a, p in town_roads:
+        ch = chance.get(a.get("klasaDrogi"), 0)
+        if not ch or a.get("ulicaNazwa1") in ("Długa", "Rynek"):
+            continue
+        for sgn in (1, -1):
+            run, t0 = False, rnd.uniform(0, 5)
+            for (x1, z1), (x2, z2) in zip(p, p[1:]):
+                d = math.hypot(x2 - x1, z2 - z1)
+                if d < 6:
+                    continue
+                dx, dz = (x2 - x1) / d, (z2 - z1) / d
+                t = t0 + 2
+                while t < d - 2:
+                    if rnd.random() < 0.25:
+                        run = rnd.random() < ch
+                    if run:
+                        o = (wid(a) / 2 + 0.95) * sgn                    # half up on the pavement, facing the way the traffic goes
+                        x, z = x1 + dx * t - dz * o, z1 + dz * t + dx * o
+                        if off_node(x, z, 12):
+                            car(x, z, dx * sgn, dz * sgn)
+                    t += rnd.uniform(5.2, 6.4)
+    along = len(cars)
+    for a, p, h in squares:                                              # car parks
+        if a.get("placNazwa1") or surf(a) in soft or len(p) < 4:
+            continue
+        A_ = abs(sum(q[0] * w_[1] - w_[0] * q[1] for q, w_ in zip(p, p[1:] + p[:1]))) / 2
+        if not 250 < A_ < 9000:
+            continue
+        q0, q1 = max(zip(p, p[1:]), key=lambda e: math.dist(*e))
+        d = math.dist(q0, q1); ux, uz = (q1[0] - q0[0]) / d, (q1[1] - q0[1]) / d
+        ring = [(q[0], 0, q[1]) for q in p]
+        us, vs = [q[0] * ux + q[1] * uz for q in p], [-q[0] * uz + q[1] * ux for q in p]
+        v, row = min(vs) + 2.9, 0
+        while v < max(vs) - 2.0:
+            u = min(us) + 1.6
+            while u < max(us) - 1.2:
+                x, z = u * ux - v * uz, u * uz + v * ux
+                if rnd.random() < 0.26 and all(within(ring, x - uz * t_, z + ux * t_) for t_ in (-2.2, 2.2)):
+                    s_ = rnd.choice([1, 1, -1]) * (1 if row % 2 else -1)
+                    car(x + rnd.uniform(-.1, .1), z, -uz * s_, ux * s_)
+                u += 2.7
+            v += 5.1 if row % 2 else 11.4
+            row += 1
+    big = {"droga główna": 3, "droga zbiorcza": 2, "droga lokalna": 1}
+    for q, v in nodes.items():
+        if len(v) < 3 or abs(q[0]) > HALF - 40 or abs(q[1]) > HALF - 40:
+            continue
+        for a, p in v:
+            if rnd.random() < (0, 0.35, 0.7, 0.7)[big.get(a.get("klasaDrogi"), 0)]:
+                want_, (x, z) = 9.0, p[0]
+                for (x1, z1), (x2, z2) in zip(p, p[1:]):
+                    d = math.hypot(x2 - x1, z2 - z1)
+                    if d >= want_:
+                        x, z = x1 + (x2 - x1) * want_ / d, z1 + (z2 - z1) * want_ / d
+                        if not any(math.hypot(x - c[0], z - c[1]) < 22 for c in zebras) and pixel(asphalt, x, z) > 200 and not at(dry, x, z) < low + 3.2:
+                            zebras.append([round(x, 2), round(z, 2), round(math.atan2(x2 - x1, z2 - z1), 3), wid(a)])
+                        break
+                    want_ -= d
+        nm = {}
+        for a, p in v:
+            if named(a) and named(a) not in nm:
+                nm[named(a)] = math.atan2(p[1][0] - p[0][0], p[1][1] - p[0][1])
+        if len(nm) > 1:
+            best_ = None
+            for t in range(16):
+                for rad in (6.0, 7.5, 9.0):
+                    x, z = q[0] + math.cos(t * math.tau / 16) * rad, q[1] + math.sin(t * math.tau / 16) * rad
+                    if pixel(asphalt, x, z) < 15 and pixel(cobble, x, z) < 15 and pixel(dist_h, x, z) > 0.7 and (best_ is None or rad < best_[2]):
+                        best_ = (x, z, rad)
+            if best_ and not any(math.hypot(best_[0] - c[0], best_[1] - c[1]) < 14 for c in corners):
+                corners.append([round(best_[0], 2), round(best_[1], 2), [[n_, round(t_, 3)] for n_, t_ in list(nm.items())[:2]]])
+    for a, p in town_roads:
+        if big.get(a.get("klasaDrogi"), 0) >= 2 and surf(a) in hard and sum(math.dist(*e) for e in zip(p, p[1:])) > 25:
+            dashes.append([[round(x, 2), round(z, 2)] for x, z in p])
+    for a, p, _ in T.layer("OIKM_P"):
+        x, z = p[0]
+        if "autobus" not in a.get("rodzaj", "") or abs(x) > HALF - 25 or abs(z) > HALF - 25:
+            continue
+        best_ = None
+        for b_, l_ in town_roads:
+            for (x1, z1), (x2, z2) in zip(l_, l_[1:]):
+                d2 = (x2 - x1) ** 2 + (z2 - z1) ** 2
+                t = min(1, max(0, ((x - x1) * (x2 - x1) + (z - z1) * (z2 - z1)) / max(d2, 1e-6)))
+                qx, qz = x1 + (x2 - x1) * t, z1 + (z2 - z1) * t
+                d = math.hypot(x - qx, z - qz)
+                if best_ is None or d < best_[0]:
+                    best_ = (d, qx, qz, (x2 - x1) / math.sqrt(d2 + 1e-9), (z2 - z1) / math.sqrt(d2 + 1e-9), wid(b_))
+        d, qx, qz, dx, dz, w_ = best_
+        side = 1 if (x - qx) * -dz + (z - qz) * dx >= 0 else -1
+        if d > 25:
+            continue
+        x, z = qx - dz * side * (w_ / 2 + 2.6), qz + dx * side * (w_ / 2 + 2.6)
+        if pixel(dist_h, x, z) < 1.9 or any(math.hypot(x - q[1], z - q[2]) < 12 for q in stops):
+            continue
+        nm = re.sub(r",\s*\d+$", "", a.get("nazwa", "")).replace("Racibórz, ", "").strip()
+        stops.append([nm, round(x, 2), round(z, 2), round(math.atan2(dz * side, -dx * side), 3)])          # faces the road
+    near_stop = lambda c: any(math.hypot(c[0] - q[1], c[1] - q[2]) < 9 for q in stops) or any(math.hypot(c[0] - q[0], c[1] - q[1]) < 6.5 for q in zebras) or any(math.hypot(c[0] - q[0], c[1] - q[1]) < 3.2 for q in corners)
+    cars = [c for c in cars if not near_stop(c)]
+    blocked = np.array([[c[0], c[1]] for c in cars] + [[q[1], q[2]] for q in stops])
+    trees[:] = [t for t in trees if np.hypot(blocked[:, 0] - t[0], blocked[:, 1] - t[1]).min() > 2.6]
+    print("%d parked cars (%d along the streets), %d crossings, %d street-name posts, %d bus stops" % (len(cars), along, len(zebras), len(corners), len(stops)))
+    # the wall round the prison: its line is a guess, round all its buildings
+    from scipy.spatial import ConvexHull
+    cells_ = [(q[0], q[2]) for g_, fs in B if "zakład karny" in info.get(g_, {}).get("przewazajacaFunkcjaBudynku", "") for kd, p in fs if kd == "G" for q in p if math.hypot(q[0] + 415, q[2] - 1120) < 190]
+    H_ = np.array(cells_); H_ = H_[ConvexHull(H_).vertices]; mid_ = H_.mean(axis=0)
+    ring = [q + (q - mid_) / np.linalg.norm(q - mid_) * 5.0 for q in H_]
+    jail = []
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        m_ = max(1, int(math.dist(a, b) // 4))
+        for i in range(m_):
+            q0, q1 = a + (b - a) * i / m_, a + (b - a) * (i + 1) / m_
+            c = (q0 + q1) / 2
+            if abs(c[1]) < HALF - 4 and pixel(asphalt, *c) < 40 and pixel(cobble, *c) < 40 and pixel(dist_h, *c) > 1.0:
+                jail.append([round(float(v), 2) for v in (*q0, *q1)])
     gm = np.asarray(Image.fromarray(garden).resize((600, 600)))
     huts = []
     for i, j in zip(*np.nonzero(gm > 200)):
@@ -598,7 +845,8 @@ def main():
                 # position, normal, uv, uv2, colour: kept apart so the game can load each in one go
                 put("%s_%d_%d" % (kd, i, j), np.concatenate([arr[:, 0:3].ravel(), arr[:, 3:6].ravel(), arr[:, 6:8].ravel(), arr[:, 8:10].ravel(), arr[:, 10:14].ravel()]).tobytes())
     head = {"half": HALF, "cell": CELL, "n": n, "h0": H0, "e0": E0, "n0": N0, "chunk": CHUNK, "toc": toc, "water": sheets, "decks": decks, "trees": trees,
-            "huts": huts, "streets": streets, "chimneys": chim, "marks": signs, "tracks": tracks, "places": places, "parapets": parapets, "stacks": stacks, "dormers": dormers, "park": park}
+            "huts": huts, "streets": streets, "chimneys": chim, "marks": signs, "tracks": tracks, "places": places, "parapets": parapets, "stacks": stacks, "dormers": dormers, "park": park,
+            "cars": cars, "zebras": zebras, "dashes": dashes, "corners": corners, "stops": stops, "jail": jail}
     h = json.dumps(head, ensure_ascii=False, separators=(",", ":")).encode()
     h += b" " * (-(len(h) + 8) % 16)
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
