@@ -16,6 +16,7 @@ var STAGES: Array = [""]          # names of the stages, from 1
 var SUBTITLES: Array = [""]       # what the title says under each name
 var HOURS: Array = ["day"]        # the time of day each stage starts at
 var DRUM_STAGES: Array = []       # stages with war drums under them
+var CUTS := {}                    # cut-scenes: stage (or "end") -> shots for scripts/cutscene.gd
 var GATE_HP := 1500.0
 var START_GOLD := 40
 var GOODS := {}                   # what can be bought: [name, price, what it does]
@@ -41,6 +42,8 @@ var _chief := 0
 var town: Node3D
 var paths := Paths.new()
 var screen: Screen
+var cut: Node                     # scripts/cutscene.gd
+var _hid := false                 # the screen is hidden for a cut-scene
 var fighters := {}                # id -> Fighter
 var view := {"stage": 0, "goal": "", "mark": null, "note": "", "gate": -1.0, "bell": false, "well": false, "party": false, "hour": "day", "end": {}, "downs": []}
 var hp := 100.0
@@ -109,6 +112,9 @@ func _ready() -> void:
 	screen.level = self
 	add_child(screen)
 	screen.visible = not Settings.has_arg("shots") or Settings.has_arg("hud")
+	cut = preload("res://scripts/cutscene.gd").new()
+	cut.town = town
+	add_child(cut)
 	town.hud.for_level()
 	Sfx.prepare()
 	Sfx.loop("wind", true)
@@ -207,6 +213,11 @@ func end_words(_e: Dictionary) -> String:
 	return ""
 
 
+## Cut-scenes play in a game, not in the tests or the pictures (unless asked for with --cuts)
+func _cuts() -> bool:
+	return Settings.has_arg("cuts") or not (Settings.has_arg("test") or Settings.has_arg("shots"))
+
+
 func _me() -> int:
 	return multiplayer.get_unique_id() if Net.is_online() else 1
 
@@ -239,6 +250,9 @@ func sound(nm: String, at: Vector3, db := 0.0) -> void:
 
 func _process(dt: float) -> void:
 	courage = maxf(0.0, courage - dt)
+	if cut.playing != _hid:               # (nothing of the game on the screen while a cut-scene plays)
+		_hid = cut.playing
+		screen.visible = not _hid and (not Settings.has_arg("shots") or Settings.has_arg("hud"))
 	if (kit["arms"] as Array).is_empty() or carrying():
 		town.walker.arms.visible = false
 	_hunger(dt)
@@ -274,7 +288,7 @@ func _process(dt: float) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if not _host() or not _ready_:
+	if not _host() or not _ready_ or cut.playing:          # (the story waits while the host watches a cut-scene)
 		return
 	_budget = 2
 	var c0 := Time.get_ticks_usec()
@@ -1313,14 +1327,22 @@ func _seen(was: Dictionary) -> void:
 		town.era.set_hour(view["hour"], 0.0 if int(was["stage"]) == 0 else (20.0 if view["hour"] != "dawn" else 11.0))
 	if view["stage"] != was["stage"]:
 		var s: int = view["stage"]
-		screen.title("%d.  %s" % [s, STAGES[s]], SUBTITLES[s])
+		if _cuts() and CUTS.has(s):
+			cut.done.connect(func() -> void: screen.title("%d.  %s" % [s, STAGES[s]], SUBTITLES[s]), CONNECT_ONE_SHOT)
+			cut.play(CUTS[s])
+		else:
+			screen.title("%d.  %s" % [s, STAGES[s]], SUBTITLES[s])
 		for k: String in _keepers:
 			_keepers[k].visible = s >= SHOPS[k]["from"] and s <= SHOPS[k]["to"]
 		Sfx.loop("drums", s in DRUM_STAGES)
 		if _host() == false:
 			Profile.reached(NAME, s)
 	if view["party"] and not was["party"]:
-		_feast()
+		if _cuts() and CUTS.has("end"):
+			cut.done.connect(_feast, CONNECT_ONE_SHOT)
+			cut.play(CUTS["end"])
+		else:
+			_feast()
 	_view_changed(was)
 	for id: int in town.together.people:
 		town.together.people[id].lie(view["downs"].has(id))

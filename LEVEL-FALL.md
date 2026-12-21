@@ -37,5 +37,5 @@ four stages, so the first thing you play has the whole arc, from the train to th
 ## Not done yet
 - Uncle's allotment (level 3 of PHASE-0.md), the child you carry, the four people, and placing the barricades yourself (they stand ready).
 - A drivable armed car (the Honker with a machine gun) and the drones that drop things.
-- No cut-scenes yet (asked): the story is told in words on the screen.
+- Cut-scenes (asked) are short: one or two camera flights over the real town before each stage and at the end, with a few lines of history. More to come: the key people, the buildings close up, voices.
 - Nobody has played it with a mouse and keyboard yet: the tests use a computer player (`tests/fall.sh`).

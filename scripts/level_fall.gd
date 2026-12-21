@@ -46,6 +46,25 @@ func _init() -> void:
 	STAGES = ["", "The last train", "The road from the east", "The Zamkowy bridge", "The castle gate"]
 	SUBTITLES = ["", "Racibórz, Wednesday, late March", "Ul. Bosacka, where it goes under the railway", "Night", "The last hours of the night"]
 	HOURS = ["dusk", "dusk", "dusk", "night", "night"]
+	var V := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
+	CUTS = {
+		1: [{"from": V.call(620, 150, -420), "to": V.call(360, 120, -260), "look": V.call(60, 15, -40), "look2": V.call(0, 15, 30), "secs": 9.0, "title": "Racibórz",
+			"text": "A town on the Oder, in the south of Poland, at the edge of Silesia. A castle older than the town's charter, a market square, and churches older than Poland's kings."},
+			{"from": V.call(640, 70, 60), "to": V.call(540, 35, 140), "look": V.call(470, 8, 190), "look2": V.call(460, 8, 205), "secs": 8.0, "title": "Wednesday, late March",
+			"text": "The war has come from every side at once, and Poland is falling back town by town. The last train from the east is coming in."}],
+		2: [{"from": V.call(760, 90, -120), "to": V.call(800, 45, -230), "look": V.call(885, 8, -272), "secs": 8.0, "title": "Ul. Bosacka",
+			"text": "The old road east, to Opole and Kraków, goes under the railway here. Tonight it's the only way in, and the last soldiers of the rear guard are holding it."}],
+		3: [{"from": V.call(300, 60, -200), "to": V.call(240, 30, -280), "look": V.call(198, 8, -318), "look2": V.call(190, 8, -300), "secs": 9.0, "title": "The Zamkowy bridge",
+			"text": "The castle bridge. In 1945, on Good Friday before dawn, the retreating army blew it up. The town built it again. It has always been built again."}],
+		4: [{"from": V.call(200, 70, -330), "to": V.call(130, 40, -380), "look": V.call(60, 12, -430), "secs": 8.0, "title": "The castle of Racibórz",
+			"text": "The seat of the Piast dukes of Racibórz since the 1200s, on what was an island in the Oder. In January 1241 it threw back the Mongols."},
+			{"from": V.call(22, 24, -378), "to": V.call(42, 17, -398), "look": V.call(55, 14, -470), "secs": 8.0, "title": "The chapel of St Thomas",
+			"text": "Built around 1290 by Duke Przemysław, after he sheltered the Bishop of Wrocław here. They call it the pearl of Silesian Gothic. Tonight it's the field hospital."}],
+		"end": [{"from": V.call(170, 50, -470), "to": V.call(128, 38, -440), "look": V.call(93, 25, -417), "secs": 8.0, "title": "Dawn",
+			"text": "There was no Polish flag in the castle. A white tablecloth from the brewery and a red banner from the chapel, sewn together, go up on the gatehouse."},
+			{"from": V.call(60, 120, -260), "to": V.call(20, 90, -80), "look": V.call(20, 30, 0), "secs": 8.0, "title": "The bells",
+			"text": "The chapel's little bell rings, and one by one the churches of the town answer. That's the sound of winning in this game."}],
+	}
 	GATE_HP = 1300.0
 	START_GOLD = 25
 	START_KIT = {"arms": [], "hat": false, "shield": false, "mail": false, "food": {"bread": 1}, "traps": {}}

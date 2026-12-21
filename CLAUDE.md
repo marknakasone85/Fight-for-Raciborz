@@ -41,6 +41,8 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - `tests/level.sh` (about 60 s, needs the computer to itself): a computer player plays the four stages of 1241 at once, faster than real time; each must say ALL GOOD.
   `tests/fall.sh` (about 100 s, alone too): the same for the Fall (`play2027.gd`). `tests/wififall.sh` (40 s): a friend in the Fall loads the handcart, shoots,
   gets angry, carries a wounded man, goes down and gets up. `tests/probe.gd` is a scratch test for looking into one thing.
+  `tests/game.pl 60 --path . --resolution 1280x720 --position 3200,2200 -- --test=cuts --cuts --year=2027 --stage=N` films a stage's cut-scene into shots/.
+- Cut-scenes: `scripts/cutscene.gd`, shots in each level's CUTS (stage or "end"). They don't play in tests or pictures unless `--cuts`.
   `tests/wifi1241.sh` (40 s): a friend joins 1241, buys, fights, goes down and gets up. `tests/film.sh 2 4` films the computer player (pictures every 7 s into shots/).
   `tests/kit.sh` (25 s): every weapon, armour, food, trap, the horse and the wagon in 1241, and that the shops only sell what belongs to 1241.
   `tests/loads.sh [--year=1241]` (5 s): does it load. Add `--clock` to see how long the parts take.

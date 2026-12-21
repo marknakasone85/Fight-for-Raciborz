@@ -16,6 +16,19 @@ func _init() -> void:
 	SUBTITLES = ["", "Racibórz, January 1241", "Before dark", "After dark", "The last hour of the night"]
 	HOURS = ["day", "day", "dusk", "night", "night"]
 	DRUM_STAGES = [2, 3, 4]
+	var V := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
+	CUTS = {
+		1: [{"from": V.call(300, 140, -300), "to": V.call(160, 90, -120), "look": V.call(0, 10, 20), "secs": 9.0, "title": "Racibórz, January 1241",
+			"text": "A wooden town behind a palisade: a market, the church of St James, and the duke's castle over the frozen Oder. From the east comes news of an army nobody here has ever seen."}],
+		2: [{"from": V.call(60, 60, -120), "to": V.call(130, 35, -230), "look": V.call(190, 6, -300), "secs": 8.0, "title": "The Mongols",
+			"text": "Riders from the steppe, thousands of them, who have burned Kraków and crossed the Vistula. The town can't be held. Everybody goes to the castle, over the river."}],
+		3: [{"from": V.call(220, 60, -360), "to": V.call(160, 30, -400), "look": V.call(115, 10, -419), "secs": 8.0, "title": "The castle",
+			"text": "The castle on its island has one way in: the gate. The Mongols have come round it on every side."}],
+		4: [{"from": V.call(70, 30, -380), "to": V.call(55, 20, -415), "look": V.call(47, 4, -431), "secs": 8.0, "title": "The legend",
+			"text": "The story goes that one arrow from these walls killed their leader, and that they carved his head in stone. The well in the yard is older than the story."}],
+		"end": [{"from": V.call(40, 90, -300), "to": V.call(60, 50, -360), "look": V.call(60, 10, -405), "secs": 8.0, "title": "The castle holds",
+			"text": "In April the Mongols beat the Polish knights at Legnica. The next year they went home. Racibórz castle never fell to them."}],
+	}
 	STAGES = ["", "The market", "The bridge", "The gate", "The arrow"]
 	GATE_HP = 1500.0
 	START_GOLD = 40

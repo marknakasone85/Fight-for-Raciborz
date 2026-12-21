@@ -86,6 +86,44 @@ const PL := {
 	"Tyre spikes": "Kolczatka", "spikes to scatter (G): hurt and slow whoever walks on them": "kolce do rozsypania (G): ranią i spowalniają",
 	"Barbed wire": "Drut kolczasty", "3 m of wire on stakes (G): nobody walks through": "3 m drutu na palikach (G): nikt nie przejdzie",
 	"Petrol bottle": "Butelka z benzyną", "throw it (G): fire on the ground for ten seconds": "rzuć ją (G): ogień na ziemi przez dziesięć sekund",
+	# ---- cut-scenes
+	"Space: skip": "Spacja: pomiń",
+	"A town on the Oder, in the south of Poland, at the edge of Silesia. A castle older than the town's charter, a market square, and churches older than Poland's kings.":
+		"Miasto nad Odrą, na południu Polski, na skraju Śląska. Zamek starszy niż prawa miejskie, rynek i kościoły starsze niż polscy królowie.",
+	"Wednesday, late March": "Środa, koniec marca",
+	"The war has come from every side at once, and Poland is falling back town by town. The last train from the east is coming in.":
+		"Wojna przyszła ze wszystkich stron naraz, a Polska cofa się miasto po mieście. Wjeżdża ostatni pociąg ze wschodu.",
+	"Ul. Bosacka": "Ulica Bosacka",
+	"The old road east, to Opole and Kraków, goes under the railway here. Tonight it's the only way in, and the last soldiers of the rear guard are holding it.":
+		"Stara droga na wschód, do Opola i Krakowa, przechodzi tu pod torami. Dziś w nocy to jedyna droga do miasta, a trzymają ją ostatni żołnierze straży tylnej.",
+	"The castle bridge. In 1945, on Good Friday before dawn, the retreating army blew it up. The town built it again. It has always been built again.":
+		"Most zamkowy. W 1945 roku, w Wielki Piątek przed świtem, wycofująca się armia go wysadziła. Miasto odbudowało go. Zawsze go odbudowywano.",
+	"The castle of Racibórz": "Zamek w Raciborzu",
+	"The seat of the Piast dukes of Racibórz since the 1200s, on what was an island in the Oder. In January 1241 it threw back the Mongols.":
+		"Siedziba piastowskich książąt raciborskich od XIII wieku, na dawnej wyspie na Odrze. W styczniu 1241 roku odparł Mongołów.",
+	"The chapel of St Thomas": "Kaplica św. Tomasza",
+	"Built around 1290 by Duke Przemysław, after he sheltered the Bishop of Wrocław here. They call it the pearl of Silesian Gothic. Tonight it's the field hospital.":
+		"Zbudowana około 1290 roku przez księcia Przemysława, który dał tu schronienie biskupowi wrocławskiemu. Nazywają ją perłą śląskiego gotyku. Dziś w nocy to szpital polowy.",
+	"Dawn": "Świt",
+	"There was no Polish flag in the castle. A white tablecloth from the brewery and a red banner from the chapel, sewn together, go up on the gatehouse.":
+		"W zamku nie było polskiej flagi. Biały obrus z browaru i czerwony sztandar z kaplicy, zszyte razem, idą w górę na bramie.",
+	"The bells": "Dzwony",
+	"The chapel's little bell rings, and one by one the churches of the town answer. That's the sound of winning in this game.":
+		"Dzwoni mały dzwon kaplicy, a kościoły miasta odpowiadają jeden po drugim. Tak brzmi zwycięstwo w tej grze.",
+	"Racibórz, January 1241": "Racibórz, styczeń 1241",
+	"A wooden town behind a palisade: a market, the church of St James, and the duke's castle over the frozen Oder. From the east comes news of an army nobody here has ever seen.":
+		"Drewniane miasto za palisadą: rynek, kościół św. Jakuba i zamek książęcy nad zamarzniętą Odrą. Ze wschodu przychodzą wieści o wojsku, jakiego nikt tu nie widział.",
+	"The Mongols": "Mongołowie",
+	"Riders from the steppe, thousands of them, who have burned Kraków and crossed the Vistula. The town can't be held. Everybody goes to the castle, over the river.":
+		"Jeźdźcy ze stepu, tysiące, którzy spalili Kraków i przeszli Wisłę. Miasta nie da się utrzymać. Wszyscy idą do zamku, za rzekę.",
+	"The castle": "Zamek",
+	"The castle on its island has one way in: the gate. The Mongols have come round it on every side.": "Do zamku na wyspie prowadzi jedna droga: brama. Mongołowie otoczyli go ze wszystkich stron.",
+	"The legend": "Legenda",
+	"The story goes that one arrow from these walls killed their leader, and that they carved his head in stone. The well in the yard is older than the story.":
+		"Opowiadają, że jedna strzała z tych murów zabiła ich wodza i że wyrzeźbiono jego głowę w kamieniu. Studnia na dziedzińcu jest starsza niż ta opowieść.",
+	"The castle holds": "Zamek się trzyma",
+	"In April the Mongols beat the Polish knights at Legnica. The next year they went home. Racibórz castle never fell to them.":
+		"W kwietniu Mongołowie pokonali polskie rycerstwo pod Legnicą. Rok później wrócili do siebie. Zamek w Raciborzu nigdy im nie uległ.",
 	# ---- the Fall: titles
 	"The last train": "Ostatni pociąg", "The road from the east": "Droga ze wschodu", "The Zamkowy bridge": "Most Zamkowy", "The castle gate": "Brama zamku",
 	"Racibórz, Wednesday, late March": "Racibórz, środa, koniec marca", "Ul. Bosacka, where it goes under the railway": "Ulica Bosacka, pod wiaduktem kolejowym",
