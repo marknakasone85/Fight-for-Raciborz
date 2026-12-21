@@ -11,6 +11,9 @@ const Together := preload("res://scripts/together.gd")
 const Landmarks := preload("res://scripts/landmarks.gd")
 const Street := preload("res://scripts/street.gd")
 const OldTown := preload("res://scripts/old_town.gd")
+const WarTown := preload("res://scripts/war_town.gd")
+## The levels, by the year they are played in (0 is today's town, to walk round)
+const LEVELS := {1241: "res://scripts/level_1241.gd", 2027: "res://scripts/level_fall.gd"}
 const Grass := preload("res://scripts/grass.gd")
 
 ## Places to jump to: name, x, z, which way to look (degrees, 0 = north), up or down
@@ -20,10 +23,10 @@ const PLACES := [
 	["The station", 392.0, 176.0, 160.0], ["Park Roth", -196.0, 748.0, -140.0], ["The old hospital, ul. Bema", -38.0, 622.0, -140.0],
 ]
 
-var year := 0                    # 0 = today; 1241 = the first level
+var year := 0                    # 0 = today; 1241 = the Mongols; 2027 = the Fall (today's town at war, phase 0)
 var head := {}
 var old := {}                    # what data/1241.bin says
-var era: Node3D                  # scripts/old_town.gd, in 1241
+var era: Node3D                  # in a level: scripts/old_town.gd in 1241, scripts/war_town.gd in 2027
 var level: Node                  # the level being played, if any
 var hgt := PackedFloat32Array()
 var n := 0
@@ -68,7 +71,7 @@ func _ready() -> void:
 	_tick("_bridges()")
 	_plants()
 	_tick("_plants()")
-	if year == 0:
+	if year != 1241:
 		_rails()
 		_huts()
 		_street_things()
@@ -77,13 +80,20 @@ func _ready() -> void:
 	add_child(marks)
 	marks.build()
 	_tick("marks.build()")
-	if year == 0:
+	if year != 1241:
 		var street := Street.new()
 		street.name = "Street"
 		street.town = self
 		add_child(street)
 		street.build()
-	else:
+	if year == 2027:
+		era = WarTown.new()
+		era.name = "WarTown"
+		era.town = self
+		add_child(era)
+		era.build()
+		_tick("era.build()")
+	elif year == 1241:
 		era = OldTown.new()
 		era.name = "OldTown"
 		era.town = self
@@ -96,7 +106,7 @@ func _ready() -> void:
 	walker = Walker.new()
 	walker.town = self
 	add_child(walker)
-	if year == 0:
+	if year != 1241:
 		var grass := Grass.new()
 		grass.town = self
 		add_child(grass)
@@ -113,8 +123,8 @@ func _ready() -> void:
 		d.position = Vector3(p[0], height(p[0], p[1]), p[1])
 		add_child(d)
 	go_to(int(Settings.args.get("place", "0")))
-	if year == 1241 and not Settings.has_arg("nolevel"):
-		level = load("res://scripts/level_1241.gd").new()
+	if LEVELS.has(year) and not Settings.has_arg("nolevel"):
+		level = load(LEVELS[year]).new()
 		level.name = "Level"
 		level.town = self
 		add_child(level)
@@ -170,7 +180,7 @@ func _read() -> void:
 			var im := picture("pic0", "1241")
 			im.generate_mipmaps()
 			_old_tex = im, false, "1241 ground")
-	for i in 4 if year == 0 else 0:
+	for i in 4 if year != 1241 else 0:
 		var im := Image.new()
 		im.load_png_from_buffer(_part("pic%d" % i))
 		_pics.append(im)
@@ -305,11 +315,11 @@ func biome() -> String:
 # ------------------------------------------------------------------ the ground
 func _ground() -> void:
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/ground.gdshader") if year == 0 else preload("res://shaders/ground_1241.gdshader")
+	mat.shader = preload("res://shaders/ground.gdshader") if year != 1241 else preload("res://shaders/ground_1241.gdshader")
 	if year == 1241:
 		WorkerThreadPool.wait_for_task_completion(_old_pic)
 		mat.set_shader_parameter("pic", ImageTexture.create_from_image(_old_tex))
-	for i in 3 if year == 0 else 0:
+	for i in 3 if year != 1241 else 0:
 		var im: Image = _pics[i].duplicate()
 		im.generate_mipmaps()
 		mat.set_shader_parameter("pic%d" % i, ImageTexture.create_from_image(im))
@@ -392,9 +402,9 @@ func _houses() -> void:
 	roofs.set_shader_parameter("noise_tex", _noise)
 	for m in [walls, roofs]:
 		m.set_shader_parameter("snow", 1.0 if year == 1241 else 0.0)
-	var book := "centre" if year == 0 else "1241"
+	var book := "centre" if year != 1241 else "1241"
 	var body := StaticBody3D.new()
-	for key: String in (head if year == 0 else old)["toc"]:
+	for key: String in (head if year != 1241 else old)["toc"]:
 		if not (key.begins_with("wall_") or key.begins_with("roof_")):
 			continue
 		var b := _part(key, book)
@@ -448,7 +458,7 @@ func _bridges() -> void:
 	road.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var iron := SurfaceTool.new()
 	iron.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for d in head["decks"] if year == 0 else head["decks"].slice(0, 1):           # (in 1241 only the bridge to the castle)
+	for d in head["decks"] if year != 1241 else head["decks"].slice(0, 1):           # (in 1241 only the bridge to the castle)
 		var pts: Array[Vector3] = []
 		for p in d["pts"]:
 			pts.append(Vector3(p[0], p[1], p[2]))
@@ -472,14 +482,14 @@ func _bridges() -> void:
 				var p0: Vector3 = a + sa * s * 0.98
 				var p1: Vector3 = b + sb * s * 0.98
 				for h in [0.35, 0.7, 1.08]:
-					_bar(iron, p0 + Vector3.UP * h, p1 + Vector3.UP * h, (0.045 if h > 1.0 else 0.025) * (1.0 if year == 0 else 1.9))
+					_bar(iron, p0 + Vector3.UP * h, p1 + Vector3.UP * h, (0.045 if h > 1.0 else 0.025) * (1.0 if year != 1241 else 1.9))
 				var k := maxi(1, int(p0.distance_to(p1) / 2.0))
 				for j in k + 1:
 					var q := p0.lerp(p1, float(j) / k)
-					_bar(iron, q, q + Vector3.UP * 1.1, 0.035 if year == 0 else 0.075)
+					_bar(iron, q, q + Vector3.UP * 1.1, 0.035 if year != 1241 else 0.075)
 	road.generate_normals()
 	iron.generate_normals()
-	var m1 := _paintbox(Color(0.42, 0.41, 0.39) if year == 0 else Color(0.36, 0.27, 0.19))
+	var m1 := _paintbox(Color(0.42, 0.41, 0.39) if year != 1241 else Color(0.36, 0.27, 0.19))
 	m1.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var a1 := road.commit()
 	a1.surface_set_material(0, m1)
@@ -488,7 +498,7 @@ func _bridges() -> void:
 	add_child(mi)
 	mi.create_trimesh_collision()
 	var a2 := iron.commit()
-	var m2 := _paintbox(Color(0.13, 0.20, 0.17), 0.5, 0.3) if year == 0 else _paintbox(Color(0.30, 0.21, 0.14), 0.95)
+	var m2 := _paintbox(Color(0.13, 0.20, 0.17), 0.5, 0.3) if year != 1241 else _paintbox(Color(0.30, 0.21, 0.14), 0.95)
 	m2.cull_mode = BaseMaterial3D.CULL_DISABLED
 	a2.surface_set_material(0, m2)
 	var mi2 := MeshInstance3D.new()
@@ -604,7 +614,7 @@ func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colou
 # ------------------------------------------------------------------ trees and allotment huts
 func _plants() -> void:
 	var by := [[], [], []]
-	for t in (head if year == 0 else old)["trees"]:
+	for t in (head if year != 1241 else old)["trees"]:
 		by[int(t[3]) % 3].append(t)
 	for k in 3:
 		var spots: Array[Transform3D] = []
@@ -612,7 +622,7 @@ func _plants() -> void:
 			var h := hash(Vector2(t[0], t[1]))
 			var s: float = t[2]
 			spots.append(Transform3D(Basis(Vector3.UP, float(h % 628) / 100.0).scaled(Vector3(s, s * (0.9 + float(h % 23) / 100.0), s)), Vector3(t[0], height(t[0], t[1]) - 0.05, t[1])))
-		_many(Trees.tree_mesh(biome(), k), spots, 200.0, 1100.0 if year == 0 else 620.0)
+		_many(Trees.tree_mesh(biome(), k), spots, 200.0, 1100.0 if year != 1241 else 620.0)
 
 
 func _huts() -> void:
@@ -653,7 +663,8 @@ func _huts() -> void:
 # ------------------------------------------------------------------ things made by hand
 func _street_things() -> void:
 	_column(Vector3(-1.0, height(-1.0, 3.5), 3.5))
-	_flag(Vector3(70.0, 0, -449.0), 19.0)
+	if year != 2027:                     # (in the Fall there's no flag on the castle until the last stage)
+		_flag(Vector3(70.0, 0, -449.0), 19.0)
 	for c in head["chimneys"]:
 		if absf(c[0]) < half and absf(c[1]) < half:
 			var cy := CylinderMesh.new()
@@ -935,6 +946,8 @@ func _shots(folder: String) -> void:
 		["farny", 10, 128, 1.7, 65, 12], ["bridge", 196, -262, 2.6, -22, 0], ["castle", 48, -392, 1.7, 8, 7], ["castle_e", 40, -432, 1.7, 98, 6], ["castle_gate", 118, -417, 1.7, -88, 5],
 		["station", 372, 262, 1.7, 40, 5], ["square", 404, 186, 1.7, -70, 8], ["halinka", 0, 0, 1.6, 0, 0], ["tower", 38, 328, 1.7, -58, 12], ["sundial", -44, 45, 1.7, 8, 24], ["museum", -207, -122, 1.7, -32, 22], ["strzecha", -690, -470, 1.7, 65, 9], ["court", -34, 326, 1.7, -63, 14], ["post", 398, 116, 1.7, 158, 9], ["jail", -340, 1052, 1.7, -138, 9], ["water_tower", -48, 1176, 1.7, 116, 17], ["cars", 0, 0, 1.7, 0, 0], ["stop", 0, 0, 1.7, 0, 0], ["zebra", 0, 0, 1.7, 0, 0], ["corner", 0, 0, 1.7, 0, 0],
 		["dluga2", -196, -4, 1.7, -45, 6], ["dluga3", -128, 30, 1.7, -68, 6], ["roth2", 0, 0, 1.7, 0, 0], ["shell", 0, 0, 1.7, 0, 0], ["bema2", -150, 700, 1.7, -30, 8], ["roth", -196, 748, 2.4, -140, 1], ["bema", -38, 622, 1.7, -140, 8], ["above", -150, 420, 170.0, 12, -26], ["river", 40, -330, 26.0, 190, -10],
+		["w_platform", 463, 190, 1.7, -150, 2], ["w_train", 472, 168, 6.0, -165, -10], ["w_church", 8, 120, 1.7, 75, 8], ["w_bosacka", 818, -296, 1.7, 72, 2],
+		["w_bridge", 204, -356, 1.8, 186, 1], ["w_gate", 72, -412, 1.7, 86, 3], ["w_gate_out", 128, -416, 1.7, -92, 2], ["w_yard", 34, -392, 1.7, 62, 4], ["w_station_air", 560, 120, 45.0, -125, -26],
 		["bank", 150, -300, 3.0, -80, -3], ["roofs", -190, 130, 38.0, 55, -13], ["castle_air", 150, -560, 60.0, 215, -28],
 		["people", -4, 36, 1.7, 170, 2], ["people2", 60, 160, 1.7, 30, 2], ["m_menu", 236, -300, 46.0, -118, -14], ["m_town", -150, 190, 34.0, 25, -12], ["m_rynek", -14, 44, 1.7, -8, 4], ["m_street", 22, -92, 1.7, 158, 4], ["m_long", -120, -66, 1.7, 70, 4], ["m_gate", 150, -424, 1.7, -82, 6], ["m_yard", 62, -398, 1.7, 60, 5], ["m_bridge", 176, -250, 1.7, 28, 1], ["m_air", -40, 330, 90.0, 12, -20], ["m_castle", 230, -340, 34.0, -62, -14], ["m_inside", 104, -421, 1.7, 80, 6],
 		["friends", -6, 41.2, 1.6, 180, -4], ["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],

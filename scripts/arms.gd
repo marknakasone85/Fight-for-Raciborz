@@ -16,6 +16,10 @@ const LIST := [
 	{"id": "spear", "name": "Spear", "year": 1241, "kind": "stab", "dmg": 62, "reach": 3.3, "every": 0.9, "info": "The weapon of every town guard: long enough to stop a horse."},
 	{"id": "mace", "name": "Mace", "year": 1241, "kind": "cut", "dmg": 62, "reach": 2.0, "every": 0.86, "pierce": true, "info": "Iron on a stick. Armour doesn't help much against it."},
 	{"id": "bow", "name": "Hunting bow", "year": 1241, "kind": "bolt", "dmg": 50, "reach": 90.0, "every": 1.15, "info": "Yew from the woods by Obora. Quick, quiet, and good against anybody without armour."},
+	{"id": "vis100", "name": "VIS 100", "year": 2026, "kind": "shot", "dmg": 38, "reach": 90.0, "every": 0.22, "info": "The army's pistol today, made in Radom, and named after the Vis of 1935."},
+	{"id": "hunting", "name": "Hunting rifle", "year": 2026, "kind": "shot", "dmg": 85, "reach": 300.0, "every": 1.3, "pierce": true, "info": "The hunter's own, with a telescope on it. Slow, and it doesn't miss."},
+	{"id": "fireaxe", "name": "Fire axe", "year": 2026, "kind": "cut", "dmg": 55, "reach": 2.2, "every": 0.75, "info": "From the fire station on ul. Wileńska. For doors, mostly."},
+	{"id": "ukm", "name": "UKM-2000", "year": 2026, "kind": "auto", "dmg": 30, "reach": 450.0, "every": 0.095, "pierce": true, "info": "The Polish army's machine gun, made in Tarnów."},
 ]
 
 var town: Node3D
@@ -127,7 +131,7 @@ func use() -> void:
 			t.tween_callback(_strike.bind(w))
 		_:
 			if town.level != null:
-				town.level.sound("twang", cam.global_position)
+				town.level.sound({"bolt": "twang", "shot": "pistol" if w["id"] in ["vis", "vis100"] else "rifle", "auto": "mg" if w["id"] == "ukm" else "rifle"}[w["kind"]], cam.global_position)
 			_shoot(w)
 
 
@@ -290,10 +294,10 @@ func _part(to: Node3D, shape: String, size: Vector3, at: Vector3, turn: Vector3,
 
 
 func _glove(m: Node3D, id: String) -> void:
-	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "spear", "bow"]
+	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "spear", "bow", "hunting", "ukm"]
 	for k in (2 if two else 1):
-		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "spear": -0.55, "bow": -0.42}[id])
-		if id in ["vis", "blyskawica", "grot", "crossbow"] and k == 0:
+		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45}[id])
+		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm"] and k == 0:
 			g = Vector3(0, -0.075, 0.03)
 		# a fist: the palm, four fingers round the handle, a thumb across them
 		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "axe", "mace"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "kosa"] else Vector3(0, 0.98, -0.2))
@@ -477,6 +481,75 @@ func _make_crossbow(m: Node3D) -> void:
 	_part(b, "cyl", Vector3(0.0065, 0.42, 0.0065), Vector3(0, 0.028, -0.43), Vector3(-PI / 2, 0, 0), "ash")
 	_part(b, "cyl", Vector3(0.013, 0.07, 0.001), Vector3(0, 0.028, -0.67), Vector3(-PI / 2, 0, 0), "steel")
 	_part(b, "box", Vector3(0.040, 0.002, 0.08), Vector3(0, 0.028, -0.26), Vector3.ZERO, "leather")
+
+
+## Not for you: the rifle the soldiers with no flag carry, and the priest's storm lantern
+func _make_ak(m: Node3D) -> void:
+	_part(m, "box", Vector3(0.05, 0.07, 0.30), Vector3(0, 0.01, -0.12), Vector3.ZERO, "dark")
+	_part(m, "box", Vector3(0.046, 0.05, 0.20), Vector3(0, 0.005, -0.36), Vector3.ZERO, "wood")
+	_part(m, "cyl", Vector3(0.010, 0.34, 0.010), Vector3(0, 0.025, -0.56), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "cyl", Vector3(0.007, 0.26, 0.007), Vector3(0, 0.055, -0.36), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "box", Vector3(0.036, 0.075, 0.24), Vector3(0, -0.035, 0.17), Vector3(0.12, 0, 0), "wood")
+	_part(m, "box", Vector3(0.034, 0.08, 0.04), Vector3(0, -0.06, 0.0), Vector3(0.3, 0, 0), "dark")
+	for i in 4:
+		_part(m, "box", Vector3(0.030, 0.05, 0.05), Vector3(0, -0.06 - i * 0.04, -0.16 + i * 0.016), Vector3(-0.25 - i * 0.07, 0, 0), "dark")
+
+
+func _make_lantern(m: Node3D) -> void:
+	_part(m, "cyl", Vector3(0.008, 0.18, 0.008), Vector3(0, 0.0, 0), Vector3.ZERO, "dark")
+	_part(m, "box", Vector3(0.13, 0.03, 0.13), Vector3(0, -0.10, 0), Vector3.ZERO, "dark")
+	_part(m, "cyl", Vector3(0.055, 0.15, 0.055), Vector3(0, -0.19, 0), Vector3.ZERO, "white")
+	_part(m, "box", Vector3(0.14, 0.03, 0.14), Vector3(0, -0.28, 0), Vector3.ZERO, "dark")
+	for s in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+		_part(m, "cyl", Vector3(0.006, 0.18, 0.006), Vector3(0.055 * s.x, -0.19, 0.055 * s.y), Vector3.ZERO, "dark")
+
+
+func _make_vis100(m: Node3D) -> void:
+	_part(m, "box", Vector3(0.028, 0.032, 0.19), Vector3(0, 0.032, -0.08), Vector3.ZERO, "steel")
+	_part(m, "box", Vector3(0.026, 0.022, 0.16), Vector3(0, 0.006, -0.065), Vector3.ZERO, "dark")
+	_part(m, "box", Vector3(0.030, 0.115, 0.052), Vector3(0, -0.054, 0.012), Vector3(0.26, 0, 0), "dark")
+	_part(m, "cyl", Vector3(0.006, 0.016, 0.006), Vector3(0, 0.032, -0.18), Vector3(PI / 2, 0, 0), "dark")
+	for i in 7:
+		_part(m, "box", Vector3(0.0295, 0.024, 0.002), Vector3(0, 0.034, -0.0 + i * 0.006), Vector3.ZERO, "dark")
+	_part(m, "box", Vector3(0.006, 0.004, 0.032), Vector3(0, -0.016, -0.045), Vector3.ZERO, "dark")
+
+
+func _make_hunting(m: Node3D) -> void:
+	_part(m, "box", Vector3(0.040, 0.050, 0.36), Vector3(0, -0.01, -0.13), Vector3.ZERO, "wood")
+	_part(m, "box", Vector3(0.038, 0.11, 0.24), Vector3(0, -0.05, 0.16), Vector3(0.14, 0, 0), "wood")
+	_part(m, "cyl", Vector3(0.010, 0.62, 0.009), Vector3(0, 0.025, -0.55), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "box", Vector3(0.030, 0.030, 0.14), Vector3(0, 0.022, -0.06), Vector3.ZERO, "dark")
+	_part(m, "cyl", Vector3(0.006, 0.05, 0.006), Vector3(0.025, 0.03, 0.0), Vector3(0, 0, PI / 2), "steel")
+	_part(m, "cyl", Vector3(0.017, 0.30, 0.017), Vector3(0, 0.072, -0.10), Vector3(PI / 2, 0, 0), "dark")
+	for z: float in [-0.26, 0.06]:
+		_part(m, "cyl", Vector3(0.024, 0.07, 0.020), Vector3(0, 0.072, z), Vector3(PI / 2 * (1.0 if z < 0.0 else -1.0), 0, 0), "dark")
+	for z: float in [-0.16, -0.03]:
+		_part(m, "box", Vector3(0.012, 0.04, 0.012), Vector3(0, 0.048, z), Vector3.ZERO, "dark")
+
+
+func _make_fireaxe(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.95, 0.12, 0.10)
+	m.add_child(t)
+	_part(t, "cyl", Vector3(0.019, 0.86, 0.016), Vector3(0, 0, -0.30), Vector3(-PI / 2, 0, 0), "wood")
+	_part(t, "box", Vector3(0.034, 0.05, 0.09), Vector3(0, 0, -0.66), Vector3.ZERO, "red")
+	for i in 5:
+		_part(t, "box", Vector3(0.024 - i * 0.004, 0.030, 0.095 + i * 0.026), Vector3(0, 0.040 + i * 0.026, -0.66 + i * 0.004), Vector3.ZERO, "red" if i < 4 else "steel")
+	_part(t, "box", Vector3(0.018, 0.12, 0.022), Vector3(0, -0.085, -0.66), Vector3(0.25, 0, 0), "red")
+
+
+func _make_ukm(m: Node3D) -> void:
+	_part(m, "box", Vector3(0.060, 0.080, 0.36), Vector3(0, 0.02, -0.12), Vector3.ZERO, "dark")
+	_part(m, "cyl", Vector3(0.016, 0.58, 0.016), Vector3(0, 0.03, -0.58), Vector3(PI / 2, 0, 0), "dark")
+	for i in 10:
+		_part(m, "cyl", Vector3(0.022, 0.012, 0.022), Vector3(0, 0.03, -0.36 - i * 0.03), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "cyl", Vector3(0.022, 0.06, 0.018), Vector3(0, 0.03, -0.9), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "box", Vector3(0.04, 0.10, 0.06), Vector3(0, -0.06, -0.02), Vector3(0.2, 0, 0), "dark")
+	_part(m, "box", Vector3(0.04, 0.09, 0.22), Vector3(0, -0.01, 0.17), Vector3(0.05, 0, 0), "tan")
+	_part(m, "box", Vector3(0.09, 0.10, 0.10), Vector3(-0.08, -0.04, -0.10), Vector3.ZERO, "tan")
+	for s in [1.0, -1.0]:
+		_part(m, "cyl", Vector3(0.008, 0.26, 0.008), Vector3(0.05 * s, -0.08, -0.62), Vector3(0.5, 0, 0.3 * s), "dark")
+	_part(m, "box", Vector3(0.012, 0.03, 0.05), Vector3(0, 0.08, -0.08), Vector3.ZERO, "dark")
 
 
 func _make_vis(m: Node3D) -> void:

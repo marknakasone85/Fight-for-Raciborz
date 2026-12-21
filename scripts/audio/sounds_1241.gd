@@ -2,6 +2,8 @@ extends RefCounted
 ## The sounds of 1241, made in code from the blocks in synth.gd. make(name, variant) runs on a background thread.
 
 const S := preload("res://scripts/audio/synth.gd")
+const GUNS := preload("res://scripts/audio/sounds_weapons.gd")
+const BLAST := preload("res://scripts/audio/sounds_blast.gd")
 const R := 22050
 
 ## name -> [variants, loudness in dB, how near it's at full volume (m), how far it's heard (m)]
@@ -10,9 +12,11 @@ const LIST := {
 	"hurt": [3, -5.0, 3.0, 60.0], "shout": [4, -5.0, 7.0, 200.0], "horn": [2, 0.0, 40.0, 900.0], "bell": [1, 0.0, 40.0, 1200.0], "groan": [4, -6.0, 5.0, 90.0], "splash": [2, -5.0, 4.0, 90.0],
 	"hoof": [4, -7.0, 5.0, 120.0], "step": [5, -17.0, 2.0, 25.0], "coin": [2, -9.0, 3.0, 30.0], "boom": [3, 0.0, 14.0, 300.0], "break": [1, 1.0, 20.0, 400.0], "cheer": [2, -3.0, 14.0, 300.0], "eat": [2, -11.0, 2.0, 15.0],
 	"tick": [1, -8.0, 1.0, 1.0], "kill": [1, -9.0, 1.0, 1.0], "heart": [1, -6.0, 1.0, 1.0],
+	"rifle": [4, -2.0, 6.0, 700.0], "pistol": [3, -4.0, 4.0, 400.0], "mg": [4, -2.0, 8.0, 900.0], "blast": [3, 1.0, 20.0, 1500.0], "whistle": [2, -6.0, 10.0, 300.0],
+	"engine": [1, -9.0, 4.0, 120.0], "drone": [1, -9.0, 6.0, 140.0], "radio": [1, -10.0, 2.0, 30.0],
 	"wind": [1, -20.0, 1.0, 1.0], "fire": [1, -11.0, 2.5, 26.0], "drums": [1, -13.0, 1.0, 1.0], "feast": [1, -9.0, 1.0, 1.0],
 }
-const LOOPS := ["wind", "fire", "drums", "feast"]
+const LOOPS := ["wind", "fire", "drums", "feast", "engine", "drone", "radio"]
 
 
 static func make(name: String, v: int) -> AudioStreamWAV:
@@ -21,6 +25,42 @@ static func make(name: String, v: int) -> AudioStreamWAV:
 	var b: PackedFloat32Array
 	var up := 1.0 + 0.07 * (v - 1.0)
 	match name:
+		"rifle":
+			return S.to_wav(GUNS.gun(GUNS.RIFLE, R, g), R)
+		"pistol":
+			return S.to_wav(GUNS.gun(GUNS.SMG, R, g), R)
+		"mg":
+			return S.to_wav(GUNS.gun(GUNS.MG, R, g), R)
+		"blast":
+			return S.to_wav(BLAST.explosion(BLAST.SMALL, R, g), R)
+		"whistle":                                       # a mortar bomb coming down
+			b = S.make(1.6, R)
+			b = S.tone(b, R, 0.0, 1.5, 0.5, 1900 * up, 700 * up, 0.4, 0.05, 0.1, 0.05)
+			b = S.band(b, R, 0.0, 1.5, 0.1, 2500, 900, 3.0, 0.5, 0.05, g)
+		"engine":                                        # a diesel ticking over: a loop, pitched up by how fast
+			var n := R * 2
+			b = S.lowpass_loop(S.noise_loop(n, g), R, 180, 2)
+			b = S.sine_loop(b, R, 38.0, 0.9, 0.6, 0.4, 0.5, 0.02)
+			b = S.am_loop(b, R, 19.0, 0.5)
+			b = S.resonate_loop(b, R, 120, 4.0, 1.5)
+			return S.to_wav(S.finish_loop(b, 0.8), R, true)
+		"drone":                                         # a small drone overhead: a buzz that wavers
+			var n := R * 3
+			b = S.make(3.0, R)
+			b = S.sine_loop(b, R, 186.0, 0.6, 0.7, 0.5, 0.7, 0.03)
+			b = S.sine_loop(b, R, 191.0, 0.5, 0.6, 0.5, 0.33, 0.04)
+			b = S.am_loop(b, R, 4.0, 0.15)
+			var hiss := S.lowpass_loop(S.noise_loop(n, g), R, 3000, 1)
+			for i in n:
+				b[i] += hiss[i] * 0.15
+			return S.to_wav(S.finish_loop(b, 0.8), R, true)
+		"radio":                                         # static on a loudspeaker
+			var n := R * 3
+			b = S.noise_loop(n, g)
+			b = S.highpass_loop(b, R, 700)
+			b = S.lowpass_loop(b, R, 3500)
+			b = S.am_loop(b, R, 0.67, 0.6)
+			return S.to_wav(S.finish_loop(b, 0.5), R, true)
 		"swing":
 			b = S.make(0.34, R)
 			b = S.band(b, R, 0.0, 0.30, 1.0, 700 * up, 2300 * up, 1.4, 0.13, 0.14, g)

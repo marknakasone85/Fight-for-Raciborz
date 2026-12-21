@@ -1,47 +1,68 @@
 extends RefCounted
-## The way round the houses, fences and river for everybody the computer moves: a grid of 1.5 m squares over the old
-## town, the bridge and the castle.
+## The way round the houses, fences and river for everybody the computer moves: a grid of squares (1.5 m over the old
+## town of 1241, the bridge and the castle; 2 m over the part of today's town a level needs).
 
-const CELL := 1.5
-const X0 := -360.0
-const Z0 := -570.0
-const W := 460
-const H := 612
+var CELL := 1.5
+var X0 := -360.0
+var Z0 := -570.0
+var W := 460
+var H := 612
 
 var town: Node3D
+var way: Array = []               # corners of the main road, for long trips
+var inside_of := Callable()       # is a place inside what the gate shuts (the level's own, if it has one)
+var gate: Array = []              # and the squares its gate shuts
 var grid := AStarGrid2D.new()
 var shut := false                 # the castle's gate
 var _part := PackedInt32Array()   # which squares hang together
 var _job := -1
 
 
-func setup(t: Node3D, blocks: Array) -> void:
+## area and cell: the part of the town, and the size of a square, when it isn't 1241's; then the houses are today's
+func setup(t: Node3D, blocks: Array, area := Rect2(), cell_ := 0.0) -> void:
 	town = t
+	var today := area.size != Vector2.ZERO
+	if today:
+		CELL = cell_
+		X0 = area.position.x
+		Z0 = area.position.y
+		W = int(area.size.x / cell_)
+		H = int(area.size.y / cell_)
+	else:
+		way = town.old["way"]
 	grid.region = Rect2i(0, 0, W, H)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	grid.jumping_enabled = true
 	grid.update()
-	var im: Image = town.picture("solid", "1241")
+	var im: Image = town.picture("solid", "1241") if not today else town.picture("pic3", "centre")          # (today: the houses' footprints)
 	im.convert(Image.FORMAT_L8)
 	var px := im.get_data()
 	var s := im.get_width()
+	var k_ := s / 2400.0                  # pixels a metre
 	var wet: float = town.river + 0.55
 	for j in H:
 		var z := Z0 + (j + 0.5) * CELL
-		var b := int(z + 1200.0)
+		var b := int((z + 1200.0) * k_)
 		for i in W:
 			var x := X0 + (i + 0.5) * CELL
-			var a := int(x + 1200.0)
+			var a := int((x + 1200.0) * k_)
 			var k := b * s + a
-			if px[k] + px[k + 1] + px[k - 1] + px[k + s] + px[k - s] > 90 or (town.hgt[int((z + 1200.0) / 3.0) * int(town.n) + int((x + 1200.0) / 3.0)] < wet and town.floor_at(x, z) < wet + 1.0):
+			var built := px[k] + px[k + 1] + px[k - 1] + px[k + s] + px[k - s] > 90 if not today else px[k] > 110
+			if built or (town.hgt[int((z + 1200.0) / 3.0) * int(town.n) + int((x + 1200.0) / 3.0)] < wet and town.floor_at(x, z) < wet + 1.0):
 				grid.set_point_solid(Vector2i(i, j))
+	add(blocks, true)
+
+
+## [x, z, how wide]: squares to walk round (or, with on false, open again)
+func add(blocks: Array, on: bool) -> void:
 	for q: Array in blocks:
 		var r: float = q[2]
 		for j in range(int((q[1] - r - Z0) / CELL), int((q[1] + r - Z0) / CELL) + 1):
 			for i in range(int((q[0] - r - X0) / CELL), int((q[0] + r - X0) / CELL) + 1):
-				grid.set_point_solid(Vector2i(i, j))
+				if i >= 0 and j >= 0 and i < W and j < H:
+					grid.set_point_solid(Vector2i(i, j), on)
 
 
 ## Numbers the pieces of open ground, with the castle's gate open, on a background thread (it takes about half a
@@ -123,6 +144,9 @@ static func inside(p: Vector3) -> bool:
 
 func shut_gate(on: bool) -> void:
 	shut = on
+	if inside_of.is_valid():              # a level with its own gate
+		add(gate, on)
+		return
 	for z in range(-424, -413):
 		for x: float in [120.3, 121.8]:
 			var c := cell(Vector3(x, 0, z))
@@ -167,9 +191,8 @@ func nearest(p: Vector3, far := 9) -> Vector2i:
 ## For a long trip: the next corner of the main road from the market to the castle, so nobody has to work out the
 ## whole way at once (that takes long enough to make the picture stutter)
 func stage_post(a: Vector3, b: Vector3) -> Vector3:
-	if Vector2(a.x - b.x, a.z - b.z).length() < 75.0:
+	if Vector2(a.x - b.x, a.z - b.z).length() < 75.0 or way.is_empty():
 		return b
-	var way: Array = town.old["way"]
 	var i := _on_way(a, way)
 	var j := _on_way(b, way)
 	if absi(i - j) < 2:
@@ -192,13 +215,17 @@ func _on_way(p: Vector3, way: Array) -> int:
 
 func find(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var out := PackedVector3Array()
-	if (shut and inside(a) != inside(b)) or not joined(a, b):          # (looking for a way that isn't there takes a third of a second)
+	if (shut and _in(a) != _in(b)) or not joined(a, b):          # (looking for a way that isn't there takes a third of a second)
 		return out
 	b = stage_post(a, b)
 	var ids := grid.get_id_path(nearest(a), nearest(b))
 	for i in ids.size():
 		out.append(place(ids[i]))
 	return out
+
+
+func _in(p: Vector3) -> bool:
+	return inside_of.call(p) if inside_of.is_valid() else inside(p)
 
 
 ## Nothing in the way between two spots (so corners can be cut)

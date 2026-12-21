@@ -4,10 +4,22 @@ A first-person game about one real Polish town that wouldn't give in: **Racibór
 hasn't happened yet. You walk its real streets and fight with the weapons of each age, many of them made in Poland: the hussar's lance, the
 war scythe, the Vis, the Błyskawica, the Grot.
 
-Made with [Godot](https://godotengine.org) 4.8. **It's early days:** there's one level so far, **1241: the Mongols at the gate**, alone or with friends,
-and today's town to walk around in.
+Made with [Godot](https://godotengine.org) 4.8. **It's early days:** there are two levels so far, **the Fall** (phase 0, today) and **1241: the Mongols at
+the gate**, alone or with friends, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
 
 ![Racibórz in January 1241: the town, the river and the bridge to the castle](previews/1241-castle.jpg)
+
+## The Fall (phase 0)
+
+Today's Racibórz, a Wednesday night in late March. The last train, three things on a handcart, a priest with a lantern leading everybody to the Church of
+the Assumption; holding ul. Bosacka at the railway and carrying the wounded out; taking the charges off the Zamkowy bridge; and the castle's gate until
+dawn, when a tablecloth and a red banner go up and the churches answer one by one. Then bread and salt. With the VIS 100, the Grot, a hunter's rifle and the
+UKM-2000. In full in [LEVEL-FALL.md](LEVEL-FALL.md).
+
+| | |
+|---|---|
+| ![The last train](previews/fall-the-last-train.jpg) | ![The Church of the Assumption](previews/fall-the-church.jpg) |
+| ![The castle yard at night](previews/fall-the-castle-yard.jpg) | ![The first screen, in Polish](previews/menu-polski.jpg) |
 
 ## 1241
 
@@ -45,7 +57,7 @@ Double-click **Play Racibórz.command**, or run `godot --path .` in this folder.
 | **Space** | jump | **Mouse wheel**, **Q E** | change it |
 | **Right button** | hold them off (better with a shield) | **R** | eat |
 | **F** | talk, buy, ride, drive; fly (today) | **1 to 9** | buy (in a shop); go to a place (today) |
-| **G** | set a trap (1241) | **T** | another trap |
+| **G** | set a trap | **T** | another trap |
 | **H** | hide the buttons | **Esc** | menu |
 
 In today's town the parked cars can be driven (F by the driver's door), people walk the pavements, and the straw men on the Rynek are there to be hit. Each one you knock down is worth a gold złoty.
@@ -64,7 +76,9 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 
 ## What's coming
 
+- Uncle's allotment, the end of phase 0, and cut-scenes between the stages
 - The next phase: 1648, the Cossacks and the Tatars
+- A monster hunt with Polish monsters, and team fights with friends
 - Shops, food, and the same gold złoty in every century
 - A side quest about the Polish soldiers who changed sides and helped free Haiti
 - Downloads for Mac, Windows and Linux, so nobody needs Godot
@@ -79,5 +93,5 @@ Built by `tools/build_map.py` from open data of the Polish national mapping agen
 
 ## Free to use
 
-A family game, made for fun, still being built. The code is under the [MIT License](LICENSE): play it, change it, share it. The history is loose, the people are
+A game for adults and teenagers, made for fun, still being built. The code is under the [MIT License](LICENSE): play it, change it, share it. The history is loose, the people are
 made up, and the armies in it are armies in a story.

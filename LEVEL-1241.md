@@ -43,7 +43,7 @@ although in 1241 they'd have been smaller or wooden *(filled in)*.
 - **The utopki** come up at the bridge in stage 2 and up the hill in stage 3, and stop when the bell rings.
 - **Difficulty:** tuned so the computer player wins each stage on normal with 30-70% health left. A careful person should manage; a reckless one goes down.
 - **The town wall line** is a guess (the real 13th-century line was close to today's ul. Podwale).
-- **Family game:** nobody bleeds. Hits throw up snow and bits of cloth; the fallen lie in the snow, then sink away.
+- **Blood:** 1241 was built before the owner asked for blood (the game is for adults and teenagers); hits throw up snow and bits of cloth. With the Blood setting on, hits now bleed too.
 
 ## Not done yet
 - Voices: everybody speaks in words on the screen.

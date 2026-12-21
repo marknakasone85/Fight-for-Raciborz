@@ -2,6 +2,8 @@ extends CanvasLayer
 ## What a level puts on the screen: health, what you carry, what to do next and which way, who's talking, the shop,
 ## the gate, and the last page.
 
+const Words := preload("res://scripts/data/words.gd")
+
 var level: Node
 var _goal := Label.new()
 var _note := Label.new()
@@ -18,6 +20,9 @@ var _red := ColorRect.new()
 var _health := ColorRect.new()
 var _food := ColorRect.new()
 var _food_name := Label.new()
+var _rage := ColorRect.new()
+var _rage_back := ColorRect.new()
+var _rage_name := Label.new()
 var _gate := ColorRect.new()
 var _gate_back := ColorRect.new()
 var _gate_name := Label.new()
@@ -96,6 +101,12 @@ func _ready() -> void:
 	_place(_food, Control.PRESET_BOTTOM_LEFT, Vector2(38, -15), Vector2(300, 6))
 	_label(_food_name, 14, Control.PRESET_BOTTOM_LEFT, Vector2(346, -22), Vector2(200, 20))
 	_food_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_rage_back.color = Color(0, 0, 0, 0.55)
+	_place(_rage_back, Control.PRESET_BOTTOM_LEFT, Vector2(36, -45), Vector2(304, 9))
+	_rage.color = Color(0.95, 0.22, 0.05)
+	_place(_rage, Control.PRESET_BOTTOM_LEFT, Vector2(38, -44), Vector2(300, 6))
+	_label(_rage_name, 14, Control.PRESET_BOTTOM_LEFT, Vector2(346, -51), Vector2(300, 20))
+	_rage_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_gate_back.color = Color(0, 0, 0, 0.55)
 	_place(_gate_back, Control.PRESET_CENTER_TOP, Vector2(-162, 98), Vector2(324, 12))
 	_gate.color = Color(0.72, 0.52, 0.26)
@@ -137,8 +148,8 @@ func _label(l: Label, size_: int, preset: int, at: Vector2, box: Vector2) -> voi
 
 
 func title(big: String, small: String) -> void:
-	_title.text = big
-	_under.text = small
+	_title.text = Words.of(big)
+	_under.text = Words.of(small)
 	_title_t = 6.0
 
 
@@ -197,8 +208,8 @@ func _process(dt: float) -> void:
 	for g: TextureRect in _edges.values():
 		g.modulate.a = maxf(0.0, g.modulate.a - dt * 1.4)
 	_red.color.a = maxf(0.0 if level.hp > 25.0 else 0.12, _red.color.a - dt * 0.8)
-	_goal.text = v["goal"]
-	_note.text = v["note"]
+	_goal.text = Words.of(v["goal"])
+	_note.text = Words.of(v["note"])
 	_title_t -= dt
 	for l: Label in [_title, _under]:
 		l.modulate.a = clampf(_title_t, 0.0, 1.0) if not level.down else 1.0
@@ -206,16 +217,21 @@ func _process(dt: float) -> void:
 	if _say_t <= 0.0:
 		if _queue.size() > 0:
 			var q: Array = _queue.pop_front()
-			_who.text = q[0]
-			_text.text = q[1]
+			_who.text = Words.of(q[0])
+			_text.text = Words.of(q[1])
 			_say_t = 2.2 + str(q[1]).length() * 0.045
 		else:
 			_who.text = ""
 			_text.text = ""
 	_health.size.x = 300.0 * clampf(level.hp / 100.0, 0.0, 1.0)
 	_food.size.x = 300.0 * clampf(level.hunger / 100.0, 0.0, 1.0)
+	_rage.size.x = 300.0 * clampf(level.rage / 100.0, 0.0, 1.0)
+	_rage_back.visible = level.rage > 0.5
+	_rage.visible = _rage_back.visible
+	_rage_name.text = "" if level.rage < 0.5 else Words.of("RAGE: you hit %d%% harder" % roundi(level.rage * 0.5))
+	_rage_name.modulate = Color(1.0, 0.45, 0.3)
 	_food.color = Color(0.82, 0.62, 0.22) if level.hunger > 25.0 else Color(0.95, 0.35, 0.15).lerp(Color(0.82, 0.62, 0.22), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006))
-	_food_name.text = "hungry" if level.hunger < 25.0 else ("starving: you can't run" if level.hunger <= 0.0 else "")
+	_food_name.text = Words.of("hungry" if level.hunger < 25.0 and level.hunger > 0.0 else ("starving: you can't run" if level.hunger <= 0.0 else ""))
 	_health.color = Color(0.80, 0.56, 0.12) if level.courage > 0.0 else Color(0.72, 0.10, 0.10)
 	var g: float = v["gate"]
 	for c: Control in [_gate, _gate_back, _gate_name]:
@@ -260,24 +276,24 @@ func _words() -> void:
 		s.append(", ".join(traps) + "  (G to use, T for another)")
 	_bag.text = "   ·   ".join(s)
 	var o: Array = level.offer()
-	_hint.text = o[1] if o.size() > 0 and level.shop == "" else ""
+	_hint.text = Words.of(o[1]) if o.size() > 0 and level.shop == "" else ""
 	_shop.visible = level.shop != ""
 	_shop_back.visible = _shop.visible
 	if _shop.visible:
 		var shop: Dictionary = level.SHOPS[level.shop]
-		var t: String = shop["name"] + "\nYou have %d gold złoty\n" % level.town.gold
+		var t: String = Words.of(shop["name"]) + "\n" + Words.of("You have %d gold złoty" % level.town.gold) + "\n"
 		for i in shop["goods"].size():
 			var id: String = shop["goods"][i]
 			var item: Array = level.GOODS[id]
 			var mine: bool = (id in ["hat", "shield", "mail"] and k[id]) or k["arms"].has(level._index(id))
-			t += "\n%d   %s,  %s" % [i + 1, item[0], "yours" if mine else "%d gold" % item[1]]
-			t += "\n       %s" % item[2]
-		_shop.text = t + "\n\nPress the number to buy   ·   F to go"
+			t += "\n%d   %s,  %s" % [i + 1, Words.of(item[0]), Words.of("yours" if mine else "%d gold" % item[1])]
+			t += "\n       %s" % Words.of(item[2])
+		_shop.text = t + "\n\n" + Words.of("Press the number to buy   ·   F to go")
 		_shop_back.offset_bottom = _shop_back.offset_top + 130 + shop["goods"].size() * 60
 	if not level.view["end"].is_empty() and not _end.visible and _title_t < 0.0:
 		var e: Dictionary = level.view["end"]
 		_end.visible = true
-		_end_text.text = ("%d people of Racibórz got to the castle alive.\n%d Mongols and drowned didn't.\nIt took you %s.\n\nYour %d gold złoty are in the castle well. They'll still be there in 1648.\n\n" % [e["saved"], e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0), level.town.gold]
+		_end_text.text = level.end_words(e) if level.end_words(e) != "" else ("%d people of Racibórz got to the castle alive.\n%d Mongols and drowned didn't.\nIt took you %s.\n\nYour %d gold złoty are in the castle well. They'll still be there in 1648.\n\n" % [e["saved"], e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0), level.town.gold]
 			+ "WHAT'S TRUE\nIn January 1241 a Mongol army came to Racibórz, and the castle didn't fall. In April they beat the Polish knights at Legnica, and the next year they went home. The story of the single arrow, the hunter with Lasota, and the stone head that looks at the well is an old legend of this town.\n\n"
 			+ "Stay and eat as long as you like. Esc to leave.")
 

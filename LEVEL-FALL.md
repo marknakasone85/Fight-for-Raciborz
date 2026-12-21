@@ -1,0 +1,41 @@
+# The Fall: phase 0, Racibórz today (as built)
+
+The opening of the story, played in today's real town, one Wednesday night in late March (2027 in the code). Phase 0 in `PHASE-0.md`.
+**(asked)** = the owner's idea; *(filled in)* = decided while the owner was asleep, to be reviewed. Most of it is *(filled in)* from PHASE-0.md.
+
+## How it plays
+Four stages, then bread and salt, then the chest in the castle well. *(filled in: PHASE-0.md planned two levels for this; they're built as one level of
+four stages, so the first thing you play has the whole arc, from the train to the flag.)* Uncle's allotment (PHASE-0.md's level 3) isn't built yet.
+
+| Stage | When | What happens | The win |
+|---|---|---|---|
+| **1. The last train** | dusk, in sleet | A long train stands at the real platform, too full. The driver: there's no more line. Six crates on the platform and a handcart with room for three: flour, seed potatoes, medicine, ammunition, a radio, blankets. The President's last broadcast turns to static. A drone hums over, the lights of the town go out, the tracks to the south are hit and burn. A priest with a storm lantern leads everybody to the Church of the Assumption (real, its west door). You have no weapon. | A wounded soldier at the church door gives you his VIS 100: *"I can't stand up. You can."* |
+| **2. The road from the east** | dusk | Ul. Bosacka, where it goes under the railway. Sandbags, four soldiers of the rear guard, a soldier who stays and gives you his Grot. People come in from the east in twos and threes and go on to the bridge. A patrol on foot, then a scout car with men behind it. Then: fall back, and carry two wounded soldiers to the ambulance; carrying, you can't shoot or run. | Both wounded in the ambulance |
+| **3. The Zamkowy bridge** | night | Engineers have orders to blow the bridge (in 1945 the retreating army really did blow it up). An old woman stands in the middle: *"Not again."* Four charges to take off, five seconds each, while soldiers come along ul. Bosacka. Then the car and the rest of them. | The bridge stands; somebody lights the castle's windows |
+| **4. The castle gate** | the last hours of the night | A barricade in the gate's mouth (a car on its roof and sandbags you can shoot over), sandbags across the open south side of the yard. The captain: *"I've lost six cities."* The UKM-2000 for everybody, the armoury (barbed wire, petrol bottles, tyre spikes, a police riot shield) and the kitchen. The legend of the 1241 arrow by the well. Then the probe: a squad, mortars with the car, and the last of them. | Dawn. A white tablecloth and a red banner go up on the gatehouse; the chapel bell rings and the town's churches answer one by one |
+| **Bread and salt** | dawn | The tables in the yard, the lights come back on, the captain: *"Four hundred mouths. Food for five days. Who here can grow a potato?"* | The chest in the well: every age of the town is in it, and it points you to 1241 |
+
+- **The enemy has no flag (as PHASE-0.md says):** soldiers in grey-green with covered faces, a grey scout car with a machine gun on a ring. They don't
+  shoot at people walking away; they shoot at you, the rear guard and the soldiers.
+- **Guns:** they shoot tracers. The farther you are, the more you run, and the more there is in front of you, the more they miss. Sandbags and the barricade cover
+  you below the shoulders. The scout car takes a lot: the hunter's rifle and the UKM go through it; the Grot does a third.
+- **Today's weapons:** VIS 100 pistol, Grot rifle, the hunter's rifle (from Mr Wawrzyniec on ul. Bosacka), a fire axe, the UKM-2000. Helmet, plate vest,
+  riot shield. Food: bread, żurek, kabanosy, tea with lemon, first-aid kits.
+- **Rage (asked):** seeing one of ours fall, or a mortar land near you, fills the rage bar; at full rage you hit half as hard again. It drains after a while.
+- **Blood (asked):** hits bleed, the fallen leave a pool, and a blast blows people apart. *Blood* on the first screen switches it off.
+- **Polski or English (asked):** chosen on the first screen; Polish is the main language. The menu and nearly everything in this level are in Polish; the end panel and 1241 are still in English.
+- **With friends on Wi-Fi:** as in 1241. A friend who joins late gets the weapons the others have by then.
+
+## Choices to review
+- **The year in the code is 2027**, next March: the game was started in December 2026.
+- **Names:** Sergeant Kowalczyk, Mr Wawrzyniec the hunter; the captain, the priest and the engineer have no names.
+- **The handcart's three things** are remembered at the end ("people will remember"), but nothing later uses them yet.
+- **The President** is a voice and a line of text, never named.
+- **Difficulty:** the computer player wins every stage on normal; stages 3 and 4 are quicker than 1241's. A person who stands still in the open goes down.
+- **The station building** is the long 1979 one beside the platform; it was pulled down in 2022 and the new one isn't in.
+
+## Not done yet
+- Uncle's allotment (level 3 of PHASE-0.md), the child you carry, the four people, and placing the barricades yourself (they stand ready).
+- A drivable armed car (the Honker with a machine gun) and the drones that drop things.
+- No cut-scenes yet (asked): the story is told in words on the screen.
+- Nobody has played it with a mouse and keyboard yet: the tests use a computer player (`tests/fall.sh`).

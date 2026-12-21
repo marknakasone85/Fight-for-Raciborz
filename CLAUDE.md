@@ -7,8 +7,16 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 ## Where things are
 - `tools/build_map.py`: material/*.zip (government 3D buildings and topographic data, not committed) -> `data/centre.bin`. Run `python3 -I tools/build_map.py`.
   Game metres: the Rynek is 0,0; x = east, z = south; y = metres above the sea minus 180. The map is 2.4 km across.
+- **Levels** share one engine, `scripts/level.gd` (fighters, guns and blows, shops, food, traps, riding, downs and getting up, rage, blood, every Wi-Fi
+  message); each level extends it with its story and fills in GOODS, FOOD, SHOPS, STAGES and the hooks (`_stage`, `_story`, `_use`, `_offer`, `_home`...).
+  `town.gd` LEVELS says which script plays which year; `net.gd` `_clean_cfg` lets the years through.
+- **The Fall, 2027** (`LEVEL-FALL.md`, phase 0): `scripts/level_fall.gd`, and `scripts/war_town.gd` (/root/Town/WarTown, extends old_town.gd) for the town at
+  war: the train, sandbags, the castle's barricade, the bridge charges, smoke, sleet, the lights going out, the flag. Paths cover x -80..1160, z -580..300 at 2 m,
+  from today's footprints (pic3) and the parked cars. `--year=2027 --stage=N`.
+- **Polish first, English optional** (asked): `scripts/data/words.gd` (PL table; `Words.of(s)` at display time, patterns with %d/%s; fixed labels by
+  TranslationServer). Write new lines in English and add their Polish there. `Profile.data["lang"]`, `--lang=en`.
 - **1241** (`LEVEL-1241.md`): `tools/old_town.py` (called by build_map.py) makes `data/1241.bin`: wooden houses, palisades, tracks, where you can walk. `scripts/old_town.gd` builds
-  it in the game (gate, platforms, stalls, fires, snow, `set_hour`). `level_1241.gd` (/root/Town/Level) is the level: the host runs the four stages and everyone in them;
+  it in the game (gate, platforms, stalls, fires, snow, `set_hour`). `level_1241.gd` (/root/Town/Level) is the 1241 story;
   `fighter.gd` is everyone the computer moves, `folk.gd` their bodies and horses, `paths.gd` the way round things (AStarGrid2D, 1.5 m; long trips go corner to corner of
   the main road), `level_hud.gd` the screen. Sounds are made in code: `autoload/sfx.gd`, `scripts/audio/sounds_1241.gd` (blocks in `synth.gd`, from Fog Apocalypse).
   `town.year` is 0 for today, 1241 for the level; `--year=1241 --stage=N --difficulty=easy` starts there.
@@ -31,6 +39,8 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 
 ## Checking
 - `tests/level.sh` (about 60 s, needs the computer to itself): a computer player plays the four stages of 1241 at once, faster than real time; each must say ALL GOOD.
+  `tests/fall.sh` (about 100 s, alone too): the same for the Fall (`play2027.gd`). `tests/wififall.sh` (40 s): a friend in the Fall loads the handcart, shoots,
+  gets angry, carries a wounded man, goes down and gets up. `tests/probe.gd` is a scratch test for looking into one thing.
   `tests/wifi1241.sh` (40 s): a friend joins 1241, buys, fights, goes down and gets up. `tests/film.sh 2 4` films the computer player (pictures every 7 s into shots/).
   `tests/kit.sh` (25 s): every weapon, armour, food, trap, the horse and the wagon in 1241, and that the shops only sell what belongs to 1241.
   `tests/loads.sh [--year=1241]` (5 s): does it load. Add `--clock` to see how long the parts take.

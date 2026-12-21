@@ -1,5 +1,7 @@
 # Phase 0: The Fall
 
+*Built so far: levels 1 and 2 below as one level of four stages; see `LEVEL-FALL.md`. Level 3, Uncle's allotment, is still to come.*
+
 Late March, from Wednesday evening to the evening of Holy Thursday. You arrive with nothing, and by the end there's a flag on the castle, bread in the oven, and
 something walking out of the river.
 

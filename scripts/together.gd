@@ -108,7 +108,7 @@ func pay(who: int, n: int) -> bool:
 
 
 func _purse() -> int:
-	return 40 if town.year == 1241 else 0
+	return int(town.level.START_GOLD) if town.level != null else 0
 
 
 # ---------------------------------------------------------------- today's cars, driven by anybody

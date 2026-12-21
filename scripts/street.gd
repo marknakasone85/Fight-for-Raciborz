@@ -18,7 +18,8 @@ func build() -> void:
 	_crossing_signs()
 	_corners()
 	_stops()
-	_people()
+	if town.year == 0:                  # (at war, nobody's out for a walk)
+		_people()
 
 
 # ------------------------------------------------------------------ people out walking

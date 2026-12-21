@@ -25,6 +25,16 @@ var TRAPS: Array = []
 var SHOPS := {}                   # where, who stands there [kind, x, z, facing], what they say, what they sell, in which stages
 var WELL := Vector2(1e6, 1e6)     # places to use (F) when the view says so
 var BELL := Vector2(1e6, 1e6)
+var GATE_SPOT := Vector3(123.4, 0, -419.0)          # where they stand to break the gate, and which way they face
+var GATE_FACE := Vector3.LEFT
+var RAM_SPOT := Vector3(126.4, 0, -419.0)
+var GATE_SOUND := Vector3(121, 9, -419)
+var GATE_GONE := ["The captain", "The gate's gone! Hold them in the yard!"]
+var START_KIT := {"arms": [8], "hat": false, "shield": false, "mail": false, "food": {"bread": 2}, "traps": {}}
+var FOOD_HINT := "the market women sell bread"
+var AMMO_HINT := "No bolts left. Lasota has more by the well."
+var CARRY_STAGES: Array = [2]     # when people climb into the back of your wagon
+var SPAWN_STAGE := 4              # the highest stage
 const SEATS := [Vector3(-0.42, 0.85, 2.15), Vector3(0.42, 0.85, 2.15), Vector3(-0.42, 0.85, 3.05), Vector3(0.42, 0.85, 3.05)]
 var _chief := 0
 
@@ -38,8 +48,12 @@ var down := false
 var blocking := false
 var courage := 0.0
 var bolts := 0
-var kit := {"arms": [8], "hat": false, "shield": false, "mail": false, "food": {"bread": 2}, "traps": {}}
+var kit := {}
 var hunger := 85.0                # 100 full .. 0 starving
+var rage := 0.0                   # 0 .. 100: seeing the town hit and its people killed. You hit harder (the host keeps everybody's in _rages)
+var blood := true                 # this computer's Blood setting
+var _rages := {}                  # the host: who -> [rage, seconds since it last grew]
+var _blasted := {}                # the host: killed by a blast (blown apart, with the Blood setting on)
 var trap_pick := "garlic"
 var shop := ""
 var bot_block := false
@@ -82,8 +96,10 @@ const TRAMPLE := -2
 
 
 func _ready() -> void:
+	kit = START_KIT.duplicate(true)
+	blood = bool(Profile.data.get("blood", true))
 	var c0 := Time.get_ticks_msec()
-	paths.setup(town, town.era.blocks)
+	_paths()
 	var c1 := Time.get_ticks_msec()
 	paths.shut_gate(false)
 	paths.join()
@@ -106,8 +122,12 @@ func _ready() -> void:
 	_dress()
 	if _host():
 		town.set_gold(int(Settings.arg("gold", str(START_GOLD))))
-		_begin(clampi(int(Settings.arg("stage", str(Net.cfg.get("stage", 1)))), 1, 4))
+		_begin(clampi(int(Settings.arg("stage", str(Net.cfg.get("stage", 1)))), 1, SPAWN_STAGE))
 	_ready_ = true
+
+
+func _paths() -> void:                    # the way round things
+	paths.setup(town, town.era.blocks)
 
 
 func _exit_tree() -> void:
@@ -174,13 +194,43 @@ func _feast() -> void:                    # the end
 	pass
 
 
+func _offer(_p: Vector2) -> Array:        # what F would do here, that only this level has: [what, words]
+	return []
+
+
+func _view_changed(_was: Dictionary) -> void:     # something in the view has changed, on every computer
+	pass
+
+
+## The words on the panel at the end
+func end_words(_e: Dictionary) -> String:
+	return ""
+
+
+func _me() -> int:
+	return multiplayer.get_unique_id() if Net.is_online() else 1
+
+
+## Carrying somebody: no hands for a weapon, and no running
+func carrying() -> bool:
+	return (view.get("carrying", []) as Array).has(_me())
+
+
+func over() -> bool:                      # the fighting's done: nobody gets hurt any more
+	return int(view["stage"]) == 4 and _step >= 50
+
+
+func up_high(p: Vector3) -> bool:         # on the wall, where archers at the gate can see you
+	return p.x > 112.0
+
+
 func cheer() -> void:
 	pass
 
 
 # ------------------------------------------------------------------ what everybody's computer does
 func can_fight() -> bool:
-	return not down and not blocking
+	return not down and not blocking and not (kit["arms"] as Array).is_empty() and not carrying()
 
 
 func sound(nm: String, at: Vector3, db := 0.0) -> void:
@@ -189,6 +239,8 @@ func sound(nm: String, at: Vector3, db := 0.0) -> void:
 
 func _process(dt: float) -> void:
 	courage = maxf(0.0, courage - dt)
+	if (kit["arms"] as Array).is_empty() or carrying():
+		town.walker.arms.visible = false
 	_hunger(dt)
 	_tip_t -= dt
 	_beat -= dt
@@ -197,7 +249,9 @@ func _process(dt: float) -> void:
 		Sfx.near("heart", -4.0 + (35.0 - hp) * 0.15)
 	_calm += dt
 	if not down and hunger > 25.0 and _calm > 6.0:          # you heal when you're fed: more when you're full
-		hp = minf(70.0 if hunger > 70.0 else 50.0, maxf(hp, hp + dt * 2.2))
+		var cap := 70.0 if hunger > 70.0 else 50.0          # (healing stops there; it never takes health away)
+		if hp < cap:
+			hp = minf(cap, hp + dt * 2.2)
 	blocking = bot_block or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not down
 	var me: Vector3 = town.walker.global_position
 	if shop != "" and (down or Vector2(me.x, me.z).distance_to(SHOPS[shop]["at"]) > 4.5):
@@ -235,6 +289,7 @@ func _physics_process(dt: float) -> void:
 	_t += dt
 	_story(dt)
 	_fallen(dt)
+	_cool_rage(dt)
 	clock["think"] = clock.get("think", 0.0) + (c1 - c0) / 1000.0
 	clock["story"] = clock.get("story", 0.0) + (Time.get_ticks_usec() - c1) / 1000.0
 	_net_t += dt
@@ -264,10 +319,13 @@ func hurt_me(dmg: float, from: Vector3, how: String) -> void:
 	to.y = 0.0
 	var facing: float = (-town.walker.global_basis.z).dot(to.normalized())
 	if blocking and facing > 0.25:
-		k *= 0.12 if kit["shield"] else (0.55 if how != "bow" else 1.0)
-		sound("clang" if how != "bow" else "thunk", town.walker.cam.global_position + to.normalized() * 0.5)
+		var far_ := how in ["bow", "gun", "mg"]
+		k *= 0.12 if kit["shield"] else (0.55 if not far_ else 1.0)
+		sound("clang" if not far_ else "thunk", town.walker.cam.global_position + to.normalized() * 0.5)
 	hp -= dmg * k
 	_calm = 0.0
+	if blood and dmg * k > 4.0:
+		bleed(town.walker.global_position + Vector3.UP * 1.0, -to, 6)
 	var side_: float = town.walker.global_basis.x.dot(to.normalized())
 	screen.flash(clampf(dmg * k / 22.0, 0.15, 1.0), "front" if facing > 0.6 else ("behind" if facing < -0.6 else ("right" if side_ > 0.0 else "left")))
 	town.walker.shake(clampf(dmg * k / 30.0, 0.1, 0.7))
@@ -306,7 +364,7 @@ func _hunger(dt: float) -> void:
 		hp -= dt * 0.35                      # starving: slowly, never all the way
 	if hunger < 25.0 and not _hungry_said:
 		_hungry_said = true
-		screen.say("", "You're hungry. R to eat" + ("" if _has_food() else "; the market women sell bread") + ".")
+		screen.say("", "You're hungry. R to eat" + ("" if _has_food() else "; " + FOOD_HINT) + ".")
 	elif hunger > 35.0:
 		_hungry_said = false
 
@@ -318,9 +376,9 @@ func _has_food() -> bool:
 	return false
 
 
-## Too hungry to run
+## Too hungry to run (or carrying somebody)
 func weary() -> bool:
-	return hunger <= 0.0
+	return hunger <= 0.0 or carrying()
 
 
 ## R: eat whatever does most good now (food for hunger, health for wounds), wasting least
@@ -340,7 +398,7 @@ func eat() -> void:
 			score = good
 			best = f
 	if best == "":
-		screen.say("", "Nothing to eat. The market sells bread." if not _has_food() else "You're not hungry.")
+		screen.say("", "Nothing to eat: " + FOOD_HINT + "." if not _has_food() else "You're not hungry.")
 		return
 	kit["food"][best] = int(kit["food"][best]) - 1
 	hunger = minf(100.0, hunger + float(FOOD[best][0]))
@@ -356,8 +414,10 @@ func eat() -> void:
 
 ## What F would do here: [what, words]
 func offer() -> Array:
-	if down or view["party"]:
+	if down:
 		return []
+	if view["party"]:                     # (only what the level has for the end)
+		return _offer(Vector2(town.walker.global_position.x, town.walker.global_position.z))
 	var p := Vector2(town.walker.global_position.x, town.walker.global_position.z)
 	var s: int = view["stage"]
 	if town.walker.ride != "":
@@ -373,7 +433,7 @@ func offer() -> Array:
 		return ["well", "F   Go down the well on the rope"]
 	if view["bell"] and p.distance_to(BELL) < 3.4:
 		return ["bell", "F   Ring the chapel bell"]
-	return []
+	return _offer(p)
 
 
 func interact() -> void:
@@ -425,7 +485,7 @@ func has_shot(arm: int) -> bool:
 	if arm != 1:
 		return true
 	if bolts <= 0:
-		screen.say("", "No bolts left. Lasota has more by the well.")
+		screen.say("", AMMO_HINT)
 		return false
 	bolts -= 1
 	return true
@@ -437,6 +497,12 @@ func _dress(now := -1) -> void:
 	for i: Variant in kit["arms"]:
 		a.append(int(i))
 	a.sort()
+	if a.is_empty():                       # empty hands
+		var only: Array[int] = [town.walker.arms.now]
+		town.walker.arms.owned = only
+		town.walker.arms.visible = false
+		return
+	town.walker.arms.visible = true
 	town.walker.arms.owned = a
 	if now >= 0 and a.has(now):
 		town.walker.arms.take(now)
@@ -449,7 +515,9 @@ func strike(id: int, arm: int, from: Vector3, head: bool) -> void:
 		var f: Fighter = fighters[id]
 		var iron: bool = f.d.has("armour") and arm >= 0 and not Arms.LIST[arm].has("pierce")
 		sound("clang" if iron else "hit", f.heart())
-		puff(f.heart(), Folk.DEEL[absi(id) % 5] if f.d["side"] == 1 and f.kind != "utopek" else Color(0.45, 0.50, 0.42), 9)
+		if not f.kind in Fighter.MACHINES and f.kind != "utopek":
+			bleed(f.heart(), f.global_position - town.walker.global_position, 10)
+		puff(f.heart(), Color(0.2, 0.2, 0.2) if f.kind in ["soldier", "scout"] else (Folk.DEEL[absi(id) % 5] if f.d["side"] == 1 and f.kind != "utopek" else Color(0.45, 0.50, 0.42)), 9)
 		screen.hit(false)
 		Sfx.near("tick")
 		_struck[id] = Time.get_ticks_msec()
@@ -500,7 +568,7 @@ func on_the_wall() -> int:
 	var best := 0
 	for k in standing():
 		var p := place_of(k)
-		if inside(p) and p.x > 112.0 and (best == 0 or randf() < 0.5):
+		if inside(p) and up_high(p) and (best == 0 or randf() < 0.5):
 			best = k
 	if best == 0:
 		for id: int in fighters:
@@ -528,13 +596,15 @@ func choose(f: Fighter) -> int:
 		var o: Fighter = fighters[id]
 		if o.down or o.d["side"] == f.d["side"] or o.kind in ["ram", "horse", "cart"]:
 			continue
+		if f.kind in ["soldier", "scout"] and o.d["how"] == "":          # (today's soldiers have orders: they don't shoot at people walking away)
+			continue
 		var d := here.distance_to(o.global_position) * (1.0 if f.d["side"] == 0 else (1.7 if o.d["how"] == "" else 1.2))
 		if d < far:
 			far = d
 			best = id
 	var limit := 400.0 if f.hunt else 26.0
 	if f.d["side"] == 0:
-		limit = 46.0 if f.d["how"] == "bow" else 24.0
+		limit = 46.0 if f.d["how"] == "bow" else (58.0 if f.d["how"] == "gun" else 24.0)
 	return best if far < limit else 0
 
 
@@ -571,7 +641,7 @@ func _queue_up() -> void:
 	_queues.clear()
 	for id: int in fighters:
 		var o: Fighter = fighters[id]
-		if o.down or o.d["side"] != 1 or o.d["how"] in ["bow", "ram", ""] or o.target == 0:
+		if o.down or o.d["side"] != 1 or o.d["how"] in ["bow", "gun", "mg", "ram", ""] or o.target == 0:
 			continue
 		if not _queues.has(o.target):
 			_queues[o.target] = []
@@ -627,7 +697,7 @@ func _hard() -> Dictionary:
 func blow(f: Fighter, key: int, dmg: float) -> void:
 	if key > 0:
 		dmg *= float(_hard()["hurt"])
-	if int(view["stage"]) == 4 and _step >= 50:          # it's over
+	if over():
 		return
 	if key > 0:
 		if key == 1:
@@ -654,6 +724,63 @@ func arrow(f: Fighter, key: int) -> void:
 	var now := place_of(key)
 	if now != Vector3.INF and now.distance_to(at) < 0.85:          # (step aside and it misses)
 		blow(f, key, float(f.d["dmg"]))
+
+
+## A shot from a gun: a tracer and a crack, and it hits or it doesn't (farther, running, or behind something: less often)
+func shot(f: Fighter, key: int) -> void:
+	var at := place_of(key)
+	if at == Vector3.INF:
+		return
+	var a: Vector3 = f.muzzle()
+	var b := at + Vector3(0, 1.5 if key > 0 else 1.0, 0)          # (a player's head and shoulders show over sandbags)
+	var far := a.distance_to(b)
+	var moving: bool = key == 1 and town.walker.pace() > 4.0
+	var hit := sees(a, b) and randf() < clampf(1.12 - far / float(f.d["reach"]), 0.22, 0.8) * (0.6 if moving else 1.0)
+	if not hit:
+		b += Vector3(randfn(0, 1.4), randfn(0, 0.9), randfn(0, 1.4))
+		b = a + (b - a).normalized() * (far + 25.0)
+	var loud := "mg" if f.d["how"] == "mg" else "rifle"
+	_tracer(a, b, loud)
+	for p: int in town.together._here:
+		_s_tracer.rpc_id(p, a, b, loud)
+	if hit:
+		blow(f, key, float(f.d["dmg"]))
+
+
+func _tracer(a: Vector3, b: Vector3, loud: String) -> void:
+	sound(loud, a, -3.0)
+	var on := town.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1, [town.walker.get_rid()]))
+	if not on.is_empty():
+		b = on["position"]
+		puff(b, Color(0.55, 0.52, 0.48), 5)
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_LINES)
+	im.surface_add_vertex(a)
+	im.surface_add_vertex(a.lerp(b, 0.85))
+	im.surface_end()
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	mi.material_override = _tracer_paint()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	town.add_child(mi)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.75, 0.4)
+	l.omni_range = 5.0
+	l.light_energy = 2.5
+	l.position = a
+	town.add_child(l)
+	get_tree().create_timer(0.05, false).timeout.connect(func() -> void:
+		mi.queue_free()
+		l.queue_free())
+
+
+static var _tracer_m: StandardMaterial3D
+static func _tracer_paint() -> StandardMaterial3D:
+	if _tracer_m == null:
+		_tracer_m = StandardMaterial3D.new()
+		_tracer_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_tracer_m.albedo_color = Color(1.0, 0.85, 0.5)
+	return _tracer_m
 
 
 func _fly(a: Vector3, b: Vector3, secs: float) -> void:
@@ -699,6 +826,7 @@ func _strike(who: int, id: int, arm: int, from: Vector3, head: bool) -> void:
 		dmg *= 1.6
 	if head:
 		dmg *= 1.7
+	dmg *= 1.0 + _rage_of(who) * 0.005                  # rage: up to half as much again
 	if f.d.has("armour") and not w.has("pierce"):
 		dmg *= float(f.d["armour"])
 	if f.kind == "ram":
@@ -732,8 +860,10 @@ func _take(id: int, dmg: float, dir: Vector3, who: int) -> void:
 		_killed += 1
 		if who > 0 and int(f.d["gold"]) > 0:
 			town.together.pay(who, int(f.d["gold"]))
-	elif f.d["how"] == "":
-		_alive -= 1
+	else:
+		if f.d["how"] == "":
+			_alive -= 1
+		_anger(f.global_position, 45.0, 22.0 if f.d["how"] == "" else 14.0, "One of ours is down")
 	if f.kind == "chief":
 		_step = 50
 		_t = 0.0
@@ -742,11 +872,185 @@ func _take(id: int, dmg: float, dir: Vector3, who: int) -> void:
 		h.yaw = f.yaw
 
 
+## A bomb or a shell lands (the host): a flash and a bang on every computer, and it hurts whoever's near
+func boom(at: Vector3, dmg: float, far: float) -> void:
+	_boom(at)
+	_anger(at, 35.0, 5.0, "")
+	for p: int in town.together._here:
+		_s_boom.rpc_id(p, at)
+	for k in standing():
+		var d := place_of(k).distance_to(at)
+		if d < far:
+			var h := dmg * (1.0 - d / far) * float(_hard()["hurt"])
+			if k == 1:
+				hurt_me(h, at, "blast")
+			else:
+				_s_hurt.rpc_id(k, h, at, "blast")
+	for id: int in fighters.keys():
+		if fighters.has(id) and not fighters[id].down and fighters[id].kind != "scout" and fighters[id].global_position.distance_to(at) < far * 0.7:
+			_blasted[id] = true
+			_take(id, dmg, at.direction_to(fighters[id].global_position), 0)
+
+
+func _boom(at: Vector3) -> void:
+	sound("blast", at)
+	puff(at + Vector3.UP * 0.3, Color(0.18, 0.16, 0.14), 26)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.6, 0.3)
+	l.omni_range = 14.0
+	l.light_energy = 6.0
+	town.add_child(l)
+	l.global_position = at + Vector3.UP
+	l.create_tween().tween_property(l, "light_energy", 0.0, 0.4)
+	get_tree().create_timer(0.5, false).timeout.connect(l.queue_free)
+	var d: float = town.walker.global_position.distance_to(at)
+	if d < 40.0:
+		town.walker.shake(clampf(1.0 - d / 40.0, 0.1, 0.8))
+
+
+## A machine that's been stopped burns where it stands
+func wreck(f: Fighter) -> void:
+	sound("blast", f.heart())
+	puff(f.heart(), Color(0.15, 0.13, 0.12), 24)
+	if town.era.has_method("blaze"):
+		Sfx.burn(town.era.blaze(f.global_position + Vector3.UP * 1.2))
+	var t := f.create_tween()
+	t.tween_property(f.folk, "rotation", Vector3(0.05, 0.3, 0.12), 0.5)
+
+
+# ------------------------------------------------------------------ rage
+## Something terrible near the players (the host): whoever is near enough to see it gets angrier
+func _anger(at: Vector3, far: float, n: float, why: String) -> void:
+	for k in standing():
+		var p := place_of(k)
+		if p.distance_to(at) < far and (p.distance_to(at) < 12.0 or sees(p + Vector3.UP * 1.6, at + Vector3.UP)):
+			var r: Array = _rages.get(k, [0.0, 0.0])
+			r[0] = minf(100.0, float(r[0]) + n)
+			r[1] = 0.0
+			_rages[k] = r
+			_send_rage(k, why if float(r[0]) - n < 1.0 else "")
+
+
+func _rage_of(who: int) -> float:
+	return float(_rages.get(who, [0.0, 0.0])[0])
+
+
+## After a while, rage cools: slowly
+func _cool_rage(dt: float) -> void:
+	for k: int in _rages.keys():
+		var r: Array = _rages[k]
+		r[1] = float(r[1]) + dt
+		if float(r[1]) > 10.0 and float(r[0]) > 0.0:
+			var was := int(float(r[0]) / 5.0)
+			r[0] = maxf(0.0, float(r[0]) - dt * 1.2)
+			if int(float(r[0]) / 5.0) != was:
+				_send_rage(k, "")
+
+
+func _send_rage(k: int, why: String) -> void:
+	if k == 1:
+		_s_rage(_rage_of(1), why)
+	elif town.together._here.has(k):
+		_s_rage.rpc_id(k, _rage_of(k), why)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_rage(v: float, why: String) -> void:
+	if is_finite(v):
+		var was := rage
+		rage = clampf(v, 0.0, 100.0)
+		if why != "" and rage > was:
+			screen.say("", why + ". Rage makes you hit harder.")
+
+
+## Blood, where somebody's hit (with the Blood setting on): a spray, and on the ground a dark pool
+func bleed(at: Vector3, dir: Vector3, n: int) -> void:
+	if not blood:
+		return
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = true
+	p.amount = n
+	p.lifetime = 0.8
+	p.explosiveness = 0.95
+	p.direction = dir.normalized() + Vector3.UP * 0.3
+	p.spread = 35.0
+	p.initial_velocity_min = 1.5
+	p.initial_velocity_max = 4.5
+	p.gravity = Vector3(0, -9.8, 0)
+	p.scale_amount_min = 0.4
+	p.scale_amount_max = 1.2
+	var bm := BoxMesh.new()
+	bm.size = Vector3.ONE * 0.045
+	bm.material = _red()
+	p.mesh = bm
+	town.add_child(p)
+	p.global_position = at
+	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
+
+
+func _pool(at: Vector3, size: float) -> void:
+	if not blood:
+		return
+	var m := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = size
+	c.bottom_radius = size
+	c.height = 0.01
+	c.radial_segments = 14
+	c.material = _red()
+	m.mesh = c
+	town.add_child(m)
+	m.global_position = Vector3(at.x, town.floor_at(at.x, at.z) + 0.02, at.z)
+	m.scale = Vector3(0.2, 1, 0.2)
+	m.create_tween().tween_property(m, "scale", Vector3(1, 1, 0.8), 4.0)
+	get_tree().create_timer(60.0, false).timeout.connect(m.queue_free)
+
+
+## Blown apart: bits flying, with the Blood setting on
+func _bits(at: Vector3, col: Color) -> void:
+	if not blood:
+		return
+	for i in 6:
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(randf_range(0.08, 0.18), randf_range(0.08, 0.32), randf_range(0.08, 0.14))
+		bm.material = _red() if i % 2 == 0 else town._paintbox(col)
+		m.mesh = bm
+		town.add_child(m)
+		m.global_position = at + Vector3.UP * 0.8
+		var to := at + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
+		to.y = town.floor_at(to.x, to.z) + 0.05
+		var t := m.create_tween().set_parallel()
+		t.tween_property(m, "global_position:x", to.x, 0.7)
+		t.tween_property(m, "global_position:z", to.z, 0.7)
+		t.tween_property(m, "global_position:y", to.y + 1.5, 0.3).set_ease(Tween.EASE_OUT)
+		t.tween_property(m, "global_position:y", to.y, 0.4).set_delay(0.3).set_ease(Tween.EASE_IN)
+		t.tween_property(m, "rotation", Vector3(randf() * 6, randf() * 6, randf() * 6), 0.7)
+		get_tree().create_timer(40.0, false).timeout.connect(m.queue_free)
+
+
+static var _red_m: StandardMaterial3D
+static func _red() -> StandardMaterial3D:
+	if _red_m == null:
+		_red_m = StandardMaterial3D.new()
+		_red_m.albedo_color = Color(0.36, 0.02, 0.02)
+		_red_m.roughness = 0.3
+	return _red_m
+
+
 func _fell(id: int, dir: Vector3) -> void:
 	_dead[id] = true
 	if fighters.has(id):
 		var f: Fighter = fighters[id]
 		puff(f.global_position + Vector3.UP * 0.2, Color(0.82, 0.85, 0.90), 14)
+		if not f.kind in Fighter.MACHINES and f.kind != "utopek":
+			bleed(f.heart(), dir, 26)
+			_pool(f.global_position + dir.normalized() * 0.8, randf_range(0.5, 0.8))
+			if _blasted.has(id) and blood:
+				_bits(f.global_position, Color(0.3, 0.3, 0.28))
+				f.folk._head.visible = false
+				f.folk._arm[randi() % 2].visible = false
 		if f.kind == "utopek":
 			sound("splash", f.global_position)
 		if Time.get_ticks_msec() - int(_struck.get(id, -99999)) < 1500 and f.d["side"] == 1:          # it was me
@@ -766,7 +1070,7 @@ func hit_gate(dmg: float) -> void:
 		_s_gate.rpc_id(p, broken, dmg)
 	if broken:
 		paths.shut_gate(false)
-		_everyone("The captain", "The gate's gone! Hold them in the yard!")
+		_everyone(GATE_GONE[0], GATE_GONE[1])
 	var g := maxf(0.0, _gate / GATE_HP)
 	if absf(g - _gate_sent) > 0.02 or broken:
 		_gate_sent = g
@@ -778,10 +1082,10 @@ func hit_gate(dmg: float) -> void:
 func _gate_event(broken: bool, dmg: float) -> void:
 	if broken:
 		town.era.break_gate()
-		sound("break", Vector3(121, 9, -419))
+		sound("break", GATE_SOUND)
 	else:
 		town.era.shake_gate()
-		sound("boom", Vector3(121, 9, -419), 0.0 if dmg > 40.0 else -9.0)
+		sound("boom", GATE_SOUND, 0.0 if dmg > 40.0 else -9.0)
 
 
 # ------------------------------------------------------------------ the host: players down and up
@@ -831,7 +1135,7 @@ func _kit_of(who: int) -> Dictionary:
 	if who == 1:
 		_kits[pid] = kit
 	if not _kits.has(pid):
-		_kits[pid] = {"arms": [8], "hat": false, "shield": false, "mail": false, "food": {"bread": 2}, "traps": {}}
+		_kits[pid] = START_KIT.duplicate(true)
 	return _kits[pid]
 
 
@@ -1017,6 +1321,7 @@ func _seen(was: Dictionary) -> void:
 			Profile.reached(NAME, s)
 	if view["party"] and not was["party"]:
 		_feast()
+	_view_changed(was)
 	for id: int in town.together.people:
 		town.together.people[id].lie(view["downs"].has(id))
 
@@ -1115,7 +1420,7 @@ func _carry() -> void:
 					continue
 				f.global_position = p + b * SEATS[f.get_meta("aboard")[1]]
 				f.yaw = yaw
-			elif taken.size() < 4 and not inside(f.global_position) and f.global_position.distance_to(p + b * Vector3(0, 0, 2.6)) < 4.0 and int(view["stage"]) == 2:
+			elif taken.size() < 4 and not inside(f.global_position) and f.global_position.distance_to(p + b * Vector3(0, 0, 2.6)) < 4.0 and int(view["stage"]) in CARRY_STAGES:
 				for k in 4:
 					if not taken.has(k):
 						f.set_meta("aboard", [who, k])
@@ -1506,6 +1811,18 @@ func _s_up(at: Vector3, health: float) -> void:
 func _s_arrow(a: Vector3, b: Vector3, secs: float) -> void:
 	if is_inside_tree():
 		_fly(a, b, secs)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_boom(at: Vector3) -> void:
+	if at.is_finite():
+		_boom(at)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _s_tracer(a: Vector3, b: Vector3, loud: String) -> void:
+	if a.is_finite() and b.is_finite():
+		_tracer(a, b, loud)
 
 
 @rpc("authority", "call_remote", "reliable")

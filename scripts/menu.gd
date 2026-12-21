@@ -8,6 +8,13 @@ var _status := Label.new()
 var _again := Button.new()
 var _from := OptionButton.new()
 var _hard := OptionButton.new()
+var _which := OptionButton.new()
+var _won := Label.new()
+var _langs: HBoxContainer
+const Words := preload("res://scripts/data/words.gd")
+## The levels so far: [what the menu says, the year it's played in, its name in the save, its stages]
+const LEVELS := [["Phase 0:  The Fall.  Racibórz today", 2027, "fall", ["", "the last train", "the road from the east", "the Zamkowy bridge", "the castle gate"]],
+	["Phase 1:  1241.  The Mongols at the gate", 1241, "1241", ["", "the market", "the bridge", "the gate", "the arrow"]]]
 
 
 func _ready() -> void:
@@ -75,6 +82,18 @@ func _build() -> void:
 	left.custom_minimum_size = Vector2(480, 0)
 	left.add_theme_constant_override("separation", 10)
 	add_child(left)
+	var langs := HBoxContainer.new()          # Polish first; English if you like
+	langs.add_theme_constant_override("separation", 8)
+	for q: Array in [["Polski", "pl"], ["English", "en"]]:
+		var b := _button(q[0], _lang.bind(q[1]))
+		b.toggle_mode = true
+		b.button_pressed = Words.lang() == q[1]
+		b.custom_minimum_size = Vector2(150, 0)
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.name = q[1]
+		langs.add_child(b)
+	_langs = langs
+	left.add_child(langs)
 	left.add_child(_text("Your name", 18))
 	_name.text = str(Profile.data["name"])
 	_name.placeholder_text = "Friend"
@@ -84,16 +103,16 @@ func _build() -> void:
 		Profile.data["name"] = x
 		Profile.save())
 	left.add_child(_name)
-	var big := _button("1241:  the Mongols at the gate", func() -> void: Net.start_offline(_level()))
-	big.custom_minimum_size = Vector2(0, 64)
+	for q: Array in LEVELS:
+		_which.add_item(q[0])
+	_which.add_theme_font_size_override("font_size", 19)
+	_which.item_selected.connect(func(_i: int) -> void: _stages())
+	left.add_child(_which)
+	var big := _button("Play", func() -> void: Net.start_offline(_level()))
+	big.custom_minimum_size = Vector2(0, 60)
 	big.add_theme_font_size_override("font_size", 25)
 	left.add_child(big)
-	left.add_child(_button("1241, with friends on this Wi-Fi", func() -> void: _host(_level())))
-	var l: Dictionary = Profile.data["levels"].get("1241", {})
-	_from.visible = int(l.get("stage", 1)) > 1
-	for i in range(1, mini(4, int(l.get("stage", 1))) + 1):
-		_from.add_item("Start at stage %d:  %s" % [i, ["", "the market", "the bridge", "the gate", "the arrow"][i]], i)
-	_from.select(_from.item_count - 1)
+	left.add_child(_button("Play with friends on this Wi-Fi", func() -> void: _host(_level())))
 	_from.add_theme_font_size_override("font_size", 17)
 	left.add_child(_from)
 	for q: Array in [["Easy: for younger players", "easy"], ["Normal", "normal"], ["Hard", "hard"]]:
@@ -105,13 +124,21 @@ func _build() -> void:
 		Profile.save())
 	_hard.add_theme_font_size_override("font_size", 17)
 	left.add_child(_hard)
-	if int(l.get("won", 0)) > 0 or float(Profile.data["bank"]) > 0.0:
-		var w := _text("Won %d times.  In the castle well: %d gold złoty" % [int(l.get("won", 0)), int(Profile.data["bank"])], 16)
-		w.modulate = Color(1, 0.86, 0.5)
-		left.add_child(w)
+	_won.add_theme_font_size_override("font_size", 16)
+	_won.modulate = Color(1, 0.86, 0.5)
+	left.add_child(_won)
+	_stages()
 	left.add_child(_text("Racibórz today", 18))
 	left.add_child(_button("Walk around on my own", func() -> void: Net.start_offline({})))
 	left.add_child(_button("Open my town to friends on this Wi-Fi", _host))
+	var gore := CheckBox.new()
+	gore.text = "Blood"
+	gore.button_pressed = bool(Profile.data.get("blood", true))
+	gore.add_theme_font_size_override("font_size", 17)
+	gore.toggled.connect(func(on: bool) -> void:
+		Profile.data["blood"] = on
+		Profile.save())
+	left.add_child(gore)
 	var ask := CheckBox.new()
 	ask.text = "Ask friends for a code"
 	ask.button_pressed = Profile.data["ask_code"]
@@ -135,7 +162,7 @@ func _build() -> void:
 	right.add_child(_code)
 	var r := Net.rejoin_info()
 	_again.visible = not r.is_empty()
-	_again.text = "Join %s's town again" % r.get("host", "")
+	_again.text = Words.of("Join %s's town again" % r.get("host", ""))
 	_again.add_theme_font_size_override("font_size", 21)
 	_again.pressed.connect(func() -> void:
 		var e := Net.rejoin()
@@ -175,8 +202,31 @@ func _say(t: String) -> void:
 		_code.visible = true
 
 
+## Polski or English: everything on the screen changes at once
+func _lang(l: String) -> void:
+	Profile.data["lang"] = l
+	Profile.save()
+	TranslationServer.set_locale(l)
+	for b: Button in _langs.get_children():
+		b.button_pressed = b.name == l
+	_stages()
+
+
+## The stages you can start at, for the level that's chosen: the ones you've reached
+func _stages() -> void:
+	var q: Array = LEVELS[maxi(0, _which.selected)]
+	var l: Dictionary = Profile.data["levels"].get(q[2], {})
+	_from.clear()
+	_from.visible = int(l.get("stage", 1)) > 1
+	for i in range(1, mini(4, int(l.get("stage", 1))) + 1):
+		_from.add_item(Words.of("Start at stage %d:  %s" % [i, q[3][i]]), i)
+	_from.select(_from.item_count - 1)
+	_won.visible = int(l.get("won", 0)) > 0 or float(Profile.data["bank"]) > 0.0
+	_won.text = Words.of("Won %d times.  In the castle well: %d gold złoty" % [int(l.get("won", 0)), int(Profile.data["bank"])])
+
+
 func _level() -> Dictionary:
-	return {"year": 1241, "stage": _from.get_selected_id() if _from.visible and _from.item_count > 0 else 1, "difficulty": _hard.get_item_metadata(maxi(0, _hard.selected))}
+	return {"year": LEVELS[maxi(0, _which.selected)][1], "stage": _from.get_selected_id() if _from.visible and _from.item_count > 0 else 1, "difficulty": _hard.get_item_metadata(maxi(0, _hard.selected))}
 
 
 func _host(c := {}) -> void:

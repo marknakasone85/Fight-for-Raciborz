@@ -30,7 +30,8 @@ This page decides, where it differs from the older pages. **(asked)** = the owne
 | 6 | **1921** | The Third Silesian Uprising | the German Freikorps | the armoured train, a home-made armoured truck |
 | 7 | **1939-1945** | War from both sides | Germans, then Soviets | a 7TP tank; *Kubuś*, the underground's armoured car |
 | 8 | **1981-1989** | Solidarity | the communist state, with Moscow behind it | their water cannon |
-| 9 | **The future** | The EU led by Germany, allied with Ukraine **(asked)** | their armies and machines, and the zombies | what Poland builds by then |
+| 9 | **The future** | The EU led by Germany, allied with Ukraine, and the Russians **(asked)** | their armies and machines, and the zombies; the Americans, the British and the Japanese help free the town **(asked)** | what Poland builds by then, and what the allies fly in |
+| end | | **(asked)** What Poles gave the world, not only Marie Curie, and a good country | | |
 
 ## Side quest: the Poles of Haiti, 1802-1804 **(asked)**
 *(filled in, loosely based on what really happened)* It opens after phase 4. Poland has been wiped off the map, and a young man from a village near Racibórz, let's call him **Wojtek**, joins

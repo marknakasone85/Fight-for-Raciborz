@@ -19,8 +19,14 @@ const KINDS := {
 	"cart": {"side": 0, "hp": 9999, "speed": 2.0, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 	"man": {"side": 0, "hp": 45, "speed": 3.7, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 	"woman": {"side": 0, "hp": 45, "speed": 3.6, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
+	# ---- today (2027): soldiers with no flag on them, their scout car, the Polish rear guard, a priest
+	"soldier": {"side": 1, "hp": 85, "speed": 3.9, "dmg": 9, "reach": 55.0, "every": 1.6, "how": "gun", "gold": 4},
+	"scout": {"side": 1, "hp": 900, "speed": 6.0, "dmg": 7, "reach": 75.0, "every": 2.8, "how": "mg", "gold": 30, "armour": 0.3},
+	"trooper": {"side": 0, "hp": 170, "speed": 3.8, "dmg": 16, "reach": 60.0, "every": 1.5, "how": "gun", "gold": 0},
+	"priest": {"side": 0, "hp": 60, "speed": 2.5, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 }
-const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart"]
+const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest"]
+const MACHINES := ["ram", "horse", "cart", "scout"]          # not people
 
 var level: Node
 var id := 0                       # below zero, so it can't be mistaken for a player
@@ -68,7 +74,7 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	collision_layer = 4
 	collision_mask = 0
 	folk = Folk.new()
-	folk.setup(k if not k in ["ram", "horse", "cart"] else "man", absi(i))
+	folk.setup(k if not k in MACHINES else "man", absi(i))
 	if k in ["horse", "cart"]:          # waiting for somebody to get on
 		folk.only_horse()
 		if k == "cart":
@@ -76,11 +82,15 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	if k == "ram":
 		folk._body.visible = false
 		folk.add_child(l.town.era.ram_mesh())
+	if k == "scout":
+		folk._body.visible = false
+		folk.add_child(Folk.scout_car())
+		Sfx.burn(self, "engine", 110.0, -1.0)
 	add_child(folk)
 	var cs := CollisionShape3D.new()
 	var c := CapsuleShape3D.new()
-	c.radius = 0.62 if folk.riding else 0.38
-	c.height = 2.35 if folk.riding else 1.85
+	c.radius = 0.62 if folk.riding else (1.05 if k == "scout" else 0.38)
+	c.height = 2.35 if folk.riding else (2.2 if k == "scout" else 1.85)
 	cs.shape = c
 	cs.position.y = c.height * 0.5
 	add_child(cs)
@@ -94,8 +104,8 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 
 
 func heart() -> Vector3:
-	if kind == "ram":
-		return global_position + Vector3.UP * 1.4
+	if kind in ["ram", "scout"]:
+		return global_position + Vector3.UP * 1.3
 	return global_position + Vector3.UP * (1.7 if folk.riding else 1.15)
 
 
@@ -105,12 +115,22 @@ func hit(arm: int, from: Vector3, at := Vector3.ZERO) -> void:
 		level.strike(id, arm, from, at != Vector3.ZERO and at.y > global_position.y + (2.05 if folk.riding else 1.48))
 
 
+## Where a gun's shot comes from
+func muzzle() -> Vector3:
+	if kind == "scout":
+		return global_position + Vector3.UP * 2.35 + global_basis * Vector3(0, 0, -1.3)
+	return heart() + Vector3.UP * 0.3 + global_basis * Vector3(0.1, 0, -0.6)
+
+
 func fall(dir: Vector3) -> void:
 	if down:
 		return
 	down = true
 	collision_layer = 0
 	remove_from_group("target")
+	if kind == "scout":                   # it burns where it stops
+		level.wreck(self)
+		return
 	folk.fall(dir)
 	level.sound("groan" if kind == "utopek" else "hurt", heart())
 	var t := create_tween()
@@ -142,7 +162,7 @@ func _process(dt: float) -> void:
 		_voice = randf_range(5.0, 14.0)
 		if kind == "utopek":
 			level.sound("groan", heart())
-		elif d["side"] == 1 and speed_now > 1.0:
+		elif d["side"] == 1 and speed_now > 1.0 and not kind in ["soldier", "scout"]:          # (today's soldiers keep quiet)
 			level.sound("shout", heart())
 	if folk.riding and speed_now > 3.0:
 		_hoof -= dt
@@ -208,22 +228,24 @@ func think(dt: float) -> void:
 		if post != Vector3.INF and _flat(post) > 1.5:
 			_go(post, d["speed"], dt)
 		return
-	if d["side"] == 1 and level.gate_between(global_position, to):
+	var gun: bool = d["how"] in ["gun", "mg"]
+	if d["side"] == 1 and level.gate_between(global_position, to) and not (gun and _flat(to) < float(d["reach"]) * 0.8 and level.sees(heart(), to + Vector3.UP * 1.5)):
 		_at_gate(dt)
 		return
 	if kind == "rider" and _charge(to, dt):
 		return
 	var far := _flat(to)
 	var reach: float = d["reach"]
-	if d["how"] == "bow" and far < 6.0 and d["side"] == 1 and level.paths.open(global_position + (global_position - to).normalized() * 1.5):
+	var shoots: bool = d["how"] in ["bow", "gun", "mg"]
+	if shoots and far < (6.0 if kind != "scout" else 22.0) and d["side"] == 1 and level.paths.open(global_position + (global_position - to).normalized() * 1.5):
 		_go(global_position + (global_position - to).normalized() * 4.0, d["speed"], dt)          # archers back off
 		_turn(to - global_position, dt, 6.0)
 		return
-	if d["how"] == "bow":
+	if shoots:
 		if far < reach and _cool <= 0.35 and level.sees(heart(), to + Vector3.UP * 1.2):
 			_turn(to - global_position, dt, 7.0)
 			if _cool <= 0.0:
-				_begin(0.75)
+				_begin(0.75 if d["how"] == "bow" else 0.3)
 		elif far > reach * 0.55 or not level.sees(heart(), to + Vector3.UP * 1.2):
 			if post == Vector3.INF or d["side"] == 1:
 				_go(to, d["speed"], dt)
@@ -258,10 +280,10 @@ func _roll(dt: float) -> void:
 		hands += int(f.kind in ["raider", "heavy"] and not f.down and _flat(f.global_position) < 9.0)
 	if hands == 0 or level.town.era.gate_shut < 0.5:
 		return
-	if _flat(Vector3(126.4, 0, -419)) > 0.8:
-		_go(Vector3(126.4, 0, -419), float(d["speed"]) * minf(1.6, 0.7 + 0.2 * hands), dt)
+	if _flat(level.RAM_SPOT) > 0.8:
+		_go(level.RAM_SPOT, float(d["speed"]) * minf(1.6, 0.7 + 0.2 * hands), dt)
 	else:
-		_turn(Vector3.LEFT, dt)
+		_turn(level.GATE_FACE, dt)
 		if _cool <= 0.0:
 			_cool = d["every"]
 			level.acted(id, "ram")
@@ -281,13 +303,24 @@ func _land() -> void:
 		return
 	if d["how"] == "bow":
 		level.arrow(self, _wind_at)
+	elif d["how"] in ["gun", "mg"]:
+		_burst(_wind_at, 1 if d["how"] == "gun" else 5)
 	elif _flat(to) < float(d["reach"]) + 0.35 and absf(to.y - global_position.y) < 2.4:
 		level.blow(self, _wind_at, float(d["dmg"]))
 
 
+func _burst(key: int, n: int) -> void:
+	for i in n:
+		if down or not is_inside_tree():
+			return
+		level.shot(self, key)
+		if i < n - 1:
+			await get_tree().create_timer(0.1, false, true).timeout
+
+
 ## Knocked back a little by a blow, and put off their stroke
 func stagger(dir: Vector3, k: float) -> void:
-	if kind in ["heavy", "ram", "chief"] or folk.riding:
+	if kind in ["heavy", "ram", "chief", "scout"] or folk.riding:
 		return
 	var away := Vector3(dir.x, 0, dir.z).normalized()
 	_move(away * 0.55 * k)
@@ -329,17 +362,22 @@ func _charge(to: Vector3, dt: float) -> bool:
 
 
 func _at_gate(dt: float) -> void:
-	var g := Vector3(123.4 + (12.0 if d["how"] == "bow" else 0.0), 0, -419.0 + 1.0 * float(absi(id) % 5 - 2) * (1.0 if d["how"] != "bow" else 2.6))
+	var far_: bool = d["how"] in ["bow", "gun", "mg"]
+	var side_ := Vector3(-level.GATE_FACE.z, 0, level.GATE_FACE.x)
+	var g: Vector3 = level.GATE_SPOT - level.GATE_FACE * (12.0 if far_ else 0.0) + side_ * float(absi(id) % 5 - 2) * (1.0 if not far_ else 2.6)
 	if _flat(g) > 1.1:
 		_go(g, d["speed"], dt)
 		return
-	_turn(Vector3.LEFT, dt)
+	_turn(level.GATE_FACE, dt)
 	if _cool <= 0.0:
 		_cool = float(d["every"]) * 1.2
-		if d["how"] == "bow":                       # they shoot at whoever is on the platforms
+		if far_:                                    # they shoot at whoever is up on the wall
 			target = level.on_the_wall()
 			if target != 0:
 				_begin(0.75)
+			elif kind == "scout":                       # or into the barricade
+				level.acted(id, "mg")
+				level.hit_gate(float(d["dmg"]) * 5.0)
 			return
 		level.acted(id, d["how"])
 		level.hit_gate(float(d["dmg"]) * 0.35)

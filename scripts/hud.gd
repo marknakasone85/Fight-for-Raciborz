@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## What's on the screen: the real name of the street, which way you're facing, and the buttons.
 
+const Words := preload("res://scripts/data/words.gd")
 const WAYS := ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
 
 var town: Node3D
@@ -98,8 +99,8 @@ func pause(on: bool) -> void:
 
 
 func show_arm(w: Dictionary) -> void:
-	_arm.text = "%s,  %d" % [w["name"], w["year"]]
-	_fact.text = w["info"]
+	_arm.text = "%s,  %d" % [Words.of(w["name"]), w["year"]]
+	_fact.text = Words.of(w["info"])
 
 
 ## In a level there's nowhere to jump to and nothing to fly over
@@ -110,7 +111,7 @@ func for_level() -> void:
 
 
 func gold(n: int) -> void:
-	_gold.text = "%d gold złoty" % n
+	_gold.text = Words.of("%d gold złoty" % n)
 
 
 func toggle_help() -> void:
@@ -142,4 +143,4 @@ func _process(dt: float) -> void:
 		nm = "Rynek"
 	_street.text = nm if nm != "" else "Racibórz"
 	var a := fposmod(-rad_to_deg(town.walker.rotation.y), 360.0)
-	_way.text = "facing %s,  %d m above the sea" % [WAYS[int(roundf(a / 45.0)) % 8], int(p.y + town.head["h0"])]
+	_way.text = Words.of("facing %s,  %d m above the sea" % [WAYS[int(roundf(a / 45.0)) % 8], int(p.y + town.head["h0"])])

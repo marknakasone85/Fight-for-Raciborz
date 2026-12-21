@@ -123,18 +123,19 @@ func loop(nm: String, playing: bool, db := 0.0) -> void:
 		t.tween_callback(q.stop)
 
 
-func burn(n: Node3D) -> void:
+## A sound that goes on where something is: a fire, an engine, a drone
+func burn(n: Node3D, nm := "fire", far := 26.0, db := -11.0) -> void:
 	if not _asked:
 		return
-	while _get_one("fire") == null:
+	while _get_one(nm) == null:
 		await get_tree().create_timer(0.5).timeout
 	if not is_instance_valid(n):
 		return
 	var p := AudioStreamPlayer3D.new()
-	p.stream = _get_one("fire")
-	p.unit_size = 2.5
-	p.max_distance = 26.0
-	p.volume_db = -11.0
+	p.stream = _get_one(nm)
+	p.unit_size = 2.5 * far / 26.0
+	p.max_distance = far
+	p.volume_db = db
 	n.add_child(p)
 	p.play(randf() * 3.0)
 

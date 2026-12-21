@@ -24,7 +24,8 @@ The phases are agreed **(asked, 2026-12-21)**. Worked out scene by scene so far:
 | 6 | **The Uprising** | 1921, the Third Silesian Uprising | Germans | November | You take Ostróg, which the real uprising couldn't, and the castle. *11 November* |
 | 7 | **Fire from Both Sides** | 1939-1945 | **Germans and Russians together, and the zombies** | early December | The town burns, and this time the uprising wins. *St Nicholas* |
 | 8 | **Solidarity** | 1980-1989 | **Whoever is left** | to Christmas Eve | The last siege, the charge, a free town. *Christmas Eve* |
-| 9 | **The Fifth Partition** **(asked)** | the future, one generation later | **The EU led by Germany, allied with Ukraine** **(asked)** | August | The castle holds, and nobody comes back this time. *15 August* |
+| 9 | **The Fifth Partition** **(asked)** | **2032** **(asked)** | **The EU led by Germany, with the Russians and Ukrainians** **(asked)** | August | Racibórz is freed and stays Polish, with the Americans, the British and the Japanese beside you. *15 August* |
+| | **The ending** **(asked)** | | | | What Poles gave the world, and a good country |
 
 **Racibórz was really there for some of these:** the castle threw back the Mongols in January 1241; King Jan III Sobieski feasted at the castle
 in 1683 on his way to save Vienna; a Racibórz regiment of about 3,000 fought along the Oder in 1921 and failed to take Ostróg; a German
@@ -100,7 +101,8 @@ themselves, and they throw everything at the castle one last time.
 - **Celebration: Christmas Eve.** Every church rings at once. One long table across the Rynek, every kind of pierogi you learned to make, and midnight Mass with the doors open. Polish families leave one place
   empty for an unexpected guest. The flag is already up when a helicopter lands and the guest walks in. *The end of the first war.*
 
-**9. The Fifth Partition.** *One generation later, to 15 August.* **A future war: the EU, led by Germany, makes an alliance with Ukraine to try to take Poland again. (asked)**
+**9. The Fifth Partition.** *2032 (asked), to 15 August.* **Poland is divided, and Racibórz is one of the last Polish pockets left (asked).** **A future war: the EU, led by Germany, makes an alliance with Ukraine to try to take Poland again (asked), and the Russians attack with them (asked).**
+**The Americans, the British and the Japanese come to help: they bring weapons and soldiers to liberate a future Racibórz, so that it stays Polish and the pierogi keep coming. (asked)**
 Poland was divided up three times in the 1700s, and people call 1939 the fourth. The fifth comes without a shot: a treaty, a "temporary administration", and one
 morning the lights, phones and money are switched off from far away. Then come the machines: drones by the hundred, walking robots, very few soldiers.
 **You play the children.** The child you carried in phase 0 is grown up now, and your old heroes are the grandparents who remember how it's done.
@@ -109,9 +111,69 @@ veterans have eaten here. How you treated them in phases 2 and 5 decides how man
 1. *Lights Out*: the treaty at the town hall · the dark streets · the weapons on the castle wall. **Win:** the town can talk again, by bell.
 2. *Old Friends*: Brzezie · the arboretum · the Ulga canal by night. **Win:** the battalion is with you again.
 3. *The Machines*: the Rynek · the station · Park Roth. **Win:** you find what switches them off.
-4. *The Last Wall*: the bridge · the gate · the courtyard · the bell tower. **Win:** the machines stop, and nobody comes back this time.
+4. *The Last Wall*: the bridge · the gate · the courtyard · the bell tower. **Win:** the machines stop, the allies land, and Racibórz is free and Polish. Nobody comes back this time.
+   *(filled in)* The allies help, they don't win it for you: American crates and drones over the arboretum, British engineers on the bridge, a Japanese
+   medical team in the old hospital. The town still has to open the way for them.
+   **When the Americans and the British attack, the cut-scenes and what people say bring in the facts (asked):** both countries have huge Polish
+   populations. *(filled in: about 9 million Americans have Polish roots, and Chicago is one of the biggest Polish cities outside Poland; in England
+   Polish is the most spoken language after English. The British remember the Polish pilots of 303 Squadron in the Battle of Britain.)*
 - **Celebration: 15 August**, the feast of the Assumption, when people bring herbs and flowers to church, and the anniversary of the 1920 miracle. The young ones set the long table themselves. There's still one empty chair,
   and this time **you** choose who sits in it. Last picture: a child at the allotments, planting a potato.
+
+**The ending (asked).** After the last table, the game shows that Polish people made important contributions around the world, not just Marie Curie,
+and that the town belongs to a good country. *(filled in: the people, one picture and one line each, as the bells ring out over Racibórz.)*
+Nicolaus Copernicus (the Sun at the centre) · Maria Skłodowska-Curie (two Nobel prizes) · Ignacy Łukasiewicz (the paraffin lamp and the first oil wells) ·
+Kazimierz Funk (vitamins) · Rudolf Modrzejewski (bridges across America) · Stefan Banach (mathematics) · Marian Rejewski and the codebreakers (the Enigma) ·
+Jan Szczepanik (inventor) · Fryderyk Chopin · Witold Pilecki · Irena Sendler · Pope John Paul II · Lech Wałęsa and Solidarity ·
+the airmen of 303 Squadron in the Battle of Britain · and from Racibórz itself, Joseph von Eichendorff, the poet, who was born at Łubowice down the road.
+The last line: *"Racibórz. A small town in a good country."*
+
+## 2032: the last Polish pocket **(asked)**
+Poland has been divided again, and Racibórz is one of the last pockets still Polish. The allies' leaders don't stay at home: **they lead their own
+forces in combat (asked).**
+- **The President of the USA, Hakeem Al-Marylandi** (made up) **(asked)**, at the head of the American troops.
+- **The Prime Minister of Japan, Yoshi Nakasone** (made up) **(asked)**.
+- **The Prime Minister of Poland** and **the Prime Minister of the UK**: the owner gave two real people's names for these. *They're kept out of the public
+  repo until the owner confirms them* (one of them is really Poland's President, not its Prime Minister, and the other is a member of the European
+  Parliament). Until then they're called by their titles.
+- **Poland's leader fights hand to hand (asked):** strong enough to punch soldiers down, and light armoured vehicles too, to break walls with bare
+  hands, and with **wings on his back (asked)**. *(filled in: a hero you fight beside in phase 9, and play for one stage.)*
+
+## The town is bombed, and always rebuilt **(asked)**
+Parts of Racibórz can be bombed, burned and knocked down: houses, the bridge, church towers, the station. **They always get rebuilt (asked)**, between
+stages or between phases, by the people you saved, so the real town is always there to come back to. *(filled in: a destroyed building stays
+destroyed for the rest of that level; the next phase starts with scaffolding, then the finished house.)*
+
+## The camps outside the town **(asked)**
+The enemy can take the townspeople to **camps outside the town (asked)**. The player goes out, **kills the guards holding them, and rescues them (asked)**.
+These are rescue levels: the camp is something you break open, never something the game makes you watch.
+
+## Cut-scenes **(asked)**
+**Lots of cut-scenes between the stages (asked):** the history of the moment, the key people, and the buildings, shown in the real town.
+*(filled in: told with the game's own camera flying over the map, old pictures painted onto the walls, and a narrator; you can skip each one.)*
+
+## Blood, fire and rage **(asked)**
+**Don't hold back (asked):** blood, body parts, explosions and fires. **The game is for adults and teenagers, and the option to switch the blood off is fine (asked).**
+*(filled in: a Blood setting in the menu, on by default.)*
+**Rage (asked):** seeing parts of Racibórz destroyed, or its people killed, makes you angry, and anger makes you hit harder. A rage meter fills up when it
+happens near you, and drains slowly. *(filled in: at full rage your blows and shots do about half as much again.)*
+
+## Other ways to play, after the story **(asked)**
+**The story campaign is the most important part (asked).** These come after it:
+- **Team fights (asked):** friends on the Wi-Fi in two teams, in the real streets. *(filled in: the Rynek, the castle yard, Park Roth; weapons from any age you've reached.)*
+- **A monster hunt (asked):** a campaign of Polish monsters, out of the old stories. *(filled in:)* the **utopki** (the drowned, from the Oder, already in 1241),
+  **strzygi** (with two souls and two rows of teeth, they hunt at night), the **południca** (the noon lady, who asks riddles in the fields at midday and
+  wrings your neck if you answer wrong), the **leszy** (the lord of the forest, in the Obora woods and the arboretum), the **bies** (a demon), and to end
+  it **the Wawel dragon**, met by the river, beaten the old way: a sheep full of sulphur.
+
+## Four seasons **(asked)**
+Racibórz has four real seasons, snowy winters and hot summers, and **one phase can run across them (asked): things destroyed in the winter, then the
+successful counter-attack in the summer.** *(filled in: each stage says its own season, so the same streets are seen under snow, with bare trees, in
+spring green and in full summer; the snow on the roofs and the ground already switches on and off, and the time of day glides from one hour to the next.
+A phase that loses the town in winter takes it back in summer, and the people you saved have rebuilt in between.)*
+
+## Language **(asked)**
+**The game is in Polish, with English as an option (asked)**, chosen on the first screen of the menu so it's clear from the start.
 
 ## The castle: the key to the defence **(asked)**
 *(filled in)* It stands where the road from the east meets the bridge into the town, with the river curling round it. Whoever holds it holds Racibórz. **The castle
@@ -231,7 +293,8 @@ named, and the game doesn't copy anybody's real voice or face. Every word is mad
 ## Lines we don't cross *(filled in)*
 - Enemies are soldiers with orders, never "a people". Some of them refuse, help or change sides. In phase 9 it's governments and machines, and plenty of
   ordinary people in Germany, Ukraine and the rest of Europe want no part of it.
-- The history is used for courage, not for horror: no camps, no massacres of civilians as levels.
+- The history is used for courage. Camps appear only as places you break open and empty **(asked: rescue levels)**; no massacres of civilians as levels.
+- Blood and body parts **(asked)**, with a setting to switch them off. The game is for adults and teenagers **(asked)**.
 - Real graves are left alone.
 - Faith gives the townspeople strength; it's never a war against anybody else's religion. Churches are defended, not turned into jokes or gun towers for fun.
 
