@@ -448,6 +448,15 @@ const PL := {
 	"WHAT'S TRUE\nUtopce (the drowned), strzygi and the południca are real Polish and Silesian folklore. The strzyga's two souls, and the noon lady's riddles in the fields at midday, are how the old stories tell it. The hunt isn't.\n\n":
 		"CO JEST PRAWDĄ\nUtopce, strzygi i południca to prawdziwy polski i śląski folklor. Dwie dusze strzygi i zagadki południcy w polu w południe są takie, jak w starych opowieściach. Polowanie nie.\n\n",
 	"Esc to leave.": "Esc, żeby wyjść.",
+	"A young town": "Młode miasto",
+	"Racibórz has been a town for only twenty-four years: Duke Kazimierz of Opole gave it its charter in 1217, and invited settlers to come and build.":
+		"Racibórz jest miastem dopiero od dwudziestu czterech lat: książę opolski Kazimierz nadał mu prawa miejskie w 1217 roku i zaprosił osadników, żeby przyszli i budowali.",
+	"Duke Mieszko the Fat": "Książę Mieszko Otyły",
+	"The castle belongs to Duke Mieszko, Kazimierz's son, called the Fat. He is young, and he will ride to Legnica in April.":
+		"Zamek należy do księcia Mieszka, syna Kazimierza, zwanego Otyłym. Jest młody, a w kwietniu pojedzie pod Legnicę.",
+	"The Rynek": "Rynek",
+	"The market square, laid out in the 1200s. The column of Our Lady in the middle went up in 1727, when the plague left the town.":
+		"Rynek, wytyczony w XIII wieku. Kolumna Maryjna pośrodku stanęła w 1727 roku, kiedy zaraza opuściła miasto.",
 	"Bullets barely slow her. The old stories say iron, up close: the axe!": "Kule ledwie ją spowalniają. Stare opowieści mówią: żelazo, z bliska. Siekiera!",
 }
 

@@ -19,7 +19,11 @@ func _init() -> void:
 	var V := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
 	CUTS = {
 		1: [{"from": V.call(300, 140, -300), "to": V.call(160, 90, -120), "look": V.call(0, 10, 20), "secs": 9.0, "title": "Racibórz, January 1241",
-			"text": "A wooden town behind a palisade: a market, the church of St James, and the duke's castle over the frozen Oder. From the east comes news of an army nobody here has ever seen."}],
+			"text": "A wooden town behind a palisade: a market, the church of St James, and the duke's castle over the frozen Oder. From the east comes news of an army nobody here has ever seen."},
+			{"from": V.call(-40, 30, -40), "to": V.call(-10, 18, -20), "look": V.call(22, 10, -4), "secs": 8.0, "title": "A young town",
+			"text": "Racibórz has been a town for only twenty-four years: Duke Kazimierz of Opole gave it its charter in 1217, and invited settlers to come and build."},
+			{"from": V.call(140, 50, -300), "to": V.call(110, 30, -360), "look": V.call(60, 10, -430), "secs": 8.0, "title": "Duke Mieszko the Fat",
+			"text": "The castle belongs to Duke Mieszko, Kazimierz's son, called the Fat. He is young, and he will ride to Legnica in April."}],
 		2: [{"from": V.call(60, 60, -120), "to": V.call(130, 35, -230), "look": V.call(190, 6, -300), "secs": 8.0, "title": "The Mongols",
 			"text": "Riders from the steppe, thousands of them, who have burned Kraków and crossed the Vistula. The town can't be held. Everybody goes to the castle, over the river."}],
 		3: [{"from": V.call(220, 60, -360), "to": V.call(160, 30, -400), "look": V.call(115, 10, -419), "secs": 8.0, "title": "The castle",
