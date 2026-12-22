@@ -25,6 +25,7 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   Towns: `tools/later_towns.py` (run by build_map.py, or alone from material/centre_later.pickle) makes `data/1700.bin` (1683, 1794: town.gd `old_book`) and `data/1920.bin` (1920 to 1945: `house_book`,
   only what differs from centre.bin). `era_1700.gd`, `era_1900.gd` (/root/Town/WarTown); `prop()`. People: folk.gd `UNI`, fighter.gd WHEELS/SOFT/HORSEMEN/QUIET. Story order: level.gd `STORY`, `_go_on()`.
   `tests/story.sh [years] [--chatty]`, ONLY=2 (all 18 stages in under a minute); `tests/wifistory.sh` (alone). The owner's play-through guide: `TESTING.md`.
+- **Haiti, 1802 to 1804** (`LEVEL-HAITI.md`, side quest, asked): `tools/haiti.py` -> `data/haiti.bin` (made up; the level's own map, `town.map` "haiti"), `scripts/era_haiti.gd` (/root/Town/EraHaiti), `level_haiti.gd`. You never fight Haitians in it.
 - **2032** (`LEVEL-2032.md`, phase 9): `scripts/level_pocket.gd`; war_town.gd's camp(), ruin()/rebuild() and table_at(). Fighters drone (flies:
   fighter `_hover`), robot, hero (fists, wings), leader, ally (American, British, Japanese by id % 3). Karol Nawrocki (Poland's PM in 2032) and Dominik Tarczyński (the UK's PM in 2032) are named with the owner's OK.
   `town.gd` LEVELS: name -> [year, script] ("fall", "allotment", "1241", "1648", "pocket"); `--level=allotment` (or just `--year=`, for its first level);

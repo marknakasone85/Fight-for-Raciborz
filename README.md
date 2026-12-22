@@ -70,6 +70,13 @@ timber slide after the last of the raiders. The maze is there in today's town to
 |---|---|
 | ![The hedge maze from its viewing platform](previews/arboretum-maze.jpg) | ![In the Obora wood, July 1648](previews/arboretum-wood.jpg) |
 
+**Side quest, 1802: the Poles of Haiti.** Napoleon sends the Polish Legions across the ocean to put down people fighting to stop being slaves. Wojtek is ordered to shoot eight of them, cuts their
+ropes instead, and a year later stands beside the Haitians at Vertières. In full in [LEVEL-HAITI.md](LEVEL-HAITI.md).
+
+| The bay | Vertières, 18 November 1803 |
+|---|---|
+| ![The bay with the ship and the jetty](previews/haiti-bay.jpg) | ![Beside the Haitians before the last battle](previews/haiti-vertieres.jpg) |
+
 ## 1683 to 1981
 
 King Jan III Sobieski and the winged hussars; Kościuszko's scythemen; the man who read the Red Army's codes; the miners and the armoured train; the underground between two armies; and
@@ -128,7 +135,6 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 - More cut-scenes: the key people, the buildings close up
 - More monster hunts (the first is in: the drowned, the strzyga and the noon lady, [LEVEL-HUNT.md](LEVEL-HUNT.md))
 - Team fights are in: the Whites from the castle against the Reds from the Rynek, with friends on the Wi-Fi (on your own, against the computer's soldiers)
-- A side quest about the Polish soldiers who changed sides and helped free Haiti
 - More of phase 2, 1648: the springs of Obora
 - Downloads for Mac, Windows and Linux, so nobody needs Godot
 

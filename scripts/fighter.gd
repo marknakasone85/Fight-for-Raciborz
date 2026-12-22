@@ -49,6 +49,16 @@ const KINDS := {
 	"grenadier": {"side": 1, "hp": 85, "speed": 3.5, "dmg": 22, "reach": 60.0, "every": 6.0, "how": "gun", "gold": 3, "sound": "musket"},
 	"prussian": {"side": 1, "hp": 80, "speed": 3.6, "dmg": 20, "reach": 62.0, "every": 5.2, "how": "gun", "gold": 3, "sound": "musket"},
 	"kosynier": {"side": 0, "hp": 190, "speed": 4.2, "dmg": 48, "reach": 3.1, "every": 1.5, "how": "cut", "gold": 0, "wind": 0.45},
+	# ---- Saint-Domingue, 1802 and 1803: the French, the Polish Legions, the Haitians' own army and the people of the hills
+	"french": {"side": 1, "hp": 80, "speed": 3.6, "dmg": 20, "reach": 60.0, "every": 5.4, "how": "gun", "gold": 3, "sound": "musket"},
+	"francais": {"side": 0, "hp": 200, "speed": 3.4, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},          # (while they're still on your side)
+	"frofficer": {"side": 1, "hp": 520, "speed": 4.1, "dmg": 22, "reach": 2.4, "every": 1.2, "how": "cut", "gold": 40, "armour": 0.25, "wind": 0.5},
+	"polonais": {"side": 0, "hp": 200, "speed": 3.7, "dmg": 28, "reach": 64.0, "every": 4.6, "how": "gun", "gold": 0, "sound": "musket"},
+	"indigene": {"side": 0, "hp": 190, "speed": 3.9, "dmg": 28, "reach": 64.0, "every": 4.4, "how": "gun", "gold": 0, "sound": "musket"},
+	"maroon": {"side": 0, "hp": 190, "speed": 4.4, "dmg": 44, "reach": 2.3, "every": 1.1, "how": "cut", "gold": 0, "wind": 0.35},
+	"capois": {"side": 0, "hp": 6000, "speed": 4.3, "dmg": 60, "reach": 2.5, "every": 0.9, "how": "cut", "gold": 0, "wind": 0.3},
+	"hman": {"side": 0, "hp": 70, "speed": 3.8, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
+	"hwoman": {"side": 0, "hp": 70, "speed": 3.8, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 	# ---- 1920 and 1921
 	"bolshevik": {"side": 1, "hp": 75, "speed": 3.8, "dmg": 11, "reach": 58.0, "every": 2.6, "how": "gun", "gold": 3},
 	"legion": {"side": 0, "hp": 190, "speed": 3.8, "dmg": 26, "reach": 64.0, "every": 2.4, "how": "gun", "gold": 0},
@@ -73,14 +83,14 @@ const KINDS := {
 }
 const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest",
 	"drone", "robot", "hero", "leader", "ally", "strzyga", "poludnica", "cossack", "musketeer", "tatar", "ataman", "hajduk",
-	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w", "deer", "goat"]
+	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w", "deer", "goat", "french", "frofficer", "polonais", "indigene", "maroon", "capois", "hman", "hwoman", "francais"]
 const BEASTS := ["deer", "goat"]                                              # nobody's enemy
 const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot", "armcar", "tank", "armcar", "tank", "hydrant", "fieldgun", "deer", "goat"]
 
 const WHEELS := ["scout", "armcar", "tank", "hydrant"]                        # they drive, and burn where they stop
 const SOFT := ["zomo", "hydrant", "striker"]                                  # 1981: no blood, nobody blown apart
 const HORSEMEN := ["rider", "sipahi", "hussar"]                               # they ride through you, turn, and come again
-const QUIET := ["janissary", "soldier", "scout", "wehr", "soviet", "freikorps", "bolshevik", "zomo", "armcar", "tank", "hydrant", "fieldgun", "grenadier", "prussian"]
+const QUIET := ["janissary", "soldier", "scout", "wehr", "soviet", "freikorps", "bolshevik", "zomo", "armcar", "tank", "hydrant", "fieldgun", "grenadier", "prussian", "french"]
 const FLIES := 14.0                # how high a drone keeps
 
 var level: Node

@@ -6,6 +6,7 @@ uniform sampler2D pic : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float half_size = 2000.0;
 uniform float river = 0.0;
+uniform float tropic = 0.0;          // Saint-Domingue: red earth, cane, white sand
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -29,6 +30,7 @@ void fragment() {
 	float crop = hash(strip);
 	float row = 0.5 + 0.5 * sin((wp.x * 0.8 + wp.z * 0.6) * 6.28 / 0.5);
 	vec3 fc = crop < 0.45 ? vec3(0.30, 0.25, 0.075) : (crop < 0.75 ? vec3(0.15, 0.17, 0.045) : (crop < 0.9 ? vec3(0.36, 0.30, 0.11) : vec3(0.09, 0.07, 0.035)));
+	fc = mix(fc, mix(vec3(0.16, 0.075, 0.035), vec3(0.10, 0.09, 0.03), n1.g), tropic);
 	fc *= (0.8 + 0.25 * n2.g + 0.1 * n1.b);
 	col = mix(col, fc * mix(1.0, 0.86 + 0.26 * row, close * close), f);
 	bump += f * row * 0.03 * close;
@@ -44,7 +46,9 @@ void fragment() {
 	col = mix(col, dust, t * 0.95);
 	rough = mix(rough, 0.85, t);
 	float shore = smoothstep(river + 1.0, river + 0.1, wp.y);
-	col = mix(col, vec3(0.07, 0.06, 0.035), shore * 0.7);
+	col = mix(col, vec3(0.07, 0.06, 0.035), shore * 0.7 * (1.0 - tropic));
+	float beach = tropic * smoothstep(river + 2.7, river + 1.7, wp.y + (n1.r - 0.5) * 1.2);
+	col = mix(col, vec3(0.62, 0.53, 0.38) * (0.82 + 0.3 * n2.g) * mix(0.62, 1.0, smoothstep(river + 0.1, river + 0.6, wp.y)), beach);
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	SPECULAR = 0.3;

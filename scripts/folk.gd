@@ -20,6 +20,15 @@ const UNI := {
 	"grenadier": {"coat": Color(0.13, 0.27, 0.17), "legs": Color(0.82, 0.80, 0.74), "hem": 0.60, "hat": "mitre", "arm": "musket", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.64, 0.12, 0.12)},
 	"prussian": {"coat": Color(0.10, 0.14, 0.32), "legs": Color(0.84, 0.82, 0.76), "hem": 0.58, "hat": "tricorne", "arm": "musket", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.70, 0.14, 0.12)},
 	"kosynier": {"coat": Color(0.86, 0.83, 0.75), "legs": Color(0.62, 0.16, 0.14), "hem": 0.42, "hat": "krakuska", "arm": "kosa", "sash": Color(0.66, 0.10, 0.12), "tash": true},
+	"french": {"coat": Color(0.11, 0.15, 0.34), "legs": Color(0.86, 0.84, 0.78), "hem": 0.62, "hat": "bicorne", "arm": "charleville", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.88, 0.87, 0.82)},
+	"francais": {"coat": Color(0.11, 0.15, 0.34), "legs": Color(0.86, 0.84, 0.78), "hem": 0.62, "hat": "bicorne", "arm": "charleville", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.88, 0.87, 0.82)},
+	"frofficer": {"coat": Color(0.09, 0.12, 0.30), "legs": Color(0.88, 0.86, 0.80), "hem": 0.50, "hat": "bicorne", "arm": "szabla", "sash": Color(0.70, 0.12, 0.14), "cuff": Color(0.80, 0.62, 0.22), "plume": true},
+	"polonais": {"coat": Color(0.13, 0.17, 0.38), "legs": Color(0.80, 0.78, 0.72), "hem": 0.62, "hat": "czapka", "arm": "charleville", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.66, 0.10, 0.20), "tash": true},
+	"indigene": {"coat": Color(0.13, 0.18, 0.40), "legs": Color(0.82, 0.79, 0.70), "hem": 0.64, "hat": "scarf", "arm": "charleville", "gun": true, "cuff": Color(0.68, 0.12, 0.12), "skin": Color(0.30, 0.19, 0.13), "hair": Color(0.05, 0.045, 0.04)},
+	"maroon": {"coat": Color(0.82, 0.78, 0.68), "legs": Color(0.36, 0.32, 0.27), "hem": 0.66, "hat": "straw", "arm": "machete", "sash": Color(0.66, 0.12, 0.12), "skin": Color(0.30, 0.19, 0.13), "hair": Color(0.05, 0.045, 0.04)},
+	"capois": {"coat": Color(0.10, 0.14, 0.36), "legs": Color(0.88, 0.86, 0.80), "hem": 0.50, "hat": "bicorne", "arm": "szabla", "sash": Color(0.70, 0.10, 0.12), "cuff": Color(0.82, 0.64, 0.24), "plume": true, "skin": Color(0.30, 0.19, 0.13), "hair": Color(0.05, 0.045, 0.04)},
+	"hman": {"legs": Color(0.42, 0.38, 0.31), "coat": Color(0.76, 0.71, 0.60), "hem": 0.70, "hat": "straw", "arm": "", "skin": Color(0.30, 0.19, 0.13), "hair": Color(0.05, 0.045, 0.04)},
+	"hwoman": {"legs": Color(0.42, 0.38, 0.31), "hem": 0.10, "hat": "wrap", "arm": "", "skin": Color(0.30, 0.19, 0.13), "hair": Color(0.05, 0.045, 0.04)},
 	"bolshevik": {"coat": Color(0.43, 0.38, 0.29), "legs": Color(0.32, 0.29, 0.22), "hem": 0.32, "hat": "budenovka", "arm": "wz29", "gun": true, "belt": true},
 	"legion": {"coat": Color(0.40, 0.44, 0.36), "legs": Color(0.36, 0.40, 0.33), "hem": 0.62, "hat": "rogatywka", "arm": "wz29", "gun": true, "belt": true, "tash": true},
 	"freikorps": {"coat": Color(0.37, 0.40, 0.37), "legs": Color(0.30, 0.32, 0.31), "hem": 0.62, "hat": "stahl", "arm": "wz29", "gun": true, "belt": true},
@@ -267,7 +276,7 @@ static func parts(k: String, n: int) -> Dictionary:
 		coat = (u["coat"] as Color).darkened(0.025 * v) if u.has("coat") else WOOL[v]
 		legs = u.get("legs", coat.darkened(0.12))
 		if u.has("skin"):
-			skin = u["skin"]
+			skin = (u["skin"] as Color).lightened(0.05 * float(v % 3))
 	var out := {}
 	if k == "shield":
 		var s := _new()
@@ -319,7 +328,7 @@ static func parts(k: String, n: int) -> Dictionary:
 		belt = [Color(0.78, 0.60, 0.20), Color(0.28, 0.46, 0.30), Color(0.70, 0.12, 0.12)][v % 3]
 	var hem: float = {"woman": 0.10, "monk": 0.12, "priest": 0.08, "poludnica": 0.04, "strzyga": 0.30, "guard": 0.52, "captain": 0.48, "heavy": 0.42, "today": 0.84, "today_w": 0.50, "soldier": 0.82, "trooper": 0.82,
 		"ally": 0.82, "hero": 0.80, "leader": 0.80, "hajduk": 0.55, "ataman": 0.40}.get(k, UNI[k]["hem"] if UNI.has(k) else (0.50 if mongol else 0.60))
-	var flare := 0.30 if k in ["woman", "monk"] else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader"] else (0.24 if k == "priest" else 0.225))
+	var flare := 0.30 if k in ["woman", "monk", "hwoman"] else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader"] else (0.24 if k == "priest" else 0.225))
 	var chest: Color = coat
 	var skirt: Color = coat.darkened(0.08)
 	if k == "guard":
@@ -394,6 +403,8 @@ static func parts(k: String, n: int) -> Dictionary:
 	var hair: Color = [Color(0.22, 0.14, 0.08), Color(0.36, 0.24, 0.12), Color(0.12, 0.09, 0.07), Color(0.55, 0.42, 0.24), Color(0.45, 0.43, 0.40)][v]
 	if mongol:
 		hair = Color(0.07, 0.06, 0.06)
+	if UNI.has(k) and UNI[k].has("hair"):
+		hair = UNI[k]["hair"]
 	if dead:
 		hair = Color(0.12, 0.13, 0.09, 0.25)
 	if cossack or k == "hajduk":                          # the long moustache, hanging down past the chin
@@ -968,6 +979,31 @@ static func _uni_hat(h: SurfaceTool, k: String, coat: Color, hair: Color) -> voi
 		"mitre":                                         # a grenadier's cap with a brass front
 			_loft(h, [_y(0.170, 0.104, 0.114, Color(0.62, 0.12, 0.12)), _y(0.225, 0.104, 0.114, Color(0.62, 0.12, 0.12)), _y(0.36, 0.062, 0.066, Color(0.13, 0.27, 0.17)), _y(0.46, 0.012, 0.014, white)], 12)
 			_loft(h, [[Vector3(0, 0.18, -0.118), Vector3(0.092, 0, 0), Vector3(0, 0, -0.008), Color(0.82, 0.64, 0.26, 0.5)], [Vector3(0, 0.34, -0.092), Vector3(0.066, 0, 0), Vector3(0, 0, -0.008), Color(0.82, 0.64, 0.26, 0.5)], [Vector3(0, 0.46, -0.048), Vector3(0.012, 0, 0), Vector3(0, 0, -0.008), Color(0.82, 0.64, 0.26, 0.5)]], 8)
+		"bicorne":                                       # Napoleon's soldiers': worn across, a cockade; an officer's has a plume
+			var b := Color(0.07, 0.07, 0.08)
+			_loft(h, [_y(0.190, 0.106, 0.116, b), _y(0.260, 0.096, 0.104, b), _y(0.290, 0.030, 0.034, b)], 12)
+			for s: float in [-1.0, 1.0]:                    # the brim, turned up before and behind
+				_loft(h, [[Vector3(-0.215, 0.205, 0.02 * s), Vector3(0, 0.020, 0), Vector3(0, 0, 0.012), b], [Vector3(-0.10, 0.255, 0.098 * s), Vector3(0, 0.070, 0), Vector3(0, 0, 0.010), b], [Vector3(0.0, 0.275, 0.118 * s), Vector3(0, 0.090, 0), Vector3(0, 0, 0.010), b],
+					[Vector3(0.10, 0.255, 0.098 * s), Vector3(0, 0.070, 0), Vector3(0, 0, 0.010), b], [Vector3(0.215, 0.205, 0.02 * s), Vector3(0, 0.020, 0), Vector3(0, 0, 0.012), b]], 8)
+			_ball(h, Vector3(0.045, 0.315, -0.128), Vector3(0.022, 0.022, 0.008), Color(0.80, 0.12, 0.12), 8)
+			if u.get("plume", false):
+				_loft(h, [_y(0.33, 0.014, 0.012, Color(0.80, 0.10, 0.12), 0.045, -0.12), _y(0.46, 0.030, 0.024, Color(0.84, 0.12, 0.14), 0.045, -0.11), _y(0.55, 0.006, 0.006, Color(0.88, 0.16, 0.16), 0.045, -0.09)], 7)
+		"czapka":                                        # the Polish Legions': four-cornered, crimson on a black band, a white plume
+			_loft(h, [_y(0.175, 0.108, 0.118, Color(0.07, 0.07, 0.08)), _y(0.235, 0.108, 0.118, Color(0.07, 0.07, 0.08))], 14)
+			_loft(h, [_y(0.235, 0.104, 0.112, Color(0.66, 0.10, 0.20)), _y(0.360, 0.158, 0.158, Color(0.66, 0.10, 0.20)), _y(0.372, 0.012, 0.012, Color(0.58, 0.08, 0.17))], 4)
+			_loft(h, [_y(0.34, 0.012, 0.010, white, -0.085, -0.075), _y(0.48, 0.026, 0.020, white, -0.095, -0.075), _y(0.56, 0.005, 0.005, white, -0.10, -0.07)], 7)
+		"scarf":                                         # a red cloth tied round the head, the ends behind
+			var c := Color(0.70, 0.10, 0.11)
+			_loft(h, [_y(0.180, 0.099, 0.110, c.darkened(0.1)), _y(0.225, 0.101, 0.112, c), _y(0.280, 0.072, 0.080, c), _y(0.302, 0.014, 0.016, c)], 12)
+			_loft(h, [[Vector3(0.01, 0.195, 0.110), Vector3(0.028, 0, 0), Vector3(0, 0, 0.012), c], [Vector3(0.03, 0.06, 0.150), Vector3(0.022, 0, 0), Vector3(0, 0, 0.006), c.darkened(0.1)]], 6)
+		"straw":
+			var c := Color(0.78, 0.66, 0.38)
+			_loft(h, [_y(0.200, 0.215, 0.225, c.darkened(0.12)), _y(0.216, 0.205, 0.215, c), _y(0.222, 0.108, 0.118, c), _y(0.300, 0.086, 0.094, c), _y(0.316, 0.012, 0.012, c)], 16)
+		"wrap":                                          # a bright cloth, knotted in front
+			var c: Color = [Color(0.86, 0.80, 0.68), Color(0.80, 0.34, 0.14), Color(0.86, 0.66, 0.20), Color(0.24, 0.42, 0.56), Color(0.66, 0.14, 0.18)][absi(hash(coat)) % 5]
+			_loft(h, [_y(0.165, 0.099, 0.108, c.darkened(0.08), 0, 0.004), _y(0.235, 0.110, 0.120, c, 0, 0.012), _y(0.310, 0.092, 0.098, c, 0, 0.022), _y(0.345, 0.020, 0.022, c.darkened(0.06), 0, 0.024)], 12)
+			for s: float in [-1.0, 1.0]:
+				_ball(h, Vector3(0.028 * s, 0.262, -0.112), Vector3(0.030, 0.020, 0.016), c.lightened(0.06), 7)
 		"tricorne":
 			var b := Color(0.07, 0.07, 0.08)
 			_loft(h, [_y(0.195, 0.104, 0.114, b), _y(0.270, 0.088, 0.096, b), _y(0.290, 0.020, 0.022, b)], 12)

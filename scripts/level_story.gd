@@ -550,7 +550,10 @@ func _alarm(w: Dictionary) -> void:
 
 ## Nobody calm goes for anybody
 func choose(f: Fighter) -> int:
-	return 0 if f.has_meta("calm") else super(f)
+	if f.has_meta("calm"):
+		return 0
+	var k := super(f)
+	return 0 if k < 0 and fighters.has(k) and fighters[k].has_meta("calm") else k          # (nor does anybody of ours go for them, and wake the rest)
 
 
 func _party() -> void:
@@ -563,7 +566,7 @@ func _party() -> void:
 	_show({"party": true, "goal": "", "mark": null, "note": "", "gate": -1.0, "spots": [], "hour": FEAST.get("hour", view["hour"]), "downs": [],
 		"end": {"saved": _home_n, "killed": _killed, "secs": int(_all), "bank": town.gold}})
 	var at: Vector2 = FEAST["at"]
-	for q: Array in [["man" if town.year < 1950 else "today", 5], ["woman" if town.year < 1950 else "today_w", 5]]:
+	for q: Array in FEAST.get("who", [["man" if town.year < 1950 else "today", 5], ["woman" if town.year < 1950 else "today_w", 5]]):
 		for i in int(q[1]):
 			_spawn(q[0], at, 9.0)
 	for k in [1] + town.together._here.keys():

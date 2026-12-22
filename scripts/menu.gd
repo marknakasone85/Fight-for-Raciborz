@@ -20,6 +20,7 @@ const LEVELS := [["Phase 0:  The Fall.  Racibórz today", 2027, "fall", ["", "th
 	["Phase 2:  1648.  The hedge maze in the wood", 1648, "maze", ["", "the wood", "the maze", "the Shady Pond"]],
 	["Phase 3:  1683.  Sobieski rides for Vienna", 1683, "1683", ["", "the night riders", "the King's supper", "the charge"]],
 	["Phase 4:  1794.  The scythes", 1794, "1794", ["", "papers, please", "the forge", "the guns on the Rynek"]],
+	["Side quest:  1802.  The Poles of Haiti", 1803, "haiti", ["", "the landing", "the order", "Vertières"]],
 	["Phase 5:  1920.  The Miracle", 1920, "1920", ["", "the aerial", "the wires", "the Gap"]],
 	["Phase 6:  1921.  The Uprising", 1921, "1921", ["", "the points", "Bruno", "over the water"]],
 	["Phase 7:  1945.  Fire from both sides", 1945, "1945", ["", "the cellars", "the prison", "the Hour"]],

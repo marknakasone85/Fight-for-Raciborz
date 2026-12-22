@@ -514,7 +514,7 @@ func interact() -> void:
 
 
 ## The whole story, phase by phase
-const STORY := ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "1920", "1921", "1945", "1981", "pocket"]
+const STORY := ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "haiti", "1920", "1921", "1945", "1981", "pocket"]
 func next_level() -> String:
 	var i := STORY.find(NAME)
 	return STORY[i + 1] if i >= 0 and i + 1 < STORY.size() else ""

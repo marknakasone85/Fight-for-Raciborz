@@ -13,16 +13,16 @@ const Street := preload("res://scripts/street.gd")
 const OldTown := preload("res://scripts/old_town.gd")
 const Era1648 := preload("res://scripts/era_1648.gd")
 ## The ages with their own book of old houses (tools/old_town.py, tools/old_east.py): today's houses, streets and lamps are left out
-const OLD_BOOKS := {1241: "1241", 1648: "1648", 1683: "1700", 1794: "1700"}
+const OLD_BOOKS := {1241: "1241", 1648: "1648", 1683: "1700", 1794: "1700", 1803: "haiti"}
 ## 1920 to 1945: today's map with the houses that stood before the war where the concrete blocks are now (tools/later_towns.py)
 const HOUSE_BOOKS := {1920: "1920", 1921: "1920", 1945: "1920"}
 const ERAS := {1683: ["Era1700", "res://scripts/era_1700.gd"], 1794: ["Era1700", "res://scripts/era_1700.gd"], 1920: ["WarTown", "res://scripts/era_1900.gd"], 1921: ["WarTown", "res://scripts/era_1900.gd"],
-	1945: ["WarTown", "res://scripts/era_1900.gd"], 1981: ["WarTown", "res://scripts/era_1900.gd"]}
+	1803: ["EraHaiti", "res://scripts/era_haiti.gd"], 1945: ["WarTown", "res://scripts/era_1900.gd"], 1981: ["WarTown", "res://scripts/era_1900.gd"]}
 const WarTown := preload("res://scripts/war_town.gd")
 ## The levels: name -> [the year it's played in, its script]. (Year 0 is today's town, to walk round.)
 const LEVELS := {"fall": [2027, "res://scripts/level_fall.gd"], "allotment": [2027, "res://scripts/level_allotment.gd"], "1241": [1241, "res://scripts/level_1241.gd"],
 	"1648": [1648, "res://scripts/level_1648.gd"], "maze": [1648, "res://scripts/level_maze.gd"], "1683": [1683, "res://scripts/level_1683.gd"], "1794": [1794, "res://scripts/level_1794.gd"],
-	"1920": [1920, "res://scripts/level_1920.gd"], "1921": [1921, "res://scripts/level_1921.gd"], "1945": [1945, "res://scripts/level_1945.gd"], "1981": [1981, "res://scripts/level_1981.gd"],
+	"haiti": [1803, "res://scripts/level_haiti.gd"], "1920": [1920, "res://scripts/level_1920.gd"], "1921": [1921, "res://scripts/level_1921.gd"], "1945": [1945, "res://scripts/level_1945.gd"], "1981": [1981, "res://scripts/level_1981.gd"],
 	 "pocket": [2032, "res://scripts/level_pocket.gd"], "hunt": [2027, "res://scripts/level_hunt.gd"],
 	"teams": [2027, "res://scripts/level_teams.gd"]}
 const Grass := preload("res://scripts/grass.gd")
@@ -92,6 +92,8 @@ func _ready() -> void:
 	house_book = HOUSE_BOOKS.get(year, "")
 	if year == 1648:                    # (phase 2 is played east of the town)
 		map = "east"
+	if year == 1803:                    # (the side quest: another island altogether, tools/haiti.py)
+		map = "haiti"
 	old_book = OLD_BOOKS.get(year, "")
 	_read()
 	_tick("_read()")
@@ -233,7 +235,9 @@ func go_to(i: int) -> void:
 # ------------------------------------------------------------------ the map file
 func _read() -> void:
 	head = _open(map)
-	if old_book != "":
+	if old_book == map:
+		old = head
+	elif old_book != "":
 		old = _open(old_book)
 	if head.is_empty() or (old_book != "" and old.is_empty()):
 		get_tree().quit(1)
@@ -392,6 +396,9 @@ func _walk_decks() -> void:
 	if map == "centre":
 		_floors = [[head["decks"][0], Rect2(170.0, -360.0, 50.0, 105.0)]]
 		return
+	if map == "haiti":                   # the jetty
+		_floors = [[head["decks"][0], Rect2(-4.0, -394.0, 8.0, 80.0)]]
+		return
 	var best := -1
 	for i in (head["decks"] as Array).size():               # the long bridge over the Ulga canal (its west end)
 		var p: Array = head["decks"][i]["pts"][0]
@@ -432,7 +439,7 @@ func _light() -> void:
 
 
 func biome() -> String:
-	return "snow" if year == 1241 else "temperate"
+	return "snow" if year == 1241 else ("island" if map == "haiti" else "temperate")
 
 
 # ------------------------------------------------------------------ the ground
@@ -440,7 +447,7 @@ var _ground_mat: ShaderMaterial
 func _ground() -> void:
 	var mat := ShaderMaterial.new()
 	_ground_mat = mat
-	mat.shader = {"": preload("res://shaders/ground.gdshader"), "1241": preload("res://shaders/ground_1241.gdshader"), "1648": preload("res://shaders/ground_1648.gdshader"), "1700": preload("res://shaders/ground_1648.gdshader")}[old_book]
+	mat.shader = {"": preload("res://shaders/ground.gdshader"), "1241": preload("res://shaders/ground_1241.gdshader"), "1648": preload("res://shaders/ground_1648.gdshader"), "1700": preload("res://shaders/ground_1648.gdshader"), "haiti": preload("res://shaders/ground_1648.gdshader")}[old_book]
 	if old_book != "":
 		WorkerThreadPool.wait_for_task_completion(_old_pic)
 		_map_pics = [ImageTexture.create_from_image(_old_tex)]
@@ -454,6 +461,7 @@ func _ground() -> void:
 		mat.set_shader_parameter("pic%d" % i, _map_pics[i])
 	mat.set_shader_parameter("noise_tex", _noise)
 	mat.set_shader_parameter("half_size", half)
+	mat.set_shader_parameter("tropic", 1.0 if map == "haiti" else 0.0)
 	if house_book != "":                 # before asphalt: stone setts
 		mat.set_shader_parameter("old_streets", 1.0)
 	mat.set_shader_parameter("river", river)
@@ -620,7 +628,7 @@ func _bridges() -> void:
 	iron.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var decks: Array = head["decks"]
 	if old_book != "":                   # (in 1241 only the bridge to the castle; in 1648 the long bridge over the old river)
-		decks = head["decks"].slice(0, 1) if year == 1241 else (old["decks"] as Array).map(func(i: float) -> Dictionary: return head["decks"][int(i)])
+		decks = head["decks"].slice(0, 1) if year in [1241, 1803] else (old["decks"] as Array).map(func(i: float) -> Dictionary: return head["decks"][int(i)])
 	for d in decks:
 		var pts: Array[Vector3] = []
 		for p in d["pts"]:
@@ -789,10 +797,12 @@ func _plants() -> void:
 		var far: float = {1241: 620.0}.get(year, 1100.0)
 		if map == "east":                    # out east the woods are thick: whole trees near you, simple ones further off
 			far = 110.0
+		if map == "haiti":                   # (the forest up in the hills the same; the palms are few)
+			far = 90.0 if k == 2 else 420.0
 		for q: Array in _many(Trees.tree_mesh(biome(), k), spots, 200.0, far):
 			groups[q[0]] = true
 		_tree_groups.append(groups.keys())
-		if map == "east":
+		if map == "east" or (map == "haiti" and k == 2):
 			var simple := {}
 			for q: Array in _many(_far_tree(k), spots, 200.0, 1100.0):
 				simple[q[0]] = true
@@ -1197,6 +1207,8 @@ func _shots(folder: String) -> void:
 		["friends", -6, 41.2, 1.6, 180, -4], ["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],
 		["arm4", -14, 34, 1.66, 12, -2, 4], ["arm5", -14, 34, 1.66, 12, -2, 5], ["arm6", -14, 34, 1.66, 12, -2, 6], ["arm7", -14, 34, 1.66, 12, -2, 7],
 	]
+	if map == "haiti":
+		list = [["h_bay", -30, -250, 14.0, 20, -8], ["h_jetty", 0, -376, 4.0, 180, 0], ["h_ship", 2, -340, 4.0, 20, 6], ["h_road", 30, -190, 1.7, 170, 0], ["h_mill", 40, -34, 1.7, -50, 0], ["h_house", 96, -88, 1.7, -35, 4], ["h_huts", 2, -14, 1.7, -60, 0], ["h_camp", -200, 184, 1.7, 215, 0], ["h_view", -190, 170, 4.0, 45, -6], ["h_cane", 60, -168, 1.7, 90, 0], ["h_fort", 340, -36, 1.7, 75, 6], ["h_air", 60, -60, 120.0, 0, -35]]
 	if map == "east":                      # the eastern map: its own places
 		list = [["e_bridge", -545, -1265, 1.7, 99, 1], ["e_canal", -470, -1150, 25.0, 200, -18], ["e_allotments", -500, 280, 1.7, -135, 2], ["e_pits", -330, 470, 6.0, -100, -4],
 			["e_brzezie", 388, 778, 1.7, 153, 12], ["e_widok", 1700, 1600, 1.8, 120, -1], ["e_from_widok", 1765, 1674, 12.0, -60, -6], ["e_air", 600, -400, 220.0, 225, -32], ["e_obora", -220, -1200, 1.7, 100, 2],
@@ -1225,6 +1237,8 @@ func _shots(folder: String) -> void:
 			who = ["janissary", "akinji", "pasha", "sipahi", "hussar", "grenadier", "prussian", "kosynier"]
 		elif Settings.arg("lineup") == "modern":
 			who = ["bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker"]
+		elif Settings.arg("lineup") == "haiti":
+			who = ["french", "french", "frofficer", "polonais", "polonais", "indigene", "indigene", "maroon", "maroon", "capois", "hman", "hman", "hwoman", "hwoman", "hwoman"]
 		elif Settings.arg("lineup") == "1648":
 			who = ["cossack", "cossack", "cossack", "musketeer", "ataman", "tatar", "hajduk", "hajduk", "man", "woman", "priest"]
 		for k in who:

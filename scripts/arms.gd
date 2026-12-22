@@ -32,6 +32,8 @@ const LIST := [
 	{"id": "ur", "name": "wz. 35 \"Ur\"", "year": 1939, "kind": "shot", "dmg": 420, "reach": 320.0, "every": 2.6, "pierce": true, "info": "The secret Polish rifle that went through the armour of a tank. The crates said it was for Uruguay."},
 	{"id": "hockey", "name": "Hockey stick", "year": 1981, "kind": "cut", "dmg": 34, "reach": 2.3, "every": 0.6, "info": "From the school gym. Nobody asked for it back."},
 	{"id": "fists", "name": "Bare hands", "year": 1981, "kind": "cut", "dmg": 24, "reach": 1.8, "every": 0.38, "info": "All you've got, and there are ten million of you."},
+	{"id": "charleville", "name": "Charleville musket", "year": 1777, "kind": "shot", "dmg": 110, "reach": 150.0, "every": 4.6, "pierce": true, "info": "What the French gave the Polish Legions, bayonet and all. Bite the cartridge, ram it down, fire."},
+	{"id": "machete", "name": "Machete", "year": 1803, "kind": "cut", "dmg": 52, "reach": 2.2, "every": 0.5, "info": "It was made to cut somebody else's sugar cane. Somebody handed it to you."},
 ]
 
 var town: Node3D
@@ -143,9 +145,9 @@ func use() -> void:
 			t.tween_callback(_strike.bind(w))
 		_:
 			if town.level != null:
-				town.level.sound({"bolt": "twang", "shot": "musket" if w["id"] in ["musket", "pistol"] else ("pistol" if w["id"] in ["vis", "vis100", "revolver"] else "rifle"), "auto": "mg" if w["id"] in ["ukm", "wz28"] else "rifle"}[w["kind"]], cam.global_position)
-				if w["id"] in ["musket", "pistol"]:                # black powder: a cloud you can't see through
-					town.level.puff(cam.global_transform * Vector3(0.25, -0.1, -1.6), Color(0.88, 0.88, 0.86), 16 if w["id"] == "musket" else 9)
+				town.level.sound({"bolt": "twang", "shot": "musket" if w["id"] in ["musket", "charleville", "pistol"] else ("pistol" if w["id"] in ["vis", "vis100", "revolver"] else "rifle"), "auto": "mg" if w["id"] in ["ukm", "wz28"] else "rifle"}[w["kind"]], cam.global_position)
+				if w["id"] in ["musket", "charleville", "pistol"]:                # black powder: a cloud you can't see through
+					town.level.puff(cam.global_transform * Vector3(0.25, -0.1, -1.6), Color(0.88, 0.88, 0.86), 16 if w["id"] != "pistol" else 9)
 			_shoot(w)
 
 
@@ -300,13 +302,13 @@ func _part(to: Node3D, shape: String, size: Vector3, at: Vector3, turn: Vector3,
 
 
 func _glove(m: Node3D, id: String) -> void:
-	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "spear", "bow", "hunting", "ukm", "musket", "hornbow", "wz29", "wz28", "ur"]
+	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "spear", "bow", "hunting", "ukm", "musket", "charleville", "hornbow", "wz29", "wz28", "ur"]
 	for k in (2 if two else 1):
-		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "hornbow": -0.42, "wz29": -0.40, "wz28": -0.42, "ur": -0.45}[id])
-		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "pistol", "wz29", "wz28", "ur", "revolver"] and k == 0:
+		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "charleville": -0.42, "hornbow": -0.42, "wz29": -0.40, "wz28": -0.42, "ur": -0.45}[id])
+		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "charleville", "pistol", "wz29", "wz28", "ur", "revolver"] and k == 0:
 			g = Vector3(0, -0.075, 0.03)
 		# a fist: the palm, four fingers round the handle, a thumb across them
-		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "axe", "mace", "nadziak", "koncerz", "hockey", "baton"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "kosa"] else Vector3(0, 0.98, -0.2))
+		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "machete", "axe", "mace", "nadziak", "koncerz", "hockey", "baton"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "kosa"] else Vector3(0, 0.98, -0.2))
 		if k == 1 and not id in ["bow", "hornbow"]:
 			up = Vector3(0, 0.1, -0.99)
 		var out := up.cross(Vector3.RIGHT).normalized()
@@ -666,6 +668,24 @@ func _make_musket(m: Node3D) -> void:
 	_part(m, "box", Vector3(0.006, 0.05, 0.012), Vector3(0.026, 0.035, 0.03), Vector3(-0.6, 0, 0), "brass")
 	for z: float in [-0.66, -0.36, -0.08]:
 		_part(m, "cyl", Vector3(0.024, 0.012, 0.024), Vector3(0, 0.005, z), Vector3(PI / 2, 0, 0), "brass")
+
+
+# ------------------------------------------------------------------ 1802
+## The French army's flintlock, its bayonet fixed
+func _make_charleville(m: Node3D) -> void:
+	_make_musket(m)
+	_part(m, "cyl", Vector3(0.015, 0.09, 0.015), Vector3(0.006, 0.026, -0.91), Vector3(PI / 2, 0, 0), "steel")
+	_part(m, "box", Vector3(0.006, 0.020, 0.40), Vector3(0.026, 0.026, -1.13), Vector3.ZERO, "steel")
+
+
+## A cane knife: a plain wooden grip, a broad blade wider towards the end
+func _make_machete(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.95, 0.1, 0.25)
+	m.add_child(t)
+	_part(t, "box", Vector3(0.024, 0.034, 0.14), Vector3(0, 0, 0.01), Vector3.ZERO, "wood")
+	for i in 9:
+		_part(t, "box", Vector3(0.005, 0.040 + i * 0.0042 - (0.03 if i == 8 else 0.0), 0.062), Vector3(0, 0.002 * i, -0.09 - i * 0.058), Vector3(0.02 * i, 0, 0), "steel")
 
 
 # ------------------------------------------------------------------ 1683, 1920 to 1989

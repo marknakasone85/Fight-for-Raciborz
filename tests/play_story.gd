@@ -255,13 +255,13 @@ func _fight(f: Node3D, dt: float) -> void:
 	if f.kind in f.WHEELS and owns("ur"):
 		arm = "ur"
 	elif d > 4.5:
-		for id: String in ["blyskawica", "wz28", "wz29", "musket", "hornbow", "vis", "revolver", "pistol"]:
+		for id: String in ["blyskawica", "wz28", "wz29", "musket", "charleville", "hornbow", "vis", "revolver", "pistol"]:
 			var g: int = lv._index(id)
 			if owns(id) and (w.arms.now != g or w.arms.busy <= 0.0) and d < float(w.arms.LIST[g]["reach"]):
 				arm = id
 				break
 	if arm == "":
-		for id: String in ["koncerz", "kosa", "szabla", "hockey", "axe", "fists", "blyskawica", "vis", "wz29"]:
+		for id: String in ["koncerz", "kosa", "machete", "szabla", "hockey", "axe", "fists", "blyskawica", "vis", "wz29"]:
 			if owns(id):
 				arm = id
 				break
