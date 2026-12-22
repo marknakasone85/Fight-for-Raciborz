@@ -30,6 +30,7 @@ var _max := {}                            # fighter -> health at the start
 var _mound: Array[int] = []
 var _shook := false
 var _killed_him := false
+var _fair_from := {}                      # the host: how fair it stood when each stage began (a stage played again starts from there)
 
 
 func _init() -> void:
@@ -117,6 +118,13 @@ func _late(_id: int, mine: Dictionary) -> void:
 
 func _stage_start(s: int) -> void:
 	_set_area(s)
+	if _fair_from.has(s):                     # (everybody went down: the stage again, and what was noticed in it forgotten)
+		_fair = _fair_from[s]
+	else:
+		_fair_from[s] = _fair
+	if s == 3:
+		_shook = false
+		_killed_him = false
 	_looked.clear()
 	_carters.clear()
 	_flock.clear()
@@ -258,7 +266,7 @@ func _eyes(dt: float) -> void:
 			_hear("horn", f.heart() + Vector3.UP * 3.0)
 			_everyone("", "A horn! The lookout has seen you, and he's calling the others.")
 			_wave({"tatar": 2, "cossack": 2}, Vector2(f.global_position.x + 60.0, f.global_position.z), 8.0)
-	if worst > 0.3 and _step < 4:
+	if worst > 0.3 and _step < 3:
 		_note("A lookout is watching you: %d%%" % int(worst / SEEN_AFTER * 100.0))
 
 
@@ -284,6 +292,8 @@ func _bridge(dt: float) -> void:
 		var stirred := false
 		for id: int in fighters:
 			stirred = stirred or (fighters[id].has_meta("guard") and _max.has(id) and fighters[id].hp < float(_max[id]) - 0.5)
+		for id: int in _max:                       # (one killed outright is gone from the list)
+			stirred = stirred or not fighters.has(id)
 		if near or stirred:
 			_step = 3
 			_t = 0.0
@@ -294,7 +304,7 @@ func _bridge(dt: float) -> void:
 			_show({"goal": "Free the carters", "mark": null})
 	elif _step == 3:
 		_note("%d of them left" % _guards())
-		if _guards() == 0 and _t > 2.0:
+		if (_guards() == 0 and _t > 2.0) or _t > 240.0:
 			_step = 4
 			_t = 0.0
 			_show({"tied": 0})
@@ -349,6 +359,16 @@ func _procession(dt: float) -> void:
 			_everyone("Old Kuba, the headman", "Who fired? ... Then it's started. Everybody into the churchyard!")
 			return
 		_walk(dt)
+		if _t > 420.0:                             # (if the procession can't get somewhere, the hymn ends where it is)
+			_step = 2
+			_t = 0.0
+	elif _step == 2 and _truce and _broken():
+		_truce = false
+		_fair -= 1
+		_step = 3
+		_t = 0.0
+		_attack()
+		_everyone("Old Kuba, the headman", "Who fired? ... Then it's started. Everybody into the churchyard!")
 	elif _step == 2 and _t > 9.0:
 		_fair += 1
 		_step = 3
@@ -383,9 +403,9 @@ func _procession(dt: float) -> void:
 ## Did one of you hurt one of the Cossacks on the hill, during the procession?
 func _broken() -> bool:
 	for id: int in _max:
-		if not fighters.has(id) or not fighters[id].has_meta("watching"):
-			continue
-		if fighters[id].down or fighters[id].hp < float(_max[id]) - 0.5:
+		if not fighters.has(id) or fighters[id].down:          # (killed outright: gone from the list)
+			return true
+		if fighters[id].has_meta("watching") and fighters[id].hp < float(_max[id]) - 0.5:
 			return true
 	return false
 
@@ -521,7 +541,6 @@ func _tabor(dt: float) -> void:
 		_purse(40, "The fields are ours")
 		_show({"party": true, "hour": "night", "goal": "", "mark": null, "note": "",
 			"end": {"saved": 0, "killed": _killed, "secs": int(_all), "bank": town.gold, "fair": _fair, "shook": _shook, "killed_him": _killed_him}})
-		Profile.data["1648_fair"] = _fair
 		var i := 0
 		for id: int in fighters:                                  # everybody to the table and the fire
 			var f: Fighter = fighters[id]
@@ -550,6 +569,12 @@ func _yield() -> void:
 	_show({"goal": "Go out to the colonel at the east gap. F to shake his hand", "mark": [Era.FORT.x + Era.FORT_R + 9.0, Era.FORT.y], "colonel": _colonel})
 
 
+## Nobody on our side goes after the colonel once he's thrown his sabre down
+func choose(f: Fighter) -> int:
+	var t := super(f)
+	return 0 if _step >= 10 and t == _colonel and _colonel != 0 else t
+
+
 func _flee() -> void:
 	for id: int in fighters:
 		var f: Fighter = fighters[id]
@@ -564,6 +589,7 @@ func _feast() -> void:
 	Sfx.near("cheer")
 	town.era.feast()
 	screen.title("1648.  The fields are ours", "St John's Night: bonfires, and wreaths on the water")
+	Profile.data["1648_fair"] = int((view["end"] as Dictionary).get("fair", 0))          # (for the phases where it matters)
 	Profile.won("1648", town.gold)
 	hp = 100.0
 	hunger = 100.0

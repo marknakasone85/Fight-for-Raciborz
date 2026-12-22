@@ -37,6 +37,7 @@ func build() -> void:
 	_cart(CARTS + Vector2(-2.5, 4.5), 2.2, Color(0.86, 0.86, 0.82))
 	_fort()
 	_finish()
+	_village_things()
 	banner(ground(FORT.x - 2.0, FORT.y - 3.0), 7.0)
 	for f: Array in [[SUTLER.x + 5.0, SUTLER.y - 3.0, 0], [INN.x - 6.0, INN.y + 5.0, 0], [FORT.x - 4.0, FORT.y + 3.0, 0]]:
 		_fire(Vector3(f[0], town.floor_at(f[0], f[1]), f[1]), f[2] == 0, 0.8)
@@ -221,3 +222,94 @@ func feast() -> void:
 	for d: Vector2 in [Vector2(-3.0, 4.0), Vector2(-4.2, 4.6), Vector2(-2.4, 5.4)]:
 		_fire(Vector3(FORT.x + d.x, town.floor_at(FORT.x + d.x, FORT.y + d.y), FORT.y + d.y), true, 1.6)
 	banner(ground(FORT.x + 6.0, FORT.y + 4.0), 6.5)
+
+
+# ------------------------------------------------------------------ the villages: sweep wells, haystacks, wayside shrines
+const SHRINES := [Vector2(-246.0, -1232.0), Vector2(-128.0, -1214.0), Vector2(318.0, 742.0), Vector2(430.0, 905.0), Vector2(1218.0, 1012.0)]
+
+## Near where the level is played (to keep it light): a sweep well by every few cottages, haystacks in the fields, shrines by the tracks
+func _village_things() -> void:
+	var spots: Array[Vector2] = [CARTS, BRIDGE_E, CHURCH, FORT]
+	var k := 0
+	for h in town.old["houses"]:
+		var p := Vector2(h[0], h[1])
+		if str(h[7]) != "house" or absi(hash([h[0], h[1]])) % 5 != 0 or spots.all(func(q: Vector2) -> bool: return p.distance_to(q) > 320.0):
+			continue
+		var a: float = h[4]
+		var at := p + Vector2(cos(a), -sin(a)) * (float(h[2]) * 0.5 + 4.0) + Vector2(sin(a), cos(a)) * 3.0          # beside the gable end, in the yard
+		if town.paint(0, 0, at.x, at.y) > 0.3:                                  # (not on the track)
+			continue
+		_sweep_well(at, a + 0.6 * float(k % 3))
+		k += 1
+	var r := RandomNumberGenerator.new()
+	r.seed = 1648
+	var stacks := 0
+	for i in 900:
+		var c: Vector2 = spots[i % spots.size()]
+		var p := c + Vector2(r.randf_range(-300, 300), r.randf_range(-300, 300))
+		var px: Color = town.pixel(0, p.x, p.y)
+		if px.b < 0.6 or px.r > 0.2 or px.g > 0.2 or stacks >= 70:
+			continue
+		_haystack(p, r.randf_range(0.8, 1.15))
+		stacks += 1
+	for q: Vector2 in SHRINES:
+		_shrine(q)
+	_finish()
+	if Settings.has_arg("clock"):
+		print("     clock: %d sweep wells, %d haystacks, %d shrines" % [k, stacks, SHRINES.size()])
+
+
+## A sweep well (żuraw): a forked post, a long pole on it with a weight at one end and the bucket's pole at the other, over a box of planks
+func _sweep_well(at: Vector2, turn: float) -> void:
+	var o := ground(at.x, at.y)
+	var x := Vector3(cos(turn), 0, sin(turn))
+	var z := x.cross(Vector3.UP)
+	blocks.append([at.x, at.y, 1.0])
+	for i in 4:                                            # the box round the well
+		var side := x if i % 2 == 0 else z
+		var acr := z if i % 2 == 0 else x
+		box(o + side * 0.6 * (1.0 if i < 2 else -1.0), acr, side, Vector3(1.3, 0.8, 0.12), PLANK.darkened(0.1 * float(i % 2)))
+	var post := o + x * -3.2
+	beam(post, post + Vector3.UP * 4.4, 0.11, LOG)
+	for s: float in [-1.0, 1.0]:
+		beam(post + Vector3.UP * 4.2, post + Vector3.UP * 4.9 + z * 0.18 * s, 0.05, LOG)
+	var pivot := post + Vector3.UP * 4.5
+	var tip := pivot + (x * 0.92 + Vector3.UP * 0.39).normalized() * 6.2          # over the well
+	var tail := pivot - (x * 0.92 + Vector3.UP * 0.39).normalized() * 3.0
+	beam(tail, tip, 0.06, LOG.lightened(0.05))
+	box(tail + Vector3.DOWN * 0.35, x, z, Vector3(0.5, 0.45, 0.45), Color(0.45, 0.43, 0.40))          # a stone for a weight
+	var over := Vector3(o.x, tip.y, o.z)
+	beam(tip, over + Vector3.DOWN * (tip.y - o.y - 1.6), 0.025, LOG)
+	box(over + Vector3.DOWN * (tip.y - o.y - 1.6) + Vector3.DOWN * 0.4, x, z, Vector3(0.3, 0.38, 0.3), PLANK.darkened(0.2))
+
+
+## A haystack round its pole
+func _haystack(at: Vector2, size: float) -> void:
+	var o := ground(at.x, at.y)
+	var hay := Color(0.62, 0.53, 0.30)
+	var n := 9
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		for ring: Array in [[0.0, 1.45, 1.2, 1.25], [1.2, 1.25, 2.6, 0.75], [2.6, 0.75, 3.4, 0.0]]:
+			st.set_color(hay.darkened(0.06 * float(i % 3)).lightened(0.05 * float(ring[0] > 1.0)))
+			var p0 := o + Vector3(cos(a0) * ring[1], ring[0], sin(a0) * ring[1]) * size
+			var p1 := o + Vector3(cos(a1) * ring[1], ring[0], sin(a1) * ring[1]) * size
+			var p2 := o + Vector3(cos(a1) * ring[3], ring[2], sin(a1) * ring[3]) * size
+			var p3 := o + Vector3(cos(a0) * ring[3], ring[2], sin(a0) * ring[3]) * size
+			quad(p0, p1, p2, p3)
+	beam(o + Vector3.UP * 3.2 * size, o + Vector3.UP * 4.1 * size, 0.04, LOG)
+	blocks.append([at.x, at.y, 1.5 * size])
+
+
+## A wayside shrine: a white pillar with a little roof, a niche, and a cross on top
+func _shrine(at: Vector2) -> void:
+	var o := ground(at.x, at.y)
+	blocks.append([at.x, at.y, 0.9])
+	box(o + Vector3.DOWN * 0.3, Vector3.RIGHT, Vector3.BACK, Vector3(1.0, 2.6, 1.0), Color(0.90, 0.89, 0.84))
+	box(o + Vector3.UP * 1.5 + Vector3.BACK * 0.42, Vector3.RIGHT, Vector3.BACK, Vector3(0.5, 0.6, 0.2), Color(0.20, 0.28, 0.52))
+	box(o + Vector3.UP * 2.3, Vector3.RIGHT, Vector3.BACK, Vector3(1.25, 0.12, 1.25), Color(0.36, 0.22, 0.16))
+	for s: float in [-1.0, 1.0]:
+		quad(o + Vector3(-0.65, 2.42, 0.65 * s), o + Vector3(0.65, 2.42, 0.65 * s), o + Vector3(0.65, 2.95, 0), o + Vector3(-0.65, 2.95, 0))
+	beam(o + Vector3.UP * 2.9, o + Vector3.UP * 3.6, 0.03, Color(0.25, 0.22, 0.20))
+	beam(o + Vector3(-0.18, 3.35, 0), o + Vector3(0.18, 3.35, 0), 0.025, Color(0.25, 0.22, 0.20))

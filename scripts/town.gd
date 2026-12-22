@@ -1123,7 +1123,7 @@ func _shots(folder: String) -> void:
 	if map == "east":                      # the eastern map: its own places
 		list = [["e_bridge", -545, -1265, 1.7, 99, 1], ["e_canal", -470, -1150, 25.0, 200, -18], ["e_allotments", -500, 280, 1.7, -135, 2], ["e_pits", -330, 470, 6.0, -100, -4],
 			["e_brzezie", 388, 778, 1.7, 153, 12], ["e_widok", 1700, 1600, 1.8, 120, -1], ["e_from_widok", 1765, 1674, 12.0, -60, -6], ["e_air", 600, -400, 220.0, 225, -32], ["e_obora", -220, -1200, 1.7, 100, 2],
-			["e_fort", 1258, 996, 1.8, 58, 3], ["e_bridge2", -455, -1312, 12.0, 132, -9], ["e_fort_air", 1225, 1040, 45.0, 45, -32], ["e_altar", 318, 760, 1.7, 122, 4], ["e_village", -40, -1340, 1.7, -20, 1], ["e_sutler", -590, -1300, 1.7, 146, 0]]
+			["e_fort", 1258, 996, 1.8, 58, 3], ["e_bridge2", -455, -1312, 12.0, 132, -9], ["e_fort_air", 1225, 1040, 45.0, 45, -32], ["e_altar", 318, 760, 1.7, 122, 4], ["e_village", -40, -1340, 1.7, -20, 1], ["e_well", 459, 880, 2.0, 37, 6], ["e_brzezie_air", 330, 690, 28.0, 150, -28], ["e_sutler", -590, -1300, 1.7, 146, 0]]
 	if Settings.has_arg("audit"):          # random spots on real streets, looking along them: --audit=24 --seed=1
 		list = []
 		var r := RandomNumberGenerator.new()

@@ -23,7 +23,7 @@ var _label := Label3D.new()
 
 
 func setup(nm: String, i: int) -> void:
-	if town and town.year == 1241:
+	if town and town.old_book != "":            # (1241 and 1648: dressed for their age)
 		folk = load("res://scripts/folk.gd").new()
 		folk.setup("player", i)
 		add_child(folk)
