@@ -8,6 +8,7 @@ const Walker := preload("res://scripts/walker.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Dummy := preload("res://scripts/dummy.gd")
 const Together := preload("res://scripts/together.gd")
+const Station := preload("res://scripts/station.gd")
 const Landmarks := preload("res://scripts/landmarks.gd")
 const Ambience := preload("res://scripts/ambience.gd")
 const Rynek := preload("res://scripts/rynek.gd")
@@ -170,6 +171,12 @@ func _ready() -> void:
 		arboretum.build()
 		_tick("arboretum.build()")
 	if new_rynek():
+		var station := Station.new()
+		station.name = "Station"
+		station.town = self
+		add_child(station)
+		station.build()
+		_tick("station.build()")
 		rynek = Rynek.new()
 		rynek.name = "Rynek"
 		rynek.town = self
@@ -287,6 +294,8 @@ func _read() -> void:
 	half = head["half"]
 	_walk_decks()
 	hgt = _part("ground").to_float32_array()
+	if new_rynek():
+		Station.level_ground(self)
 	if old_book != "":                   # (today's pictures of the streets aren't needed; the old one is read meanwhile)
 		_old_pic = WorkerThreadPool.add_task(func() -> void:
 			var im := picture("pic0", old_book)
@@ -413,6 +422,8 @@ func driven(w: CharacterBody3D, _dt: float) -> void:
 
 
 ## Where your feet are: the ground, or the planks of the bridge to the castle
+const RAMP := 3.0                    # every bridge ends in a ramp this long, or shorter where the ground comes up to meet it: its edge was a kerb nobody could step over
+const RAMP_DOWN := 0.35
 func floor_at(x: float, z: float) -> float:
 	var y := height(x, z)
 	for f: Array in _floors:                # (bridges people walk over: the town's to the castle; out east, the long one over the canal)
@@ -423,9 +434,23 @@ func floor_at(x: float, z: float) -> float:
 			var a := Vector2(pts[i][0], pts[i][2])
 			var b := Vector2(pts[i + 1][0], pts[i + 1][2])
 			var q := Geometry2D.get_closest_point_to_segment(Vector2(x, z), a, b)
+			if (i == 0 and (Vector2(x, z) - a).dot(b - a) < 0.0) or (i == pts.size() - 2 and (Vector2(x, z) - b).dot(b - a) > 0.0):
+				var first := (Vector2(x, z) - a).dot(b - a) < 0.0 and i == 0           # (before its first end or past its last: its ramp, then the ground)
+				var e: Array = pts[i if first else i + 1]
+				var out := (a - b if first else b - a).normalized()
+				var from := Vector2(x, z) - Vector2(e[0], e[2])
+				var past := from.dot(out)
+				if past < RAMP and absf(from.dot(out.orthogonal())) < float(f[0]["w"]) * 0.5 and _has_ramp(Vector3(e[0], e[1], e[2]), Vector3(out.x, 0, out.y)):
+					y = maxf(y, float(e[1]) - past * RAMP_DOWN)
+				continue
 			if q.distance_to(Vector2(x, z)) < float(f[0]["w"]) * 0.5:
 				y = maxf(y, lerpf(pts[i][1], pts[i + 1][1], clampf(a.distance_to(q) / maxf(a.distance_to(b), 0.01), 0.0, 1.0)))
 	return y
+
+
+## (not a jetty's far end, over the water)
+func _has_ramp(end: Vector3, out: Vector3) -> bool:
+	return height(end.x + out.x * 1.5, end.z + out.z * 1.5) > end.y - 1.3
 
 
 var _floors: Array = []
@@ -619,6 +644,8 @@ func _houses() -> void:
 			b = _without(b, old["skip"][key])
 			if b.is_empty():
 				continue
+		if new_rynek() and key.ends_with("_6_5"):                   # the station of 1979 was rebuilt in 2024 (station.gd)
+			b = _without(b, Station.old_one(b, key))
 		if map == "centre" and key.begins_with("wall_"):          # doorways, where you can go in (rooms.gd)
 			b = Rooms.cut(b, key, doorways, self)
 		var c := b.size() / 56                                      # 14 numbers for each corner
@@ -702,6 +729,17 @@ func _bridges() -> void:
 			var t := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)])
 			t.y = 0.0
 			side.append(t.normalized().cross(Vector3.UP) * hw)
+		for e: int in [] if d.get("rail", false) else [0, pts.size() - 1]:
+			var out := pts[e] - pts[1 if e == 0 else pts.size() - 2]
+			out.y = 0.0
+			out = out.normalized()
+			if not _has_ramp(pts[e], out):
+				continue
+			var c := pts[e] + out * RAMP + Vector3.DOWN * RAMP * RAMP_DOWN
+			var under := Vector3.DOWN * 0.95
+			_quad(road, pts[e] - side[e], pts[e] + side[e], c + side[e], c - side[e])
+			for k: float in [1.0, -1.0]:
+				_quad(road, pts[e] + side[e] * k, c + side[e] * k, c + side[e] * k + under, pts[e] + side[e] * k + under)
 		for i in pts.size() - 1:
 			var a := pts[i]
 			var b := pts[i + 1]
@@ -1276,7 +1314,7 @@ func _shots(folder: String) -> void:
 	var list := [
 		["rynek", 8, 44, 1.7, -28, 5], ["sq_top", 6, 78, 52.0, -8, -38], ["sq_wide", -14, 50, 13.0, 18, -14], ["sq_seat", -1.5, 25.5, 1.7, -12, -5], ["sq_new", 14, 36, 1.8, -42, 6], ["sq_col", 5.5, -5, 1.7, -150, 24], ["rynek_n", -4, 40, 1.7, 2, 6], ["james", -14, 12, 1.7, 62, 9], ["east", -16, 34, 1.7, 95, 6], ["dluga", -14, 40, 1.7, -76, 8], ["gate", -8, -4, 1.7, -78, 5],
 		["farny", 10, 128, 1.7, 65, 12], ["bridge", 196, -262, 2.6, -22, 0], ["castle", 48, -392, 1.7, 8, 7], ["castle_e", 40, -432, 1.7, 98, 6], ["castle_gate", 118, -417, 1.7, -88, 5],
-		["station", 372, 262, 1.7, 40, 5], ["square", 404, 186, 1.7, -70, 8], ["halinka", 0, 0, 1.6, 0, 0], ["tower", 38, 328, 1.7, -58, 12], ["sundial", -44, 45, 1.7, 8, 24], ["museum", -207, -122, 1.7, -32, 22], ["strzecha", -690, -470, 1.7, 65, 9], ["court", -34, 326, 1.7, -63, 14], ["post", 398, 116, 1.7, 158, 9], ["jail", -340, 1052, 1.7, -138, 9], ["water_tower", -48, 1176, 1.7, 116, 17], ["cars", 0, 0, 1.7, 0, 0], ["stop", 0, 0, 1.7, 0, 0], ["zebra", 0, 0, 1.7, 0, 0], ["corner", 0, 0, 1.7, 0, 0],
+		["station", 372, 262, 1.7, 40, 5], ["st_south", 401, 241, 1.7, 58, 7], ["st_front", 415, 206, 1.7, 40, 14], ["st_mid", 421, 178, 1.7, 100, 6], ["st_platform", 463, 212, 1.7, -30, 5], ["st_terrace", 440, 212, 5.3, -20, 2], ["st_hall", 438.0, 188.2, 1.6, 140, -2], ["square", 404, 186, 1.7, -70, 8], ["halinka", 0, 0, 1.6, 0, 0], ["tower", 38, 328, 1.7, -58, 12], ["sundial", -44, 45, 1.7, 8, 24], ["museum", -207, -122, 1.7, -32, 22], ["strzecha", -690, -470, 1.7, 65, 9], ["court", -34, 326, 1.7, -63, 14], ["post", 398, 116, 1.7, 158, 9], ["jail", -340, 1052, 1.7, -138, 9], ["water_tower", -48, 1176, 1.7, 116, 17], ["cars", 0, 0, 1.7, 0, 0], ["stop", 0, 0, 1.7, 0, 0], ["zebra", 0, 0, 1.7, 0, 0], ["corner", 0, 0, 1.7, 0, 0],
 		["dluga2", -196, -4, 1.7, -45, 6], ["dluga3", -128, 30, 1.7, -68, 6], ["roth2", 0, 0, 1.7, 0, 0], ["shell", 0, 0, 1.7, 0, 0], ["bema2", -150, 700, 1.7, -30, 8], ["roth", -196, 748, 2.4, -140, 1], ["bema", -38, 622, 1.7, -140, 8], ["above", -150, 420, 170.0, 12, -26], ["river", 40, -330, 26.0, 190, -10],
 		["w_platform", 463, 190, 1.7, -150, 2], ["w_train", 472, 168, 6.0, -165, -10], ["w_church", 8, 120, 1.7, 75, 8], ["w_bosacka", 818, -296, 1.7, 72, 2],
 		["w_bridge", 204, -356, 1.8, 186, 1], ["w_gate", 72, -412, 1.7, 86, 3], ["w_gate_out", 128, -416, 1.7, -92, 2], ["w_yard", 34, -392, 1.7, 62, 4], ["w_station_air", 560, 120, 45.0, -125, -26], ["w_gardens", -566, 446, 1.7, -108, 1], ["w_gardens_air", -520, 400, 30.0, -115, -22], ["w_handcart", 105, -410, 1.7, 230, 2], ["w_camp", 300, -540, 2.0, 0, 3], ["w_camp_air", 360, -500, 35.0, -50, -28], ["w_hero", 119, -413, 1.7, -105, 4], ["w_allies", 38, -398, 1.7, 75, 3],

@@ -386,36 +386,50 @@ func _up(tag: String) -> Array:
 	return _tags.get(tag, []).filter(func(id: int) -> bool: return fighters.has(id) and not fighters[id].down)
 
 
-## The people you're bringing home: they walk while one of you is near, and wait when nobody is
+## The people you're bringing home: they walk while one of you is near, and wait when nobody is. Whoever falls a little behind comes after the
+## others; whoever has lost sight of you altogether waits, and the marker shows where
 func _escort() -> bool:
 	var to: Vector2 = _st["to"]
 	var out := 0
 	var home := 0
 	var last := Vector3.INF
+	var last_far := 1e9
+	var lost := Vector3.INF
+	var lost_far := 1e9
+	var behind := 0
+	var led := false
+	var off := {}
 	for id: int in _up(_st["tag"]):
+		off[id] = 1e9
+		for k in standing():
+			off[id] = minf(off[id], place_of(k).distance_to(fighters[id].global_position))
+		led = led or off[id] < 26.0 or fighters[id].has_meta("home")
+	for id: int in off:
 		var f: Fighter = fighters[id]
 		if Vector2(f.global_position.x, f.global_position.z).distance_to(to) < float(_st.get("r", 9.0)) or f.has_meta("home"):
 			f.set_meta("home", true)
 			home += 1
 			continue
 		out += 1
-		last = f.global_position
-		var near := false
-		for k in standing():
-			near = near or place_of(k).distance_to(f.global_position) < 26.0
+		if off[id] < last_far:
+			last_far = off[id]
+			last = f.global_position
+		var near: bool = off[id] < 26.0 or (led and off[id] < 90.0)
+		if not near:
+			behind += 1
+			if off[id] < lost_far:
+				lost_far = off[id]
+				lost = f.global_position
 		f.post = paths.place(paths.nearest(Vector3(to.x + float(id % 5) - 2.0, 0, to.y + float(id % 3) - 1.0))) if near else f.global_position
 	_home_n = home
-	_note("%d safe   ·   %d on the road" % [home, out])
+	_note("%d safe   ·   %d on the road" % [home, out] if behind == 0 or not standing().size() else "%d safe   ·   %d on the road   ·   %d left behind" % [home, out - behind, behind])
 	if last != Vector3.INF and Engine.get_physics_frames() % 30 == 0:
-		var far := 1e9
-		for k in standing():
-			far = minf(far, place_of(k).distance_to(last))
 		for id: int in fighters:                                # our soldiers go along with them
 			var g: Fighter = fighters[id]
 			if g.d["side"] == 0 and g.d["how"] != "" and g.global_position.distance_to(last) < 90.0:
 				g.post = paths.place(paths.nearest(last + Vector3(float(absi(id) % 5) * 1.6 - 3.2, 0, float(absi(id) % 3) * 1.8 - 1.8)))
 		_home_at = Vector2(last.x, last.z)                       # (whoever goes down gets up by the last of them)
-		view["mark"] = [last.x, last.z] if far > 20.0 else [to.x, to.y]
+		view["mark"] = [lost.x, lost.z] if lost != Vector3.INF else [to.x, to.y]
 		_show({"mark": view["mark"]})
 	if (out + home) * 2 < _set_out and _t > 1.0:                  # more than half of them lost: that isn't bringing anybody home
 		_everyone("", "Too many of them are dead. Again, and stay closer to them.")

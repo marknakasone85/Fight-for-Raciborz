@@ -68,6 +68,57 @@ func setup(t: Node3D, blocks: Array, area := Rect2(), cell_ := 0.0) -> void:
 						ponds.append([x, z, 1.4])
 		add(ponds, true)
 	add(blocks, true)
+	_bridge_sides()
+	_shut_snags()
+
+
+## Squares that look open on the map but have a wall's corner, a post or a gate's side in them (data/snags.bin: found by sliding a body along every path,
+## tests/snags.sh --bake; do that again when a town's houses or things change). People would walk through it, and players would get stuck on it.
+static var _snags := {}
+static func _known_snags() -> Dictionary:
+	if _snags.is_empty() and FileAccess.file_exists("res://data/snags.bin") and (not Settings.has_arg("bake") or Settings.has_arg("more")):
+		var f := FileAccess.open_compressed("res://data/snags.bin", FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+		var d: Variant = f.get_var() if f else null
+		if typeof(d) == TYPE_DICTIONARY:
+			_snags = d
+	return _snags
+
+
+func _shut_snags() -> void:
+	for i: int in _known_snags().get(key(), PackedInt32Array()):
+		if i >= 0 and i < W * H:
+			grid.set_point_solid(Vector2i(i % W, i / W))
+
+
+## Which level, and which piece of the map in which squares
+func key() -> String:
+	return "%s %d %d %d %d %.2f" % [town.level_name, int(X0), int(Z0), W, H, CELL]
+
+
+## Nobody climbs from the river bank straight up onto a bridge: the squares right beside a deck are shut where its side is higher than a step
+func _bridge_sides() -> void:
+	var low: Array[Vector2i] = []
+	for f: Array in town._floors:
+		var r: Rect2 = f[1]
+		var a := cell(Vector3(r.position.x, 0, r.position.y))
+		var b := cell(Vector3(r.end.x, 0, r.end.y))
+		for j in range(a.y, b.y + 1):
+			for i in range(a.x, b.x + 1):
+				var c := Vector2i(i, j)
+				if grid.is_point_solid(c):
+					continue
+				var at := place(c)
+				if at.y > town.height(at.x, at.z) + 0.3:            # (on the deck itself)
+					continue
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var e := c + d
+					if e.x >= 0 and e.y >= 0 and e.x < W and e.y < H and not grid.is_point_solid(e):
+						var up := place(e)
+						if up.y > at.y + 0.4 and up.y > town.height(up.x, up.z) + 0.3:
+							low.append(c)
+							break
+	for c in low:
+		grid.set_point_solid(c)
 
 
 ## [x, z, how wide]: squares to walk round (or, with on false, open again)
@@ -83,6 +134,7 @@ func add(blocks: Array, on: bool) -> void:
 ## Numbers the pieces of open ground, with the castle's gate open, on a background thread (it takes about half a
 ## second). Until it's done every two places count as joined.
 func join() -> void:
+	_shut_snags()                         # (again: a level may have opened a street or a gateway since)
 	var solid := PackedByteArray()
 	solid.resize(W * H)
 	for s in W * H:

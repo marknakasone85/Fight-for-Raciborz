@@ -67,6 +67,16 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - **The very end** (asked): `scripts/ages.gd`, "level" `ages`, stage = chapter 1 to 8: every chapter loads the real town of that year behind a picture of the last one, which melts. After "pocket" (`next_level()`), and on the
   first screen. `--level=ages --stage=N`; `tests/ages.gd` (a picture), `tests/ages_all.gd --quick` (all of it).
 
+- **The station since October 2024** (`scripts/station.gd`, /root/Town/Station, `town.new_rynek()` years): built from the railway's photographs in its own directions (s southwards along the front, d in from the
+  street). `old_one()` leaves the 1979 building out of the map's walls and roofs, `level_ground()` flattens the ground under it (before the ground is built), `opens()` is the car park for the paths.
+  The hall is open from the street, the terrace from the platform. 1981 and 1983 keep the ribbed one. Pictures: `st_south`, `st_front`, `st_mid`, `st_platform`, `st_terrace`, `st_hall`.
+- **Nobody gets stuck** (asked: the worst kind of bug): `tests/snags.sh` (30 s) slides a player-sized body along every path of all 41 stages. `data/snags.bin` lists the squares with something solid in them; paths.gd
+  shuts them (`_shut_snags`, again in `join()`). **After changing houses, walls, heights or things you can bump into: `tests/snags.sh --bake`** (90 s), which writes the list and looks again. A bridge's sides are shut too
+  (`_bridge_sides`), and `floor_at` ends where the bridge does. `tests/steps.gd` (`--test=steps --box=x0,z0,x1,z1`) draws a place's heights and what's open.
+  Two causes to remember: the player used to stop at anything over 11 cm (now `walker.gd _step_up`, 0.42 m: kerbs, stairs; `tests/kerbs.gd`), and bridges began with a kerb (now a ramp at each end: `RAMP` in town.gd,
+  in the mesh and in `floor_at`).
+- **Escorts** (level_story.gd `_escort`): people follow within 26 m of a player, or 90 m once somebody's being led; those left further behind wait, are counted on the screen, and the marker goes to the nearest of them.
+
 ## Playing together
 - `autoload/net.gd` comes from Fog Apocalypse (hosting, finding, joining, codes, rejoining; read that project's CLAUDE.md for what was learnt). There's no lobby: the host goes
   straight in and friends drop in. `scripts/together.gd` (/root/Town/Together) is what happens in the town: friends send `_c_*`, the host decides and answers `_s_*`.
@@ -112,7 +122,7 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 
 ## Known gaps
 - Buildings were measured in 2017. Done by hand from photos: the Rynek, ul. Długa's colours, the castle, the prison tower and town wall, the Holy Spirit church, the station square, the Strzecha,
-  the old hospital, the court, the post office, the prison, the water tower on ul. 1 Maja. The station is the one from 1979; it was pulled down in 2022 and the new one isn't in. Guesses: which colour belongs to which house in ul. Długa beyond the Rynek end,
+  the old hospital, the court, the post office, the prison, the water tower on ul. 1 Maja. The station's sizes are read off photographs. Guesses: which colour belongs to which house in ul. Długa beyond the Rynek end,
   where Halinka and the concert shell stand, Park Roth's islet. The line of the prison's wall, the parked cars and the trees on the lawns are made up. Not yet: the gatehouse of the prison. The town looks modern in every era so far.
 - Check positions against the map files before building something by hand (`OIOR_L` has the historic walls; Commons photos have coordinates): the prison tower was first put 450 m away from where it stands.
 - Credit when released: GUGiK (Polish national mapping agency) data, and OpenStreetMap if any of it is used.

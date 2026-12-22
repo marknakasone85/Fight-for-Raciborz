@@ -251,6 +251,7 @@ const PL := {
 	"There's something in the water. Mother of God, there's people in the water!": "Coś jest w wodzie. Matko Boska, w wodzie są ludzie!",
 	"Utopki! The drowned. The river gives them back when there's war. Keep them off the people!": "Utopki! Topielcy. Rzeka oddaje ich, kiedy jest wojna. Nie dopuśćcie ich do ludzi!",
 	"%d safe   ·   %d on the road": "Bezpiecznych: %d   ·   w drodze: %d",
+	"%d safe   ·   %d on the road   ·   %d left behind": "Bezpiecznych: %d   ·   w drodze: %d   ·   zostało z tyłu: %d",
 	"That's everybody. Now you! Run, we're shutting the gate!": "To już wszyscy. Teraz ty! Biegiem, zamykamy bramę!",
 	"Get inside the castle": "Wejdź do zamku", "%d saved": "Uratowanych: %d", "%d people saved": "Uratowanych: %d",
 	"Shut it! ... Good. Now they'll have to knock.": "Zamykać! ... Dobrze. Teraz muszą zapukać.",

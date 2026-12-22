@@ -91,6 +91,11 @@ func _physics_process(dt: float) -> void:
 	if log_t < 0.0 and Settings.has_arg("chatty"):
 		log_t = 15.0
 		print("     %3d s  health %d  gold %d  at %d %d  %s  foes %d | %s" % [int(t), int(lv.hp), town.gold, int(w.global_position.x), int(w.global_position.z), w.arms.LIST[w.arms.now]["id"], lv._foes(), lv.view["note"]])
+		if lv._st.get("do", "") == "escort":          # (who isn't there yet, and where they are)
+			for id: int in lv._up(lv._st["tag"]):
+				var f: Node3D = lv.fighters[id]
+				if not f.has_meta("home"):
+					print("         %s %d at %s going to %s, %s" % [f.kind, id, f.global_position.snappedf(0.1), f.post.round(), "near" if f.global_position.distance_to(w.global_position) < 26.0 else "I'm %d m off" % int(f.global_position.distance_to(w.global_position))])
 	if lv.view["party"] or int(lv.view["stage"]) != stage:
 		if after == 0.0:
 			for q: String in lv._late_steps:
@@ -333,6 +338,9 @@ func _walk(to: Vector3, speed: float, dt: float, face := true) -> void:
 			stuck += 1
 			if Settings.has_arg("chatty"):
 				print("     stuck at %s going to %s" % [w.global_position, to])
+				for i in w.get_slide_collision_count():
+					var h: KinematicCollision3D = w.get_slide_collision(i)
+					print("        against %s facing %s at %s, aiming at %s, drive %s" % [h.get_collider().get_path(), h.get_normal(), h.get_position() - w.global_position, aim, w.drive])
 			w.place(lv.paths.place(lv.paths.nearest(w.global_position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)))) + Vector3.UP * 0.3, w.rotation.y)
 		stuck_at = w.global_position
 		stuck_t = 0.0

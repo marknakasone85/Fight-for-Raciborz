@@ -123,6 +123,7 @@ You can **go inside** St James's and the Church of the Assumption, and the shops
 |---|---|
 | ![The castle courtyard](previews/town-castle.jpg) | ![The old town](previews/town-roofs.jpg) |
 | ![The prison tower and the old town wall](previews/town-tower.jpg) | ![The Holy Spirit church, now the museum](previews/town-museum.jpg) |
+| ![The station as it is since 2024](previews/town-station.jpg) | ![The station's wall of plants](previews/town-station-south.jpg) |
 | ![Halinka, the engine by the station](previews/town-halinka.jpg) | ![The old hospital](previews/town-hospital.jpg) |
 | ![The court](previews/town-court.jpg) | ![The post office](previews/town-post.jpg) |
 | ![The brick water tower on ul. 1 Maja](previews/town-water-tower.jpg) | ![A street corner](previews/town-street.jpg) |
@@ -159,7 +160,7 @@ In today's town the parked cars can be driven (F by the driver's door), people w
 
 3,345 buildings in their real places with their real roofs, 173 streets with their real names, the river, the railway, and the
 biggest trees. The ground is measured to the metre: the castle really does stand ten metres above the river. The Rynek, ul. Długa, the castle, the prison tower, the museum church,
-the Rynek's new paving, seats and trees of 2026, the station square, the court, the post office, the prison, the water tower, the Strzecha and the old hospital are done by hand from photos.
+the Rynek's new paving, seats and trees of 2026, the station as rebuilt in 2024, the station square, the court, the post office, the prison, the water tower, the Strzecha and the old hospital are done by hand from photos.
 The bus stops have their real names and places. Everywhere else the plaster, windows and doors are still made up, and will be done street by street.
 
 ## What's coming

@@ -54,6 +54,7 @@ func build() -> void:
 		blocks.append([19.5, -412.0 + i * 1.9, 0.75])
 	for i in 15:
 		opens.append([83.0 + i * 1.45, -417.4, 1.7])
+	opens.append_array(town.Station.opens())                                 # the car park by the new station
 	for i in 14:
 		blocks.append([83.6 + i * 1.5, -420.9, 0.7])
 		blocks.append([83.6 + i * 1.5, -414.0, 0.7])

@@ -234,6 +234,28 @@ func steps() -> float:
 	return _bob
 
 
+const STEP := 0.42                    # as high as you step without thinking about it: kerbs, stairs, the edge of a bridge
+var _lag := Vector3.ZERO               # the eyes follow a step a moment later, so it isn't a jolt
+var _hit := KinematicCollision3D.new()
+
+
+## Something low in the way: up onto it, if there's room to stand there. (Without this the smallest kerb, 12 cm, held you like a wall)
+func _step_up(way: Vector3) -> void:
+	var t := global_transform
+	if not test_move(t, way * 0.06) or test_move(t, Vector3.UP * STEP):
+		return
+	var up := t.translated(Vector3.UP * STEP)
+	for far: float in [0.36, 0.55]:       # (at a slant the first isn't over the edge yet)
+		if test_move(up, way * far):
+			return
+		if test_move(up.translated(way * far), Vector3.DOWN * STEP, _hit) and _hit.get_normal().y > 0.7:
+			var to := up.origin + way * far + _hit.get_travel()
+			if to.y - t.origin.y > 0.03:
+				_lag += t.origin - to
+				global_position = to
+			return
+
+
 func _physics_process(dt: float) -> void:
 	if frozen or lying:
 		return
@@ -258,6 +280,8 @@ func _physics_process(dt: float) -> void:
 	velocity.y -= 18.0 * dt
 	if is_on_floor() and Input.is_physical_key_pressed(KEY_SPACE):
 		velocity.y = 5.6
+	elif is_on_floor() and want.length() > 0.3:
+		_step_up(want.normalized())
 	move_and_slide()
 	var edge: float = town.half - 25.0
 	global_position.x = clampf(global_position.x, -edge, edge)
@@ -268,4 +292,5 @@ func _physics_process(dt: float) -> void:
 	_bob += pace() * dt * 1.9
 	if int(_bob / PI) != was and is_on_floor():
 		Sfx.at(town.underfoot(), global_position)
-	cam.position.y = 1.66 + sin(_bob * 2.0) * 0.022 * minf(1.0, pace() / 3.0)
+	_lag = _lag.lerp(Vector3.ZERO, minf(1.0, 11.0 * dt))
+	cam.position = Vector3(0, 1.66 + sin(_bob * 2.0) * 0.022 * minf(1.0, pace() / 3.0), 0) + global_basis.inverse() * _lag

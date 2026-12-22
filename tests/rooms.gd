@@ -39,8 +39,29 @@ func walk(from: Vector2, to: Vector2, secs: float) -> Vector3:
 	return w.global_position
 
 
+## The station: the hall from the street, the terrace from the platform, the car park; and out of each of them again
+func _station() -> void:
+	var st: Script = town.Station
+	var at := func(s: float, d: float) -> Vector2:
+		var p: Vector3 = st.at(s, d, 0.0)
+		return Vector2(p.x, p.z)
+	for q: Array in [["the hall", 2.4, -7.0, 2.4, 5.5, st.LOW], ["the terrace", 8.0, 18.0, 8.0, 9.5, st.HIGH], ["the car park", 57.0, -6.0, 57.0, 6.0, st.LOW]]:
+		var a: Vector2 = at.call(q[1], q[2])
+		var b: Vector2 = at.call(q[3], q[4])
+		var p := await walk(a, b, 6.0)
+		say(Vector2(p.x, p.z).distance_to(b) < 1.2 and absf(p.y - float(q[5])) < 0.35, "the station, %s: walked in, floor %.2f" % [q[0], p.y])
+		town.walker.rotation.y = atan2((b - a).x, (b - a).y)
+		p = await walk(Vector2.INF, a, 6.0)
+		say(Vector2(p.x, p.z).distance_to(a) < 1.2, "   and out again")
+
+
 func _ready() -> void:
 	await get_tree().create_timer(1.0).timeout
+	if Settings.has_arg("station"):
+		await _station()
+		print("RESULT ", "ALL GOOD" if bad == 0 else "%d PROBLEMS" % bad)
+		get_tree().quit()
+		return
 	var r: Node3D = town.rooms
 	if town.level != null:
 		town.level.god = true
@@ -77,5 +98,7 @@ func _ready() -> void:
 			var glass: Vector2 = c["window"]
 			p = await walk(glass - x * 2.5, glass + x * 3.0, 1.6)
 			say(r.inside(p) == "", "   and not through the window")
+	if town.new_rynek():
+		await _station()
 	print("RESULT ", "ALL GOOD" if bad == 0 else "%d PROBLEMS" % bad)
 	get_tree().quit()
