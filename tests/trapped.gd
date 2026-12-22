@@ -14,6 +14,7 @@ func _ready() -> void:
 	w.set_physics_process(false)
 	var home: Vector3 = lv._home()
 	var bad := 0
+	var many := int(Settings.arg("many", "1"))          # (--many=20: twenty times as many houses, and where it went wrong)
 	var before := 0
 	var up := 0
 	var fine := func() -> bool: return p.open(w.global_position) and p.joined(w.global_position, home) and w.fits(w.global_position) and not w.shut_in()
@@ -29,7 +30,7 @@ func _ready() -> void:
 	for k in 60000:
 		var c := Vector2i(randi_range(2, p.W - 3), randi_range(2, p.H - 3))
 		if p.grid.is_point_solid(c):
-			if solid.size() < 400:
+			if solid.size() < 400 * many:
 				solid.append(p.place(c))
 			continue
 		var by := false
@@ -57,11 +58,16 @@ func _ready() -> void:
 	var out := 0
 	for q in solid:
 		w.place(q + Vector3.UP * 0.1, 0.0)
-		if not w.shut_in() or shut >= 25:
+		if not w.shut_in() or shut >= 25 * many:
 			continue
 		shut += 1
+		var was := w.global_position
 		w.get_out()
-		out += int(fine.call())
+		var ok: bool = fine.call()
+		out += int(ok)
+		if not ok:
+			var at := w.global_position
+			print("     from %s to %s: open %s, joined %s, room %s (on the ground %s), shut in %s" % [was, at, p.open(at), p.joined(at, home), w.fits(at), w.fits(at - Vector3.UP * 0.2), w.shut_in()])
 	bad += int(out < shut)
 	print("%s  %s %s: got up in a bad place %d of 50 (before: %d), got off through a wall %d of %d, thrown through %d, shut in a house and out again %d of %d" % ["ok " if bad == 0 else "BAD", town.level_name, Settings.arg("stage", "1"), up, before, off, edge.size(), thrown, out, shut])
 	print("RESULT ", "ALL GOOD" if bad == 0 else "%d PROBLEMS" % bad)

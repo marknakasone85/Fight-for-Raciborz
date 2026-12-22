@@ -249,7 +249,7 @@ func way_out() -> Vector3:
 				if q.x < 0 or q.y < 0 or q.x >= p.W or q.y >= p.H or p.grid.is_point_solid(q):
 					continue
 				var at: Vector3 = p.place(q)
-				if (best == Vector3.INF or at.distance_to(global_position) < best.distance_to(global_position)) and p.joined(at, home) and (not p.shut or p._in(at) == p._in(home)) and fits(at):
+				if (best == Vector3.INF or at.distance_to(global_position) < best.distance_to(global_position)) and p.joined(at, home) and (not p.shut or p._in(at) == p._in(home)) and fits(at) and fits(at + Vector3.UP * 0.2):          # (and not with your head in the eaves)
 					best = at
 		if best != Vector3.INF:
 			return best + Vector3.UP * 0.2
