@@ -653,7 +653,7 @@ func _make_crossbow(m: Node3D) -> void:
 	_part(b, "box", Vector3(0.040, 0.002, 0.08), Vector3(0, 0.028, -0.26), Vector3.ZERO, "leather")
 
 
-## Not for you: the rifle the soldiers with no flag carry, and the priest's storm lantern
+## Not for you: the rifle the soldiers of 2027 carry, and the priest's storm lantern
 func _make_ak(m: Node3D) -> void:
 	_part(m, "box", Vector3(0.05, 0.07, 0.30), Vector3(0, 0.01, -0.12), Vector3.ZERO, "dark")
 	_part(m, "box", Vector3(0.046, 0.05, 0.20), Vector3(0, 0.005, -0.36), Vector3.ZERO, "wood")

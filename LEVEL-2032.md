@@ -18,7 +18,7 @@ ending about what Poles gave the world. `scripts/level_pocket.gd`, in today's to
   named with the owner's OK. In 2032 the titles are the owner's: today Karol Nawrocki is
   Poland's President and Dominik Tarczyński a member of the European Parliament. Hakeem Al-Marylandi and Yoshi Nakasone are made up. The British Prime
   Minister speaks on the radio in stage 3.
-- **The enemy:** soldiers with orders, walking robots (armoured: the UKM and the hunting rifle do best), drones (one hit brings them down) and the armoured
+- **The enemy:** EU, German and Russian soldiers with orders, each in their own colours (asked), walking robots with the EU's stars on a big chest plate (asked) (armoured: the UKM and the hunting rifle do best), drones (one hit brings them down) and the armoured
   car. They don't shoot at people walking away; the machines don't care.
 - **Rage and blood (asked)** as everywhere: one of ours falling near you makes you hit harder.
 - **Weapons:** the Grot, the UKM-2000, the hunting rifle, and the szabla off the castle wall, "everything that doesn't need a network". Pierogi and bigos

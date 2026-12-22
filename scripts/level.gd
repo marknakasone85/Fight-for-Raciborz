@@ -505,6 +505,23 @@ func _improve(who: int, k: String, arm: int) -> void:
 	_give(who, mine, arm)
 
 
+## Who somebody is, for the screen when you point at them: [words, is it an enemy]. Nobody still "calm" is given away as a friend.
+const Marks := preload("res://scripts/marks.gd")
+func who_is(f: Fighter) -> Array:
+	var foe := int(f.d["side"]) == 1
+	var k: String = f.kind if f.kind != "soldier" else "soldier/" + f.folk.army
+	if foe:
+		return [str(Marks.NAMES.get(k, "Enemy")), true]
+	return ["" if f.kind in ["horse", "cart", "deer", "goat"] else ("On your side" if f.d["how"] != "" else "One of ours: don't shoot"), false]
+
+
+## Which army a soldier of 2027 or 2032 belongs to: by the stage, a handful at a time (ids come one after another, and are the same on every computer)
+var ARMIES := {}                  # stage -> ["ru", "de", "eu"]
+func army(id: int) -> String:
+	var l: Array = ARMIES.get(int(view["stage"]), ["ru", "de", "eu"])
+	return str(l[(absi(id) / 5) % l.size()])
+
+
 func worth(f: Fighter) -> int:
 	var n := int(f.d["gold"])
 	return int(ceilf(n * (PAY if n < 20 else 1.5) * float(_hard()["pay"])))

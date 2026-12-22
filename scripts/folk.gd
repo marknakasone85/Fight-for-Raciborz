@@ -5,6 +5,7 @@ extends Node3D
 const Arms := preload("res://scripts/arms.gd")
 const Pierogi := preload("res://scripts/pierogi.gd")
 const Look := preload("res://scripts/battle/look.gd")
+const Marks := preload("res://scripts/marks.gd")
 const SKIN := Color(0.78, 0.58, 0.46)
 const TAN := Color(0.70, 0.50, 0.36)
 const FUR := Color(0.34, 0.25, 0.17)
@@ -18,24 +19,24 @@ const UNI := {
 	"sipahi": {"coat": Color(0.52, 0.36, 0.14), "legs": Color(0.50, 0.12, 0.12), "hem": 0.50, "hat": "turban", "arm": "spear", "sash": Color(0.20, 0.34, 0.56), "skin": Color(0.68, 0.48, 0.35), "beard": true},
 	"pasha": {"coat": Color(0.14, 0.36, 0.24), "legs": Color(0.60, 0.12, 0.12), "hem": 0.16, "hat": "turban", "arm": "mace", "sash": Color(0.84, 0.66, 0.22), "cloak": Color(0.62, 0.10, 0.12), "plume": true, "skin": Color(0.68, 0.48, 0.35), "beard": true},
 	"hussar": {"coat": Color(0.62, 0.09, 0.11), "legs": Color(0.62, 0.09, 0.11), "hem": 0.62, "hat": "szyszak", "arm": "kopia", "plate": true, "cloak": Color(0.66, 0.50, 0.24)},
-	"grenadier": {"coat": Color(0.13, 0.27, 0.17), "legs": Color(0.82, 0.80, 0.74), "hem": 0.60, "hat": "mitre", "arm": "musket", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.64, 0.12, 0.12)},
-	"prussian": {"coat": Color(0.10, 0.14, 0.32), "legs": Color(0.84, 0.82, 0.76), "hem": 0.58, "hat": "tricorne", "arm": "musket", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.70, 0.14, 0.12)},
+	"grenadier": {"gaiter": Color(0.10, 0.10, 0.10), "coat": Color(0.12, 0.33, 0.18), "legs": Color(0.82, 0.80, 0.74), "hem": 0.60, "hat": "mitre", "arm": "musket", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.64, 0.12, 0.12)},
+	"prussian": {"gaiter": Color(0.10, 0.10, 0.10), "coat": Color(0.08, 0.16, 0.44), "legs": Color(0.84, 0.82, 0.76), "hem": 0.58, "hat": "tricorne", "arm": "musket", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.70, 0.14, 0.12)},
 	"kosynier": {"coat": Color(0.86, 0.83, 0.75), "legs": Color(0.62, 0.16, 0.14), "hem": 0.42, "hat": "krakuska", "arm": "kosa", "sash": Color(0.66, 0.10, 0.12), "tash": true},
-	"french": {"coat": Color(0.11, 0.15, 0.34), "legs": Color(0.86, 0.84, 0.78), "hem": 0.62, "hat": "bicorne", "arm": "charleville", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.88, 0.87, 0.82)},
-	"francais": {"coat": Color(0.11, 0.15, 0.34), "legs": Color(0.86, 0.84, 0.78), "hem": 0.62, "hat": "bicorne", "arm": "charleville", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.88, 0.87, 0.82)},
-	"frofficer": {"coat": Color(0.09, 0.12, 0.30), "legs": Color(0.88, 0.86, 0.80), "hem": 0.50, "hat": "bicorne", "arm": "szabla", "sash": Color(0.70, 0.12, 0.14), "cuff": Color(0.80, 0.62, 0.22), "plume": true},
-	"polonais": {"coat": Color(0.13, 0.17, 0.38), "legs": Color(0.80, 0.78, 0.72), "hem": 0.62, "hat": "czapka", "arm": "charleville", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.66, 0.10, 0.20), "tash": true},
+	"french": {"gaiter": Color(0.12, 0.12, 0.13), "tab": Color(0.08, 0.20, 0.60), "coat": Color(0.90, 0.88, 0.80), "legs": Color(0.88, 0.86, 0.79), "hem": 0.62, "hat": "bicorne", "arm": "charleville", "gun": true, "cross": Color(0.32, 0.22, 0.14), "cuff": Color(0.08, 0.20, 0.60)},
+	"francais": {"gaiter": Color(0.12, 0.12, 0.13), "tab": Color(0.08, 0.20, 0.60), "coat": Color(0.90, 0.88, 0.80), "legs": Color(0.88, 0.86, 0.79), "hem": 0.62, "hat": "bicorne", "arm": "charleville", "gun": true, "cross": Color(0.32, 0.22, 0.14), "cuff": Color(0.08, 0.20, 0.60)},
+	"frofficer": {"tab": Color(0.82, 0.64, 0.24), "coat": Color(0.90, 0.88, 0.80), "legs": Color(0.88, 0.86, 0.80), "hem": 0.50, "hat": "bicorne", "arm": "szabla", "sash": Color(0.70, 0.12, 0.14), "cuff": Color(0.80, 0.62, 0.22), "plume": true},
+	"polonais": {"gaiter": Color(0.10, 0.10, 0.10), "coat": Color(0.13, 0.17, 0.38), "legs": Color(0.80, 0.78, 0.72), "hem": 0.62, "hat": "czapka", "arm": "charleville", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.66, 0.10, 0.20), "tash": true},
 	"indigene": {"coat": Color(0.13, 0.18, 0.40), "legs": Color(0.82, 0.79, 0.70), "hem": 0.64, "hat": "scarf", "arm": "charleville", "gun": true, "cuff": Color(0.68, 0.12, 0.12), "skin": Color(0.30, 0.19, 0.13), "hair": Color(0.05, 0.045, 0.04)},
 	"maroon": {"coat": Color(0.82, 0.78, 0.68), "legs": Color(0.36, 0.32, 0.27), "hem": 0.66, "hat": "straw", "arm": "machete", "sash": Color(0.66, 0.12, 0.12), "skin": Color(0.30, 0.19, 0.13), "hair": Color(0.05, 0.045, 0.04)},
 	"capois": {"coat": Color(0.10, 0.14, 0.36), "legs": Color(0.88, 0.86, 0.80), "hem": 0.50, "hat": "bicorne", "arm": "szabla", "sash": Color(0.70, 0.10, 0.12), "cuff": Color(0.82, 0.64, 0.24), "plume": true, "skin": Color(0.30, 0.19, 0.13), "hair": Color(0.05, 0.045, 0.04)},
 	"hman": {"legs": Color(0.42, 0.38, 0.31), "coat": Color(0.76, 0.71, 0.60), "hem": 0.70, "hat": "straw", "arm": "", "skin": Color(0.30, 0.19, 0.13), "hair": Color(0.05, 0.045, 0.04)},
 	"hwoman": {"legs": Color(0.42, 0.38, 0.31), "hem": 0.10, "hat": "wrap", "arm": "", "skin": Color(0.30, 0.19, 0.13), "hair": Color(0.05, 0.045, 0.04)},
-	"bolshevik": {"coat": Color(0.43, 0.38, 0.29), "legs": Color(0.32, 0.29, 0.22), "hem": 0.32, "hat": "budenovka", "arm": "wz29", "gun": true, "belt": true},
-	"legion": {"coat": Color(0.40, 0.44, 0.36), "legs": Color(0.36, 0.40, 0.33), "hem": 0.62, "hat": "rogatywka", "arm": "wz29", "gun": true, "belt": true, "tash": true},
-	"freikorps": {"coat": Color(0.37, 0.40, 0.37), "legs": Color(0.30, 0.32, 0.31), "hem": 0.62, "hat": "stahl", "arm": "wz29", "gun": true, "belt": true},
+	"bolshevik": {"tab": Color(0.74, 0.06, 0.08), "coat": Color(0.47, 0.39, 0.25), "legs": Color(0.30, 0.25, 0.17), "hem": 0.32, "hat": "budenovka", "arm": "wz29", "gun": true, "belt": true},
+	"legion": {"tab": Color(0.90, 0.90, 0.87), "coat": Color(0.42, 0.52, 0.62), "legs": Color(0.36, 0.44, 0.54), "hem": 0.62, "hat": "rogatywka", "arm": "wz29", "gun": true, "belt": true, "tash": true},
+	"freikorps": {"tab": Color(0.05, 0.05, 0.06), "coat": Color(0.44, 0.47, 0.43), "legs": Color(0.26, 0.27, 0.27), "hem": 0.62, "hat": "stahl", "arm": "wz29", "gun": true, "belt": true},
 	"insurgent": {"legs": Color(0.22, 0.20, 0.19), "hem": 0.72, "hat": "cap", "arm": "wz29", "gun": true, "band": true, "belt": true},
-	"wehr": {"coat": Color(0.33, 0.37, 0.32), "legs": Color(0.28, 0.30, 0.28), "hem": 0.64, "hat": "stahl", "arm": "wz29", "gun": true, "belt": true},
-	"soviet": {"coat": Color(0.45, 0.40, 0.25), "legs": Color(0.36, 0.33, 0.22), "hem": 0.60, "hat": "pot", "arm": "wz29", "gun": true, "belt": true},
+	"wehr": {"tab": Color(0.05, 0.05, 0.06), "coat": Color(0.40, 0.45, 0.42), "legs": Color(0.25, 0.27, 0.27), "hem": 0.64, "hat": "stahl", "arm": "wz29", "gun": true, "belt": true},
+	"soviet": {"tab": Color(0.74, 0.06, 0.08), "coat": Color(0.54, 0.46, 0.25), "legs": Color(0.40, 0.34, 0.20), "hem": 0.60, "hat": "pot", "arm": "wz29", "gun": true, "belt": true},
 	"partisan": {"legs": Color(0.24, 0.22, 0.20), "hem": 0.66, "hat": "cap", "arm": "blyskawica", "gun": true, "band": true, "belt": true},
 	"upa": {"coat": Color(0.33, 0.36, 0.28), "legs": Color(0.27, 0.25, 0.21), "hem": 0.68, "hat": "peaked", "arm": "wz29", "gun": true, "belt": true},
 	"kruk": {"coat": Color(0.20, 0.17, 0.14), "legs": Color(0.24, 0.24, 0.20), "hem": 0.50, "hat": "peaked", "arm": "blyskawica", "gun": true, "belt": true, "tash": true},
@@ -52,6 +53,7 @@ static var _paint: ShaderMaterial
 static var _eagle: StandardMaterial3D
 
 var kind := ""
+var army := ""                   # a soldier of 2027 or 2032: "ru", "de" or "eu" (marks.gd)
 var pace := 0.0                  # metres a second
 var state := ""                  # "", "cheer", "talk", "sit", "down"
 var aim := 0.0                   # looking up or down
@@ -81,11 +83,12 @@ var _hneck: Node3D
 var _hbody: Node3D
 
 
-func setup(k: String, n: int) -> void:
+func setup(k: String, n: int, army_ := "") -> void:
 	kind = k
+	army = army_
 	_n = absi(n)
 	_t = float(_n % 97) * 0.37
-	var m := parts(k, _n)
+	var m := parts(k, _n, army)
 	add_child(_body)
 	_torso = _put(_body, m["torso"], Vector3.ZERO)
 	_head.position = Vector3(0, 1.50, 0)
@@ -244,10 +247,21 @@ static func _new() -> SurfaceTool:
 	return st
 
 
-static func _done(st: SurfaceTool) -> Mesh:
-	st.generate_normals()
+static func _done(st: SurfaceTool, soft := true) -> Mesh:
+	if soft:                                          # (what's made of boxes keeps its own sharp edges)
+		st.generate_normals()
 	var m := st.commit()
 	m.surface_set_material(0, paint())
+	return m
+
+
+## The same with a second layer for the flags and stars (what's made of boxes has numbered corners, and loose pieces in the same layer aren't drawn)
+static func _done_marked(st: SurfaceTool, mk: SurfaceTool) -> Mesh:
+	var m: ArrayMesh = _done(st, false)
+	mk.generate_normals()
+	mk.commit(m)
+	for i in m.get_surface_count():
+		m.surface_set_material(i, paint())
 	return m
 
 
@@ -259,9 +273,10 @@ static func _ball(st: SurfaceTool, at: Vector3, r: Vector3, c: Color, sides := 1
 	_loft(st, rings, sides, false)
 
 
-static func parts(k: String, n: int) -> Dictionary:
+static func parts(k: String, n: int, army_ := "") -> Dictionary:
 	var v := n % 5
-	var key := "%s%d" % [k, v]
+	var key := "%s%s%d%s" % [k, army_, v, "" if k != "ally" else str(n % 3)]
+	var mark := Marks.of(k, army_)
 	if _made.has(key):
 		return _made[key]
 	var mongol := k in ["raider", "archer", "heavy", "rider", "chief", "tatar"]
@@ -315,8 +330,8 @@ static func parts(k: String, n: int) -> Dictionary:
 	if k == "bowman":
 		coat = Color(0.40, 0.42, 0.26)
 	var war := k in ["soldier", "trooper", "ally"]
-	if k == "soldier":                                    # grey-green, no badge, no flag, faces covered
-		coat = Color(0.27, 0.29, 0.25).darkened(0.04 * v)
+	if k == "soldier":                                    # each army its own colour (asked), faces covered
+		coat = (Marks.ARMY[army_][0] if Marks.ARMY.has(army_) else Color(0.27, 0.29, 0.25)).darkened(0.03 * v)
 		legs = coat.darkened(0.08)
 		skin = Color(0.11, 0.11, 0.115)
 	elif k == "trooper":                                  # the Polish army's green
@@ -382,8 +397,18 @@ static func parts(k: String, n: int) -> Dictionary:
 		_loft(t, [_y(0.98, 0.190, 0.150, vc), _y(1.06, 0.196, 0.156, vc), _y(1.30, 0.212, 0.150, vc), _y(1.38, 0.190, 0.130, vc)], 14, false)
 		for s: float in [-0.09, 0.0, 0.09]:
 			_loft(t, [[Vector3(s, 1.02, -0.165), Vector3(0.036, 0, 0), Vector3(0, 0, -0.03), vc.darkened(0.15)], [Vector3(s, 1.14, -0.168), Vector3(0.036, 0, 0), Vector3(0, 0, -0.03), vc.darkened(0.1)]], 6)
-		if k == "trooper":                               # the white and red on the arm
-			_loft(t, [_y(1.27, 0.214, 0.150, Color(0.86, 0.86, 0.84)), _y(1.285, 0.214, 0.150, Color(0.86, 0.86, 0.84)), _y(1.29, 0.214, 0.150, Color(0.75, 0.08, 0.10)), _y(1.305, 0.212, 0.150, Color(0.75, 0.08, 0.10))], 14, false)
+		var pk := vc.darkened(0.10)                      # a pack on the back, its lid, two pouches and the straps over the shoulders
+		_loft(t, [_y(0.99, 0.135, 0.065, pk, 0, 0.215), _y(1.02, 0.150, 0.080, pk, 0, 0.215), _y(1.34, 0.145, 0.080, pk, 0, 0.210), _y(1.39, 0.110, 0.055, pk.lightened(0.06), 0, 0.200)], 8)
+		for s: float in [-1.0, 1.0]:
+			_loft(t, [_y(1.00, 0.030, 0.045, pk.darkened(0.12), 0.165 * s, 0.200), _y(1.17, 0.030, 0.045, pk.darkened(0.12), 0.165 * s, 0.200)], 6)
+			_loft(t, [[Vector3(0.105 * s, 1.05, -0.158), Vector3(0.018, 0, 0), Vector3(0, 0, -0.01), pk.darkened(0.2)], [Vector3(0.115 * s, 1.30, -0.150), Vector3(0.018, 0, 0), Vector3(0, 0, -0.01), pk.darkened(0.2)],
+				[Vector3(0.120 * s, 1.435, -0.02), Vector3(0.018, 0, 0), Vector3(0, 0.01, -0.01), pk.darkened(0.2)], [Vector3(0.115 * s, 1.36, 0.150), Vector3(0.018, 0, 0), Vector3(0, 0, 0.01), pk.darkened(0.2)]], 6)
+		_loft(t, [_y(1.20, 0.020, 0.016, Color(0.05, 0.05, 0.05), 0.155, -0.120), _y(1.33, 0.020, 0.016, Color(0.05, 0.05, 0.05), 0.158, -0.105), _y(1.335, 0.004, 0.004, Color(0.05, 0.05, 0.05), 0.158, -0.105), _y(1.56, 0.003, 0.003, Color(0.05, 0.05, 0.05), 0.170, -0.090)], 6)
+		_loft(t, [_y(0.72, 0.030, 0.050, Color(0.06, 0.06, 0.06), 0.190, -0.01), _y(0.88, 0.034, 0.045, Color(0.06, 0.06, 0.06), 0.195, -0.01)], 6)          # a holster
+		_loft(t, [_y(0.79, 0.150, 0.105, legs), _y(0.93, 0.172, 0.130, legs)], 12)          # the seat of his trousers
+		if mark != "":
+			Marks.flag(t, mark, Vector3(-0.075, 1.265, -0.172), Vector3.LEFT, Vector3.UP, Vector3.FORWARD, 0.115, 0.080)
+			Marks.flag(t, mark, Vector3(0, 1.20, 0.298), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.230, 0.155)
 		if k == "ally":                                  # their own colours on the arm: blue and red, red white and blue, white with a red sun
 			var a1: Color = [Color(0.15, 0.20, 0.45), Color(0.12, 0.16, 0.42), Color(0.92, 0.92, 0.90)][n % 3]
 			var a2: Color = [Color(0.72, 0.10, 0.12), Color(0.78, 0.10, 0.12), Color(0.78, 0.08, 0.10)][n % 3]
@@ -412,7 +437,12 @@ static func parts(k: String, n: int) -> Dictionary:
 	_loft(h, [[Vector3(0, 0.170, -0.100), Vector3(0.010, 0, 0), Vector3(0, 0.004, -0.006), skin], [Vector3(0, 0.122, -0.112), Vector3(0.017, 0, 0), Vector3(0, 0.006, -0.018), skin.darkened(0.06)]], 6)
 	var eye := Color(0.06, 0.05, 0.05) if not dead else (Color(0.85, 0.88, 0.70, 0.25) if k != "strzyga" else Color(0.9, 0.05, 0.03, 0.25))
 	for s: float in [-1.0, 1.0]:
-		_ball(h, Vector3(0.033 * s, 0.163, -0.094), Vector3(0.011, 0.008, 0.008), eye, 6)
+		if dead:
+			_ball(h, Vector3(0.033 * s, 0.163, -0.094), Vector3(0.011, 0.008, 0.008), eye, 6)
+		else:                                              # the white of the eye, the iris, a lid over it
+			_ball(h, Vector3(0.034 * s, 0.163, -0.0915), Vector3(0.0135, 0.0085, 0.008), Color(0.90, 0.88, 0.85), 7)
+			_ball(h, Vector3(0.033 * s, 0.163, -0.0975), Vector3(0.0062, 0.0068, 0.0035), [Color(0.16, 0.26, 0.36), Color(0.20, 0.12, 0.06), Color(0.16, 0.24, 0.14)][v % 3], 6)
+			_loft(h, [[Vector3(0.018 * s, 0.171, -0.0985), Vector3(0, 0.003, 0), Vector3(0, 0, -0.004), skin.darkened(0.16)], [Vector3(0.050 * s, 0.170, -0.0885), Vector3(0, 0.003, 0), Vector3(0, 0, -0.004), skin.darkened(0.16)]], 4)
 		_loft(h, [[Vector3(0.018 * s, 0.183, -0.101), Vector3(0, 0.005, 0), Vector3(0, 0, -0.006), FUR.darkened(0.3)], [Vector3(0.052 * s, 0.182, -0.090), Vector3(0, 0.004, 0), Vector3(0, 0, -0.006), FUR.darkened(0.3)]], 4)
 		_ball(h, Vector3(0.086 * s, 0.145, 0.005), Vector3(0.010, 0.026, 0.016), skin.darkened(0.05), 6)
 	_loft(h, [[Vector3(-0.024, 0.088, -0.094), Vector3(0, 0.004, 0), Vector3(0, 0, -0.005), Color(0.45, 0.24, 0.20)], [Vector3(0.024, 0.088, -0.094), Vector3(0, 0.004, 0), Vector3(0, 0, -0.005), Color(0.45, 0.24, 0.20)]], 4)
@@ -481,10 +511,17 @@ static func parts(k: String, n: int) -> Dictionary:
 				_loft(h, [_y(0.205, 0.100, 0.112, coat.darkened(0.25)), _y(0.240, 0.098, 0.108, coat.darkened(0.2)), _y(0.290, 0.060, 0.070, coat.darkened(0.15)), _y(0.305, 0.010, 0.012, coat)], 12)
 			_loft(h, [_y(-0.09, 0.150, 0.125, coat.darkened(0.15), 0, 0.01), _y(-0.03, 0.115, 0.100, coat.darkened(0.12), 0, 0.02), _y(0.02, 0.085, 0.070, coat.darkened(0.2), 0, 0.045)], 12)
 		"soldier", "trooper", "ally":                    # a helmet with a cover
-			var hc := Color(0.25, 0.27, 0.22) if k == "soldier" else (Color(0.30, 0.33, 0.21) if k == "trooper" else coat.darkened(0.05))
-			_loft(h, [_y(0.13, 0.118, 0.128, hc.darkened(0.1)), _y(0.155, 0.116, 0.126, hc), _y(0.24, 0.108, 0.118, hc), _y(0.30, 0.080, 0.088, hc), _y(0.335, 0.030, 0.034, hc), _y(0.342, 0.004, 0.004, hc)], 16)
+			var hc: Color = (Marks.ARMY[army_][1] if Marks.ARMY.has(army_) else Color(0.25, 0.27, 0.22)) if k == "soldier" else (Color(0.30, 0.33, 0.21) if k == "trooper" else coat.darkened(0.05))
+			_loft(h, [_y(0.172, 0.118, 0.128, hc.darkened(0.1)), _y(0.197, 0.116, 0.126, hc), _y(0.282, 0.108, 0.118, hc), _y(0.342, 0.080, 0.088, hc), _y(0.377, 0.030, 0.034, hc), _y(0.384, 0.004, 0.004, hc)], 16)
+			if mark != "":                               # its colours round the helmet
+				Marks.ring(h, mark, 0.200, 0.254, Vector2(0.1195, 0.1295), Vector2(0.1165, 0.1265))
+			if k == "soldier":                           # his eyes, between the mask and the helmet
+				_loft(h, [_y(0.147, 0.0850, 0.1012, SKIN), _y(0.183, 0.0850, 0.1005, SKIN)], 12, false)
+			for s: float in [-1.0, 1.0]:                 # ear covers, and the chin strap
+				_ball(h, Vector3(0.104 * s, 0.150, 0.010), Vector3(0.018, 0.040, 0.032), hc.darkened(0.3), 7)
+				_loft(h, [[Vector3(0.096 * s, 0.13, -0.01), Vector3(0, 0, 0.008), Vector3(0.004, 0, 0), Color(0.06, 0.06, 0.06)], [Vector3(0.050 * s, 0.022, -0.070), Vector3(0, 0, 0.008), Vector3(0.004, 0, 0), Color(0.06, 0.06, 0.06)]], 4)
 			if k == "soldier":                           # goggles on the front
-				_loft(h, [[Vector3(-0.06, 0.255, -0.112), Vector3(0, 0.016, 0), Vector3(0, 0, -0.012), Color(0.05, 0.05, 0.05)], [Vector3(0.06, 0.255, -0.112), Vector3(0, 0.016, 0), Vector3(0, 0, -0.012), Color(0.05, 0.05, 0.05)]], 6)
+				_loft(h, [[Vector3(-0.06, 0.300, -0.104), Vector3(0, 0.016, 0), Vector3(0, 0, -0.012), Color(0.05, 0.05, 0.05)], [Vector3(0.06, 0.300, -0.104), Vector3(0, 0.016, 0), Vector3(0, 0, -0.012), Color(0.05, 0.05, 0.05)]], 6)
 		_ when UNI.has(k):
 			_uni_hat(h, k, coat, hair)
 		"monk":
@@ -502,21 +539,40 @@ static func parts(k: String, n: int) -> Dictionary:
 		sl = Color(0.62, 0.56, 0.46)
 		cuff = skin
 	_loft(ar, [_y(0.060, 0.022, 0.030, sl, -0.03), _y(0.035, 0.056, 0.062, sl, -0.01), _y(-0.01, 0.070, 0.075, sl), _y(-0.10, 0.060, 0.064, sl), _y(-0.27, 0.050, 0.054, sl), _y(-0.32, 0.048, 0.052, sl, 0, -0.012), _y(-0.44, 0.044, 0.046, cuff, 0, -0.060), _y(-0.50, 0.040 if k != "monk" else 0.075, 0.042, cuff, 0, -0.092)], 10)
-	_loft(ar, [_y(-0.49, 0.028, 0.030, skin, 0, -0.088), _y(-0.54, 0.036, 0.044, skin, 0, -0.112), _y(-0.59, 0.032, 0.046, skin, 0, -0.130), _y(-0.625, 0.016, 0.026, skin, 0, -0.140)], 8)
+	var glove: Color = Color(0.09, 0.09, 0.09) if war or k in ["zomo", "colonel"] else skin
+	_loft(ar, [_y(-0.49, 0.028, 0.030, glove, 0, -0.088), _y(-0.54, 0.036, 0.044, glove, 0, -0.112), _y(-0.59, 0.032, 0.046, glove, 0, -0.130), _y(-0.625, 0.016, 0.026, glove, 0, -0.140)], 8)
+	for s: float in [-1.0, 1.0]:                          # a thumb (on both sides: one arm serves for left and right)
+		_loft(ar, [[Vector3(0.026 * s, -0.535, -0.125), Vector3(0.010, 0, 0), Vector3(0, 0, 0.011), glove], [Vector3(0.030 * s, -0.585, -0.160), Vector3(0.008, 0, 0), Vector3(0, 0, 0.009), glove.darkened(0.06)]], 5)
+	_loft(ar, [_y(-0.445, 0.049, 0.051, cuff.darkened(0.1), 0, -0.062), _y(-0.480, 0.046, 0.048, cuff.darkened(0.1), 0, -0.078)], 10, false)          # the edge of the sleeve
+	if war:                                               # an elbow pad
+		_ball(ar, Vector3(0, -0.30, 0.040), Vector3(0.036, 0.050, 0.022), Color(0.08, 0.08, 0.08), 7)
 	if k in ["heavy", "chief"]:
 		for i in 3:
 			_loft(ar, [_y(-0.02 - i * 0.075, 0.098 - i * 0.006, 0.100 - i * 0.006, IRON.darkened(0.2)), _y(0.05 - i * 0.075, 0.080 - i * 0.006, 0.084 - i * 0.006, IRON)], 10, false)
-	if UNI.has(k) and UNI[k].get("band", false):
-		_uni_band(ar)
+	if mark != "":                                        # who he belongs to (marks.gd)
+		Marks.band(ar, mark, 1.0 if k not in ["heavy", "chief"] else 1.38)
 	out["arm"] = _done(ar)
 	var th := _new()
 	_loft(th, [_y(0.02, 0.092, 0.098, legs), _y(-0.16, 0.084, 0.090, legs), _y(-0.43, 0.058, 0.062, legs), _y(-0.47, 0.050, 0.054, legs)], 10)
+	if war:                                               # a pocket on the side, a pad on the knee
+		for s: float in [-1.0, 1.0]:
+			_loft(th, [_y(-0.13, 0.020, 0.040, legs.darkened(0.14), 0.082 * s, 0.0), _y(-0.27, 0.020, 0.038, legs.darkened(0.14), 0.074 * s, 0.0)], 6)
+		_ball(th, Vector3(0, -0.42, -0.052), Vector3(0.044, 0.058, 0.026), Color(0.08, 0.08, 0.08), 8)
 	out["thigh"] = _done(th)
 	var sh := _new()
-	var bt: Color = legs if dead else (MAIL.darkened(0.2) if k in ["guard", "captain"] else BOOT)
+	var bt: Color = legs if dead or war or now_ or k == "leader" or k == "hero" else (MAIL.darkened(0.2) if k in ["guard", "captain"] else BOOT)          # (today trousers go over the boots)
 	_loft(sh, [_y(0.03, 0.055, 0.058, legs), _y(-0.06, 0.062, 0.068, bt, 0, 0.012), _y(-0.18, 0.060, 0.066, bt, 0, 0.014), _y(-0.36, 0.042, 0.048, bt, 0, 0.004), _y(-0.42, 0.045, 0.056, BOOT if not dead else skin)], 10)
-	var shoe: Color = skin if dead else BOOT
+	var shoe: Color = skin if dead else (Color(0.07, 0.065, 0.06) if war or k in ["leader", "hero", "zomo", "colonel"] else BOOT)
+	if war:                                               # laced boots over the ankle
+		_loft(sh, [_y(-0.27, 0.054, 0.060, shoe, 0, 0.008), _y(-0.36, 0.048, 0.054, shoe, 0, 0.004), _y(-0.425, 0.049, 0.062, shoe)], 10, false)
 	_loft(sh, [_z(0.065, 0.034, 0.030, shoe, -0.440), _z(0.0, 0.046, 0.044, shoe, -0.428), _z(-0.10, 0.050, 0.034, shoe, -0.438), _z(-0.17, 0.036, 0.022, shoe, -0.448), _z(-0.205, 0.012, 0.014, shoe, -0.436 if mongol else -0.452)], 10)
+	_loft(sh, [_z(0.070, 0.040, 0.008, shoe.darkened(0.45), -0.468), _z(-0.10, 0.054, 0.008, shoe.darkened(0.45), -0.470), _z(-0.200, 0.022, 0.008, shoe.darkened(0.45), -0.468)], 8)          # a sole
+	if UNI.has(k) and UNI[k].has("gaiter"):               # gaiters to the knee, buttoned up the side
+		var ga: Color = UNI[k]["gaiter"]
+		_loft(sh, [_y(0.015, 0.064, 0.070, ga, 0, 0.004), _y(-0.18, 0.064, 0.070, ga, 0, 0.012), _y(-0.36, 0.048, 0.054, ga, 0, 0.004), _y(-0.415, 0.052, 0.066, ga, 0, -0.012)], 10, false)
+		for s: float in [-1.0, 1.0]:
+			for i in 5:
+				_ball(sh, Vector3((0.064 - 0.003 * i) * s, -0.04 - 0.075 * i, 0.008), Vector3(0.006, 0.006, 0.006), Color(0.80, 0.62, 0.24, 0.5), 5)
 	out["shin"] = _done(sh)
 	_made[key] = out
 	return out
@@ -549,36 +605,97 @@ func _wings() -> void:
 static func robot() -> Node3D:
 	if not _made.has("robot"):
 		var st := _new()
-		var g := Color(0.34, 0.35, 0.37, 0.5)
+		var mk := _new()
+		var blue: Color = Marks.ARMY["eu"][0].lerp(Marks.NAVY, 0.45)
+		var steel := Color(0.33, 0.35, 0.38)
 		var dk := Color(0.07, 0.07, 0.08)
-		var parts := [[Vector3(0, 2.2, 0), Vector3(1.3, 0.9, 1.0), g], [Vector3(0, 2.85, -0.15), Vector3(0.6, 0.4, 0.55), g.darkened(0.1)], [Vector3(0, 2.88, -0.44), Vector3(0.46, 0.1, 0.02), Color(0.9, 0.12, 0.08)],
-			[Vector3(-0.42, 1.0, 0), Vector3(0.28, 1.6, 0.34), dk], [Vector3(0.42, 1.0, 0), Vector3(0.28, 1.6, 0.34), dk], [Vector3(-0.42, 0.1, -0.15), Vector3(0.42, 0.2, 0.7), g],
-			[Vector3(0.42, 0.1, -0.15), Vector3(0.42, 0.2, 0.7), g], [Vector3(0.8, 2.2, -0.5), Vector3(0.18, 0.18, 1.3), dk], [Vector3(-0.8, 2.3, 0), Vector3(0.22, 0.6, 0.5), g.darkened(0.15)]]
-		for q: Array in parts:
+		var bx := func(o: Vector3, s: Vector3, c: Color, turn := Vector3.ZERO) -> void:
 			var a := BoxMesh.new()
-			a.size = q[1]
-			var arr := a.get_mesh_arrays()
-			var cols := PackedColorArray()
-			cols.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-			cols.fill(q[2])
-			arr[Mesh.ARRAY_COLOR] = cols
-			var mm := ArrayMesh.new()
-			mm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			st.append_from(mm, 0, Transform3D(Basis(), q[0]))
-		_made["robot"] = _done(st)
+			a.size = s
+			_paint_in(st, a, c, Transform3D(Basis.from_euler(turn), o))
+		var tube := func(o: Vector3, r: float, l: float, c: Color, turn := Vector3.ZERO) -> void:
+			var a := CylinderMesh.new()
+			a.top_radius = r
+			a.bottom_radius = r
+			a.height = l
+			a.radial_segments = 14
+			_paint_in(st, a, c, Transform3D(Basis.from_euler(turn), o))
+		for s: float in [-1.0, 1.0]:                       # legs: a hip, a thigh leaning forward, a knee, a shin leaning back, a wide foot with toes; a piston beside each
+			tube.call(Vector3(0.40 * s, 1.62, 0.02), 0.20, 0.34, dk, Vector3(0, 0, PI / 2))
+			bx.call(Vector3(0.46 * s, 1.30, -0.12), Vector3(0.32, 0.72, 0.40), blue, Vector3(0.32, 0, 0))
+			tube.call(Vector3(0.46 * s, 0.98, -0.26), 0.17, 0.42, dk, Vector3(0, 0, PI / 2))
+			bx.call(Vector3(0.46 * s, 0.98, -0.40), Vector3(0.30, 0.30, 0.12), Marks.GOLD.darkened(0.12), Vector3(0.1, 0, 0))
+			bx.call(Vector3(0.46 * s, 0.56, -0.12), Vector3(0.28, 0.78, 0.34), steel, Vector3(-0.28, 0, 0))
+			tube.call(Vector3(0.64 * s, 0.62, 0.02), 0.045, 0.80, Color(0.62, 0.64, 0.66, 0.5), Vector3(-0.20, 0, 0))
+			bx.call(Vector3(0.46 * s, 0.10, -0.10), Vector3(0.46, 0.20, 0.72), dk)
+			for t: float in [-0.14, 0.14]:
+				bx.call(Vector3(0.46 * s + t, 0.09, -0.54), Vector3(0.17, 0.16, 0.26), steel, Vector3(0.12, 0, 0))
+		bx.call(Vector3(0, 1.72, 0.02), Vector3(0.86, 0.30, 0.62), dk)                       # the waist
+		bx.call(Vector3(0, 2.32, 0.06), Vector3(1.34, 0.98, 0.86), steel)                    # the body
+		bx.call(Vector3(0, 2.36, 0.58), Vector3(1.02, 0.80, 0.30), dk)                       # its engine behind, two exhausts
+		for s: float in [-0.34, 0.34]:
+			tube.call(Vector3(s, 2.92, 0.62), 0.07, 0.42, Color(0.40, 0.38, 0.36, 0.5))
+		# the chest plate (asked: big, and the EU's): blue, a gold edge, and the ring of twelve stars, leaning back a little so that it catches the light
+		var tilt := 0.13
+		bx.call(Vector3(0, 2.34, -0.46), Vector3(1.52, 1.12, 0.16), Marks.GOLD.darkened(0.10), Vector3(tilt, 0, 0))
+		bx.call(Vector3(0, 2.34, -0.485), Vector3(1.42, 1.02, 0.16), Marks.NAVY, Vector3(tilt, 0, 0))
+		bx.call(Vector3(0, 1.80, -0.36), Vector3(0.80, 0.26, 0.16), blue, Vector3(-0.35, 0, 0))
+		var b := Basis.from_euler(Vector3(tilt, 0, 0))
+		var o := Vector3(0, 2.34, -0.485) + b * Vector3(0, 0, -0.088)
+		for i in 12:
+			var a := TAU * i / 12.0
+			Marks.star(mk, o + b * Vector3(-cos(a) * 0.37, sin(a) * 0.37, 0), b * Vector3.LEFT, b * Vector3.UP, 0.088, Marks.GOLD)
+		for s: float in [-1.0, 1.0]:                       # shoulders, with a flag on each
+			tube.call(Vector3(0.80 * s, 2.52, 0.02), 0.19, 0.36, dk, Vector3(0, 0, PI / 2))
+			bx.call(Vector3(0.94 * s, 2.66, 0.02), Vector3(0.46, 0.40, 0.72), blue, Vector3(0, 0, -0.22 * s))
+			Marks.flag(mk, "eu", Vector3(1.185 * s, 2.62, 0.02), Vector3(0, 0, s), Vector3(-0.22 * s, 1, 0).normalized(), Vector3(s, 0.22, 0).normalized(), 0.50, 0.30)
+		Marks.flag(mk, "eu", Vector3(0, 2.36, 0.742), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.78, 0.52)
+		# the right arm is a gun with three barrels, the left a claw
+		bx.call(Vector3(0.96, 2.16, -0.12), Vector3(0.26, 0.56, 0.30), steel, Vector3(0.25, 0, 0))
+		bx.call(Vector3(0.96, 1.92, -0.52), Vector3(0.34, 0.34, 0.80), dk)
+		for i in 3:
+			var a := TAU * i / 3.0
+			tube.call(Vector3(0.96 + cos(a) * 0.075, 1.92 + sin(a) * 0.075, -1.22), 0.042, 0.80, Color(0.30, 0.31, 0.33, 0.5), Vector3(PI / 2, 0, 0))
+		tube.call(Vector3(0.96, 1.92, -1.55), 0.13, 0.08, steel, Vector3(PI / 2, 0, 0))
+		bx.call(Vector3(0.96, 1.66, -0.40), Vector3(0.30, 0.26, 0.34), Color(0.30, 0.33, 0.24))
+		bx.call(Vector3(-0.96, 2.12, -0.10), Vector3(0.26, 0.62, 0.30), steel, Vector3(0.2, 0, 0))
+		bx.call(Vector3(-0.96, 1.74, -0.36), Vector3(0.28, 0.30, 0.62), blue, Vector3(-0.2, 0, 0))
+		for t: float in [-0.10, 0.10]:
+			bx.call(Vector3(-0.96 + t, 1.70, -0.78), Vector3(0.07, 0.10, 0.34), dk, Vector3(0, -t * 3.0, 0))
+		# the head: small, set low between the shoulders, one red slit of an eye, a mast
+		tube.call(Vector3(0, 2.86, -0.04), 0.20, 0.14, dk)
+		bx.call(Vector3(0, 3.06, -0.08), Vector3(0.52, 0.34, 0.54), blue)
+		bx.call(Vector3(0, 3.24, -0.04), Vector3(0.40, 0.08, 0.42), steel)
+		bx.call(Vector3(0, 3.06, -0.36), Vector3(0.44, 0.13, 0.03), dk)
+		bx.call(Vector3(0, 3.06, -0.378), Vector3(0.36, 0.055, 0.02), Color(1.0, 0.10, 0.05))
+		tube.call(Vector3(0.20, 3.44, 0.10), 0.012, 0.42, dk)
+		_made["robot"] = _done_marked(st, mk)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _made["robot"]
 	mi.visibility_range_end = 420.0
 	var n := Node3D.new()
 	n.add_child(mi)
+	var eye := MeshInstance3D.new()                          # its eye burns, so you see it in the dark
+	var em := BoxMesh.new()
+	em.size = Vector3(0.36, 0.05, 0.012)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.16, 0.08)
+	em.material = m
+	eye.mesh = em
+	eye.position = Vector3(0, 3.06, -0.395)
+	eye.visibility_range_end = 200.0
+	n.add_child(eye)
 	return n
 
 
-## The scout car of the soldiers with no flag: a low grey four-by-four with a machine gun on a ring
-static func scout_car() -> Node3D:
-	if not _made.has("scout"):
+## The soldiers' scout car, in their army's colour with its flag on the doors, the bonnet and behind: a low four-by-four with a machine gun on a ring
+static func scout_car(army_ := "") -> Node3D:
+	var key := "scout" + army_
+	if not _made.has(key):
 		var st := _new()
-		var g := Color(0.26, 0.28, 0.25, 0.5)
+		var mk := _new()
+		var g: Color = Marks.ARMY[army_][0] if Marks.ARMY.has(army_) else Color(0.26, 0.28, 0.25)
 		var dk := Color(0.06, 0.06, 0.07)
 		var bx := func(o: Vector3, s: Vector3, c: Color) -> void:
 			var a := BoxMesh.new()
@@ -616,9 +733,14 @@ static func scout_car() -> Node3D:
 				var m := ArrayMesh.new()
 				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 				st.append_from(m, 0, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(x, 0.42, z)))
-		_made["scout"] = _done(st)
+		if Marks.COLOURS.has(army_):
+			for q: float in [-1.0, 1.0]:
+				Marks.flag(mk, army_, Vector3(1.012 * q, 0.98, 0.35), Vector3(0, 0, q), Vector3.UP, Vector3(q, 0, 0), 0.95, 0.56)
+			Marks.flag(mk, army_, Vector3(0, 1.342, -1.60), Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, 0.95, 0.60)
+			Marks.flag(mk, army_, Vector3(0, 0.98, 2.312), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.80, 0.48)
+		_made[key] = _done_marked(st, mk) if Marks.COLOURS.has(army_) else _done(st, false)
 	var mi := MeshInstance3D.new()
-	mi.mesh = _made["scout"]
+	mi.mesh = _made[key]
 	mi.visibility_range_end = 420.0
 	mi.material_override = paint()
 	var n := Node3D.new()
@@ -979,6 +1101,17 @@ static func _uni_body(t: SurfaceTool, k: String, coat: Color) -> void:
 		_loft(t, [_y(1.02, 0.197, 0.155, Color(0.80, 0.60, 0.22, 0.5)), _y(1.045, 0.197, 0.155, Color(0.80, 0.60, 0.22, 0.5))], 14, false)
 		_loft(t, [_y(1.20, 0.010, 0.008, Color(0.82, 0.62, 0.22, 0.5), 0, -0.172), _y(1.33, 0.010, 0.008, Color(0.82, 0.62, 0.22, 0.5), 0, -0.160)], 6)
 		_loft(t, [_y(1.275, 0.042, 0.008, Color(0.82, 0.62, 0.22, 0.5), 0, -0.168), _y(1.292, 0.042, 0.008, Color(0.82, 0.62, 0.22, 0.5), 0, -0.166)], 6)
+	if u.has("tab"):                                        # collar patches and shoulder boards in the army's own colour
+		for s: float in [-1.0, 1.0]:
+			_loft(t, [[Vector3(0.028 * s, 1.445, -0.086), Vector3(0.014, 0.004, 0), Vector3(0, 0, -0.006), u["tab"]], [Vector3(0.046 * s, 1.475, -0.066), Vector3(0.014, 0.004, 0), Vector3(0, 0, -0.006), u["tab"]]], 5)
+			_loft(t, [[Vector3(0.095 * s, 1.462, 0.0), Vector3(0, 0, 0.030), Vector3(0, 0.007, 0), u["tab"]], [Vector3(0.205 * s, 1.418, 0.0), Vector3(0, 0, 0.034), Vector3(0, 0.007, 0), u["tab"]]], 6)
+	if u.get("gun", false) and not u.has("sash") and u.has("coat"):          # a row of buttons
+		for i in 5:
+			_ball(t, Vector3(0, 1.13 + 0.062 * i, -0.140 + 0.006 * i - (0.012 if u.has("cuff") else 0.0)), Vector3(0.009, 0.009, 0.006), Color(0.82, 0.64, 0.26, 0.5), 6)
+	if u.get("belt", false) and u.get("gun", false):         # a bread bag, a flask and a rolled blanket behind
+		_loft(t, [_y(0.86, 0.075, 0.030, Color(0.36, 0.33, 0.24), -0.07, 0.165), _y(1.02, 0.080, 0.034, Color(0.36, 0.33, 0.24), -0.07, 0.160)], 6)
+		_loft(t, [_y(0.86, 0.040, 0.030, coat.darkened(0.25), 0.09, 0.170), _y(0.98, 0.044, 0.034, coat.darkened(0.25), 0.09, 0.165), _y(1.02, 0.014, 0.014, Color(0.2, 0.2, 0.2, 0.5), 0.09, 0.165)], 8)
+		_loft(t, [[Vector3(-0.17, 1.16, 0.170), Vector3(0, 0.045, 0), Vector3(0, 0, 0.045), Color(0.40, 0.38, 0.32)], [Vector3(0.17, 1.16, 0.170), Vector3(0, 0.045, 0), Vector3(0, 0, 0.045), Color(0.40, 0.38, 0.32)]], 8)
 	if u.has("cloak"):
 		var cl: Color = u["cloak"]
 		_loft(t, [_y(0.42, 0.29, 0.09, cl.darkened(0.1), 0, 0.20), _y(0.9, 0.25, 0.07, cl, 0, 0.17), _y(1.36, 0.22, 0.07, cl, 0, 0.09), _y(1.46, 0.12, 0.06, FUR, 0, 0.03)], 12)
@@ -1058,19 +1191,20 @@ static func _uni_hat(h: SurfaceTool, k: String, coat: Color, hair: Color) -> voi
 		"budenovka":                                     # the pointed cloth helmet
 			_loft(h, [_y(0.160, 0.104, 0.114, coat), _y(0.230, 0.098, 0.108, coat), _y(0.310, 0.052, 0.058, coat), _y(0.385, 0.012, 0.012, coat.lightened(0.05))], 12)
 			_loft(h, [_y(0.15, 0.102, 0.040, coat.darkened(0.08), 0, 0.06), _y(0.02, 0.092, 0.040, coat.darkened(0.08), 0, 0.075)], 10)
-			_loft(h, [[Vector3(0, 0.215, -0.108), Vector3(0.026, 0, 0), Vector3(0, 0.026, 0), Color(0.66, 0.06, 0.06)], [Vector3(0, 0.215, -0.113), Vector3(0.018, 0, 0), Vector3(0, 0.018, 0), Color(0.66, 0.06, 0.06)]], 5)
+			Marks.star(h, Vector3(0, 0.225, -0.113), Vector3.LEFT, Vector3.UP, 0.046, Color(0.84, 0.05, 0.07))          # the big red star
 		"rogatywka":                                     # the Polish four-cornered cap, with the eagle and a peak
 			_loft(h, [_y(0.185, 0.100, 0.112, coat.darkened(0.08)), _y(0.225, 0.102, 0.114, coat.darkened(0.08))], 14)
 			_loft(h, [_y(0.225, 0.110, 0.118, coat), _y(0.285, 0.140, 0.140, coat), _y(0.298, 0.010, 0.010, coat.darkened(0.05))], 4)
 			_loft(h, [[Vector3(0, 0.190, -0.098), Vector3(0.076, 0, 0), Vector3(0, 0.005, 0.01), Color(0.10, 0.08, 0.06)], [Vector3(0, 0.168, -0.158), Vector3(0.054, 0, 0), Vector3(0, 0.004, 0.01), Color(0.10, 0.08, 0.06)]], 8)
 			_loft(h, [[Vector3(0, 0.236, -0.116), Vector3(0.017, 0, 0), Vector3(0, 0.017, 0), Color(0.86, 0.86, 0.84, 0.5)], [Vector3(0, 0.236, -0.120), Vector3(0.012, 0, 0), Vector3(0, 0.012, 0), Color(0.86, 0.86, 0.84, 0.5)]], 6)
 		"stahl":                                         # a steel helmet, flared over the ears and neck
-			var g := Color(0.22, 0.25, 0.22, 0.5)
+			var g := Color(0.23, 0.26, 0.24)
 			_loft(h, [_y(0.105, 0.128, 0.140, g, 0, 0.014), _y(0.165, 0.112, 0.124, g, 0, 0.006), _y(0.240, 0.104, 0.116, g), _y(0.295, 0.078, 0.088, g), _y(0.325, 0.030, 0.034, g), _y(0.332, 0.004, 0.004, g)], 16)
 			_loft(h, [[Vector3(0, 0.180, -0.112), Vector3(0.092, 0, 0), Vector3(0, 0.006, 0.01), g], [Vector3(0, 0.168, -0.146), Vector3(0.070, 0, 0), Vector3(0, 0.005, 0.01), g]], 8)
-		"pot":                                           # a plain round one
-			var g := Color(0.26, 0.29, 0.20, 0.5)
+		"pot":                                           # a round one with a red star
+			var g := Color(0.33, 0.35, 0.18)
 			_loft(h, [_y(0.150, 0.118, 0.130, g), _y(0.215, 0.110, 0.122, g), _y(0.285, 0.082, 0.092, g), _y(0.322, 0.030, 0.034, g), _y(0.330, 0.004, 0.004, g)], 16)
+			Marks.star(h, Vector3(0, 0.222, -0.128), Vector3.LEFT, Vector3.UP, 0.034, Color(0.84, 0.05, 0.07))
 		"cap":                                           # a flat cloth cap
 			var c := coat.darkened(0.30)
 			_loft(h, [_y(0.195, 0.100, 0.112, c), _y(0.235, 0.122, 0.136, c, 0, -0.008), _y(0.272, 0.096, 0.108, c, 0, -0.004), _y(0.282, 0.010, 0.012, c)], 12)
@@ -1134,6 +1268,7 @@ func _back_wings() -> void:
 static func machine(k: String) -> Node3D:
 	if not _made.has(k):
 		var st := _new()
+		var mk := _new()
 		var dk := Color(0.06, 0.06, 0.07)
 		var bx := func(o: Vector3, s: Vector3, c: Color, turn := Vector3.ZERO) -> void:
 			var a := BoxMesh.new()
@@ -1155,7 +1290,7 @@ static func machine(k: String) -> Node3D:
 			_paint_in(st, a, c, Transform3D(Basis(Vector3.RIGHT, -PI / 2 + up), o))
 		match k:
 			"armcar":                                      # 1920: a lorry with boiler plate all round it and a turret
-				var g := Color(0.36, 0.38, 0.30, 0.5)
+				var g := Color(0.38, 0.38, 0.27)
 				bx.call(Vector3(0, 1.10, 0.5), Vector3(1.9, 1.3, 3.0), g)
 				bx.call(Vector3(0, 0.95, -1.65), Vector3(1.3, 0.85, 1.4), g.darkened(0.05))
 				bx.call(Vector3(0, 1.55, -1.02), Vector3(1.5, 0.14, 0.06), dk)
@@ -1169,18 +1304,24 @@ static func machine(k: String) -> Node3D:
 					for z: float in [-1.75, 1.35]:
 						wheel.call(Vector3(x, 0.45, z), 0.45, 0.20, dk)
 				bx.call(Vector3(0, 1.35, -0.98), Vector3(1.6, 0.8, 0.05), Color(0.62, 0.10, 0.08))
+				for q: float in [-1.0, 1.0]:                # the red star, so you know whose it is
+					Marks.star(mk, Vector3(0.965 * q, 1.25, 0.5), Vector3(0, 0, q), Vector3.UP, 0.42, Color(0.82, 0.05, 0.07))
+				Marks.star(mk, Vector3(0, 1.36, -1.012), Vector3.LEFT, Vector3.UP, 0.32, Marks.GOLD)
 			"tank":                                        # 1945
-				var g := Color(0.24, 0.29, 0.20, 0.5)
+				var g := Color(0.27, 0.33, 0.20)
 				bx.call(Vector3(0, 1.0, 0), Vector3(1.9, 0.75, 5.0), g)
 				bx.call(Vector3(0, 1.0, -2.5), Vector3(1.9, 0.62, 0.9), g, Vector3(0.75, 0, 0))
 				bx.call(Vector3(0, 1.72, -0.35), Vector3(1.5, 0.68, 2.0), g.darkened(0.05))
 				tube.call(Vector3(0, 1.78, -2.5), 0.075, 2.9, g.darkened(0.15))
+				for q: float in [-1.0, 1.0]:
+					Marks.star(mk, Vector3(0.762 * q, 1.74, -0.35), Vector3(0, 0, q), Vector3.UP, 0.27, Color(0.84, 0.05, 0.07))
+				Marks.star(mk, Vector3(0, 1.74, 0.662), Vector3.RIGHT, Vector3.UP, 0.27, Color(0.84, 0.05, 0.07))
 				for x: float in [-1.15, 1.15]:
 					bx.call(Vector3(x, 0.52, 0), Vector3(0.48, 0.95, 5.2), dk)
 					for i in 5:
 						wheel.call(Vector3(x * 1.02, 0.46, -1.9 + i * 0.95), 0.42, 0.50, g.darkened(0.2))
 			"hydrant":                                     # 1981: the riot police's water cannon
-				var g := Color(0.30, 0.36, 0.46, 0.5)
+				var g := Color(0.26, 0.36, 0.55)
 				bx.call(Vector3(0, 1.75, 0.7), Vector3(2.2, 1.6, 4.0), g)
 				bx.call(Vector3(0, 1.55, -2.0), Vector3(2.15, 1.3, 1.3), g.lightened(0.05))
 				bx.call(Vector3(0, 1.85, -2.67), Vector3(1.9, 0.55, 0.05), dk)
@@ -1205,7 +1346,7 @@ static func machine(k: String) -> Node3D:
 					a.radius = 0.11
 					a.height = 0.22
 					_paint_in(st, a, dk, Transform3D(Basis(), Vector3(1.4 + 0.22 * float(i % 3), 0.11 + 0.18 * float(i / 3), 0.6)))
-		_made[k] = _done(st)
+		_made[k] = _done_marked(st, mk) if k in ["armcar", "tank"] else _done(st, false)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _made[k]
 	mi.visibility_range_end = 420.0

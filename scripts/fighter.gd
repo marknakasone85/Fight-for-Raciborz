@@ -19,7 +19,7 @@ const KINDS := {
 	"cart": {"side": 0, "hp": 9999, "speed": 2.0, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 	"man": {"side": 0, "hp": 45, "speed": 3.7, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 	"woman": {"side": 0, "hp": 45, "speed": 3.6, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
-	# ---- today (2027): soldiers with no flag on them, their scout car, the Polish rear guard, a priest
+	# ---- today (2027): soldiers of three armies (marks.gd), their scout car, the Polish rear guard, a priest
 	"soldier": {"side": 1, "hp": 85, "speed": 3.9, "dmg": 9, "reach": 55.0, "every": 1.6, "how": "gun", "gold": 4},
 	"scout": {"side": 1, "hp": 900, "speed": 6.0, "dmg": 7, "reach": 75.0, "every": 2.8, "how": "mg", "gold": 30, "armour": 0.3},
 	"trooper": {"side": 0, "hp": 170, "speed": 3.8, "dmg": 16, "reach": 60.0, "every": 1.5, "how": "gun", "gold": 0},
@@ -145,7 +145,7 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	collision_layer = 4
 	collision_mask = 0
 	folk = Folk.new()
-	folk.setup(k if not k in MACHINES else "man", absi(i))
+	folk.setup(k if not k in MACHINES else "man", absi(i), level.army(i) if k == "soldier" else "")
 	if k in ["horse", "cart"]:          # waiting for somebody to get on
 		folk.only_horse()
 		if k == "cart":
@@ -165,7 +165,7 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 		folk.add_child(Folk.beast(k))
 	if k in WHEELS or k == "fieldgun":
 		folk._body.visible = false
-		folk.add_child(Folk.scout_car() if k == "scout" else Folk.machine(k))
+		folk.add_child(Folk.scout_car(level.army(i)) if k == "scout" else Folk.machine(k))
 		if k in WHEELS:
 			Sfx.burn(self, "engine", 110.0, -1.0)
 	add_child(folk)

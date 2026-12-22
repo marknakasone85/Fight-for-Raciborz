@@ -63,7 +63,7 @@ The statue is St Marcellus, the town's own patron (real).
 
 **Weapons:** the Polish army's rifle, from a soldier who's staying behind. The fire axe for doors. The hunter has their own rifle.
 
-**The enemy:** you never see a flag, only shapes, engines and lights. Nobody knows yet who it is. The answer is worse: it's all of them.
+**The enemy:** *(changed after playing it, asked: the flags are on their arms, so you know who's who)* shapes, engines and lights. Nobody knows yet who it is. The answer is worse: it's all of them.
 
 **The win:** the bridge still standing, and behind it, for the first time, somebody lighting the castle's windows.
 

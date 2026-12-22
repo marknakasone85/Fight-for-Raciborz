@@ -192,6 +192,28 @@ static func drone() -> Node3D:
 		mi.mesh = bm
 		mi.rotation.y = PI / 4 if q[1].x > 1.0 or q[1].z > 1.0 else 0.0
 		n.add_child(mi)
+	var blue := StandardMaterial3D.new()                       # a blue shell with a gold band: the EU's, like the robots (asked: whose is it?)
+	blue.albedo_color = Color(0.05, 0.13, 0.52)
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color(0.96, 0.74, 0.10)
+	for q: Array in [[Vector3(0, 0.07, 0), Vector3(0.36, 0.12, 0.60), blue], [Vector3(0, 0.075, 0.04), Vector3(0.375, 0.125, 0.10), gold]]:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = q[1]
+		bm.material = q[2]
+		mi.mesh = bm
+		mi.position = q[0]
+		n.add_child(mi)
+	for i in 4:                                                 # the four rotors
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.24
+		cm.bottom_radius = 0.24
+		cm.height = 0.012
+		cm.material = m
+		mi.mesh = cm
+		mi.position = Vector3(cos(PI * 0.25 + PI * 0.5 * i), 0.10, sin(PI * 0.25 + PI * 0.5 * i)) * Vector3(0.54, 1.0, 0.54)
+		n.add_child(mi)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1, 0.1, 0.05)
 	l.omni_range = 3.0

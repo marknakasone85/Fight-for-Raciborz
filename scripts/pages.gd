@@ -150,6 +150,7 @@ static func how() -> Control:
 	_dot(r, "dot", Color(1.0, 0.93, 0.72), "free food: F takes it", W)
 	_part(g, "GOOD TO KNOW", W)
 	g.add_child(text("Every enemy you stop pays gold złoty. Spend it in the shops: weapons, armour, food and traps.", 15, Color.WHITE, W))
+	g.add_child(text("Point at somebody: red brackets and a red name are an enemy. Everybody on your side wears white and red.", 15, Color.WHITE, W))
 	g.add_child(text("The three meters over your weapons are its damage, its range and its speed. In a shop the white line is the weapon you're holding, so you can compare.", 15, Color.WHITE, W))
 	g.add_child(text("Armour is the row of pictures over your health: a helmet, a coat, a shield. Buy each, then buy the stronger one. It says how much less a blow hurts.", 15, Color.WHITE, W))
 	g.add_child(text("Every invader you stop, and every mission, is loyalty to Poland. A new rank makes you tougher: 10 more health, for good.", 15, Color.WHITE, W))

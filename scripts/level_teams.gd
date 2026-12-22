@@ -24,6 +24,7 @@ func _init() -> void:
 	START_GOLD = 0
 	FOOD_HINT = "there's no food in a team fight; you'll get up again"
 	FINDS = 6
+	ARMIES = {1: ["eu"]}
 	START_KIT = {"arms": [], "hat": false, "shield": false, "mail": false, "food": {"pierogi": 3}, "traps": {}}
 	GOODS = {"pierogi": ["Pierogi", 4, "+45 food, +35 health"]}
 	FOOD = {"pierogi": [45.0, 35.0]}

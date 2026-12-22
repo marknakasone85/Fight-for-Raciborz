@@ -36,6 +36,7 @@ func _init() -> void:
 	START_GOLD = 30
 	FOOD_HINT = "the castle kitchen has pierogi"
 	CARRY_STAGES = []
+	ARMIES = {1: ["eu", "de"], 2: ["de", "ru"], 3: ["eu", "de", "ru"]}
 	START_KIT = {"arms": [], "hat": true, "shield": false, "mail": false, "food": {"pierogi": 2}, "traps": {}}
 	GOODS = {
 		"pierogi": ["Pierogi", 4, "ruskie, with potato and cheese: +45 food, +35 health"], "bigos": ["Bigos", 5, "hunter's stew: +50 food, +30 health"],

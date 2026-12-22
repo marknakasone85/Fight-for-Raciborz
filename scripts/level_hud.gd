@@ -177,7 +177,51 @@ func hit(kill: bool, gold := 0, loyal := 0) -> void:
 		_gain_k = 1.6
 
 
+## Who's in front of you: looked up ten times a second, written small under the middle, red for an enemy and white over red for your own (asked: it has to be clear who's who)
+var _who_t := 0.0
+var _pointed: Array = []
+func _point_at(dt: float) -> void:
+	_who_t -= dt
+	if _who_t > 0.0:
+		return
+	_who_t = 0.1
+	var was := _pointed
+	_pointed = []
+	var w: CharacterBody3D = level.town.walker
+	if not level.down and level.shop == "" and not level.view["party"] and w.ride != "car":
+		var a: Vector3 = w.cam.global_position
+		var fwd: Vector3 = -w.cam.global_basis.z
+		var best := 0.0
+		for id: int in level.fighters:
+			var f: Node3D = level.fighters[id]
+			if not is_instance_valid(f) or f.down:
+				continue
+			var to: Vector3 = f.heart() - a
+			var d := to.length()
+			var off := (to - fwd * to.dot(fwd)).length()          # how far past them you're looking
+			if d < 120.0 and to.dot(fwd) > 0.0 and off < 0.75 + d * 0.006 and 1.0 / (1.0 + off + d * 0.02) > best and level.sees(a, f.heart()):
+				best = 1.0 / (1.0 + off + d * 0.02)
+				_pointed = level.who_is(f) + [int(d)]
+	if was != _pointed:
+		_marks.queue_redraw()
+
+
 func _draw_marks() -> void:
+	if _pointed.size() > 0 and str(_pointed[0]) != "":
+		var font := _marks.get_theme_default_font()
+		var s := Words.of(str(_pointed[0])) + "   %d m" % _pointed[2]
+		var at := Vector2(-200, 46)
+		var broad := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		_marks.draw_rect(Rect2(-broad * 0.5 - 8, 29, broad + 16, 24), Color(0.03, 0.03, 0.04, 0.55))
+		_marks.draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_CENTER, 400, 17, 5, Color(0, 0, 0, 0.85))
+		_marks.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_CENTER, 400, 17, Color(1.0, 0.36, 0.28) if _pointed[1] else Color(1, 1, 1))
+		if _pointed[1]:                                      # brackets round the middle: red, this one's an enemy
+			for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				_marks.draw_polyline(PackedVector2Array([q * 20.0 - Vector2(q.x * 7.0, 0), q * 20.0, q * 20.0 - Vector2(0, q.y * 7.0)]), Color(1.0, 0.30, 0.22, 0.9), 2.0, true)
+		else:
+			var wide := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			_marks.draw_rect(Rect2(-wide * 0.5, 51, wide, 2), Color(0.95, 0.95, 0.93))
+			_marks.draw_rect(Rect2(-wide * 0.5, 53, wide, 2), Color(0.84, 0.08, 0.14))
 	if _mark_k <= 0.0:
 		return
 	var c := Color(1.0, 0.25, 0.2, _mark_k) if _mark_red else Color(1, 1, 1, _mark_k)
@@ -198,6 +242,7 @@ static func _edge_tex(e: String) -> GradientTexture2D:
 
 func _process(dt: float) -> void:
 	var v: Dictionary = level.view
+	_point_at(dt)
 	if _mark_k > 0.0:
 		_mark_k = maxf(0.0, _mark_k - dt * 4.0)
 		_marks.queue_redraw()

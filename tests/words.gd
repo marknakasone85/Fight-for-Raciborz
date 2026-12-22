@@ -39,6 +39,8 @@ func _ready() -> void:
 	for q: Array in preload("res://scripts/data/game_data.gd").DIFFICULTY_SAYS:
 		lines[q[1]] = "difficulty"
 		lines[q[2]] = "difficulty"
+	for t: String in preload("res://scripts/marks.gd").NAMES.values() + ["Enemy", "On your side", "One of ours: don't shoot"]:
+		lines[t] = "marks"
 	for q: Array in preload("res://scripts/menu.gd").LEVELS:
 		lines[q[0]] = "menu"
 		for t: String in q[3]:
