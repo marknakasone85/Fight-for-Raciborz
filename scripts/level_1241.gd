@@ -371,7 +371,7 @@ func _arrow_stage() -> void:
 		if fighters.has(_chief):
 			var c: Fighter = fighters[_chief]
 			c.post = paths.place(paths.nearest(Vector3(134, 0, -419)))
-			if c.global_position.distance_to(c.post) < 3.0 and not c.has_meta("came"):
+			if (c.global_position.distance_to(c.post) < 3.0 or _t > 40.0) and not c.has_meta("came"):          # (or he's got into the yard, and can't)
 				c.set_meta("came", _t)
 				_hear("shout", c.heart())
 			if c.has_meta("came") and _t > float(c.get_meta("came")) + 24.0:

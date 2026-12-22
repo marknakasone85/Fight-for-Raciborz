@@ -434,7 +434,7 @@ func _walk(dt: float) -> void:
 			return
 		if _prayed == 0.0:
 			_hear("bell", Vector3(Era.CHURCH.x, 50, Era.CHURCH.y))
-			_everyone("Father Melchior", ["The first altar. Bless this village, its fields and its people.", "The second altar. Bless the rye, the barley, and the hands that cut them.", "The third altar. Bless the town over the river, and the King, and keep the war from our door."][_leg - 1])
+			_everyone("Father Melchior", ["The first altar. Bless this village, its fields and its people.", "The second altar. Bless the rye, the barley, and the hands that cut them.", "The third altar. Bless the town over the river, and whoever is to be our King, and keep the war from our door."][_leg - 1])
 			if _leg == 2:
 				_everyone("Old Kuba, the headman", "Birch boughs on every altar, as every year. Afterwards everybody takes a twig home for luck. The Cossacks on the hill haven't moved. They're watching the procession, not us.")
 		_prayed += dt
@@ -619,5 +619,5 @@ func end_words(e: Dictionary) -> String:
 		fair += W.of("Somebody on your side fired first in Brzezie. The Cossacks noticed.\n")
 	return (W.of("You brought the carters home, kept Corpus Christi in Brzezie and held the wagon fort from noon to dusk: %d Cossacks and Tatars didn't.\nIt took you %s.\n\n" % [e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0)])
 		+ fair + "\n"
-		+ W.of("WHAT'S TRUE\nIn 1648 the Cossacks of Bohdan Khmelnytsky rose against the Commonwealth, with the Crimean Tatars beside them, and beat the Polish armies at Żółte Wody and Korsuń. The wagon fort, the tabor, was their trick, and the Poles learned it. From 1645 to 1666 the duchy of Racibórz was pledged to the Polish kings of the Vasa family. Brzezie's church of Sts Matthew and Matthias was built in 1904-1906. Corpus Christi processions still go to four altars hung with birch boughs, and on St John's Night wreaths with candles are still floated on the water. The Cossacks never reached Racibórz: that part is the game.\n\n")
+		+ W.of("WHAT'S TRUE\nIn 1648 the Cossacks of Bohdan Khmelnytsky rose against the Commonwealth, with the Crimean Tatars beside them, and beat the Polish armies at Żółte Wody and Korsuń. The wagon fort, the tabor, was invented by the Hussites in Bohemia two hundred years before; Cossacks and Poles both used it. From 1645 to 1666 the duchy of Racibórz was pledged to the Polish kings of the Vasa family. Brzezie's church of Sts Matthew and Matthias was built in 1904-1906. Corpus Christi processions still go to four altars hung with birch boughs, and on St John's Night wreaths with candles are still floated on the water. The Cossacks never reached Racibórz: that part is the game.\n\n")
 		+ W.of("Esc to leave."))

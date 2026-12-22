@@ -34,6 +34,8 @@ var GATE_SOUND := Vector3(121, 9, -419)
 var GATE_GONE := ["The captain", "The gate's gone! Hold them in the yard!"]
 var START_KIT := {"arms": [8], "hat": false, "shield": false, "mail": false, "food": {"bread": 2}, "traps": {}}
 var FOOD_HINT := "the market women sell bread"
+var TRAP_HINT := "No traps. The smith sells iron garlic and stake fences; the castle armoury has pitch."
+var HELPER := "The captain"        # who pulls you up when everybody's down
 var AMMO_HINT := "No bolts left. Lasota has more by the well."
 var CARRY_STAGES: Array = [2]     # when people climb into the back of your wagon
 var SPAWN_STAGE := 4              # the highest stage
@@ -370,6 +372,7 @@ func hurt_me(dmg: float, from: Vector3, how: String) -> void:
 		hp = 0.0
 		down = true
 		shop = ""
+		town.walker.get_off()                  # (off the horse, if you were on one)
 		town.walker.lie_down(true)
 		screen.title("You're down", "Somebody will help you up")
 		if _host():
@@ -657,7 +660,7 @@ func choose(f: Fighter) -> int:
 				best = k
 	for id: int in fighters:
 		var o: Fighter = fighters[id]
-		if o.down or o.d["side"] == f.d["side"] or o.kind in ["ram", "horse", "cart"]:
+		if o.down or o.d["side"] == f.d["side"] or o.kind in ["ram", "horse", "cart", "fieldgun"]:
 			continue
 		if f.kind in Fighter.QUIET and o.d["how"] == "":          # (today's soldiers have orders: they don't shoot at people walking away)
 			continue
@@ -888,6 +891,8 @@ func _strike(who: int, id: int, arm: int, from: Vector3, head: bool) -> void:
 	if not fighters.has(id) or fighters[id].down or fighters[id].d["side"] == 0:
 		return
 	var f: Fighter = fighters[id]
+	if f.kind == "fieldgun":              # (bronze: it's the crew you want)
+		return
 	if arm == TRAMPLE:                    # ridden down by a horse or a wagon
 		if f.kind in ["chief", "ram"]:
 			return
@@ -967,7 +972,7 @@ func boom(at: Vector3, dmg: float, far: float) -> void:
 			else:
 				_s_hurt.rpc_id(k, h, at, "blast")
 	for id: int in fighters.keys():
-		if fighters.has(id) and not fighters[id].down and not fighters[id].kind in Fighter.WHEELS and fighters[id].global_position.distance_to(at) < far * 0.7:
+		if fighters.has(id) and not fighters[id].down and not fighters[id].kind in Fighter.WHEELS and fighters[id].kind != "fieldgun" and fighters[id].global_position.distance_to(at) < far * 0.7:
 			_take(id, dmg, at.direction_to(fighters[id].global_position), 0)
 
 
@@ -990,12 +995,39 @@ func _boom(at: Vector3) -> void:
 		town.walker.shake(clampf(1.0 - d / 40.0, 0.1, 0.8))
 
 
+## Everybody down off their horses
+func _all_off() -> void:
+	for k: int in _riders.keys():
+		_riders.erase(k)
+		if k == 1:
+			town.walker.get_off()
+		elif town.together._here.has(k):
+			_s_ride.rpc_id(k, "", 0, Vector3.ZERO, 0.0)
+
+
+## Wrecks and their fires, gone
+var _tries := 0
+var _wrecks: Array[Node] = []
+func _sweep() -> void:
+	for n: Node in _wrecks:
+		if is_instance_valid(n):
+			if n is OmniLight3D:
+				town.era._fires.erase(n)
+				town.era.fire_nodes.erase(n)
+			n.queue_free()
+	_wrecks.clear()
+
+
 ## A machine that's been stopped burns where it stands
 func wreck(f: Fighter) -> void:
+	_wrecks.append(f)
+	var before: int = town.era.get_child_count()
 	sound("blast", f.heart())
 	puff(f.heart(), Color(0.15, 0.13, 0.12), 24)
 	if town.era.has_method("blaze"):
 		Sfx.burn(town.era.blaze(f.global_position + Vector3.UP * 1.2))
+		for i in range(before, town.era.get_child_count()):
+			_wrecks.append(town.era.get_child(i))
 	var t := f.create_tween()
 	t.tween_property(f.folk, "rotation", Vector3(0.05, 0.3, 0.12), 0.5)
 
@@ -1172,9 +1204,9 @@ func _gate_event(broken: bool, dmg: float) -> void:
 
 # ------------------------------------------------------------------ the host: players down and up
 func _down(who: int) -> void:
-	_downs[who] = 9.0
 	if _riders.has(who):                  # the horse is left where you fell
 		_getoff(who, place_of(who), 0.0)
+	_downs[who] = 9.0
 	_show({"downs": _downs.keys()})
 
 
@@ -1189,7 +1221,7 @@ func _fallen(dt: float) -> void:
 				_helped += 1
 				for k in [1] + town.together._here.keys():
 					_raise(k, 70.0)
-				_everyone("The captain", ["Up! Up, you're no use to me lying down.", "On your feet. I can't do that again."][_helped - 1])
+				_everyone(HELPER, ["Up! Up, you're no use to me lying down.", "On your feet. I can't do that again."][_helped - 1])
 				_show({"downs": []})
 			else:
 				_begin(view["stage"])
@@ -1348,12 +1380,10 @@ func _clear(all: bool) -> void:
 func _begin(s: int) -> void:
 	_clear(true)
 	_clear_traps()
-	for k: int in _riders.keys():
-		_riders.erase(k)
-		if k == 1:
-			town.walker.get_off()
-		elif town.together._here.has(k):
-			_s_ride.rpc_id(k, "", 0, Vector3.ZERO, 0.0)
+	_tries += 1                            # (a new go at it: what's burnt out from the last one is cleared away, on every computer)
+	view["tries"] = _tries
+	_sweep()
+	_all_off()
 	_step = 0
 	_t = 0.0
 	_chief = 0
@@ -1396,6 +1426,8 @@ func _seen(was: Dictionary) -> void:
 		town.set_season(view["season"])
 	if view["hour"] != was["hour"] or (int(was["stage"]) == 0 and int(view["stage"]) != 0):          # (and always at the start: the town may begin in another hour)
 		town.era.set_hour(view["hour"], 0.0 if int(was["stage"]) == 0 else (20.0 if view["hour"] != "dawn" else 11.0))
+	if not _host() and int(view.get("tries", 0)) != int(was.get("tries", 0)):
+		_sweep()
 	if view["stage"] != was["stage"]:
 		var s: int = view["stage"]
 		if _cuts() and CUTS.has(s):
@@ -1530,7 +1562,7 @@ func set_trap() -> void:
 	if int(mine.get(trap_pick, 0)) <= 0:
 		next_trap()
 		if int(mine.get(trap_pick, 0)) <= 0:
-			screen.say("", "No traps. The smith sells iron garlic and stake fences; the castle armoury has pitch.")
+			screen.say("", TRAP_HINT)
 			return
 	var w: CharacterBody3D = town.walker
 	var fwd := -w.global_basis.z

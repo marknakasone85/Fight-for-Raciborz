@@ -48,7 +48,7 @@ func _fill() -> void:
 				{"do": "wait", "secs": 10.0, "goal": "Rest. The Major wants you", "say": [[MAJOR, "They're moving the prisoners on ul. Eichendorffa tomorrow. You know what moving means. So we go tonight."]]}]},
 		{"name": "The prison", "sub": "ul. Eichendorffa, after midnight", "season": "winter", "hour": "night", "home": Vector2(-352, 1004), "arms": ["wz29", "blyskawica"], "area": Rect2(-600, 955, 345, 225),
 			"cut": [{"from": V(-300, 70, 980), "to": V(-340, 40, 1010), "look": V(-430, 6, 1080), "secs": 8.0, "title": "Red brick",
-				"text": "Built in the 1850s in the shape of a cross. Poles from half of Silesia have been through that gate. The dogs are inside tonight, because of the cold."}],
+				"text": "Built in the nineteenth century, and seldom empty since. Poles from half of Silesia have been through that gate. The dogs are inside tonight, because of the cold."}],
 			"watch": {"sight": 28.0, "after": 3.0, "wave": {"wehr": 4}, "at": Vector2(-500, 1020), "say": [["A guard", "Alarm! Alarm!"]]},
 			"people": [["wehr", Vector2(-400, 1064), {"calm": true, "walk": [Vector2(-392, 1064), Vector2(-440, 1052)]}], ["wehr", Vector2(-470, 1044), {"calm": true, "walk": [Vector2(-476, 1040), Vector2(-446, 1050)]}],
 				["wehr", Vector2(-372, 1030), {"calm": true}], ["wehr", Vector2(-340, 1088), {"calm": true, "walk": [Vector2(-336, 1090), Vector2(-370, 1074)]}], ["partisan", Vector2(-350, 1000), {"n": 3}]],

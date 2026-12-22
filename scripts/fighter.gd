@@ -76,7 +76,7 @@ const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot", "armcar", 
 const WHEELS := ["scout", "armcar", "tank", "hydrant"]                        # they drive, and burn where they stop
 const SOFT := ["zomo", "hydrant", "striker"]                                  # 1981: no blood, nobody blown apart
 const HORSEMEN := ["rider", "sipahi", "hussar"]                               # they ride through you, turn, and come again
-const QUIET := ["soldier", "scout", "wehr", "soviet", "freikorps", "bolshevik", "zomo", "armcar", "tank", "hydrant", "fieldgun", "grenadier", "prussian"]
+const QUIET := ["janissary", "soldier", "scout", "wehr", "soviet", "freikorps", "bolshevik", "zomo", "armcar", "tank", "hydrant", "fieldgun", "grenadier", "prussian"]
 const FLIES := 14.0                # how high a drone keeps
 
 var level: Node

@@ -30,7 +30,7 @@ func _fill() -> void:
 	PROPS = [["heap", Vector2(-40, 22), 1.5, 7.0], ["sacks", Vector2(-18, 40)], ["cart", Vector2(-14, 46), 0.6, Color(0.70, 0.60, 0.30)]]
 	FEAST = {"at": Vector2(4, 32), "title": "1794.  The harvest is ours", "sub": "Dożynki: the wreath of wheat goes through the hole in the wall", "hour": "dusk"}
 	ENDING = "The call to rise, the forge and the guns on the Rynek: %d grenadiers and Prussians gave the town back.\nIt took you %s."
-	TRUE_ = "Between 1772 and 1795 Russia, Prussia and Austria divided Poland three times, until nothing was left of it for 123 years. In 1794 Tadeusz Kościuszko, who had fought for America's freedom, called everybody to rise, peasants too. At Racławice scythemen with their blades set straight ran at the Russian guns and took them; Bartosz Głowacki put out a cannon's fuse with his cap. Racibórz had been Prussian since 1742. Dożynki, with its wreath of corn, is still held every autumn."
+	TRUE_ = "Between 1772 and 1795 Poland was divided three times by its neighbours, Russia and Prussia every time and Austria twice, until nothing was left of it for 123 years. In 1794 Tadeusz Kościuszko, who had fought for America's freedom, called everybody to rise, peasants too. At Racławice scythemen with their blades set straight ran at the Russian guns and took them; Bartosz Głowacki put out a cannon's fuse with his cap. Racibórz had been Prussian since 1742. Dożynki, with its wreath of corn, is still held every autumn."
 	var prus: Array = [Vector2(-60, 40), Vector2(-24, 62), Vector2(8, 58)]
 	var russ: Array = [Vector2(36, 10), Vector2(18, -30), Vector2(6, -14)]
 	PLAY = [{},
@@ -67,7 +67,7 @@ func _fill() -> void:
 		{"name": "The guns on the Rynek", "sub": "Morning", "hour": "dawn", "home": Vector2(-22, 60), "arms": ["szabla", "kosa"], "drums": true,
 			"cut": [{"from": V(-50, 40, 90), "to": V(-30, 20, 60), "look": V(14, 6, 10), "secs": 8.0, "title": "Two bronze cannon",
 				"text": "At Racławice in the spring, men with scythes ran straight at the Russian guns, and one of them put out the fuse with his cap. Everybody here has heard the story. Nobody here has tried it."}],
-			"people": [["kosynier", Vector2(-22, 56), {"n": 5, "spread": 4.0}], ["fieldgun", GUNS[0], {"tag": "guns"}], ["fieldgun", GUNS[1], {"tag": "guns"}],
+			"people": [["kosynier", Vector2(-22, 56), {"n": 5, "spread": 4.0}], ["fieldgun", GUNS[0], {"stay": true}], ["fieldgun", GUNS[1], {"stay": true}],
 				["grenadier", Vector2(16, 2), {"n": 4, "tag": "crew", "stay": true, "spread": 3.0}], ["prussian", Vector2(26, 18), {"n": 3, "tag": "crew", "stay": true, "spread": 3.0}]],
 			"steps": [
 				{"do": "wait", "secs": 8.0, "goal": "Get ready to run", "say": [[BARTEK, "When I take my cap off, run. Don't stop, don't look at the hole in the end of it. Run."]]},
@@ -93,13 +93,21 @@ func _follow() -> void:
 ## The captured guns fire for us now: every few seconds, where most of them are
 func _our_guns() -> void:
 	_follow()
+	var go := _tries
 	for i in 7:
 		get_tree().create_timer(9.0 + i * 12.0, false, true).timeout.connect(func() -> void:
-			if int(view["stage"]) != 3 or view["party"]:
+			if _tries != go or view["party"]:
 				return
 			for id: int in fighters:
 				var f: Fighter = fighters[id]
 				if f.d["side"] == 1 and not f.down and f.global_position.distance_to(Vector3(GUNS[0].x, f.global_position.y, GUNS[0].y)) > 24.0:
+					var ours := false                  # (not on top of our own)
+					for k in standing():
+						ours = ours or place_of(k).distance_to(f.global_position) < 11.0
+					for o: int in fighters:
+						ours = ours or (fighters[o].d["side"] == 0 and fighters[o].global_position.distance_to(f.global_position) < 7.0)
+					if ours:
+						continue
 					_hear("blast", Vector3(GUNS[0].x, 12, GUNS[0].y))
 					var at := f.global_position
 					get_tree().create_timer(0.35, false, true).timeout.connect(func() -> void: boom(at, 90.0, 6.0))

@@ -27,7 +27,7 @@ const LIST := [
 	{"id": "koncerz", "name": "Koncerz", "year": 1683, "kind": "stab", "dmg": 78, "reach": 3.2, "every": 0.8, "pierce": true, "info": "The hussar's long thrusting sword, for when the lance is broken. It goes through mail."},
 	{"id": "revolver", "name": "Nagant revolver", "year": 1920, "kind": "shot", "dmg": 40, "reach": 60.0, "every": 0.45, "info": "Seven shots, and it works in the mud. Later they made it in Radom too."},
 	{"id": "wz29", "name": "Mauser rifle", "year": 1920, "kind": "shot", "dmg": 90, "reach": 280.0, "every": 1.35, "pierce": true, "info": "Taken down from over somebody's fireplace. Poland later made its own, the wz. 29, in Radom."},
-	{"id": "wz28", "name": "wz. 28 machine gun", "year": 1930, "kind": "auto", "dmg": 28, "reach": 300.0, "every": 0.12, "info": "The Polish army's light machine gun, made in Warsaw."},
+	{"id": "wz28", "name": "Light machine gun", "year": 1920, "kind": "auto", "dmg": 28, "reach": 300.0, "every": 0.12, "info": "In 1920 a French Chauchat, with a bad temper. From 1928 Poland made its own, the wz. 28, in Warsaw."},
 	{"id": "ur", "name": "wz. 35 \"Ur\"", "year": 1939, "kind": "shot", "dmg": 420, "reach": 320.0, "every": 2.6, "pierce": true, "info": "The secret Polish rifle that went through the armour of a tank. The crates said it was for Uruguay."},
 	{"id": "hockey", "name": "Hockey stick", "year": 1981, "kind": "cut", "dmg": 34, "reach": 2.3, "every": 0.6, "info": "From the school gym. Nobody asked for it back."},
 	{"id": "fists", "name": "Bare hands", "year": 1981, "kind": "cut", "dmg": 24, "reach": 1.8, "every": 0.38, "info": "All you've got, and there are ten million of you."},

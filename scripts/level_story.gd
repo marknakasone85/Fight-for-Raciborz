@@ -40,12 +40,16 @@ var _home_at := Vector2.ZERO
 var _spoke := 0.0
 var _lines: Array = []
 var _boss := 0
+var _set_out := 0                 # how many there were to bring home
+var _worst := 0.0                 # how nearly somebody has noticed you
 var _late_steps: Array = []
 var _home_n := 0                  # brought home
 
 
 func _init() -> void:
 	START_GOLD = 40
+	TRAP_HINT = "Nothing to throw or put down. The shops sell some."
+	HELPER = "Somebody beside you"
 	CARRY_STAGES = []
 	_fill()
 	SPAWN_STAGE = PLAY.size() - 1
@@ -112,6 +116,17 @@ func _late(_id: int, mine: Dictionary) -> void:
 		for id: String in PLAY[s].get("arms", []):
 			if not mine["arms"].has(_index(id)):
 				mine["arms"].append(_index(id))
+	for i in range(0, _i + 1):                    # and what was handed out in this stage before they came
+		if i < (PLAY[int(view["stage"])]["steps"] as Array).size():
+			_hand_out(mine, PLAY[int(view["stage"])]["steps"][i].get("give", []))
+
+
+func _hand_out(mine: Dictionary, what: Array) -> void:
+	for id: String in what:
+		if _index(id) >= 0 and not mine["arms"].has(_index(id)):
+			mine["arms"].append(_index(id))
+		elif id in TRAPS:
+			mine["traps"][id] = int(mine["traps"].get(id, 0)) + 3
 
 
 func _stage_start(s: int) -> void:
@@ -126,6 +141,7 @@ func _stage_start(s: int) -> void:
 	_rounds.clear()
 	_lines.clear()
 	_raised_ = false
+	_worst = 0.0
 	_boss = 0
 	_home_n = 0
 	_home_at = PLAY[s]["home"]
@@ -285,11 +301,7 @@ func _next_step() -> void:
 	if _st.has("give"):
 		for k in [1] + town.together._here.keys():
 			var mine := _kit_of(k)
-			for id: String in _st["give"]:
-				if _index(id) >= 0 and not mine["arms"].has(_index(id)):
-					mine["arms"].append(_index(id))
-				elif id in TRAPS:
-					mine["traps"][id] = int(mine["traps"].get(id, 0)) + 3
+			_hand_out(mine, _st["give"])
 			_give(k, mine, _index(_st["give"][0]))
 	var to := {"goal": _st.get("goal", view["goal"]), "note": "", "mark": null}
 	var at: Variant = _st.get("mark", _st.get("at", _st.get("to", null)))
@@ -302,6 +314,10 @@ func _next_step() -> void:
 		for q: Array in _st["spots"]:
 			_left.append([n, q[0], q[1], float(q[2]) if q.size() > 2 else 0.0])
 			n += 1
+	if _st["do"] == "escort":                  # (they may have been brought somewhere before)
+		_set_out = _up(_st["tag"]).size()
+		for id: int in _up(_st["tag"]):
+			fighters[id].remove_meta("home")
 	if _st["do"] == "boss":
 		var b := _spawn(_st["kind"], _st["at"], 1.0)
 		_boss = b.id
@@ -384,9 +400,17 @@ func _escort() -> bool:
 		var far := 1e9
 		for k in standing():
 			far = minf(far, place_of(k).distance_to(last))
+		for id: int in fighters:                                # our soldiers go along with them
+			var g: Fighter = fighters[id]
+			if g.d["side"] == 0 and g.d["how"] != "" and g.global_position.distance_to(last) < 90.0:
+				g.post = paths.place(paths.nearest(last + Vector3(float(absi(id) % 5) * 1.6 - 3.2, 0, float(absi(id) % 3) * 1.8 - 1.8)))
 		_home_at = Vector2(last.x, last.z)                       # (whoever goes down gets up by the last of them)
 		view["mark"] = [last.x, last.z] if far > 20.0 else [to.x, to.y]
 		_show({"mark": view["mark"]})
+	if (out + home) * 2 < _set_out and _t > 1.0:                  # more than half of them lost: that isn't bringing anybody home
+		_everyone("", "Too many of them are dead. Again, and stay closer to them.")
+		_begin(int(view["stage"]))
+		return false
 	return out == 0 and _t > 3.0
 
 
@@ -487,14 +511,23 @@ func _watch(dt: float) -> void:
 		_seen_for[id] = s
 		worst = maxf(worst, s)
 	var after: float = w.get("after", 3.0)
+	_worst = worst
 	if worst >= after:
+		_worst = 0.0
 		_alarm(w)
 	elif worst > 0.3 and Engine.get_physics_frames() % 12 == 0:
 		_note("They've nearly noticed you: %d%%" % int(100.0 * worst / after))
 
 
+## While somebody's about to notice you, that's the only thing worth reading
+func _note(s: String) -> void:
+	if _worst <= 0.3 or s.begins_with("They've nearly"):
+		super(s)
+
+
 func _alarm(w: Dictionary) -> void:
 	_raised_ = true
+	_worst = 0.0
 	for id: int in _full:
 		if fighters.has(id) and fighters[id].has_meta("calm"):
 			fighters[id].remove_meta("calm")
@@ -516,6 +549,7 @@ func _party() -> void:
 	if _gated(int(view["stage"])):
 		_shut(false)
 	_downs.clear()
+	_all_off()
 	_show({"party": true, "goal": "", "mark": null, "note": "", "gate": -1.0, "spots": [], "hour": FEAST.get("hour", view["hour"]), "downs": [],
 		"end": {"saved": _home_n, "killed": _killed, "secs": int(_all), "bank": town.gold}})
 	var at: Vector2 = FEAST["at"]
@@ -570,4 +604,4 @@ func _view_changed(was: Dictionary) -> void:
 func end_words(e: Dictionary) -> String:
 	var W := preload("res://scripts/data/words.gd")
 	return (W.of(ENDING % [e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0)]) + "\n\n" + W.of("WHAT'S TRUE") + "\n" + W.of(TRUE_) + "\n\n"
-		+ W.of("F: on to the next phase. Esc to leave." if next_level() != "" else "Esc to leave."))
+		+ W.of("Esc to leave." if next_level() == "" else ("F: on to the next phase. Esc to leave." if _host() else "Your host can take everybody on to the next phase. Esc to leave.")))

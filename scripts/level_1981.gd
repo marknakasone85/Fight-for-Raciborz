@@ -71,6 +71,10 @@ func _fill() -> void:
 				{"do": "wait", "secs": 9.0, "goal": "Look up. The first star"}]}]
 
 
+func _level_ready() -> void:
+	blood = false                                      # (not in this one, whatever the setting says)
+
+
 ## They stand aside, and then they come too
 func _shields_down() -> void:
 	for id: int in _up("line"):
