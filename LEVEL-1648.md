@@ -47,4 +47,5 @@ hill the ring sits on the flat top beside an old mound eight metres higher, and 
 ## Not yet
 - The arboretum level (PHASE-2's level 2: the ravines, the hedge maze, the hunters' camp) and the springs of Obora.
 - Placing the wagons of the tabor yourself; bees and the Bee Man; wreaths you can float yourself.
-- The cottages are one shape in two sizes. A manor house in Brzezie, a wooden church before the brick one, wells and fences would help.
+- The cottages are one shape in two sizes. A manor house in Brzezie, a wooden church before the brick one, and fences would help. (Sweep wells,
+  haystacks and wayside shrines are in, near where it's played.)
