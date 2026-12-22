@@ -14,7 +14,7 @@ var _font: Font
 const PAINT := "shader_type canvas_item;
 uniform sampler2D p0 : filter_linear; uniform sampler2D p1 : filter_linear; uniform sampler2D p2 : filter_linear;
 uniform sampler2D solid : filter_linear; uniform sampler2D water : filter_linear;
-uniform bool old = false; uniform vec2 at; uniform float turn; uniform float reach; uniform float half_size; uniform float snow = 0.0;
+uniform bool old = false; uniform bool woods = false; uniform vec2 at; uniform float turn; uniform float reach; uniform float half_size; uniform float snow = 0.0;
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0; float r = length(q);
 	vec2 d = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * q * reach;
@@ -22,7 +22,7 @@ void fragment() {
 	vec3 a = texture(p0, uv).rgb; vec4 aa = texture(p0, uv);
 	vec3 c = mix(vec3(0.33, 0.42, 0.25), vec3(0.72, 0.75, 0.80), snow);
 	if (old) {
-		c = mix(c, vec3(0.62, 0.56, 0.34), aa.b * (1.0 - snow)); c = mix(c, vec3(0.17, 0.27, 0.15), aa.a < 0.999 ? aa.a : 0.0);
+		c = mix(c, vec3(0.62, 0.56, 0.34), aa.b * (1.0 - snow)); c = mix(c, vec3(0.17, 0.27, 0.15), woods ? aa.a : 0.0);
 		c = mix(c, vec3(0.74, 0.66, 0.50), smoothstep(0.25, 0.6, aa.r));
 	} else {
 		vec3 b = texture(p1, uv).rgb, e = texture(p2, uv).rgb;
@@ -48,6 +48,7 @@ func _ready() -> void:
 	_face.show_behind_parent = true
 	add_child(_face)
 	_mat.set_shader_parameter("old", town.old_book != "")
+	_mat.set_shader_parameter("woods", town.old_book != "" and town.old_book != "1241")          # (1241's picture has no woods in it)
 	_mat.set_shader_parameter("half_size", town.half)
 	var tex: Array = town.map_pictures()
 	for i in tex.size():
@@ -99,6 +100,12 @@ func _draw() -> void:
 	var mid := size * 0.5
 	var lv: Node = town.level
 	var k := 1.35 if big else 1.0
+	if town.arboretum and town.arboretum.known and _in(_to(Vector3(town.arboretum.MIDDLE.x, 0, town.arboretum.MIDDLE.y)).lerp(mid, 0.35)):          # the maze, once you've seen it from the platform
+		for h: Array in town.arboretum.plan()["walls"]:
+			var a := _to(Vector3(h[0].x, 0, h[0].y))
+			var b := _to(Vector3(h[1].x, 0, h[1].y))
+			if _in(a) and _in(b):
+				draw_line(a, b, Color(0.05, 0.16, 0.04), 2.4 if big else 1.8, true)
 	if lv != null:
 		for id: String in lv.SHOPS:
 			var h: Dictionary = lv.SHOPS[id]

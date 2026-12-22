@@ -1,12 +1,12 @@
 #!/bin/zsh
 # A computer player plays phases 3 to 8 (the levels told as a list), four stages at a time, faster than real time. Every stage must say ALL GOOD.
-#   tests/story.sh                  all six phases        tests/story.sh 1683 1794      these ones
+#   tests/story.sh                  the maze and phases 3 to 8        tests/story.sh 1683 1794      these ones
 #   ONLY=2 tests/story.sh 1945 --chatty                   one stage, with what it's doing
 cd "$(dirname "$0")/.."
 OUT="${TMPDIR:-/tmp}/raciborz-tests"; mkdir -p "$OUT"
 levels=(); flags=()
 for a in "$@"; do [[ $a == --* ]] && flags+=$a || levels+=$a; done
-[[ ${#levels} -eq 0 ]] && levels=(1683 1794 1920 1921 1945 1981)
+[[ ${#levels} -eq 0 ]] && levels=(maze 1683 1794 1920 1921 1945 1981)
 jobs_=()
 for l in $levels; do for s in ${=ONLY:-1 2 3}; do jobs_+="$l $s"; done; done
 print -l $jobs_ | xargs -P ${AT_ONCE:-4} -L 1 sh -c 'tests/game.pl '"${LIMIT:-170}"' --headless --fixed-fps 60 --path . -- --test=play_story --level=$0 --stage=$1 --gold=90 '"${flags[*]}"' > "'"$OUT"'/s_$0_$1.log" 2>&1'

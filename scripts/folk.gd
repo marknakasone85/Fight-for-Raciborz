@@ -1125,6 +1125,38 @@ static func machine(k: String) -> Node3D:
 	return mi
 
 
+## A deer or a goat, standing
+static func beast(k: String) -> Node3D:
+	if not _made.has(k):
+		var st := _new()
+		var deer := k == "deer"
+		var fur := Color(0.50, 0.32, 0.18) if deer else Color(0.84, 0.81, 0.74)
+		var dark := fur.darkened(0.45)
+		var up := 0.86 if deer else 0.60
+		_loft(st, [_z(0.52, 0.05, 0.06, fur, up + 0.02), _z(0.42, 0.15, 0.17, fur.lightened(0.12) if deer else fur, up), _z(0.10, 0.17, 0.20, fur, up - 0.02), _z(-0.28, 0.17, 0.21, fur, up), _z(-0.45, 0.10, 0.13, fur, up + 0.06)], 12)          # the body
+		_loft(st, [[Vector3(0, up + 0.05, -0.36), Vector3(0.09, 0, 0), Vector3(0, 0.05, 0.12), fur], [Vector3(0, up + 0.30, -0.52), Vector3(0.065, 0, 0), Vector3(0, 0.04, 0.08), fur], [Vector3(0, up + 0.46, -0.58), Vector3(0.06, 0, 0), Vector3(0, 0.02, 0.07), fur]], 10)          # the neck
+		_loft(st, [_z(-0.50, 0.050, 0.060, fur, up + 0.50), _z(-0.60, 0.065, 0.070, fur, up + 0.50), _z(-0.74, 0.040, 0.042, fur, up + 0.45), _z(-0.82, 0.024, 0.024, dark, up + 0.43)], 10)          # the head
+		for s: float in [-1.0, 1.0]:
+			_ball(st, Vector3(0.056 * s, up + 0.53, -0.64), Vector3(0.012, 0.012, 0.012), Color(0.04, 0.03, 0.03), 6)
+			_loft(st, [[Vector3(0.05 * s, up + 0.55, -0.54), Vector3(0.012, 0, 0.012), Vector3(0, 0, 0.02), fur], [Vector3(0.15 * s, up + 0.60, -0.52), Vector3(0.004, 0, 0.004), Vector3(0, 0, 0.012), dark]], 5)
+			if deer:                                       # antlers
+				_loft(st, [[Vector3(0.03 * s, up + 0.56, -0.55), Vector3(0.013, 0, 0), Vector3(0, 0, 0.013), Color(0.62, 0.52, 0.38)], [Vector3(0.17 * s, up + 0.78, -0.46), Vector3(0.011, 0, 0), Vector3(0, 0, 0.011), Color(0.62, 0.52, 0.38)], [Vector3(0.20 * s, up + 1.02, -0.54), Vector3(0.004, 0, 0), Vector3(0, 0, 0.004), Color(0.72, 0.62, 0.48)]], 6)
+				_loft(st, [[Vector3(0.15 * s, up + 0.76, -0.47), Vector3(0.010, 0, 0), Vector3(0, 0, 0.010), Color(0.62, 0.52, 0.38)], [Vector3(0.12 * s, up + 0.90, -0.66), Vector3(0.003, 0, 0), Vector3(0, 0, 0.003), Color(0.72, 0.62, 0.48)]], 5)
+			else:                                          # horns, swept back
+				_loft(st, [[Vector3(0.03 * s, up + 0.56, -0.57), Vector3(0.017, 0, 0), Vector3(0, 0, 0.017), Color(0.34, 0.30, 0.26)], [Vector3(0.05 * s, up + 0.72, -0.50), Vector3(0.012, 0, 0), Vector3(0, 0, 0.012), Color(0.34, 0.30, 0.26)], [Vector3(0.08 * s, up + 0.74, -0.36), Vector3(0.003, 0, 0), Vector3(0, 0, 0.003), Color(0.34, 0.30, 0.26)]], 6)
+			for z: float in [-0.32, 0.36]:                # legs
+				_loft(st, [_y(up - 0.05, 0.055, 0.075, fur, 0.09 * s, z), _y(up * 0.48, 0.030, 0.036, fur, 0.09 * s, z + 0.02), _y(0.06, 0.022, 0.026, dark, 0.09 * s, z), _y(0.0, 0.028, 0.034, Color(0.08, 0.06, 0.05), 0.09 * s, z - 0.01)], 7)
+		_loft(st, [[Vector3(0, up + 0.05, 0.50), Vector3(0.035, 0, 0), Vector3(0, 0.02, 0.02), Color(0.94, 0.92, 0.88)], [Vector3(0, up - 0.10, 0.58), Vector3(0.012, 0, 0), Vector3(0, 0.01, 0.01), Color(0.94, 0.92, 0.88)]], 6)
+		if not deer:                                       # the beard
+			_loft(st, [_y(up + 0.42, 0.018, 0.014, fur.darkened(0.1), 0, -0.74), _y(up + 0.28, 0.004, 0.004, fur.darkened(0.1), 0, -0.73)], 5)
+		_made[k] = _done(st)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _made[k]
+	mi.visibility_range_end = 200.0
+	mi.material_override = paint()
+	return mi
+
+
 static func _paint_in(st: SurfaceTool, mesh: PrimitiveMesh, c: Color, at: Transform3D) -> void:
 	var arr := mesh.get_mesh_arrays()
 	var cols := PackedColorArray()

@@ -19,6 +19,8 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   woods, the church and the long bridge kept. town.gd `old_book` ("1241"/"1648"), `solid_picture()`; `ground_1648.gdshader`. Each stage sets its own
   paths up (`_set_area`). Fighters cossack, musketeer, tatar (mounted bow), ataman, hajduk; a fighter with meta "hold" keeps its post (a hilltop).
   `tests/1648.sh` (about 2 minutes, alone); `tests/wifi1648.sh` (60 s): a friend buys, shoots, follows to the wagon fort, shakes hands. `--lineup=1648` lines everybody up.
+- **The hedge maze, July 1648** (`LEVEL-MAZE.md`, asked): `scripts/level_maze.gd` ("maze", after "1648" in STORY); `scripts/arboretum.gd` (/root/Town/Arboretum, whenever the map is "east", today too): the maze
+  (`plan()`, `cell()`, `far_ends()`), the platform (go up: `known`, and the maze is on your map), the thick wood, the toboggan run (`run_line()`), today's signs and pens. Its `blocks` go into the paths. Deer and goats: folk.gd `beast()`, fighter.gd BEASTS.
 - **1683, 1794, 1920, 1921, 1945, 1981** (`LEVELS-1683-1981.md`, phases 3 to 8): `scripts/level_story.gd` tells a level as a list of steps (read its top first); `level_<year>.gd` are the stories.
   Towns: `tools/later_towns.py` (run by build_map.py, or alone from material/centre_later.pickle) makes `data/1700.bin` (1683, 1794: town.gd `old_book`) and `data/1920.bin` (1920 to 1945: `house_book`,
   only what differs from centre.bin). `era_1700.gd`, `era_1900.gd` (/root/Town/WarTown); `prop()`. People: folk.gd `UNI`, fighter.gd WHEELS/SOFT/HORSEMEN/QUIET. Story order: level.gd `STORY`, `_go_on()`.
@@ -47,6 +49,9 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - Heights: `material/*.asc` (1 m, not committed), lowered 0.40 m to match the buildings.
 - `shaders/walls.gdshader` draws every window and door from the wall's size and the kind of building; `ground.gdshader` draws the ground from three painted pictures.
 - Borrowed from Goat War Front (don't change that game from here): `scripts/battle/look.gd`, `props_trees.gd`, `shaders/foliage_*`, `sky_*`, `water_*`, `terrain_ground`.
+
+- **The screen** (asked): `scripts/minimap.gd` (M: bigger), `level_hud.gd` `targets()` (where to go: the map, the diamonds and the pillars of light all use it), `scripts/shot.gd` (every bullet you see: `Shot.fire`).
+  `tests/keys.gd` presses W A S D and the arrows; `tests/look.gd` (needs `--hud`) takes pictures of what a player sees.
 
 ## Playing together
 - `autoload/net.gd` comes from Fog Apocalypse (hosting, finding, joining, codes, rejoining; read that project's CLAUDE.md for what was learnt). There's no lobby: the host goes

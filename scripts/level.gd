@@ -514,7 +514,7 @@ func interact() -> void:
 
 
 ## The whole story, phase by phase
-const STORY := ["fall", "allotment", "1241", "1648", "1683", "1794", "1920", "1921", "1945", "1981", "pocket"]
+const STORY := ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "1920", "1921", "1945", "1981", "pocket"]
 func next_level() -> String:
 	var i := STORY.find(NAME)
 	return STORY[i + 1] if i >= 0 and i + 1 < STORY.size() else ""
@@ -661,7 +661,7 @@ func choose(f: Fighter) -> int:
 				best = k
 	for id: int in fighters:
 		var o: Fighter = fighters[id]
-		if o.down or o.d["side"] == f.d["side"] or o.kind in ["ram", "horse", "cart", "fieldgun"]:
+		if o.down or o.d["side"] == f.d["side"] or o.kind in ["ram", "horse", "cart", "fieldgun", "deer", "goat"]:
 			continue
 		if f.kind in Fighter.QUIET and o.d["how"] == "":          # (today's soldiers have orders: they don't shoot at people walking away)
 			continue
@@ -946,7 +946,7 @@ func boom(at: Vector3, dmg: float, far: float) -> void:
 			else:
 				_s_hurt.rpc_id(k, h, at, "blast")
 	for id: int in fighters.keys():
-		if fighters.has(id) and not fighters[id].down and not fighters[id].kind in Fighter.WHEELS and fighters[id].kind != "fieldgun" and fighters[id].global_position.distance_to(at) < far * 0.7:
+		if fighters.has(id) and not fighters[id].down and not fighters[id].kind in Fighter.BEASTS and not fighters[id].kind in Fighter.WHEELS and fighters[id].kind != "fieldgun" and fighters[id].global_position.distance_to(at) < far * 0.7:
 			_take(id, dmg, at.direction_to(fighters[id].global_position), 0)
 
 

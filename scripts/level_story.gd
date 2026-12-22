@@ -3,7 +3,7 @@ extends "res://scripts/level.gd"
 ## with it (level_1683.gd ... level_1981.gd); tests/play_story.gd plays any of them.
 ##
 ## A stage: {"name", "sub", "hour", "season", "home": where you start and get up, "arms": [what everybody has from now on], "cut": [shots], "drums",
-##   "people": [who's there from the start], "gate": the castle's gate is shut, "steps": [...]}
+##   "area", "cell": its own piece of the map for the paths and how big a square is, "people": [who's there from the start], "gate": the castle's gate is shut, "steps": [...]}
 ## Somebody: [kind, where, {"n": how many, "spread", "tag", "hold": keeps to that spot and shoots, "calm": hasn't noticed you yet, "walk": [round it goes],
 ##   "stay": doesn't go looking for you}]
 ## A step: {"do": what ends it, "goal", "say": [[who, what], ...], "mark": where, "wave": [[{kind: how many}, where], ...], "people", "hour", "max": seconds, "pay": [gold, why],
@@ -12,7 +12,7 @@ extends "res://scripts/level.gd"
 ##   wait  {"secs"}                                                          fight  {"left"}: until that many are left (after "min" seconds, or "max")
 ##   clear {"tag"}: until everybody with that tag is down                    use    {"spots": [[where, "F   words", seconds of work], ...]}
 ##   hold  {"at", "r", "secs", "waves": [[when, {kind: n}, where], ...]}      escort {"tag", "to", "r", "waves"}: they walk while one of you is near
-##   boss  {"kind", "at", "with": {kind: n}, "who"}: until he's down
+##   boss  {"kind", "at", "with": {kind: n}, "who", "hp"}: until he's down
 ## "watch" in a stage: {"sight", "after": seconds, "wave": {...}, "at", "say"}: what happens when somebody calm has seen you for that long.
 
 const NOTICE := 75.0              # degrees either side of where they're looking
@@ -82,29 +82,37 @@ static func V(x: float, y: float, z: float) -> Vector3:
 func _paths() -> void:
 	for q: Array in PROPS:
 		town.era.prop(q)
-	if town.old_book != "":
+	if _walled():
 		super._paths()
 		return
 	_area_of(clampi(int(Settings.arg("stage", str(Net.cfg.get("stage", 1)))), 1, SPAWN_STAGE), false)
+
+
+## The town inside its walls (1683, 1794), which has its own grid of paths
+func _walled() -> bool:
+	return town.old_book == "1700"
 
 
 ## A stage far from the others has its own piece of the map ("area" in the stage)
 var _area_now := Rect2()
 func _area_of(s: int, join := true) -> void:
 	var a: Rect2 = PLAY[s].get("area", AREA)
-	if town.old_book != "" or a == _area_now:
+	if _walled() or a == _area_now:
 		return
 	_area_now = a
-	paths.setup(town, [], a, 2.0)
+	paths.setup(town, [], a, float(PLAY[s].get("cell", 2.0)))
 	paths.inside_of = func(_p: Vector3) -> bool: return false
-	paths.add(town.era.opens, false)
+	if "opens" in town.era:
+		paths.add(town.era.opens, false)
 	paths.add(town.era.blocks, true)
+	if town.arboretum:
+		paths.add(town.arboretum.blocks, true)
 	if join:
 		paths.join()
 
 
 func inside(p: Vector3) -> bool:
-	return Paths.inside(p) if town.old_book != "" else false
+	return Paths.inside(p) if _walled() else false
 
 
 func _gated(s: int) -> bool:
@@ -152,7 +160,7 @@ func _stage_start(s: int) -> void:
 		_late(k, mine)
 		_give(k, mine, _index(PLAY[s]["arms"][-1]) if PLAY[s].get("arms", []).size() > 0 else -1)
 	view["stage"] = was
-	if town.old_book != "" or _gated(s):
+	if _walled() or _gated(s):
 		_shut(_gated(s))
 	_show({"spots": [], "seen": 0})
 
@@ -321,6 +329,8 @@ func _next_step() -> void:
 	if _st["do"] == "boss":
 		var b := _spawn(_st["kind"], _st["at"], 1.0)
 		_boss = b.id
+		if _st.has("hp"):
+			b.hp = float(_st["hp"])
 		_wave(_st.get("with", {}), _st["at"], 9.0)
 	if _st["do"] == "buy":
 		for k: String in SHOPS:

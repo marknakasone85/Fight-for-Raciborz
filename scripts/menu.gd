@@ -17,6 +17,7 @@ const LEVELS := [["Phase 0:  The Fall.  Racibórz today", 2027, "fall", ["", "th
 	["Phase 0:  Uncle's allotment.  Holy Thursday", 2027, "allotment", ["", "across the town", "the huts"]],
 	["Phase 1:  1241.  The Mongols at the gate", 1241, "1241", ["", "the market", "the bridge", "the gate", "the arrow"]],
 	["Phase 2:  1648.  The Wild Fields", 1648, "1648", ["", "the bridge", "Corpus Christi", "the wagon fort"]],
+	["Phase 2:  1648.  The hedge maze in the wood", 1648, "maze", ["", "the wood", "the maze", "the Shady Pond"]],
 	["Phase 3:  1683.  Sobieski rides for Vienna", 1683, "1683", ["", "the night riders", "the King's supper", "the charge"]],
 	["Phase 4:  1794.  The scythes", 1794, "1794", ["", "papers, please", "the forge", "the guns on the Rynek"]],
 	["Phase 5:  1920.  The Miracle", 1920, "1920", ["", "the aerial", "the wires", "the Gap"]],

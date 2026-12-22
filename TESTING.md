@@ -18,6 +18,7 @@ You can also pick any phase from the list and start it straight away; nothing is
 | 0 | **Uncle's allotment** | across the town · the huts |
 | 1 | **1241**, the Mongols | the market · the bridge · the gate · the arrow |
 | 2 | **1648**, the Wild Fields | the bridge · Corpus Christi · the wagon fort |
+| 2 | **1648**, the hedge maze in the wood | the wood · the maze · the Shady Pond |
 | 3 | **1683**, Sobieski | the night riders · the King's supper · the Charge |
 | 4 | **1794**, the scythes | papers, please · the forge · the guns on the Rynek |
 | 5 | **1920**, the Miracle | the aerial · the wires · the Gap |

@@ -63,6 +63,13 @@ pierogi, kiełbasa and mead. The villages are built where the old village cores 
 | ![Cossacks, a Cossack musketeer, their colonel, a Tatar horse archer, the hajduks, the people of Brzezie](previews/1648-people.jpg) | ![The long bridge over the old river](previews/1648-bridge.jpg) |
 | ![Brzezie on Corpus Christi: the church and an altar with birch boughs](previews/1648-brzezie.jpg) | ![The wagon fort on the hill above Brzezie, and the old mound](previews/1648-wagon-fort.jpg) |
 
+Then into the **Obora wood**, today the Arboretum of the Moravian Gate: follow a deer round the riders' snares, find four berry pickers in a **hedge maze** in the mist, and go down the
+timber slide after the last of the raiders. The maze is there in today's town too ("East of town"). In full in [LEVEL-MAZE.md](LEVEL-MAZE.md).
+
+| | |
+|---|---|
+| ![The hedge maze from its viewing platform](previews/arboretum-maze.jpg) | ![In the Obora wood, July 1648](previews/arboretum-wood.jpg) |
+
 ## 1683 to 1981
 
 King Jan III Sobieski and the winged hussars; Kościuszko's scythemen; the man who read the Red Army's codes; the miners and the armoured train; the underground between two armies; and
@@ -122,7 +129,7 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 - More monster hunts (the first is in: the drowned, the strzyga and the noon lady, [LEVEL-HUNT.md](LEVEL-HUNT.md))
 - Team fights are in: the Whites from the castle against the Reds from the Rynek, with friends on the Wi-Fi (on your own, against the computer's soldiers)
 - A side quest about the Polish soldiers who changed sides and helped free Haiti
-- More of phase 2, 1648: the arboretum's ravines and hedge maze, the springs of Obora
+- More of phase 2, 1648: the springs of Obora
 - Downloads for Mac, Windows and Linux, so nobody needs Godot
 
 The plans are in [ERAS.md](ERAS.md), [STORY.md](STORY.md) and [DESIGN.md](DESIGN.md).

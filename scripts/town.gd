@@ -21,7 +21,7 @@ const ERAS := {1683: ["Era1700", "res://scripts/era_1700.gd"], 1794: ["Era1700",
 const WarTown := preload("res://scripts/war_town.gd")
 ## The levels: name -> [the year it's played in, its script]. (Year 0 is today's town, to walk round.)
 const LEVELS := {"fall": [2027, "res://scripts/level_fall.gd"], "allotment": [2027, "res://scripts/level_allotment.gd"], "1241": [1241, "res://scripts/level_1241.gd"],
-	"1648": [1648, "res://scripts/level_1648.gd"], "1683": [1683, "res://scripts/level_1683.gd"], "1794": [1794, "res://scripts/level_1794.gd"],
+	"1648": [1648, "res://scripts/level_1648.gd"], "maze": [1648, "res://scripts/level_maze.gd"], "1683": [1683, "res://scripts/level_1683.gd"], "1794": [1794, "res://scripts/level_1794.gd"],
 	"1920": [1920, "res://scripts/level_1920.gd"], "1921": [1921, "res://scripts/level_1921.gd"], "1945": [1945, "res://scripts/level_1945.gd"], "1981": [1981, "res://scripts/level_1981.gd"],
 	 "pocket": [2032, "res://scripts/level_pocket.gd"], "hunt": [2027, "res://scripts/level_hunt.gd"],
 	"teams": [2027, "res://scripts/level_teams.gd"]}
@@ -41,13 +41,14 @@ var map := "centre"              # which map book: "centre" (the town) or "east"
 const EAST_PLACES := [
 	["The long bridge over the Ulga canal", -545.0, -1265.0, 99.0], ["Obora", -155.5, -1141.0, 120.0], ["The canal allotments", -500.0, 280.0, -135.0],
 	["The flooded gravel pits", -560.0, 560.0, 100.0], ["Brzezie, Sts Matthew and Matthias", 388.0, 778.0, 153.0], ["The Widok hill", 1777.0, 1689.0, -60.0],
-	["The Ulga canal, south", -1100.0, 1300.0, 0.0],
+	["The Ulga canal, south", -1100.0, 1300.0, 0.0], ["The arboretum: the hedge maze", 466.0, -1916.0, 90.0], ["The arboretum: the zoo and the Shady Pond", 408.0, -1636.0, -40.0],
 ]
 var head := {}
 var old := {}                    # what data/1241.bin (or 1648.bin) says
 var house_book := ""             # "1920", in those years: `old` is then only what differs from today
 var old_book := ""               # "1241" or "1648", in those ages
 var era: Node3D                  # in a level: scripts/old_town.gd in 1241, scripts/war_town.gd in 2027
+var arboretum: Node3D            # on the eastern map (scripts/arboretum.gd)
 var level: Node                  # the level being played, if any
 var hgt := PackedFloat32Array()
 var n := 0
@@ -151,6 +152,13 @@ func _ready() -> void:
 		add_child(era)
 		era.build()
 		_tick("era.build()")
+	if map == "east":                    # the arboretum in the Obora wood: today, and in 1648
+		arboretum = preload("res://scripts/arboretum.gd").new()
+		arboretum.name = "Arboretum"
+		arboretum.town = self
+		add_child(arboretum)
+		arboretum.build()
+		_tick("arboretum.build()")
 	together.name = "Together"
 	together.town = self
 	add_child(together)
@@ -1192,7 +1200,7 @@ func _shots(folder: String) -> void:
 	if map == "east":                      # the eastern map: its own places
 		list = [["e_bridge", -545, -1265, 1.7, 99, 1], ["e_canal", -470, -1150, 25.0, 200, -18], ["e_allotments", -500, 280, 1.7, -135, 2], ["e_pits", -330, 470, 6.0, -100, -4],
 			["e_brzezie", 388, 778, 1.7, 153, 12], ["e_widok", 1700, 1600, 1.8, 120, -1], ["e_from_widok", 1765, 1674, 12.0, -60, -6], ["e_air", 600, -400, 220.0, 225, -32], ["e_obora", -220, -1200, 1.7, 100, 2],
-			["e_fort", 1258, 996, 1.8, 58, 3], ["e_bridge2", -455, -1312, 12.0, 132, -9], ["e_fort_air", 1225, 1040, 45.0, 45, -32], ["e_altar", 318, 760, 1.7, 122, 4], ["e_village", -40, -1340, 1.7, -20, 1], ["e_well", 459, 880, 2.0, 37, 6], ["e_brzezie_air", 330, 690, 28.0, 150, -28], ["e_sutler", -590, -1300, 1.7, 146, 0]]
+			["e_fort", 1258, 996, 1.8, 58, 3], ["e_bridge2", -455, -1312, 12.0, 132, -9], ["e_fort_air", 1225, 1040, 45.0, 45, -32], ["e_altar", 318, 760, 1.7, 122, 4], ["e_village", -40, -1340, 1.7, -20, 1], ["a_maze", 462, -1916, 1.7, 88, 0], ["a_tower", 531, -1916, 6.0, -90, -22], ["a_in", 484, -1916, 1.6, 90, 0], ["a_wood", 430, -1760, 1.7, 60, 4], ["a_run", 378, -1656, 2.2, -118, -10], ["a_zoo", 412, -1640, 1.7, -50, 0], ["a_air", 420, -1840, 60.0, 45, -35], ["a_pond", 440, -1676, 1.7, 45, -2], ["e_well", 459, 880, 2.0, 37, 6], ["e_brzezie_air", 330, 690, 28.0, 150, -28], ["e_sutler", -590, -1300, 1.7, 146, 0]]
 	if Settings.has_arg("audit"):          # random spots on real streets, looking along them: --audit=24 --seed=1
 		list = []
 		var r := RandomNumberGenerator.new()

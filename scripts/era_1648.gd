@@ -22,6 +22,7 @@ const SUMMER := {
 	"day": {"zenith": Color(0.30, 0.50, 0.80), "horizon": Color(0.78, 0.85, 0.93), "haze": Color(0.80, 0.85, 0.90), "sky": 1.1, "ambient": 0.9, "sun": 2.4, "sun_col": Color(1.0, 0.96, 0.88), "elev": 52.0, "az": 150.0, "fog": 0.0004, "night": 0.0, "fire": 0.5},
 	"dusk": {"zenith": Color(0.22, 0.28, 0.50), "horizon": Color(0.95, 0.62, 0.40), "haze": Color(0.72, 0.56, 0.50), "sky": 0.75, "ambient": 0.85, "sun": 1.4, "sun_col": Color(1.0, 0.62, 0.36), "elev": 6.0, "az": 62.0, "fog": 0.0008, "night": 0.5, "fire": 1.4},
 	"night": {"zenith": Color(0.04, 0.06, 0.14), "horizon": Color(0.12, 0.14, 0.24), "haze": Color(0.10, 0.12, 0.20), "sky": 0.4, "ambient": 1.9, "sun": 0.6, "sun_col": Color(0.60, 0.72, 1.0), "elev": 40.0, "az": 200.0, "fog": 0.0012, "night": 1.0, "fire": 2.4},
+	"mist": {"zenith": Color(0.42, 0.50, 0.62), "horizon": Color(0.74, 0.74, 0.76), "haze": Color(0.70, 0.71, 0.74), "sky": 0.7, "ambient": 1.1, "sun": 0.7, "sun_col": Color(1.0, 0.86, 0.72), "elev": 12.0, "az": -62.0, "fog": 0.022, "night": 0.3, "fire": 1.4},          # (before sunrise in the maze)
 	"dawn": {"zenith": Color(0.26, 0.40, 0.66), "horizon": Color(1.0, 0.74, 0.50), "haze": Color(0.88, 0.72, 0.60), "sky": 0.9, "ambient": 0.85, "sun": 1.9, "sun_col": Color(1.0, 0.76, 0.50), "elev": 9.0, "az": -62.0, "fog": 0.0007, "night": 0.2, "fire": 1.0},
 }
 

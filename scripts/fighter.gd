@@ -67,12 +67,16 @@ const KINDS := {
 	"hydrant": {"side": 1, "hp": 450, "speed": 3.4, "dmg": 3, "reach": 30.0, "every": 2.4, "how": "mg", "gold": 20, "armour": 0.5, "sound": "splash"},
 	"today": {"side": 0, "hp": 60, "speed": 3.4, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 	"today_w": {"side": 0, "hp": 60, "speed": 3.3, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
+	"deer": {"side": 0, "hp": 9999, "speed": 6.5, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
+	"goat": {"side": 0, "hp": 9999, "speed": 3.0, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 	"fieldgun": {"side": 1, "hp": 420, "speed": 0.0, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 15, "armour": 0.4},
 }
 const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest",
 	"drone", "robot", "hero", "leader", "ally", "strzyga", "poludnica", "cossack", "musketeer", "tatar", "ataman", "hajduk",
-	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w"]
-const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot", "armcar", "tank", "hydrant", "fieldgun"]          # not people
+	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w", "deer", "goat"]
+const BEASTS := ["deer", "goat"]                                              # nobody's enemy
+const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot", "armcar", "tank", "armcar", "tank", "hydrant", "fieldgun", "deer", "goat"]
+
 const WHEELS := ["scout", "armcar", "tank", "hydrant"]                        # they drive, and burn where they stop
 const SOFT := ["zomo", "hydrant", "striker"]                                  # 1981: no blood, nobody blown apart
 const HORSEMEN := ["rider", "sipahi", "hussar"]                               # they ride through you, turn, and come again
@@ -140,6 +144,9 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	if k == "robot":
 		folk._body.visible = false
 		folk.add_child(Folk.robot())
+	if k in BEASTS:
+		folk._body.visible = false
+		folk.add_child(Folk.beast(k))
 	if k in WHEELS or k == "fieldgun":
 		folk._body.visible = false
 		folk.add_child(Folk.scout_car() if k == "scout" else Folk.machine(k))
@@ -229,6 +236,12 @@ func _process(dt: float) -> void:
 		return
 	folk.pace = speed_now
 	rotation.y = yaw
+	if kind in BEASTS:                                     # bounding along, or cropping the grass
+		var b: Node3D = folk.get_child(folk.get_child_count() - 1)
+		var run := clampf(speed_now / 4.0, 0.0, 1.0)
+		var s := Time.get_ticks_msec() * 0.001
+		b.position.y = absf(sin(s * 8.0)) * 0.28 * run
+		b.rotation.x = sin(s * 8.0) * 0.16 * run + (1.0 - run) * 0.05 * sin(s * 0.7 + id)
 	if kind == "robot" and folk.get_child_count() > 0:     # it rocks from foot to foot as it walks
 		var r: Node3D = folk.get_child(folk.get_child_count() - 1)
 		r.rotation.z = sin(Time.get_ticks_msec() * 0.006) * 0.06 * clampf(speed_now / 2.0, 0.0, 1.0)

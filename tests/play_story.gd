@@ -308,7 +308,7 @@ func _walk(to: Vector3, speed: float, dt: float, face := true) -> void:
 		pi_ = 0
 	var aim := to
 	while pi_ < path.size():
-		if _flat(path[pi_]) < 1.4 and pi_ + 1 < path.size():
+		if _flat(path[pi_]) < (1.4 if lv.paths.CELL > 1.0 else 0.55) and pi_ + 1 < path.size():
 			pi_ += 1
 			continue
 		aim = path[pi_]
