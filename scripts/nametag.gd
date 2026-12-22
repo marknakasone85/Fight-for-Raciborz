@@ -12,6 +12,7 @@ const TAGS := {
 const FAR := 75.0
 var who := ""
 var foe := false
+var big := 1.0                     # (in the big scenes: larger)
 var _parts: Array[Node3D] = []
 static var _flags := {}
 
@@ -64,7 +65,7 @@ func _process(_dt: float) -> void:
 	if not visible:
 		return
 	var k := clampf((FAR - d) / 12.0, 0.0, 1.0) * clampf((d - 1.6) / 1.2, 0.0, 1.0)
-	scale = Vector3.ONE * clampf(d / 9.0, 0.55, 3.4)          # (about as big on the screen from near and from far)
+	scale = Vector3.ONE * clampf(d / 9.0, 0.55, 3.4) * big          # (about as big on the screen from near and from far)
 	for p: Node3D in _parts:
 		p.modulate.a = k
 		if p is Label3D:

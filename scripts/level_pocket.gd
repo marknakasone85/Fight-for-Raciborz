@@ -448,6 +448,10 @@ func _feast() -> void:
 	town.walker.arms.visible = false
 
 
+func _big_end() -> Array:
+	return preload("res://scripts/show.gd").finale(self)
+
+
 func _crowd_at() -> Vector2:
 	return RYNEK
 

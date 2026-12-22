@@ -51,6 +51,11 @@ func _ready() -> void:
 					if not Words.PL.has(t) and t != "":
 						print("BAD  no Polish (cast): %s" % t.left(90))
 						bad += 1
+	for m in RegEx.create_from_string("(?:shot\\(\"((?:[^\"\\\\]|\\\\.)*)\", |, )\"((?:[^\"\\\\]|\\\\.)* (?:[^\"\\\\]|\\\\.)*[.!])\"").search_all(FileAccess.get_file_as_string("res://scripts/show.gd")):
+		for t: String in [m.get_string(1), m.get_string(2)]:
+			t = t.c_unescape()
+			if t != "" and not "%" in t:
+				lines[t] = "show"
 	for q: Array in preload("res://scripts/menu.gd").LEVELS:
 		lines[q[0]] = "menu"
 		for t: String in q[3]:

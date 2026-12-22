@@ -204,6 +204,11 @@ func _bring_cast(stage: Variant) -> void:
 		_cast.append([l[i], f])
 
 
+## The big scenes before the last pictures (show.gd)
+func _big_end() -> Array:
+	return preload("res://scripts/show.gd").ending(self)
+
+
 ## A stage's cut-scene, and then a close look at each of them
 func _with_cast(shots: Array) -> Array:
 	var out := shots.duplicate()
@@ -1971,9 +1976,9 @@ func _seen(was: Dictionary) -> void:
 			town.walker.rotation.y = atan2(me.x - float(view["mark"][0]), me.z - float(view["mark"][1]))
 		_face_it = 0
 	if view["party"] and not was["party"]:
-		if _cuts() and CUTS.has("end"):
+		if _cuts():
 			cut.done.connect(_feast, CONNECT_ONE_SHOT)
-			cut.play(_with_cast(CUTS["end"]))
+			cut.play(_big_end() + _with_cast(CUTS.get("end", [])))
 		else:
 			_feast()
 		if _crowd_at() != Vector2.INF:

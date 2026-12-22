@@ -85,6 +85,8 @@ func play(shots: Array) -> void:
 			break
 		_next = false
 		await _shot(s)
+		if s.has("then"):
+			s["then"].call()
 	_lamp.visible = false
 	_cam.current = false
 	w.cam.current = true
@@ -102,6 +104,10 @@ func _shot(s: Dictionary) -> void:
 	var lb: Vector3 = s.get("look2", la)
 	var secs: float = s.get("secs", 7.0)
 	secs = maxf(secs * 1.1, 3.2 + Words.of(s.get("text", "")).length() * 0.056)          # (long enough to read: asked)
+	if s.get("exact", false):
+		secs = s["secs"]
+	if s.has("begin"):                                      # a scene with actors (show.gd)
+		s["begin"].call()
 	_title.text = Words.of(s.get("title", ""))
 	_text.text = Words.of(s.get("text", ""))
 	_title.modulate.a = 0.0
@@ -129,8 +135,13 @@ func _shot(s: Dictionary) -> void:
 			b = them.global_position + fwd * 2.3 - side * 0.55 + Vector3.UP * 1.72
 			la = them.global_position + Vector3.UP * 1.55
 			lb = la
-		_cam.global_position = a.lerp(b, k)
 		var l := la.lerp(lb, k)
+		if s.has("cam"):
+			var c: Array = s["cam"].call(t / secs)
+			_cam.global_position = c[0]
+			l = c[1]
+		else:
+			_cam.global_position = a.lerp(b, k)
 		if _cam.global_position.distance_to(l) > 0.5:
 			_cam.look_at(l, Vector3.UP)
 		await get_tree().process_frame

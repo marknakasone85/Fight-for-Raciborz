@@ -95,13 +95,13 @@ func _fill() -> void:
 			"steps": [
 				{"do": "wait", "secs": 12.0, "goal": "Get ready. When General Capois goes, everybody goes", "say": [[CECILE, "You don't have to be in front, Polonais. It's our war."], [KUBA, "We know. We'd still like to be somewhere near the front."]]},
 				{"do": "clear", "tag": "line", "max": 240.0, "goal": "Take the barricade on the road", "mark": Vector2(300, -24), "call": "_together", "pay": [15, "The road is open"]},
-				{"do": "points", "max": 420.0, "goal": "Take the trenches on both sides of the road", "points": [[Vector2(330, -60), "The upper trench", {"french": 3}], [Vector2(332, -8), "The lower trench", {"french": 3}]], "call": "_together"},
+				{"do": "points", "max": 420.0, "goal": "Take the trenches on both sides of the road", "points": [[Vector2(330, -60), "The upper trench", {"french": 2}], [Vector2(332, -8), "The lower trench", {"french": 2}]], "call": "_together"},
 				{"do": "clear", "tag": "crew", "max": 260.0, "goal": "Up the ridge, to the guns!", "mark": GUNS[0], "shell": [3.6, 20.0, 32.0], "call": "_together",
 					"say": [[CAPOIS, "Forward! Forward! ... That was only my horse. Forward!"], [KUBA, "They've shot his hat off now. He's still going. He's STILL going."]], "pay": [25, "The guns are quiet"],
 					"after": [["A French drummer, on the wall", "Stop firing! Stop! ... The general sends his compliments to the officer who has just had his horse shot. Now you may go on."]]},
 				{"do": "use", "goal": "Turn the guns round", "spots": [[GUNS[0] + Vector2(-2.2, 1.0), "F   Put your shoulder to the wheel", 4.0], [GUNS[1] + Vector2(-2.2, 1.0), "F   Put your shoulder to the wheel", 4.0]]},
 				{"do": "hold", "at": Vector2(378, -48), "r": 32.0, "secs": 70.0, "goal": "Hold the ridge", "call": "_together",
-					"waves": [[4.0, {"french": 3}, Vector2(436, -80)], [34.0, {"french": 4}, Vector2(430, -20)]], "say": [[CECILE, "They want it back. They always want it back."]]},
+					"waves": [[4.0, {"french": 3}, Vector2(436, -80)], [38.0, {"french": 3}, Vector2(430, -20)]], "say": [[CECILE, "They want it back. They always want it back."]]},
 				{"do": "boss", "kind": "frofficer", "at": Vector2(428, -60), "with": {"french": 3}, "who": MOREL, "mark": Vector2(412, -56), "goal": "Captain Morel, with the last of them", "call": "_together", "max": 260.0,
 					"say": [[MOREL, "You! I know you! You're the one with the ropes!"]], "pay": [40, "It's over"], "after": [[KUBA, "He asked for terms. Me! He asked me! I told him he's got the wrong people. Ask her."]]},
 				{"do": "wait", "secs": 12.0, "goal": "Sit down. Somebody's singing", "call": "_sing", "say": [[CECILE, "You could go home now, Polonais. ... No, I suppose they haven't given you one. Well. There's room."]]}]}]
