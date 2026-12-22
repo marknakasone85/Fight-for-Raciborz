@@ -13,7 +13,10 @@ var _who := Label.new()
 var _text := Label.new()
 var _hint := Label.new()
 var _bag := Label.new()
-var _mark := Label.new()
+var _aim := Control.new()
+var _goal_back := Panel.new()
+var _goal_k := 0.0
+var _last_goal := ""
 var _shop := Label.new()
 var _shop_back := ColorRect.new()
 var _red := ColorRect.new()
@@ -76,19 +79,30 @@ func _ready() -> void:
 	_label(_gain, 24, Control.PRESET_CENTER, Vector2(30, -60), Vector2(200, 30))
 	_gain.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_gain.add_theme_color_override("font_color", Color(1.0, 0.82, 0.32))
+	_aim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_aim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_aim.draw.connect(_draw_aim)
+	add_child(_aim)
+	var gb := StyleBoxFlat.new()                       # what to do, on a dark strip with a gold edge
+	gb.bg_color = Color(0.04, 0.035, 0.03, 0.62)
+	gb.border_color = GOLD
+	gb.border_width_left = 5
+	gb.set_corner_radius_all(4)
+	_goal_back.add_theme_stylebox_override("panel", gb)
+	_place(_goal_back, Control.PRESET_CENTER_TOP, Vector2(-300, 20), Vector2(600, 46))
 	_label(_goal, 25, Control.PRESET_CENTER_TOP, Vector2(-600, 26), Vector2(1200, 34))
+	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label(_note, 19, Control.PRESET_CENTER_TOP, Vector2(-600, 62), Vector2(1200, 28))
 	_note.modulate = Color(1, 0.86, 0.55)
 	_label(_title, 62, Control.PRESET_CENTER, Vector2(-800, -210), Vector2(1600, 80))
 	_label(_under, 25, Control.PRESET_CENTER, Vector2(-800, -128), Vector2(1600, 40))
-	_label(_who, 18, Control.PRESET_CENTER_BOTTOM, Vector2(-600, -232), Vector2(1200, 26))
+	_label(_who, 18, Control.PRESET_CENTER_BOTTOM, Vector2(-600, -276), Vector2(1200, 26))
 	_who.modulate = Color(1, 0.86, 0.55)
-	_label(_text, 25, Control.PRESET_CENTER_BOTTOM, Vector2(-520, -206), Vector2(1040, 74))
+	_label(_text, 25, Control.PRESET_CENTER_BOTTOM, Vector2(-520, -250), Vector2(1040, 74))
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label(_hint, 22, Control.PRESET_CENTER, Vector2(-500, 60), Vector2(1000, 30))
 	_label(_bag, 18, Control.PRESET_BOTTOM_LEFT, Vector2(38, -62), Vector2(1000, 26))
 	_bag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_label(_mark, 19, Control.PRESET_TOP_LEFT, Vector2.ZERO, Vector2(300, 50))
 	var back := ColorRect.new()
 	back.color = Color(0, 0, 0, 0.55)
 	_place(back, Control.PRESET_BOTTOM_LEFT, Vector2(36, -34), Vector2(304, 16))
@@ -247,7 +261,30 @@ func _process(dt: float) -> void:
 	if _shown > 50.0 and _shown < 900.0:          # by now you know the buttons; H brings them back
 		_shown = 1000.0
 		level.town.hud._help.visible = false
-	_pointer(v["mark"])
+	if v["goal"] != _last_goal:              # a new thing to do: it flashes, so you notice
+		_last_goal = v["goal"]
+		_goal_k = 1.0
+		if v["goal"] != "":
+			Sfx.near("coin")
+	_goal_k = maxf(0.0, _goal_k - dt * 0.35)
+	_goal.modulate = Color(1, 1, 1).lerp(GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)) if _goal_k > 0.0 else Color(1, 1, 1)
+	_goal_back.visible = _goal.text != ""
+	var wide := minf(1240.0, maxf(_goal.get_theme_default_font().get_string_size(_goal.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x, 260.0) + 60.0)
+	var two := wide > 880.0                          # (a long one goes on two lines: the street's name is beside it)
+	wide = minf(wide, 880.0)
+	_goal.offset_left = -wide * 0.5 + 20.0
+	_goal.offset_right = wide * 0.5 - 20.0
+	_goal.offset_bottom = 96.0 if two else 60.0
+	_note.offset_top = 96.0 if two else 62.0
+	_note.offset_bottom = _note.offset_top + 28.0
+	for c: Control in [_gate_back, _gate, _gate_name]:
+		c.position.y = {_gate_back: 98.0, _gate: 100.0, _gate_name: 110.0}[c] + (36.0 if two else 4.0)
+	_goal_back.offset_left = -wide * 0.5
+	_goal_back.offset_right = wide * 0.5
+	_goal_back.offset_bottom = (98.0 if _note.text != "" else 66.0) + (34.0 if two else 0.0)
+	_aim.queue_redraw()
+	_stand_pillars()
+	level.town.hud._map.visible = not v["party"] and level.town.hud._help != null and (not Settings.has_arg("shots") or Settings.has_arg("hud"))
 
 
 func v_goal() -> String:
@@ -299,33 +336,96 @@ func _words() -> void:
 			+ Words.of("Stay and eat as long as you like. Esc to leave."))
 
 
-## The way to go; or, when there's fighting to do, the way to the nearest of them if they aren't close
-func _pointer(at: Variant) -> void:
-	var foe := false
-	if at == null and (str(v_goal()).begins_with("Defend") or str(v_goal()).begins_with("Hold")):
+## Where to go, on the screen and on the small map: [place, words, colour, is it the main one]. The story's mark; every spot there's something to do;
+## or, when there's only fighting to do, the nearest of them
+const GOLD := Color(1.0, 0.80, 0.22)
+func targets() -> Array:
+	var v: Dictionary = level.view
+	var t: Node3D = level.town
+	var out: Array = []
+	if v["party"] or level.down:
+		return out
+	var main: Variant = v["mark"]
+	for q: Array in v.get("spots", []):
+		var is_main: bool = main != null and Vector2(main[0], main[1]).distance_to(Vector2(q[1], q[2])) < 0.5
+		out.append([Vector3(q[1], t.floor_at(q[1], q[2]), q[2]), Words.of(str(q[3])).trim_prefix("F   "), GOLD, is_main or main == null])
+	if main != null and not out.any(func(q: Array) -> bool: return q[3]):
+		out.append([Vector3(main[0], t.floor_at(main[0], main[1]), main[1]), "", GOLD, true])
+	if out.is_empty() and str(v["goal"]) != "":
 		var far := 1e9
+		var at := Vector3.INF
 		for id: int in level.fighters:
 			var f: Node3D = level.fighters[id]
-			if is_instance_valid(f) and not f.down and f.d["side"] == 1:
-				var d: float = f.global_position.distance_to(level.town.walker.global_position)
+			if is_instance_valid(f) and not f.down and f.d["side"] == 1 and f.hunt:
+				var d: float = f.global_position.distance_to(t.walker.global_position)
 				if d < far:
 					far = d
-					at = [f.global_position.x, f.global_position.z]
-					foe = true
-		if far < 14.0:
-			at = null
-	_mark.modulate = Color(1.0, 0.45, 0.35) if foe else Color.WHITE
-	_mark.visible = at != null and not level.down
-	if not _mark.visible:
-		return
+					at = f.global_position
+		if far > 12.0 and far < 1e8:
+			out.append([at, "", Color(1.0, 0.30, 0.22), true])
+	return out
+
+
+## A diamond over each of them with how far it is; an arrow at the edge of the screen when it's behind you or to the side
+func _draw_aim() -> void:
 	var t: Node3D = level.town
-	var p := Vector3(at[0], t.floor_at(at[0], at[1]) + 2.6, at[1])
 	var cam: Camera3D = t.walker.cam
-	var size_ := get_viewport().get_visible_rect().size
-	var q := cam.unproject_position(p)
-	if cam.is_position_behind(p):
-		q = Vector2(size_.x - q.x, size_.y)
-	q.x = clampf(q.x, 90.0, size_.x - 90.0)
-	q.y = clampf(q.y, 140.0, size_.y - 220.0)
-	_mark.position = q - Vector2(150, 40)
-	_mark.text = "%d m\n▼" % int(cam.global_position.distance_to(p))
+	var box := _aim.size
+	var font := _aim.get_theme_default_font()
+	for m: Array in targets():
+		var p: Vector3 = m[0] + Vector3.UP * (2.3 if m[2] == GOLD else 2.6)
+		var behind := cam.is_position_behind(p)
+		var q := cam.unproject_position(p)
+		if behind:
+			q = Vector2(box.x - q.x, box.y + 400.0)
+		var in_ := Rect2(70, 120, box.x - 140, box.y - 390)
+		var edge := behind or not in_.has_point(q)
+		if edge and not m[3]:
+			continue                                         # (only the nearest one points from the edge)
+		var mid := in_.get_center()
+		if edge:
+			var d := q - mid
+			var k := minf(in_.size.x * 0.5 / maxf(absf(d.x), 0.001), in_.size.y * 0.5 / maxf(absf(d.y), 0.001))
+			q = mid + d * k
+		var far := int(t.walker.global_position.distance_to(m[0]))
+		var r := (15.0 + 2.0 * sin(Time.get_ticks_msec() * 0.006)) if m[3] else 10.0
+		var c: Color = m[2]
+		for o: Array in [[r + 3.5, Color(0, 0, 0, 0.75)], [r, c]]:
+			_aim.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -o[0]), q + Vector2(o[0], 0), q + Vector2(0, o[0]), q + Vector2(-o[0], 0)]), o[1])
+		if edge:                                             # which way to turn
+			var a := (q - mid).normalized()
+			var s := a.orthogonal()
+			_aim.draw_colored_polygon(PackedVector2Array([q + a * 44.0, q + a * 24.0 + s * 13.0, q + a * 24.0 - s * 13.0]), c)
+		for z: Array in [["%d m" % far, 34.0, 20], [m[1] if far < 40 else "", 56.0, 17]]:
+			if z[0] != "":
+				_aim.draw_string_outline(font, q + Vector2(-150, r + z[1] - 12.0), z[0], HORIZONTAL_ALIGNMENT_CENTER, 300, z[2], 6, Color(0, 0, 0, 0.8))
+				_aim.draw_string(font, q + Vector2(-150, r + z[1] - 12.0), z[0], HORIZONTAL_ALIGNMENT_CENTER, 300, z[2], Color(1, 1, 1))
+
+
+## And in the town itself: a pillar of gold light standing on the place
+var _pillars: Array[MeshInstance3D] = []
+func _stand_pillars() -> void:
+	var at: Array = targets().filter(func(m: Array) -> bool: return m[2] == GOLD)
+	while _pillars.size() < at.size():
+		var c := CylinderMesh.new()
+		c.top_radius = 0.5
+		c.bottom_radius = 0.5
+		c.height = 26.0
+		c.cap_top = false
+		c.cap_bottom = false
+		c.radial_segments = 20
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = "shader_type spatial; render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled; uniform float near = 1.0; void fragment(){ float up = 1.0 - UV.y * 2.0; float h = clamp(UV.y * 2.0, 0.0, 1.0); ALBEDO = vec3(1.0, 0.72, 0.18); ALPHA = pow(h, 1.6) * (0.30 + 0.06 * sin(TIME * 3.0)) * near; }"
+		c.material = m
+		var mi := MeshInstance3D.new()
+		mi.mesh = c
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		level.town.add_child(mi)
+		_pillars.append(mi)
+	for i in _pillars.size():
+		_pillars[i].visible = i < at.size() and visible
+		if i < at.size():
+			_pillars[i].global_position = at[i][0] + Vector3.UP * 13.0
+			var d: float = level.town.walker.global_position.distance_to(at[i][0])
+			((_pillars[i].mesh as CylinderMesh).material as ShaderMaterial).set_shader_parameter("near", clampf((d - 5.0) / 14.0, 0.06, 1.0))

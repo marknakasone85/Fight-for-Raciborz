@@ -1,4 +1,5 @@
 extends Node3D
+const Shot := preload("res://scripts/shot.gd")
 ## What you're holding: Polish weapons through the ages. Mouse wheel or Q / E changes, left click uses.
 ## Every model is made here out of simple shapes. Forward is -Z, the grip is at 0,0,0.
 
@@ -199,18 +200,10 @@ func _shoot(w: Dictionary) -> void:
 		_models[now].get_node("bolt").visible = false
 		get_tree().create_timer(float(w["every"]) * 0.7).timeout.connect(_reloaded.bind(now))
 	else:
-		_flash.light_energy = 5.0
-		var im := ImmediateMesh.new()
-		im.surface_begin(Mesh.PRIMITIVE_LINES)
-		im.surface_add_vertex(muzzle)
-		im.surface_add_vertex(end)
-		im.surface_end()
-		var mi := MeshInstance3D.new()
-		mi.mesh = im
-		mi.material_override = _mat("trace")
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		town.add_child(mi)
-		get_tree().create_timer(0.035).timeout.connect(mi.queue_free)
+		_flash.light_energy = 2.2
+		var o: Object = r["collider"] if r else null
+		var tip := cam.global_transform * Vector3(0.14, -0.10, {"pistol": -0.75, "vis": -0.7, "vis100": -0.7, "revolver": -0.7}.get(w["id"], -1.25))
+		Shot.fire(town, tip, end, {"hit": not r.is_empty(), "normal": r.get("normal", Vector3.UP), "body": is_instance_valid(o) and o.has_method("hit"), "flash": 0.42 if w["kind"] == "auto" else 0.6})
 		_land(r, w)
 
 
@@ -228,7 +221,7 @@ func _land(r: Dictionary, w: Dictionary) -> void:
 			_last_bolt.reparent(o.folk)                   # it stays in them
 	elif w["kind"] == "bolt" and town.level != null:
 		town.level.puff(r["position"], Color(0.80, 0.83, 0.88), 6)
-	elif w["kind"] != "bolt":
+	elif w["kind"] != "bolt" and w["kind"] != "shot" and w["kind"] != "auto":          # (a bullet's dust is Shot's)
 		var p := CPUParticles3D.new()
 		p.one_shot = true
 		p.emitting = true

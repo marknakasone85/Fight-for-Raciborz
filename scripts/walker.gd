@@ -237,7 +237,7 @@ func _physics_process(dt: float) -> void:
 		return
 	var still: bool = town.hud.paused()
 	var k := func(a: Key, b: Key) -> float: return 0.0 if still else float(Input.is_physical_key_pressed(b)) - float(Input.is_physical_key_pressed(a))
-	var move := Vector3(k.call(KEY_A, KEY_D), 0, k.call(KEY_W, KEY_S))
+	var move := Vector3(clampf(k.call(KEY_A, KEY_D) + k.call(KEY_LEFT, KEY_RIGHT), -1.0, 1.0), 0, clampf(k.call(KEY_W, KEY_S) + k.call(KEY_UP, KEY_DOWN), -1.0, 1.0))          # (W A S D, or the arrows)
 	var fast: bool = Input.is_physical_key_pressed(KEY_SHIFT) and (town.level == null or not town.level.weary())
 	if ride != "":
 		_ride(dt, move, fast, still)

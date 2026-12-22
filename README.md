@@ -94,13 +94,13 @@ Double-click **Play Racibórz.command**, or run `godot --path .` in this folder.
 
 | | | | |
 |---|---|---|---|
-| **W A S D** | walk | **Mouse** | look |
+| **W A S D** or the arrows | walk | **Mouse** | look |
 | **Shift** | run | **Click** | use your weapon |
 | **Space** | jump | **Mouse wheel**, **Q E** | change it |
 | **Right button** | hold them off (better with a shield) | **R** | eat |
 | **F** | talk, buy, ride, drive; fly (today) | **1 to 9** | buy (in a shop); go to a place (today) |
 | **G** | set a trap | **T** | another trap |
-| **H** | hide the buttons | **Esc** | menu |
+| **M** (map), **H** | a bigger map; hide the buttons | **Esc** | menu |
 
 In today's town the parked cars can be driven (F by the driver's door), people walk the pavements, and the straw men on the Rynek are there to be hit. Each one you knock down is worth a gold złoty.
 

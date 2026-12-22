@@ -9,6 +9,7 @@ const Paths := preload("res://scripts/paths.gd")
 const Folk := preload("res://scripts/folk.gd")
 const Arms := preload("res://scripts/arms.gd")
 const Screen := preload("res://scripts/level_hud.gd")
+const Shot := preload("res://scripts/shot.gd")
 
 # ---- what a level fills in (in its _init)
 var NAME := ""                    # for the save: how far you've got
@@ -828,35 +829,8 @@ func _tracer(a: Vector3, b: Vector3, loud: String) -> void:
 	var on := town.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1, [town.walker.get_rid()]))
 	if not on.is_empty():
 		b = on["position"]
-		puff(b, Color(0.55, 0.52, 0.48), 5)
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_LINES)
-	im.surface_add_vertex(a)
-	im.surface_add_vertex(a.lerp(b, 0.85))
-	im.surface_end()
-	var mi := MeshInstance3D.new()
-	mi.mesh = im
-	mi.material_override = _tracer_paint()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	town.add_child(mi)
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.75, 0.4)
-	l.omni_range = 5.0
-	l.light_energy = 2.5
-	l.position = a
-	town.add_child(l)
-	get_tree().create_timer(0.05, false).timeout.connect(func() -> void:
-		mi.queue_free()
-		l.queue_free())
-
-
-static var _tracer_m: StandardMaterial3D
-static func _tracer_paint() -> StandardMaterial3D:
-	if _tracer_m == null:
-		_tracer_m = StandardMaterial3D.new()
-		_tracer_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_tracer_m.albedo_color = Color(1.0, 0.85, 0.5)
-	return _tracer_m
+	var wet := loud == "splash"
+	Shot.fire(town, a, b, {"col": Color(0.55, 0.75, 0.95) if wet else Color(1.0, 0.55, 0.22), "hit": not on.is_empty(), "normal": on.get("normal", Vector3.UP), "water": wet})
 
 
 func _fly(a: Vector3, b: Vector3, secs: float) -> void:
@@ -1007,6 +981,22 @@ func _all_off() -> void:
 
 ## Wrecks and their fires, gone
 var _tries := 0
+var _face_it := 0
+## A stage begins, and there's nowhere marked yet: look the way that's most open
+func _look_open() -> void:
+	if _face_it == 0 or town.walker.ride != "":
+		return
+	var eye: Vector3 = town.walker.global_position + Vector3.UP * 1.6
+	var best := -1.0
+	for i in 16:
+		var d := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0)
+		var far := 0.0
+		for side: float in [-0.12, 0.0, 0.12]:
+			var r := town.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + d.rotated(Vector3.UP, side) * 70.0, 1, [town.walker.get_rid()]))
+			far += 70.0 if r.is_empty() else eye.distance_to(r["position"])
+		if far > best:
+			best = far
+			town.walker.rotation.y = TAU * i / 16.0
 var _wrecks: Array[Node] = []
 func _sweep() -> void:
 	for n: Node in _wrecks:
@@ -1440,6 +1430,14 @@ func _seen(was: Dictionary) -> void:
 		Sfx.loop("drums", s in DRUM_STAGES)
 		if _host() == false:
 			Profile.reached(NAME, s)
+	if view["stage"] != was["stage"] or int(view.get("tries", 0)) != int(was.get("tries", 0)):
+		_face_it = Time.get_ticks_msec()
+		get_tree().create_timer(0.35, false).timeout.connect(_look_open)
+	if _face_it > 0 and view["mark"] != null:          # a stage begins looking at where you have to go, not at a wall
+		if Time.get_ticks_msec() - _face_it < 4000 and town.walker.ride == "":
+			var me: Vector3 = town.walker.global_position
+			town.walker.rotation.y = atan2(me.x - float(view["mark"][0]), me.z - float(view["mark"][1]))
+		_face_it = 0
 	if view["party"] and not was["party"]:
 		if _cuts() and CUTS.has("end"):
 			cut.done.connect(_feast, CONNECT_ONE_SHOT)

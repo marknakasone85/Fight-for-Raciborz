@@ -37,10 +37,10 @@ const PL := {
 	"the last train": "ostatni pociąg", "the road from the east": "droga ze wschodu", "the Zamkowy bridge": "Most Zamkowy", "the castle gate": "brama zamku",
 	"the market": "rynek", "the bridge": "most", "the gate": "brama", "the arrow": "strzała",
 	# ---- keys
-	"W A S D  walk     Shift  run     Space  jump     left button  fight     right button  hold them off\nmouse wheel or Q E  another weapon     R  eat     F  talk, buy, use, ride     G  set a trap     T  another trap     H  hide this     Esc  menu":
-		"W A S D  chodzenie     Shift  bieg     Spacja  skok     lewy przycisk  walka     prawy przycisk  osłona\nkółko myszy lub Q E  inna broń     R  jedzenie     F  rozmowa, zakupy, użycie, jazda     G  pułapka     T  inna pułapka     H  ukryj     Esc  menu",
-	"W A S D  walk     Shift  run     Space  jump     click  use your weapon     mouse wheel or Q E  change it\nF  fly     H  hide this     Esc  menu\n":
-		"W A S D  chodzenie     Shift  bieg     Spacja  skok     klik  użyj broni     kółko myszy lub Q E  zmień ją\nF  lot     H  ukryj     Esc  menu\n",
+	"W A S D or arrows  walk     Shift  run     Space  jump     left button  fight     right button  hold them off\nmouse wheel or Q E  another weapon     R  eat     F  talk, buy, use, ride\nG  set a trap     T  another trap     M  bigger map     H  hide this     Esc  menu":
+		"W A S D lub strzałki  chodzenie     Shift  bieg     Spacja  skok     lewy przycisk  walka     prawy przycisk  osłona\nkółko myszy lub Q E  inna broń     R  jedzenie     F  rozmowa, zakupy, użycie, jazda\nG  pułapka     T  inna pułapka     M  większa mapa     H  ukryj     Esc  menu",
+	"W A S D or arrows  walk     Shift  run     Space  jump     click  use your weapon     mouse wheel or Q E  change it\nF  fly     M  bigger map     H  hide this     Esc  menu\n":
+		"W A S D lub strzałki  chodzenie     Shift  bieg     Spacja  skok     klik  użyj broni     kółko myszy lub Q E  zmień ją\nF  lot     M  większa mapa     H  ukryj     Esc  menu\n",
 	"F  get into the car": "F  wsiądź do samochodu",
 	"F  get out     W S  faster, slower     A D  steer     Shift  floor it": "F  wysiądź     W S  szybciej, wolniej     A D  skręcaj     Shift  gaz do dechy",
 	# ---- every level

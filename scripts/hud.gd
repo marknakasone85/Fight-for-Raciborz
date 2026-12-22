@@ -14,6 +14,7 @@ var _gold := Label.new()
 var _next := 0.0
 var _with := Label.new()
 var _menu := Control.new()
+var _map: Control = preload("res://scripts/minimap.gd").new()
 
 
 func _ready() -> void:
@@ -32,7 +33,7 @@ func _ready() -> void:
 	_help.offset_bottom = -24
 	_help.offset_top = -24
 	_help.add_theme_font_size_override("font_size", 17)
-	for q in [[_arm, 30, 800], [_fact, 17, 844], [_gold, 26, 28], [_with, 18, 66]]:
+	for q in [[_arm, 30, 800], [_fact, 17, 844], [_gold, 26, 28], [_with, 18, 290]]:
 		q[0].add_theme_font_size_override("font_size", q[1])
 		q[0].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		q[0].set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -51,11 +52,14 @@ func _ready() -> void:
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(mid)
 	mid.add_child(dot)
-	var s := "W A S D  walk     Shift  run     Space  jump     click  use your weapon     mouse wheel or Q E  change it\nF  fly     H  hide this     Esc  menu\n"
+	var s := "W A S D or arrows  walk     Shift  run     Space  jump     click  use your weapon     mouse wheel or Q E  change it\nF  fly     M  bigger map     H  hide this     Esc  menu\n"
 	var list: Array = town.places()
 	for i in list.size():
 		s += "\n%d  %s" % [i + 1, Words.of(list[i][0])]
 	_help.text = s
+	_map.town = town
+	add_child(_map)
+	_map.visible = not Settings.has_arg("shots") or Settings.has_arg("hud")
 	_pause_menu()
 
 
@@ -106,7 +110,7 @@ func show_arm(w: Dictionary) -> void:
 
 ## In a level there's nowhere to jump to and nothing to fly over
 func for_level() -> void:
-	_help.text = "W A S D  walk     Shift  run     Space  jump     left button  fight     right button  hold them off\nmouse wheel or Q E  another weapon     R  eat     F  talk, buy, use, ride     G  set a trap     T  another trap     H  hide this     Esc  menu"
+	_help.text = "W A S D or arrows  walk     Shift  run     Space  jump     left button  fight     right button  hold them off\nmouse wheel or Q E  another weapon     R  eat     F  talk, buy, use, ride\nG  set a trap     T  another trap     M  bigger map     H  hide this     Esc  menu"
 	_help.offset_bottom = -78
 	_help.offset_top = -78
 
@@ -142,6 +146,6 @@ func _process(dt: float) -> void:
 	var nm: String = town.street_at(p.x, p.z)
 	if Vector2(p.x, p.z).length() < 48.0:
 		nm = "Rynek"
-	_street.text = nm if nm != "" else "Racibórz"
+	_street.text = str(nm if nm != "" else "Racibórz").replace("pl. Plac ", "pl. ")
 	var a := fposmod(-rad_to_deg(town.walker.rotation.y), 360.0)
 	_way.text = Words.of("facing %s,  %d m above the sea" % [WAYS[int(roundf(a / 45.0)) % 8], int(p.y + town.head["h0"])])

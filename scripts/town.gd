@@ -288,6 +288,18 @@ func solid_picture() -> Image:
 	return _solid
 
 
+## What the small map is painted from (scripts/minimap.gd): the ground's pictures, the houses, and the water
+var _map_pics: Array = []
+func map_pictures() -> Array:
+	var wet := Image.create(n, n, false, Image.FORMAT_L8)
+	for w: Dictionary in head["water"]:
+		for c: Array in w["cells"]:
+			if int(c[0]) < n and int(c[1]) < n:
+				wet.set_pixel(int(c[0]), int(c[1]), Color.WHITE)
+	var solid_: Image = solid_picture() if old_book != "" or house_book != "" else _pics[3]
+	return [_map_pics[0], _map_pics[1] if _map_pics.size() > 1 else null, _map_pics[2] if _map_pics.size() > 2 else null, ImageTexture.create_from_image(solid_), ImageTexture.create_from_image(wet)]
+
+
 func picture(key: String, book: String) -> Image:
 	var im := Image.new()
 	im.load_png_from_buffer(_part(key, book))
@@ -423,13 +435,15 @@ func _ground() -> void:
 	mat.shader = {"": preload("res://shaders/ground.gdshader"), "1241": preload("res://shaders/ground_1241.gdshader"), "1648": preload("res://shaders/ground_1648.gdshader"), "1700": preload("res://shaders/ground_1648.gdshader")}[old_book]
 	if old_book != "":
 		WorkerThreadPool.wait_for_task_completion(_old_pic)
-		mat.set_shader_parameter("pic", ImageTexture.create_from_image(_old_tex))
+		_map_pics = [ImageTexture.create_from_image(_old_tex)]
+		mat.set_shader_parameter("pic", _map_pics[0])
 		if year != 1241:
 			_pics = [_old_tex]               # (the grass reads it: tracks, by the houses, fields, woods)
 	for i in 3 if old_book == "" else 0:
 		var im: Image = _pics[i].duplicate()
 		im.generate_mipmaps()
-		mat.set_shader_parameter("pic%d" % i, ImageTexture.create_from_image(im))
+		_map_pics.append(ImageTexture.create_from_image(im))
+		mat.set_shader_parameter("pic%d" % i, _map_pics[i])
 	mat.set_shader_parameter("noise_tex", _noise)
 	mat.set_shader_parameter("half_size", half)
 	if house_book != "":                 # before asphalt: stone setts
