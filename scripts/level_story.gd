@@ -553,7 +553,7 @@ func _party() -> void:
 	_show({"party": true, "goal": "", "mark": null, "note": "", "gate": -1.0, "spots": [], "hour": FEAST.get("hour", view["hour"]), "downs": [],
 		"end": {"saved": _home_n, "killed": _killed, "secs": int(_all), "bank": town.gold}})
 	var at: Vector2 = FEAST["at"]
-	for q: Array in [["man", 5], ["woman", 5]]:
+	for q: Array in [["man" if town.year < 1950 else "today", 5], ["woman" if town.year < 1950 else "today_w", 5]]:
 		for i in int(q[1]):
 			_spawn(q[0], at, 9.0)
 	for k in [1] + town.together._here.keys():

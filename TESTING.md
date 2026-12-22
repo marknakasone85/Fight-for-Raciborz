@@ -1,6 +1,6 @@
 # Playing it through, and telling me what to change
 
-The whole story can be played now, phase 0 to phase 9, about **four hours** if you play every stage once. This page is for the first real play-through.
+The whole story can be played now, phase 0 to phase 9, thirty-four stages. (The computer player, who never stops to look at anything, needs a little under two hours of game time; you'll want longer.) This page is for the first real play-through.
 
 ## Start
 1. Double-click **Play Racibórz.command**.
@@ -47,4 +47,5 @@ A picture helps: **Cmd+Shift+4** on a Mac, then drop it into the chat.
 - People don't have voices, only subtitles.
 - The pre-war town is today's real buildings with townhouses where the concrete blocks stand; which house looked like what in 1920 is a guess.
 - The arboretum, the hedge maze, the brewery and the springs of Obora are planned but not in.
+- Today's planters, lamps and benches are still on the Rynek in 1920 and 1945.
 - It needs Godot to run; there's no ready-made app to hand to somebody yet.
