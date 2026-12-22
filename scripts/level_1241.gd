@@ -128,6 +128,10 @@ func _stage(s: int) -> void:
 			_everyone("The captain", "Take a bow, everybody, and get up on the platforms." if s == 3 else "They're coming back, and this time he's with them. Look: the one with the red plume.")
 
 
+func _cast_at(stage: Variant) -> Vector3:          # (the second stage begins on the Rynek, but you get up by the last of the people)
+	return paths.place(paths.nearest(Vector3(-5, 0, 40))) if typeof(stage) == TYPE_INT and stage == 2 else super(stage)
+
+
 func _home() -> Vector3:
 	var s: int = view["stage"]
 	var at := Vector2(-5, 40) if s < 2 else Vector2(84, -405)

@@ -17,9 +17,13 @@ static var _flags := {}
 
 
 func setup(kind: String, foe_: bool) -> void:
+	named(TAGS[kind], kind, foe_)
+
+
+## [name, what they are, flag]
+func named(q: Array, kind := "", foe_ := false) -> void:
 	who = kind
 	foe = foe_
-	var q: Array = TAGS[kind]
 	var y := 0.0
 	for l: Array in [[q[1], 30, Color(1, 1, 1, 0.9)], [q[0], 46, Color(1.0, 0.45, 0.36) if foe else Color(1.0, 0.86, 0.42)]]:
 		if str(l[0]) == "":

@@ -76,7 +76,8 @@ func _init() -> void:
 	GATE_FACE = Vector3.LEFT
 	RAM_SPOT = Vector3(108.0, 0, -417.4)
 	GATE_SOUND = Vector3(103.4, 3, -417.4)
-	GATE_GONE = ["The captain", "The barricade's gone! Hold them in the yard!"]
+	HELPER = "Captain Sowa"
+	GATE_GONE = ["Captain Sowa", "The barricade's gone! Hold them in the yard!"]
 	FOOD_HINT = "somebody always has soup: the church door, the sergeant, the castle kitchen"
 	CARRY_STAGES = []
 	WELL = Vector2(47.0, -431.0)
@@ -238,7 +239,7 @@ func _stage(s: int) -> void:
 		3:
 			for q: Vector2 in [Vector2(200, -349), Vector2(195, -344)]:
 				_spawn("trooper", q, 0.3).post = Vector3(q.x, 0, q.y)
-			_everyone("The engineer", "Orders: when they reach the roundabout, the bridge goes up. Get across, all of you.")
+			_everyone("Lieutenant Rak", "Orders: when they reach the roundabout, the bridge goes up. Get across, all of you.")
 		4:
 			for q: Vector2 in [Vector2(86, -419.5), Vector2(86, -415.5), Vector2(60, -384), Vector2(40, -380)]:
 				_spawn("trooper", q, 0.3).post = Vector3(q.x, 0, q.y)
@@ -247,7 +248,7 @@ func _stage(s: int) -> void:
 			for i in 12:
 				var f := _spawn("man" if i % 2 == 0 else "woman", Vector2(48, -420), 9.0)
 				f.post = f.global_position
-			_everyone("The captain", "I've lost six cities. I'm not good at this. But this one has walls.")
+			_everyone("Captain Sowa", "I've lost six cities. I'm not good at this. But this one has walls.")
 
 
 func _home() -> Vector3:
@@ -656,7 +657,7 @@ func _bridge(dt: float) -> void:
 	elif _step == 2:
 		_step = 3
 		_t = 0.0
-		_everyone("The engineer", "Leave those! ... She won't move, will she. Fine. Fine! Take them off, and be quick about it. Red wires first.")
+		_everyone("Lieutenant Rak", "Leave those! ... She won't move, will she. Fine. Fine! Take them off, and be quick about it. Red wires first.")
 		_show({"goal": "Take the four charges off the bridge", "mark": null})
 		_wave({"soldier": 3}, RONDO + Vector2(170, 14), 8.0)
 		_gates_t = _all + 25.0
@@ -669,7 +670,7 @@ func _bridge(dt: float) -> void:
 		if ch.count(true) == 4:
 			_step = 4
 			_t = 0.0
-			_everyone("The engineer", "Then we hold it. Here they come, with the car!")
+			_everyone("Lieutenant Rak", "Then we hold it. Here they come, with the car!")
 			_show({"goal": "Hold the bridge"})
 			_wave({"soldier": 6}, RONDO + Vector2(150, 18), 8.0)
 			_spawn("scout", RONDO + Vector2(190, 14), 2.0)
@@ -690,7 +691,7 @@ func _gate_stage() -> void:
 		view["gate"] = maxf(0.0, _gate / GATE_HP)
 	if _step == 0:
 		_step = 1
-		_arm_everybody("ukm", ["The captain", "There's one machine gun and not much for it. Short bursts. The barricade's in the gate; the sandbags hold the south."])
+		_arm_everybody("ukm", ["Captain Sowa", "There's one machine gun and not much for it. Short bursts. The barricade's in the gate; the sandbags hold the south."])
 		_show({"goal": "Get ready: the armoury and the kitchen are in the yard", "mark": [62.6, -393.6]})
 	elif _step == 1:
 		_note("They'll try before dawn: %d" % maxi(0, int(50.0 - _t)))
@@ -705,13 +706,13 @@ func _gate_stage() -> void:
 	elif _step == 2 and (_t > 100.0 or (_t > 10.0 and _foes() <= 2)):
 		_step = 3
 		_t = 0.0
-		_everyone("The captain", "Mortars! Keep moving, don't bunch up. And here's the car: let it come close, it's blind on its sides.")
+		_everyone("Captain Sowa", "Mortars! Keep moving, don't bunch up. And here's the car: let it come close, it's blind on its sides.")
 		_wave({"soldier": 6}, RONDO, 7.0)
 		_spawn("scout", RONDO + Vector2(12, 4), 2.0)
 	elif _step == 3 and (_t > 120.0 or (_t > 10.0 and _foes() <= 2)):
 		_step = 4
 		_t = 0.0
-		_everyone("The captain", "The last of them. Hold on: it's nearly light.")
+		_everyone("Captain Sowa", "The last of them. Hold on: it's nearly light.")
 		_wave({"soldier": 6}, RONDO + Vector2(0, 30), 8.0)
 	elif _step == 4 and _t > 10.0 and (_foes() == 0 or _t > 200.0):
 		_step = 50
@@ -730,7 +731,7 @@ func _gate_stage() -> void:
 		_ring()
 		if _t > 12.0 and not view.has("count"):
 			_show({"count": 1})
-			_everyone("The captain", "Four hundred mouths. Food for five days. ... Who here can grow a potato?")
+			_everyone("Captain Sowa", "Four hundred mouths. Food for five days. ... Who here can grow a potato?")
 		if _t > 22.0:
 			_step = 52
 			_t = 0.0

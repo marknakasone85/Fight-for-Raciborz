@@ -189,7 +189,7 @@ func _stage(s: int) -> void:
 			for i in 16:                                    # the people inside
 				var f := _spawn("man" if i % 2 == 0 else "woman", CAMP + Vector2(randf_range(-30, 30), randf_range(-25, 25)), 0.5)
 				f.post = f.global_position
-			_everyone("The captain", "They've got four hundred of ours behind that wire, and they think we're too scared to come out. Bring them home.")
+			_everyone("Captain Sowa", "They've got four hundred of ours behind that wire, and they think we're too scared to come out. Bring them home.")
 		2:
 			for q: Vector2 in [Vector2(118, -405), Vector2(118, -430), Vector2(90, -380)]:
 				_spawn("trooper", q, 0.5).post = Vector3(q.x, 0, q.y)

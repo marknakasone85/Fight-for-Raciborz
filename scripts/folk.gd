@@ -19,6 +19,7 @@ const UNI := {
 	"akinji": {"coat": Color(0.26, 0.40, 0.36), "legs": Color(0.72, 0.66, 0.54), "hem": 0.52, "hat": "turban", "arm": "szabla", "sash": Color(0.72, 0.20, 0.14), "skin": Color(0.68, 0.48, 0.35), "beard": true},
 	"sipahi": {"coat": Color(0.52, 0.36, 0.14), "legs": Color(0.50, 0.12, 0.12), "hem": 0.50, "hat": "turban", "arm": "spear", "sash": Color(0.20, 0.34, 0.56), "skin": Color(0.68, 0.48, 0.35), "beard": true},
 	"pasha": {"coat": Color(0.14, 0.36, 0.24), "legs": Color(0.60, 0.12, 0.12), "hem": 0.16, "hat": "turban", "arm": "mace", "sash": Color(0.84, 0.66, 0.22), "cloak": Color(0.62, 0.10, 0.12), "plume": true, "skin": Color(0.68, 0.48, 0.35), "beard": true},
+	"king": {"coat": Color(0.60, 0.07, 0.10), "legs": Color(0.80, 0.66, 0.30), "hem": 0.20, "hat": "kolpak", "arm": "szabla", "sash": Color(0.88, 0.70, 0.26), "cuff": Color(0.86, 0.68, 0.26), "cloak": Color(0.36, 0.05, 0.12), "tash": true},          # Jan III Sobieski
 	"hussar": {"coat": Color(0.62, 0.09, 0.11), "legs": Color(0.62, 0.09, 0.11), "hem": 0.62, "hat": "szyszak", "arm": "kopia", "plate": true, "cloak": Color(0.66, 0.50, 0.24)},
 	"grenadier": {"gaiter": Color(0.10, 0.10, 0.10), "coat": Color(0.12, 0.33, 0.18), "legs": Color(0.82, 0.80, 0.74), "hem": 0.60, "hat": "mitre", "arm": "musket", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.64, 0.12, 0.12)},
 	"prussian": {"gaiter": Color(0.10, 0.10, 0.10), "coat": Color(0.08, 0.16, 0.44), "legs": Color(0.84, 0.82, 0.76), "hem": 0.58, "hat": "tricorne", "arm": "musket", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.70, 0.14, 0.12)},
@@ -1211,6 +1212,12 @@ static func _uni_hat(h: SurfaceTool, k: String, coat: Color, hair: Color) -> voi
 		"mitre":                                         # a grenadier's cap with a brass front
 			_loft(h, [_y(0.170, 0.104, 0.114, Color(0.62, 0.12, 0.12)), _y(0.225, 0.104, 0.114, Color(0.62, 0.12, 0.12)), _y(0.36, 0.062, 0.066, Color(0.13, 0.27, 0.17)), _y(0.46, 0.012, 0.014, white)], 12)
 			_loft(h, [[Vector3(0, 0.18, -0.118), Vector3(0.092, 0, 0), Vector3(0, 0, -0.008), Color(0.82, 0.64, 0.26, 0.5)], [Vector3(0, 0.34, -0.092), Vector3(0.066, 0, 0), Vector3(0, 0, -0.008), Color(0.82, 0.64, 0.26, 0.5)], [Vector3(0, 0.46, -0.048), Vector3(0.012, 0, 0), Vector3(0, 0, -0.008), Color(0.82, 0.64, 0.26, 0.5)]], 8)
+		"kolpak":                                        # the King's: a broad band of dark fur, a crimson top, a heron's feather in a jewel
+			var c := Color(0.62, 0.08, 0.11)
+			_loft(h, [_y(0.165, 0.112, 0.122, FUR.darkened(0.35)), _y(0.200, 0.130, 0.140, FUR.darkened(0.2)), _y(0.255, 0.128, 0.138, FUR.darkened(0.25)), _y(0.275, 0.104, 0.112, FUR.darkened(0.35))], 14)
+			_loft(h, [_y(0.265, 0.104, 0.112, c), _y(0.325, 0.088, 0.096, c), _y(0.345, 0.016, 0.018, c.darkened(0.1))], 14)
+			_ball(h, Vector3(0.0, 0.245, -0.142), Vector3(0.020, 0.024, 0.010), Color(0.92, 0.74, 0.28, 0.5), 8)
+			_loft(h, [_y(0.25, 0.008, 0.006, white, 0.0, -0.140), _y(0.40, 0.030, 0.010, white, 0.02, -0.130), _y(0.50, 0.005, 0.004, white, 0.05, -0.110)], 7)
 		"bicorne":                                       # Napoleon's soldiers': worn across, a cockade; an officer's has a plume
 			var b := Color(0.07, 0.07, 0.08)
 			_loft(h, [_y(0.190, 0.106, 0.116, b), _y(0.260, 0.096, 0.104, b), _y(0.290, 0.030, 0.034, b)], 12)

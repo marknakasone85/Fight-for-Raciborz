@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Between the stages (asked: lots of cut-scenes, with the history, the key people and the buildings): the camera flies over
-## the real town while a few lines say what happened here. Space, Enter or a click skips it. Each level gives its shots in CUTS.
+## the real town while a few lines say what happened here. Space, Enter or a click goes on to the next picture, Esc skips them all. Each level gives its shots in CUTS.
 ## A shot: {"from": Vector3, "to": Vector3, "look": Vector3, "look2": Vector3 (optional), "secs": float, "title": "", "text": ""}
 
 const Words := preload("res://scripts/data/words.gd")
@@ -10,12 +10,14 @@ signal done
 var town: Node3D
 var playing := false
 var _cam := Camera3D.new()
+var _lamp := OmniLight3D.new()
 var _top := ColorRect.new()
 var _bottom := ColorRect.new()
 var _title := Label.new()
 var _text := Label.new()
 var _skip := Label.new()
-var _stop := false
+var _stop := false                # Esc: all of it
+var _next := false                # Space: on to the next picture
 var _tween: Tween
 
 
@@ -52,10 +54,16 @@ func _ready() -> void:
 	_title.modulate = Color(1.0, 0.92, 0.80)
 	_text.modulate = Color(0.92, 0.92, 0.92)
 	_skip.modulate = Color(1, 1, 1, 0.45)
-	_skip.text = Words.of("Space: skip")
+	_skip.text = Words.of("Space: the next picture      Esc: skip them all")
 	_cam.fov = 60.0
 	_cam.far = 4000.0
 	town.add_child(_cam)
+	_lamp.light_energy = 1.1                           # (a close look at somebody, by night too)
+	_lamp.light_color = Color(1.0, 0.90, 0.76)
+	_lamp.omni_range = 7.0
+	_lamp.position = Vector3(-0.7, 0.5, 0.0)
+	_lamp.visible = false
+	_cam.add_child(_lamp)
 
 
 ## Plays the shots one after another, then gives the camera back
@@ -66,7 +74,7 @@ func play(shots: Array) -> void:
 	playing = true
 	_stop = false
 	visible = true
-	_skip.text = Words.of("Space: skip")
+	_skip.text = Words.of("Space: the next picture      Esc: skip them all")
 	var w: Node3D = town.walker
 	w.process_mode = Node.PROCESS_MODE_DISABLED
 	var hud_on: bool = town.hud.visible
@@ -75,7 +83,9 @@ func play(shots: Array) -> void:
 	for s: Dictionary in shots:
 		if _stop:
 			break
+		_next = false
 		await _shot(s)
+	_lamp.visible = false
 	_cam.current = false
 	w.cam.current = true
 	w.process_mode = Node.PROCESS_MODE_INHERIT
@@ -91,6 +101,7 @@ func _shot(s: Dictionary) -> void:
 	var la: Vector3 = s["look"]
 	var lb: Vector3 = s.get("look2", la)
 	var secs: float = s.get("secs", 7.0)
+	secs = maxf(secs * 1.1, 3.2 + Words.of(s.get("text", "")).length() * 0.056)          # (long enough to read: asked)
 	_title.text = Words.of(s.get("title", ""))
 	_text.text = Words.of(s.get("text", ""))
 	_title.modulate.a = 0.0
@@ -99,19 +110,20 @@ func _shot(s: Dictionary) -> void:
 	fade.tween_property(_title, "modulate:a", 1.0, 0.8)
 	fade.parallel().tween_property(_text, "modulate:a", 1.0, 1.2)
 	var t := 0.0
-	var them: Node3D = null                                 # "who": a close look at somebody in the level, wherever they stand (they may still be on their way over the Wi-Fi)
-	while s.has("who") and them == null and t < 2.5 and not _stop:
+	var them: Node3D = s["node"] if is_instance_valid(s.get("node")) else null                                 # "who": a close look at somebody in the level, wherever they stand (they may still be on their way over the Wi-Fi)
+	while s.has("who") and them == null and t < 2.5 and not _stop and not _next:
 		for f: Node3D in town.level.fighters.values():
 			if is_instance_valid(f) and f.kind == s["who"]:
 				them = f
 		if them == null:
 			await get_tree().process_frame
 			t += get_process_delta_time()
+	_lamp.visible = is_instance_valid(them)
 	t = 0.0
-	while t < secs and not _stop:
+	while t < secs and not _stop and not _next:
 		var k := smoothstep(0.0, 1.0, t / secs)
 		if is_instance_valid(them):                         # from the side, round to the front, and a little nearer
-			var fwd := -Basis(Vector3.UP, them.yaw).z
+			var fwd := -Basis(Vector3.UP, them.yaw if "yaw" in them else them.rotation.y).z
 			var side := fwd.cross(Vector3.UP)
 			a = them.global_position + fwd * 3.3 + side * 1.7 + Vector3.UP * 1.35
 			b = them.global_position + fwd * 2.3 - side * 0.55 + Vector3.UP * 1.72
@@ -128,6 +140,9 @@ func _shot(s: Dictionary) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if not playing:
 		return
-	if (e is InputEventKey and e.pressed and e.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]) or (e is InputEventMouseButton and e.pressed):
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
 		_stop = true
+		get_viewport().set_input_as_handled()
+	elif (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]) or (e is InputEventMouseButton and e.pressed):
+		_next = true
 		get_viewport().set_input_as_handled()

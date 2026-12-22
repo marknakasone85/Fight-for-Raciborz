@@ -156,9 +156,9 @@ func _stage(s: int) -> void:
 			sc.hunt = false
 			_scout = sc.id
 			_patrol_i = 1
-			_everyone("The captain", "Who here can grow a potato? ... You. Your uncle had an allotment, didn't he? Take the handcart and your neighbour. Bring back what grows.")
+			_everyone("Captain Sowa", "Who here can grow a potato? ... You. Your uncle had an allotment, didn't he? Take the handcart and your neighbour. Bring back what grows.")
 			if _cart_load().has("medicine"):
-				_everyone("The castle's doctor", "You brought the medicine off that train. Take two of these with you, then, and don't be proud about using them.")
+				_everyone("Doctor Lis", "You brought the medicine off that train. Take two of these with you, then, and don't be proud about using them.")
 			if _cart_load().has("blankets"):
 				_everyone("A grandmother in the castle hall", "Eleven of us slept under your blankets. Here's a flask of tea for the road. No, take it.")
 		2:
@@ -175,7 +175,7 @@ func _stage(s: int) -> void:
 				var co := _spawn("trooper", GARDENS + Vector2(5, -5), 0.5)
 				co.post = co.global_position
 				_everyone("A corporal from the castle", "You're the one who put the ammunition on the cart? Then this magazine's yours, really. I'll come and spend it with you.")
-			_everyone("Your neighbour", "Listen. Doors. They're going through the huts, hut by hut. Eight of them. We know these lanes and they don't.")
+			_everyone("Mr Zenek", "Listen. Doors. They're going through the huts, hut by hut. Eight of them. We know these lanes and they don't.")
 
 
 ## The three things from the last train's handcart (the Fall remembers them), or flour, potatoes and medicine
@@ -309,7 +309,7 @@ func _across(_dt: float) -> void:
 				_patrol_i = (_patrol_i + 1) % PATROL.size()
 			if sc.target != 0 and sc.target > 0:          # it's seen you
 				sc.hunt = true
-				_everyone("Your neighbour", "It's seen us! Get behind something!")
+				_everyone("Mr Zenek", "It's seen us! Get behind something!")
 				_wave({"soldier": 2}, Vector2(sc.global_position.x, sc.global_position.z), 4.0)
 	if lead != Vector3.INF and Vector2(lead.x, lead.z).distance_to(GARDENS) < 22.0 and _step == 1:
 		_step = 2
@@ -352,7 +352,7 @@ func _gardens(dt: float) -> void:
 				for id: int in fighters:
 					if fighters[id].kind == "soldier":
 						fighters[id].hunt = true
-				_everyone("Your neighbour", "They've seen us! Use the hedges!")
+				_everyone("Mr Zenek", "They've seen us! Use the hedges!")
 				_gates_t = _all + 12.0
 				if _cart_load().has("radio"):                  # (the radio from the train: you hear them calling for help, and there's time)
 					_gates_t = _all + 40.0
@@ -360,7 +360,7 @@ func _gardens(dt: float) -> void:
 		if _alerted and _gates_t > 0.0 and _gates_t < _all:          # the shooting brings more of them up the road
 			_gates_t = -1.0
 			_wave({"soldier": 4}, Vector2(-470, 390), 6.0)
-			_everyone("Your neighbour", "More of them, from the road! By the water butts, quick!")
+			_everyone("Mr Zenek", "More of them, from the road! By the water butts, quick!")
 		_note("%d of them" % _enemies())
 		if _t > 5.0 and _enemies() == 0 and _gates_t < 0.0:          # (the ones from the road too)
 			_step = 2
@@ -396,7 +396,7 @@ func _gardens(dt: float) -> void:
 			_t = 0.0
 			_purse(20, "A home")
 			_show({"goal": "", "mark": null})
-			_everyone("Your neighbour", "Somebody's got an accordion. Sit down. Eat. Nobody's going to hurry you today.")
+			_everyone("Mr Zenek", "Somebody's got an accordion. Sit down. Eat. Nobody's going to hurry you today.")
 	elif _step == 3 and _t > 8.0:
 		_step = 4
 		_t = 0.0

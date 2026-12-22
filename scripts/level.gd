@@ -162,6 +162,57 @@ func _exit_tree() -> void:
 	paths.finish()
 
 
+# ------------------------------------------------------------------ the people of the story (data/cast.gd): standing by, with their names over their heads
+const Cast := preload("res://scripts/data/cast.gd")
+const Tag := preload("res://scripts/nametag.gd")
+var _cast: Array = []             # [who they are (cast.gd's line), the figure]
+
+## Where they stand round: where you begin, or the feast
+func _cast_at(stage: Variant) -> Vector3:
+	return _home() if typeof(stage) == TYPE_INT or _crowd_at() == Vector2.INF else Vector3(_crowd_at().x, town.floor_at(_crowd_at().x, _crowd_at().y), _crowd_at().y)
+
+
+func _bring_cast(stage: Variant) -> void:
+	for q: Array in _cast:
+		if is_instance_valid(q[1]):
+			q[1].queue_free()
+	_cast.clear()
+	var l: Array = Cast.here(NAME, stage)
+	var home := _cast_at(stage)
+	var given: Array = view["mark"] if view["mark"] != null else []
+	var look := Vector2(given[0] - home.x, given[1] - home.z).angle() if given.size() == 2 else 0.9
+	for i in l.size():
+		var best := home
+		for k in 24:                         # a few steps away, off to the side of where you're going, where there's room and nobody's shop
+			var a := look + (0.9 + 0.55 * i) * (1.0 if k % 2 == 0 else -1.0) + 0.35 * float(k / 2)
+			var at := paths.place(paths.nearest(home + Vector3(cos(a), 0, sin(a)) * (5.0 + 0.8 * float(k % 5))))
+			var free: bool = paths.open(at) and town.walker.fits(at) and at.distance_to(home) > 3.0 and not town.walker._wall_between(home + Vector3.UP * 1.2, at + Vector3.UP * 1.2)
+			for q: Array in _cast:
+				free = free and q[1].position.distance_to(at) > 2.2
+			for s: String in SHOPS:
+				free = free and SHOPS[s]["at"].distance_to(Vector2(at.x, at.z)) > 3.0
+			if free:
+				best = at
+				break
+		if best == home:
+			continue
+		var f := _stand(l[i][2], Vector2(best.x, best.z), rad_to_deg(atan2(home.x - best.x, -(home.z - best.z))), 7 + absi(hash(l[i][0])) % 90)
+		var t := Tag.new()
+		f.add_child(t)
+		t.named([l[i][0], l[i][1], l[i][3]])
+		t.position.y = 2.35
+		_cast.append([l[i], f])
+
+
+## A stage's cut-scene, and then a close look at each of them
+func _with_cast(shots: Array) -> Array:
+	var out := shots.duplicate()
+	for q: Array in _cast:
+		if q[0][4] != "":
+			out.append({"node": q[1], "from": Vector3.ZERO, "to": Vector3.ZERO, "look": Vector3.ZERO, "secs": 6.0, "title": "%s, %s" % [Tag.Words.of(q[0][0]), Tag.Words.of(q[0][1])], "text": q[0][4]})
+	return out
+
+
 func _host() -> bool:
 	return not Net.is_online() or multiplayer.is_server()
 
@@ -1092,6 +1143,11 @@ static func _arrow_mesh() -> Mesh:
 
 
 func _strike(who: int, id: int, arm: int, from: Vector3, head: bool) -> void:
+	if fighters.has(id) and not fighters[id].down and int(fighters[id].d["side"]) == 0 and not fighters[id].kind in ["horse", "cart", "deer", "goat"] and arm != TRAMPLE:
+		if _ours_t < Time.get_ticks_msec():          # (nobody of yours is ever hurt by you; but you should know)
+			_ours_t = Time.get_ticks_msec() + 5000
+			_tell(who, "", "That's one of ours! Enemies have a red arrow over them.")
+		return
 	if not fighters.has(id) or fighters[id].down or fighters[id].d["side"] == 0:
 		return
 	var f: Fighter = fighters[id]
@@ -1218,6 +1274,7 @@ func _all_off() -> void:
 
 ## Wrecks and their fires, gone
 var _tries := 0
+var _ours_t := 0
 var _beaten := 0                   # how often this stage has been lost
 var _again := false
 var _face_it := 0
@@ -1693,11 +1750,13 @@ func _seen(was: Dictionary) -> void:
 		_loyal(5)
 	if view["party"] and not was["party"]:
 		_loyal(15)
+	if view["stage"] != was["stage"] or (view["party"] and not was["party"]):
+		_bring_cast("end" if view["party"] else int(view["stage"]))
 	if view["stage"] != was["stage"]:
 		var s: int = view["stage"]
 		if _cuts() and CUTS.has(s):
 			cut.done.connect(func() -> void: screen.title("%d.  %s" % [s, STAGES[s]], SUBTITLES[s]), CONNECT_ONE_SHOT)
-			cut.play(CUTS[s])
+			cut.play(_with_cast(CUTS[s]))
 		else:
 			screen.title("%d.  %s" % [s, STAGES[s]], SUBTITLES[s])
 		for k: String in _keepers:
@@ -1716,7 +1775,7 @@ func _seen(was: Dictionary) -> void:
 	if view["party"] and not was["party"]:
 		if _cuts() and CUTS.has("end"):
 			cut.done.connect(_feast, CONNECT_ONE_SHOT)
-			cut.play(CUTS["end"])
+			cut.play(_with_cast(CUTS["end"]))
 		else:
 			_feast()
 		if _crowd_at() != Vector2.INF:

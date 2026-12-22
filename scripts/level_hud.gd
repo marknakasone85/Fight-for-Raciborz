@@ -617,7 +617,57 @@ func _look_round(dt: float) -> void:
 
 
 ## A diamond over each of them with how far it is; an arrow at the edge of the screen when it's behind you or to the side
+## A red arrow over every enemy you can see (asked: it was hard to tell them from the townspeople). Filled: he's after you; hollow: he hasn't noticed you yet. Settings can switch them off.
+var _in_sight := {}               # enemy -> until when (ms) he counts as seen
+var _turn_of := 0
+func _look_for() -> void:
+	var ids: Array = level.fighters.keys()
+	var eye: Vector3 = level.town.walker.cam.global_position
+	var now := Time.get_ticks_msec()
+	for n in mini(5, ids.size()):                      # a few a frame, in turn
+		_turn_of = (_turn_of + 1) % ids.size()
+		var f: Node3D = level.fighters[ids[_turn_of]]
+		if is_instance_valid(f) and not f.down and int(f.d["side"]) == 1 and f.kind != "fieldgun":
+			var d: float = f.global_position.distance_to(eye)
+			if d < 130.0 and (level.sees(eye, f.heart()) or level.sees(eye, f.heart() + Vector3.UP * 0.55)):
+				_in_sight[ids[_turn_of]] = now + 900
+	for id: int in _in_sight.keys():
+		if _in_sight[id] < now or not level.fighters.has(id):
+			_in_sight.erase(id)
+
+
+func _draw_arrows() -> void:
+	if not bool(Profile.data.get("arrows", true)) or level.view["party"] or level.down or level.shop != "":
+		return
+	_look_for()
+	var cam: Camera3D = level.town.walker.cam
+	for id: int in _in_sight:
+		var f: Node3D = level.fighters[id]
+		if not is_instance_valid(f) or f.down:
+			continue
+		var tall := 1.05 + (0.75 if f.folk.riding else 0.0) + (1.45 if f.kind == "robot" else (1.7 if f.kind in ["tank", "armcar", "scout", "hydrant"] else 0.0)) + (0.45 if is_instance_valid(f.tag) else 0.0)
+		var p: Vector3 = f.heart() + Vector3.UP * tall
+		if cam.is_position_behind(p):
+			continue
+		var q := cam.unproject_position(p)
+		if not Rect2(Vector2.ZERO, _aim.size).grow(-6.0).has_point(q):
+			continue
+		var d: float = f.global_position.distance_to(cam.global_position)
+		var r := clampf(150.0 / maxf(d, 1.0) + 6.5, 8.0, 21.0)
+		q.y -= 2.0 * absf(sin(Time.get_ticks_msec() * 0.005 + id)) + r
+		var head := PackedVector2Array([q + Vector2(0, r), q + Vector2(-r, -r * 0.25), q + Vector2(-r * 0.42, -r * 0.25), q + Vector2(-r * 0.42, -r * 1.05), q + Vector2(r * 0.42, -r * 1.05), q + Vector2(r * 0.42, -r * 0.25), q + Vector2(r, -r * 0.25)])
+		var line := head.duplicate()
+		line.append(head[0])
+		if not f.has_meta("calm") and (f.hunt or f.target != 0 or not level._host()):
+			_aim.draw_colored_polygon(head, Color(0.95, 0.08, 0.06, 0.95))
+			_aim.draw_polyline(line, Color(1, 1, 1, 0.95), 1.6, true)
+		else:
+			_aim.draw_colored_polygon(head, Color(0.25, 0.0, 0.0, 0.35))
+			_aim.draw_polyline(line, Color(1.0, 0.22, 0.16, 0.95), 2.2, true)
+
+
 func _draw_aim() -> void:
+	_draw_arrows()
 	var t: Node3D = level.town
 	var cam: Camera3D = t.walker.cam
 	var box := _aim.size

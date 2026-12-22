@@ -44,6 +44,13 @@ func _ready() -> void:
 		lines[q[5]] = "atlas"
 	for t: String in preload("res://scripts/marks.gd").NAMES.values() + ["Enemy", "On your side", "One of ours: don't shoot"]:
 		lines[t] = "marks"
+	for l: Dictionary in preload("res://scripts/data/cast.gd").OF.values():
+		for a: Array in l.values():
+			for q: Array in a:
+				for t: String in [q[0], q[1], q[4]]:
+					if not Words.PL.has(t) and t != "":
+						print("BAD  no Polish (cast): %s" % t.left(90))
+						bad += 1
 	for q: Array in preload("res://scripts/menu.gd").LEVELS:
 		lines[q[0]] = "menu"
 		for t: String in q[3]:
