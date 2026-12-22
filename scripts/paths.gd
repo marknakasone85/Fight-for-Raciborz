@@ -37,21 +37,22 @@ func setup(t: Node3D, blocks: Array, area := Rect2(), cell_ := 0.0) -> void:
 	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	grid.jumping_enabled = true
 	grid.update()
-	var im: Image = town.picture("solid", "1241") if not today else town.picture("pic3", "centre")          # (today: the houses' footprints)
+	var im: Image = town.picture("solid", "1241") if not today else town.picture("pic3", town.map)          # (today: the houses' footprints)
 	im.convert(Image.FORMAT_L8)
 	var px := im.get_data()
 	var s := im.get_width()
-	var k_ := s / 2400.0                  # pixels a metre
+	var hf: float = town.half
+	var k_ := s / (2.0 * hf)              # pixels a metre
 	var wet: float = town.river + 0.55
 	for j in H:
 		var z := Z0 + (j + 0.5) * CELL
-		var b := int((z + 1200.0) * k_)
+		var b := int((z + hf) * k_)
 		for i in W:
 			var x := X0 + (i + 0.5) * CELL
-			var a := int((x + 1200.0) * k_)
+			var a := int((x + hf) * k_)
 			var k := b * s + a
 			var built := px[k] + px[k + 1] + px[k - 1] + px[k + s] + px[k - s] > 90 if not today else px[k] > 110
-			if built or (town.hgt[int((z + 1200.0) / 3.0) * int(town.n) + int((x + 1200.0) / 3.0)] < wet and town.floor_at(x, z) < wet + 1.0):
+			if built or (town.hgt[int((z + hf) / town.cell) * int(town.n) + int((x + hf) / town.cell)] < wet and town.floor_at(x, z) < wet + 1.0):
 				grid.set_point_solid(Vector2i(i, j))
 	if today:                             # ponds stand higher than the river: their water is in the map as 3 m squares
 		var ponds: Array = []

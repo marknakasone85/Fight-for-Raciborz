@@ -29,6 +29,12 @@ func build() -> void:
 		return
 	for p in town.head["parapets"]:
 		_parapet(p)
+	if town.map != "centre":              # another part of the county: only what comes from its own map, no hand-made town
+		if (town.head["parapets"] as Array).size() > 0:
+			_finish(true)
+		_lamps()
+		roofs()
+		return
 	_gateway()
 	_gatehouse()
 	_wall_walk()
@@ -830,13 +836,11 @@ func _lamps() -> void:
 				var p := pts[i] + t * 0.5 + out * 4.6
 				if town.paint(1, 0, p.x, p.z) > 0.6 and town.paint(0, 0, p.x, p.z) < 0.3 and town.paint(0, 1, p.x, p.z) < 0.3 and town.paint(3, 0, p.x, p.z) < 0.1:
 					var at := Vector3(p.x, town.height(p.x, p.z), p.z)
-					if Vector2(p.x + 20, p.z + 10).length() < 330.0:
+					if town.map == "centre" and Vector2(p.x + 20, p.z + 10).length() < 330.0:
 						old_town.append(Transform3D(Basis(Vector3.UP, atan2(-out.z, out.x)), at))
 					else:
 						rest.append(Transform3D(Basis(Vector3.UP, atan2(out.z, -out.x)), at))
-	for q in [[-17, 30], [14, 30], [-18, 2], [18, -8], [-14, -30], [16, -38], [-6, -62], [20, 10]]:
-		old_town.append(Transform3D(Basis(), ground(q[0], q[1])))
-	for q in [[40, -420], [78, -410], [38, -392]]:
+	for q in [[-17, 30], [14, 30], [-18, 2], [18, -8], [-14, -30], [16, -38], [-6, -62], [20, 10], [40, -420], [78, -410], [38, -392]] if town.map == "centre" else []:
 		old_town.append(Transform3D(Basis(), ground(q[0], q[1])))
 	town._many(globes, old_town, 200.0, 320.0)
 	town._many(plain, rest, 200.0, 400.0)

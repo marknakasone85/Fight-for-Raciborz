@@ -101,6 +101,7 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 - Team fights are in: the Whites from the castle against the Reds from the Rynek, with friends on the Wi-Fi (on your own, against the computer's soldiers)
 - Shops, food, and the same gold złoty in every century
 - A side quest about the Polish soldiers who changed sides and helped free Haiti
+- Phase 2, 1648, east of town: the map is ready (Obora, Brzezie, the Ulga canal, the Widok hill: *East of town* on the first screen)
 - Downloads for Mac, Windows and Linux, so nobody needs Godot
 
 The plans are in [ERAS.md](ERAS.md), [STORY.md](STORY.md) and [DESIGN.md](DESIGN.md).

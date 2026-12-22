@@ -52,8 +52,9 @@ func _ready() -> void:
 	add_child(mid)
 	mid.add_child(dot)
 	var s := "W A S D  walk     Shift  run     Space  jump     click  use your weapon     mouse wheel or Q E  change it\nF  fly     H  hide this     Esc  menu\n"
-	for i in town.PLACES.size():
-		s += "\n%d  %s" % [i + 1, town.PLACES[i][0]]
+	var list: Array = town.places()
+	for i in list.size():
+		s += "\n%d  %s" % [i + 1, Words.of(list[i][0])]
 	_help.text = s
 	_pause_menu()
 

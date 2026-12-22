@@ -7,6 +7,11 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 ## Where things are
 - `tools/build_map.py`: material/*.zip (government 3D buildings and topographic data, not committed) -> `data/centre.bin`. Run `python3 -I tools/build_map.py`.
   Game metres: the Rynek is 0,0; x = east, z = south; y = metres above the sea minus 180. The map is 2.4 km across.
+- **Map books:** `--area=east` (79 s) makes `data/east.bin`, 4 km across round Obora, Brzezie and the Widok hill, for phase 2: its metres count from its own middle,
+  which is x 2800, z 1200 of the town's (head "origin"). `AREAS` and `SHEETS` in build_map.py; the town's hand-made parts (Park Roth, the castle yard, the
+  prison wall, 1241) are only built for the centre. In the game `--map=east` (or cfg "map"): `town.map`, `town.places()` (EAST_PLACES); landmarks.gd
+  builds only lamps and roofs there. Height sheets for it: M-34-61-D-a-3-3/-4, D-c-1-1/-2 in material/. Places in it: the Ulga canal ("Kanał Ulgi"),
+  its long bridge (-504,-1258 to -283,-1221), Brzezie's church (403, 807), Widok (1777, 1689), the canal allotments (-520, 310).
 - **Levels** share one engine, `scripts/level.gd` (fighters, guns and blows, shops, food, traps, riding, downs and getting up, rage, blood, every Wi-Fi
   message); each level extends it with its story and fills in GOODS, FOOD, SHOPS, STAGES and the hooks (`_stage`, `_story`, `_use`, `_offer`, `_home`...).
 - **2032** (`LEVEL-2032.md`, phase 9): `scripts/level_pocket.gd`; war_town.gd's camp(), ruin()/rebuild() and table_at(). Fighters drone (flies:

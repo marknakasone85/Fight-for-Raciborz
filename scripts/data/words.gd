@@ -470,6 +470,11 @@ const PL := {
 	"Put the other team down: first to %d": "Pokonaj drugą drużynę: kto pierwszy do %d", "%s against %s. The bridge is between you.": "%s przeciw %s. Między wami jest most.",
 	"%s: %d   ·   %s: %d": "%s: %d   ·   %s: %d", "%s win.": "Wygrywają %s.", "%s win": "Wygrywają %s", "%d to %d": "%d do %d",
 	"%s %d  ·  %s %d   ·   %d:%02d": "%s %d  ·  %s %d   ·   %d:%02d", "%s %d, %s %d.\n\n": "%s %d, %s %d.\n\n", "+45 food, +35 health": "+45 sytości, +35 zdrowia",
+	# ---- the eastern map
+	"The long bridge over the Ulga canal": "Długi most na Kanale Ulgi", "Obora": "Obora", "The canal allotments": "Działki nad kanałem",
+	"The flooded gravel pits": "Zalane żwirownie", "Brzezie, Sts Matthew and Matthias": "Brzezie, kościół św. Mateusza i Macieja", "The Widok hill": "Wzgórze Widok",
+	"The Ulga canal, south": "Kanał Ulgi, na południu",
+	"East of town": "Na wschód od miasta", "Obora, Brzezie, the Widok hill": "Obora, Brzezie, wzgórze Widok",
 }
 
 static var _patterns: Array = []          # [regex, Polish] for the keys with numbers or names in them

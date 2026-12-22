@@ -6,7 +6,8 @@
 > topographic data are already in `material/`; only the ground heights stop about 2 km east of the Rynek. Where things are, in game metres (x east, z south of
 > the Rynek): Obora and the arboretum x 2645 z 40; Brzezie x 3000 z 2179; the Widok hill x 4565 z 2874; Markowice x 3728 z -2241; Ocice x -2962 z 682.
 > The plan: a second map book, `data/east.bin`, made by `tools/build_map.py --area=east`, centred about x 2800 z 1200 and 4 km across (x 800..4800,
-> z -800..3200), in the same game metres as the town so positions never change; phase 2's levels load it instead of the centre. It needs four more 1 m height
+> z -800..3200); phase 2's levels load it instead of the centre. *(Built 22 December: `data/east.bin`; its metres count from its own middle, x 2800 z 1200 of
+> the town's, so Brzezie's church is at 403, 807 there. Walk round it from the first screen.)* It needs four more 1 m height
 > sheets (NMT, 2024) from opendata.geoportal.gov.pl: M-34-61-D-a-3-3 (Obora), M-34-61-D-a-3-4, M-34-61-D-c-1-1 (Brzezie) and M-34-61-D-c-1-2 (Widok),
 > about 37 MB each. Then 1648's look for it: villages where Brzezie's and Obora's old cores are, fields, the forest, and the wagon fort.
 >

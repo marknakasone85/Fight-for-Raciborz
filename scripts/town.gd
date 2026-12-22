@@ -27,6 +27,13 @@ const PLACES := [
 
 var year := 0                    # 0 = today; 1241 = the Mongols; 2027 = today's town at war (phase 0)
 var level_name := ""             # which of LEVELS is being played, if any
+var map := "centre"              # which map book: "centre" (the town) or "east" (Obora, Brzezie, the Widok hill: phase 2), with --map=east
+## Places to jump to in the eastern map (keys 1-9 there), in its own metres: it counts from x 2800, z 1200 of the town's
+const EAST_PLACES := [
+	["The long bridge over the Ulga canal", -545.0, -1265.0, 99.0], ["Obora", -155.5, -1141.0, 120.0], ["The canal allotments", -500.0, 280.0, -135.0],
+	["The flooded gravel pits", -560.0, 560.0, 100.0], ["Brzezie, Sts Matthew and Matthias", 388.0, 778.0, 153.0], ["The Widok hill", 1777.0, 1689.0, -60.0],
+	["The Ulga canal, south", -1100.0, 1300.0, 0.0],
+]
 var head := {}
 var old := {}                    # what data/1241.bin says
 var era: Node3D                  # in a level: scripts/old_town.gd in 1241, scripts/war_town.gd in 2027
@@ -67,6 +74,9 @@ func _ready() -> void:
 				level_name = k
 	if level_name != "":
 		year = LEVELS[level_name][0]
+	map = str(Settings.arg("map", Net.cfg.get("map", "centre")))
+	if not map in ["centre", "east"] or year == 1241:
+		map = "centre"
 	_read()
 	_tick("_read()")
 	_start_ground()
@@ -85,7 +95,8 @@ func _ready() -> void:
 	if year != 1241:
 		_rails()
 		_huts()
-		_street_things()
+		if map == "centre":
+			_street_things()
 	var marks := Landmarks.new()
 	marks.town = self
 	add_child(marks)
@@ -172,14 +183,19 @@ func set_gold(n_: int) -> void:
 	hud.gold(gold)
 
 
+func places() -> Array:
+	return PLACES if map == "centre" else EAST_PLACES
+
+
 func go_to(i: int) -> void:
-	var p: Array = PLACES[posmod(i, PLACES.size())]
+	var list := places()
+	var p: Array = list[posmod(i, list.size())]
 	walker.place(Vector3(p[1], height(p[1], p[2]) + 0.3, p[2]), -deg_to_rad(p[3]))
 
 
 # ------------------------------------------------------------------ the map file
 func _read() -> void:
-	head = _open("centre")
+	head = _open(map)
 	if year == 1241:
 		old = _open("1241")
 	if head.is_empty() or (year == 1241 and old.is_empty()):
@@ -215,8 +231,10 @@ func _open(book: String) -> Dictionary:
 	return JSON.parse_string(b.slice(8, 8 + ln).get_string_from_utf8())
 
 
-func _part(key: String, book := "centre") -> PackedByteArray:
-	var t: Array = (head if book == "centre" else old)["toc"][key]
+func _part(key: String, book := "") -> PackedByteArray:
+	if book == "":
+		book = map
+	var t: Array = (old if book == "1241" else head)["toc"][key]
 	var from: int = _books[book][1] + int(t[0])
 	return (_books[book][0] as PackedByteArray).slice(from, from + int(t[1]))
 
@@ -286,7 +304,7 @@ func driven(w: CharacterBody3D, _dt: float) -> void:
 ## Where your feet are: the ground, or the planks of the bridge to the castle
 func floor_at(x: float, z: float) -> float:
 	var y := height(x, z)
-	if x > 170.0 and x < 220.0 and z > -360.0 and z < -255.0:
+	if map == "centre" and x > 170.0 and x < 220.0 and z > -360.0 and z < -255.0:          # (the town's bridge to the castle)
 		var pts: Array = head["decks"][0]["pts"]
 		for i in pts.size() - 1:
 			var a := Vector2(pts[i][0], pts[i][2])
@@ -418,7 +436,7 @@ func _houses() -> void:
 	roofs.set_shader_parameter("noise_tex", _noise)
 	for m in [walls, roofs]:
 		m.set_shader_parameter("snow", 1.0 if year == 1241 else 0.0)
-	var book := "centre" if year != 1241 else "1241"
+	var book := map if year != 1241 else "1241"
 	var body := StaticBody3D.new()
 	for key: String in (head if year != 1241 else old)["toc"]:
 		if not (key.begins_with("wall_") or key.begins_with("roof_")):
@@ -1006,6 +1024,9 @@ func _shots(folder: String) -> void:
 		["friends", -6, 41.2, 1.6, 180, -4], ["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],
 		["arm4", -14, 34, 1.66, 12, -2, 4], ["arm5", -14, 34, 1.66, 12, -2, 5], ["arm6", -14, 34, 1.66, 12, -2, 6], ["arm7", -14, 34, 1.66, 12, -2, 7],
 	]
+	if map == "east":                      # the eastern map: its own places
+		list = [["e_bridge", -545, -1265, 1.7, 99, 1], ["e_canal", -470, -1150, 25.0, 200, -18], ["e_allotments", -500, 280, 1.7, -135, 2], ["e_pits", -330, 470, 6.0, -100, -4],
+			["e_brzezie", 388, 778, 1.7, 153, 12], ["e_widok", 1700, 1600, 1.8, 120, -1], ["e_from_widok", 1765, 1674, 12.0, -60, -6], ["e_air", 600, -400, 220.0, 225, -32], ["e_obora", -220, -1200, 1.7, 100, 2]]
 	if Settings.has_arg("audit"):          # random spots on real streets, looking along them: --audit=24 --seed=1
 		list = []
 		var r := RandomNumberGenerator.new()

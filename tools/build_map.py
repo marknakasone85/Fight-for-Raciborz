@@ -17,6 +17,15 @@ import old_town
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 E0, N0, H0 = 444211.0, 247491.0, 180.0
 HALF = 1200.0            # half the width of the map
+# Which map: the town (data/centre.bin), or another part of the county with its own book: --area=east is Obora, Brzezie and the
+# Widok hill for phase 2. [its middle, in the town's metres (x east, z south of the Rynek), half its width]. In a book of its own,
+# metres count from its own middle; head["origin"] says where that is in the town's.
+AREAS = {"centre": (0.0, 0.0, 1200.0), "east": (2800.0, 1200.0, 2000.0)}
+AREA = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--area=")), "centre")
+OX, OZ, HALF = AREAS[AREA]
+E0, N0 = E0 + OX, N0 - OZ
+TOWN = AREA == "centre"  # (the town's own hand-made places: Park Roth, the castle yard, the prison wall, 1241)
+SHEETS = {"centre": r"M-34-61-C-(b-4|d-2)-|M-34-61-C-(b-3|d-1)-[24]", "east": r"M-34-61-(C-b-4-[24]|C-d-2-[24]|D-a-3-[1-4]|D-c-1-[1-4])"}
 CELL = 3.0               # ground grid
 TEX = 4096               # ground pictures
 CHUNK = 240.0
@@ -302,7 +311,7 @@ BYHAND = {
 YARD = [(31, -450), (54, -463), (70, -436), (84, -424), (84, -414), (93, -412), (91, -384), (34, -384), (34, -412)]
 def hand_area(x, z):
     """Only look for hand-made buildings where they are: four characters aren't unique in the whole county"""
-    return (math.hypot(x, z + 200) < 420 or math.hypot(x + 100, z - 660) < 100 or math.hypot(x - 410, z - 190) < 110 or math.hypot(x + 645, z + 503) < 45
+    return TOWN and (math.hypot(x, z + 200) < 420 or math.hypot(x + 100, z - 660) < 100 or math.hypot(x - 410, z - 190) < 110 or math.hypot(x + 645, z + 503) < 45
             or math.hypot(x + 60, z - 300) < 60 or math.hypot(x + 6, z - 1197) < 9)
 
 
@@ -335,7 +344,7 @@ def main():
     lod, topo = find("2411_M-34"), find("OT_BUBD_A")
     print("buildings from", os.path.basename(lod), "| everything else from", os.path.basename(topo))
     T = Topo(topo)
-    want = [n for n in zipfile.ZipFile(lod).namelist() if re.search(r"M-34-61-C-(b-4|d-2)-|M-34-61-C-(b-3|d-1)-[24]", n)]
+    want = [n for n in zipfile.ZipFile(lod).namelist() if re.search(SHEETS[AREA], n)]
     with ProcessPoolExecutor(4) as ex:
         B = [b for r in ex.map(read_buildings, [(lod, n) for n in want]) for b in r]
     info = {a.get("lokalnyId", ""): a for a, _, _ in T.layer("BUBD_A")}
@@ -425,7 +434,8 @@ def main():
     asphalt = mask([], lines=L(lambda a: surf(a) in hard))
     cobble = mask([(p, h) for a, p, h in squares if "kostka" in surf(a) or a.get("placNazwa1") == "Rynek"],
                   lines=L(lambda a: surf(a) in ("bruk", "kostka prefabrykowana", "kostka kamienna", "kostka")))
-    cobble = np.maximum(cobble, mask([(YARD, [])]))
+    if TOWN:
+        cobble = np.maximum(cobble, mask([(YARD, [])]))
     dirt = mask([(p, h) for a, p, h in squares if surf(a) in soft],
                 lines=L(lambda a: surf(a) in soft) + [(p, 2.0) for a, p, _ in paths if surf(a) in soft])
     built = ndimage.maximum_filter(mask([(p, h) for _, p, h in town], 1024, up=1), 21)
@@ -621,34 +631,37 @@ def main():
                 ya, yb = land(*wx[0]), land(*wx[-1])
                 decks.append({"w": extra or wid(a) + 3.0, "rail": extra == 4.0, "pts": [[round(x, 2), round(ya + (yb - ya) * float(t / max(ln[-1], 1e-3)) + 0.12, 2), round(z, 2)] for (x, z), t in zip(wx, ln)]})
     # --- Park Roth: the round square on the shore towards ul. Bema, the wooded islet, the concert shell (its place is a guess)
-    pond = max((w_ for w_ in sheets if not w_["river"] and w_["level"] > 2.0), key=lambda w_: len(w_["cells"]))
-    pc = np.zeros((n, n), bool)
-    for j_, i_ in pond["cells"]:
-        pc[i_, j_] = True
-    room = ndimage.distance_transform_edt(pc) * CELL
-    mid = np.array([np.mean([c[0] for c in pond["cells"]]), np.mean([c[1] for c in pond["cells"]])]) * CELL - HALF
-    def shore(tx, tz, back):
-        d_ = np.array([tx, tz]) - mid; d_ = d_ / np.linalg.norm(d_)
-        for t_ in range(5, 160):
-            q = mid + d_ * t_
-            if not pc[int((q[1] + HALF) / CELL), int((q[0] + HALF) / CELL)] and at(dry, *q) > pond["level"] + 0.3:
-                q = q + d_ * back
-                return [round(float(q[0]), 1), round(float(q[1]), 1), round(float(math.atan2(-d_[0], -d_[1])), 2)]
-        return [float(mid[0]), float(mid[1]), 0.0]
-    square, shell = shore(-120, 690, 9.0), shore(-420, 830, 13.0)
-    best = None
-    for i_, j_ in zip(*np.nonzero(room > 9.0)):
-        x_, z_ = j_ * CELL - HALF, i_ * CELL - HALF
-        far_ = math.hypot(x_ - square[0], z_ - square[1])
-        if best is None or far_ + room[i_, j_] > best[0]:
-            best = (far_ + room[i_, j_], x_, z_)
-    park = {"square": square, "shell": shell, "isle": [best[1], best[2]], "level": pond["level"]}
-    print("Park Roth:", park)
+    square, shell, park = [9e9, 9e9, 0.0], [9e9, 9e9, 0.0], {}
+    if TOWN:
+        pond = max((w_ for w_ in sheets if not w_["river"] and w_["level"] > 2.0), key=lambda w_: len(w_["cells"]))
+        pc = np.zeros((n, n), bool)
+        for j_, i_ in pond["cells"]:
+            pc[i_, j_] = True
+        room = ndimage.distance_transform_edt(pc) * CELL
+        mid = np.array([np.mean([c[0] for c in pond["cells"]]), np.mean([c[1] for c in pond["cells"]])]) * CELL - HALF
+        def shore(tx, tz, back):
+            d_ = np.array([tx, tz]) - mid; d_ = d_ / np.linalg.norm(d_)
+            for t_ in range(5, 160):
+                q = mid + d_ * t_
+                if not pc[int((q[1] + HALF) / CELL), int((q[0] + HALF) / CELL)] and at(dry, *q) > pond["level"] + 0.3:
+                    q = q + d_ * back
+                    return [round(float(q[0]), 1), round(float(q[1]), 1), round(float(math.atan2(-d_[0], -d_[1])), 2)]
+            return [float(mid[0]), float(mid[1]), 0.0]
+        square, shell = shore(-120, 690, 9.0), shore(-420, 830, 13.0)
+        best = None
+        for i_, j_ in zip(*np.nonzero(room > 9.0)):
+            x_, z_ = j_ * CELL - HALF, i_ * CELL - HALF
+            far_ = math.hypot(x_ - square[0], z_ - square[1])
+            if best is None or far_ + room[i_, j_] > best[0]:
+                best = (far_ + room[i_, j_], x_, z_)
+        park = {"square": square, "shell": shell, "isle": [best[1], best[2]], "level": pond["level"]}
+    if TOWN:
+        print("Park Roth:", park)
     # --- trees
     trees = []
 
     def tree(x, z, s, kind):
-        if abs(x) >= HALF - 4 or abs(z) >= HALF - 4 or (22 < x < 104 and -470 < z < -372) or math.hypot(x - square[0], z - square[1]) < 16 or math.hypot(x - shell[0], z - shell[1]) < 13 or (0 < x < 46 and 303 < z < 322) or math.hypot(x + 44, z - 321) < 19:
+        if abs(x) >= HALF - 4 or abs(z) >= HALF - 4 or (TOWN and ((22 < x < 104 and -470 < z < -372) or math.hypot(x - square[0], z - square[1]) < 16 or math.hypot(x - shell[0], z - shell[1]) < 13 or (0 < x < 46 and 303 < z < 322) or math.hypot(x + 44, z - 321) < 19)):
             return
         i, j = int((z + HALF) * k), int((x + HALF) * k)
         if footm[max(0, i - 3):i + 4, max(0, j - 3):j + 4].any() or busy[i, j]:
@@ -676,7 +689,7 @@ def main():
     # lawns between the houses: the map only has the biggest trees, the real town has thousands
     dist_h = ndimage.distance_transform_edt(~footm) / k
     pixel = lambda A, x, z: A[min(TEX - 1, max(0, int((z + HALF) * k))), min(TEX - 1, max(0, int((x + HALF) * k)))]
-    keep_clear = [(0, 0, 80), (-50, 320, 26), (398, 130, 26), (404, 186, 48), (-6, 44, 10), (22, -4, 10), (16, 128, 12), (-274, -142, 12), (172, -248, 14), (122, -417, 16), (392, 176, 10), (-196, 748, 10), (-38, 622, 10), (38, 328, 14)]
+    keep_clear = [] if not TOWN else [(0, 0, 80), (-50, 320, 26), (398, 130, 26), (404, 186, 48), (-6, 44, 10), (22, -4, 10), (16, 128, 12), (-274, -142, 12), (172, -248, 14), (122, -417, 16), (392, 176, 10), (-196, 748, 10), (-38, 622, 10), (38, 328, 14)]
     free = lambda x, z: all(math.hypot(x - a, z - b) > c for a, b, c in keep_clear) and not (22 < x < 104 and -470 < z < -372)
     lawn = (allt > 200) & (yard < 40) & (walk < 40) & (asphalt < 20) & (cobble < 20) & (dirt < 40) & (garden < 40) & (rail < 20) & (field < 40)
     before = len(trees)
@@ -812,8 +825,10 @@ def main():
     # the wall round the prison: its line is a guess, round all its buildings
     from scipy.spatial import ConvexHull
     cells_ = [(q[0], q[2]) for g_, fs in B if "zakład karny" in info.get(g_, {}).get("przewazajacaFunkcjaBudynku", "") for kd, p in fs if kd == "G" for q in p if math.hypot(q[0] + 415, q[2] - 1120) < 190]
-    H_ = np.array(cells_); H_ = H_[ConvexHull(H_).vertices]; mid_ = H_.mean(axis=0)
-    ring = [q + (q - mid_) / np.linalg.norm(q - mid_) * 5.0 for q in H_]
+    ring = []
+    if TOWN and len(cells_) > 2:
+        H_ = np.array(cells_); H_ = H_[ConvexHull(H_).vertices]; mid_ = H_.mean(axis=0)
+        ring = [q + (q - mid_) / np.linalg.norm(q - mid_) * 5.0 for q in H_]
     jail = []
     for a, b in zip(ring, ring[1:] + ring[:1]):
         m_ = max(1, int(math.dist(a, b) // 4))
@@ -842,7 +857,8 @@ def main():
     signs = [[a.get("nazwa", ""), a.get("rodzaj", ""), round(p[0][0], 1), round(p[0][1], 1)] for a, p, _ in marks if "studnia" not in a.get("rodzaj", "")]
     tracks = [[[round(x, 2), round(z, 2)] for x, z in p] for _, p, _ in rails]
 
-    old_town.build({"HALF": HALF, "CHUNK": CHUNK, "ROOT": ROOT, "at": lambda x, z: at(ground, x, z), "B": B, "chunks": chunks, "kept": kept, "slices": slices, "squares": squares,
+    if TOWN:
+        old_town.build({"HALF": HALF, "CHUNK": CHUNK, "ROOT": ROOT, "at": lambda x, z: at(ground, x, z), "B": B, "chunks": chunks, "kept": kept, "slices": slices, "squares": squares,
                     "town_roads": [(a, p) for a, p, _ in on if surf(a) not in soft and a.get("klasaDrogi") != "droga wewnętrzna"], "trees": trees, "field": field, "low": low})
 
     # --- write it all into one file: a list of contents, then the numbers
@@ -863,16 +879,16 @@ def main():
                 arr = np.array(c[kd], dtype="<f4"); count += len(arr) // 3
                 # position, normal, uv, uv2, colour: kept apart so the game can load each in one go
                 put("%s_%d_%d" % (kd, i, j), np.concatenate([arr[:, 0:3].ravel(), arr[:, 3:6].ravel(), arr[:, 6:8].ravel(), arr[:, 8:10].ravel(), arr[:, 10:14].ravel()]).tobytes())
-    head = {"half": HALF, "cell": CELL, "n": n, "h0": H0, "e0": E0, "n0": N0, "chunk": CHUNK, "toc": toc, "water": sheets, "decks": decks, "trees": trees,
+    head = {"half": HALF, "cell": CELL, "n": n, "h0": H0, "e0": E0, "n0": N0, "chunk": CHUNK, "area": AREA, "origin": [OX, OZ], "toc": toc, "water": sheets, "decks": decks, "trees": trees,
             "huts": huts, "streets": streets, "chimneys": chim, "marks": signs, "tracks": tracks, "places": places, "parapets": parapets, "stacks": stacks, "dormers": dormers, "park": park,
             "cars": cars, "zebras": zebras, "dashes": dashes, "corners": corners, "stops": stops, "jail": jail}
     h = json.dumps(head, ensure_ascii=False, separators=(",", ":")).encode()
     h += b" " * (-(len(h) + 8) % 16)
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
-    out = os.path.join(ROOT, "data", "centre.bin")
+    out = os.path.join(ROOT, "data", "%s.bin" % AREA)
     with open(out, "wb") as f:
         f.write(b"RAC1" + struct.pack("<I", len(h)) + h + blob.getvalue())
-    print("%d triangles of buildings, %d streets, %.1f MB -> data/centre.bin" % (count, len(streets), os.path.getsize(out) / 1e6))
+    print("%d triangles of buildings, %d streets, %.1f MB -> data/%s.bin" % (count, len(streets), os.path.getsize(out) / 1e6, AREA))
     print("churches and castle:", places)
     print("marks near the middle:", [s for s in signs if abs(s[2]) < 300 and abs(s[3]) < 300])
 

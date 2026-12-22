@@ -133,8 +133,18 @@ func _build() -> void:
 	left.add_child(_won)
 	_stages()
 	left.add_child(_text("Racibórz today", 18))
-	left.add_child(_button("Walk around on my own", func() -> void: Net.start_offline({})))
+	var walks := HBoxContainer.new()                 # the town, or the country to the east, side by side
+	walks.add_theme_constant_override("separation", 8)
+	for q: Array in [["Walk around on my own", func() -> void: Net.start_offline({})], ["East of town", func() -> void: Net.start_offline({"map": "east"})]]:
+		var b := _button(q[0], q[1])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.tooltip_text = Words.of("Obora, Brzezie, the Widok hill") if q[0] == "East of town" else ""
+		walks.add_child(b)
+	left.add_child(walks)
 	left.add_child(_button("Open my town to friends on this Wi-Fi", _host))
+	var ticks := HBoxContainer.new()
+	ticks.add_theme_constant_override("separation", 24)
+	left.add_child(ticks)
 	var gore := CheckBox.new()
 	gore.text = "Blood"
 	gore.button_pressed = bool(Profile.data.get("blood", true))
@@ -142,13 +152,13 @@ func _build() -> void:
 	gore.toggled.connect(func(on: bool) -> void:
 		Profile.data["blood"] = on
 		Profile.save())
-	left.add_child(gore)
+	ticks.add_child(gore)
 	var ask := CheckBox.new()
 	ask.text = "Ask friends for a code"
 	ask.button_pressed = Profile.data["ask_code"]
 	ask.add_theme_font_size_override("font_size", 17)
 	ask.toggled.connect(func(on: bool) -> void: Net.set_ask_code(on))
-	left.add_child(ask)
+	ticks.add_child(ask)
 	left.add_child(_button("Quit", func() -> void: get_tree().quit()))
 
 	var right := VBoxContainer.new()
