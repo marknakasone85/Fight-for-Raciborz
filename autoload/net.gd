@@ -46,6 +46,12 @@ var _heard := {}           # who -> [last heard (ms), how many since the last re
 var _report_ms := 0
 var _addr: RegEx
 var _frame_ms := 0
+var _turned := {}          # the host: connections already told no (nothing more is read from them)
+var _wrong_all := [0, 0]   # the host: wrong codes from anybody at all in this minute, and when the minute's over
+var _answers := {}         # the host: address -> [this second, answers given in it]
+var _rounds := 0           # a friend: asking rounds so far
+var _written := 0          # how much this run has put in the connection log
+const LOG_MOST := 1000000
 const KEEP := 6 * 3600     # how long (s) "Join again" and the host's join code stay good
 ## Joining keeps trying for JOIN_SECS, with a NEW connection every RETRY_MS (learnt in Goat War Front). One connection
 ## alone sends its "let me in" at 0, 0.5, 1.5, 3.5, 7.5 and 15.5 s: a few lost ones and the time was up.
@@ -69,7 +75,9 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(func(id: int) -> void:
 		_patience(id)
 		if multiplayer.is_server():
-			_kick_after[id] = 8.0)
+			_kick_after[id] = 8.0
+			if _strangers_at(_address(id)) > 5:          # (one computer can't fill every seat with connections that say nothing)
+				_kick_after[id] = 0.0)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func() -> void:
@@ -121,11 +129,13 @@ func _open_log() -> void:
 
 
 func note(text: String) -> void:
-	if _log == null:
+	if _log == null or _written > LOG_MOST:          # (nobody can fill the disk by knocking all evening)
 		return
 	if _addr == null:
 		_addr = RegEx.create_from_string("\\b\\d{1,3}(\\.\\d{1,3}){3}\\b")
-	_log.store_line("%s  %s" % [Time.get_time_string_from_system(), _addr.sub(text, "(address)", true)])
+	text = _plain(_addr.sub(text, "(address)", true), 600)
+	_written += text.length() + 12
+	_log.store_line("%s  %s" % [Time.get_time_string_from_system(), text])
 	_log.flush()
 
 
@@ -239,6 +249,43 @@ func _finding() -> bool:
 	return Settings.has_arg("disc-port") or not Settings.has_arg("port")
 
 
+## Words from another computer: no line breaks or other control characters, and no longer than `most`
+static func _plain(text: String, most: int) -> String:
+	var out := ""
+	for c in text.substr(0, most):
+		out += c if c.unicode_at(0) >= 32 and c.unicode_at(0) != 127 else " "
+	return out.strip_edges()
+
+
+static func _yes(v: Variant) -> bool:
+	return typeof(v) == TYPE_BOOL and v
+
+
+static func _int(v: Variant, or_else: int) -> int:
+	return int(v) if typeof(v) in [TYPE_INT, TYPE_FLOAT] else or_else
+
+
+func _address(id: int) -> String:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	var ep := peer.get_peer(id) if peer else null
+	return ep.get_remote_address() if ep else "?"
+
+
+## Connections from this address that haven't said who they are
+func _strangers_at(addr: String) -> int:
+	var n := 0
+	for id: int in _kick_after:
+		if not players.has(id) and _address(id) == addr:
+			n += 1
+	return n
+
+
+## An address in a home network, or this computer
+static func _is_home(ip: String) -> bool:
+	var p := ip.split(".")
+	return p.size() == 4 and (p[0] in ["10", "127"] or (p[0] == "192" and p[1] == "168") or (p[0] == "169" and p[1] == "254") or (p[0] == "172" and int(p[1]) >= 16 and int(p[1]) <= 31))
+
+
 func player_name(id: int) -> String:
 	return str(players.get(id, {}).get("name", "Friend"))
 
@@ -253,6 +300,8 @@ func host_game() -> String:
 		return "Couldn't host. Is the game already open in another window?"
 	multiplayer.multiplayer_peer = peer
 	_session = str(randi())
+	_turned.clear()
+	_answers.clear()
 	_pick_code()
 	note("Opened my town to friends%s." % (" (they need the code)" if join_code != "" else ""))
 	players = {1: {"name": Profile.player_name(), "pid": Profile.player_id()}}
@@ -439,6 +488,7 @@ func _on_peer_disconnected(id: int) -> void:
 		note("%s left or dropped out (%d still here)." % [player_name(id), players.size() - 1])
 	players.erase(id)
 	_kick_after.erase(id)
+	_turned.erase(id)
 	roster_changed.emit()
 	player_left.emit(id)
 	if multiplayer.is_server() and is_online():
@@ -450,33 +500,37 @@ func _register(nm: String, tag: String, version: String, pid: String, code: Stri
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
-	if players.has(id):
+	if players.has(id) or _turned.has(id):
 		return
-	_kick_after.erase(id)
 	if tag != TAG or version != GD.NET_VERSION:
 		_reject(id, "That game is a different version. Put the newest one on both computers (theirs is %s)." % GD.GAME_VERSION)
 		return
-	var ep := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(id)
-	var addr := ep.get_remote_address() if ep else "?"
+	var addr := _address(id)
+	if Time.get_ticks_msec() > _wrong_all[1]:
+		_wrong_all = [0, Time.get_ticks_msec() + 60000]
 	var w: Array = _wrong.get(addr, [0, 0])
-	if w[0] >= 5 and Time.get_ticks_msec() < w[1]:
+	if (w[0] >= 5 and Time.get_ticks_msec() < w[1]) or (join_code != "" and code != join_code and _wrong_all[0] >= 30):
 		_reject(id, "Too many wrong codes. Wait a minute, then try again.")
 		return
 	if join_code != "" and code != join_code:
 		_wrong[addr] = [w[0] + 1, Time.get_ticks_msec() + 60000]
+		_wrong_all[0] += 1
 		_reject(id, "Wrong code. It's on the host's screen (Esc shows it in a game)." if code != "" else "Wrong code: this host asks for one. It's on the host's screen (Esc shows it in a game).")
 		return
 	_wrong.erase(addr)
 	if players.size() >= GD.MAX_PLAYERS:
 		_reject(id, "That town is full (%d players)." % GD.MAX_PLAYERS)
 		return
+	_kick_after.erase(id)
 	pid = pid.substr(0, 40)
+	if pid == str(players[1].get("pid", "")):          # (nobody comes in as the host: two copies on one computer have the same number)
+		pid = ""
 	for old: int in players.keys():          # the same person again (their Wi-Fi dropped): the old connection goes
 		if old != 1 and str(players[old].get("pid", "")) == pid and pid != "":
 			note("%s is joining again while their old connection was still open: it goes." % player_name(old))
 			multiplayer.multiplayer_peer.disconnect_peer(old, true)
 			_on_peer_disconnected(old)
-	var clean := nm.strip_edges().substr(0, 16)
+	var clean := _plain(nm, 16)
 	players[id] = {"name": _free_name(clean if clean != "" else "Friend"), "pid": pid if pid != "" else str(id)}
 	note("%s joined%s (%d here now)." % [players[id]["name"], " a game that's going" if in_game else "", players.size()])
 	_send_roster()
@@ -501,16 +555,22 @@ func player_pid(id: int) -> String:
 func _reject(id: int, reason: String) -> void:
 	note("Turned somebody away: " + reason)
 	_rejected.rpc_id(id, reason)
+	_turned[id] = true
 	_kick_after[id] = 0.5
 
 
 @rpc("authority", "call_remote", "reliable")
 func _rejected(reason: String) -> void:
-	end_reason = reason.substr(0, 160)
+	end_reason = _plain(reason, 160)
 
 
 func _send_roster() -> void:
-	_set_roster.rpc(players)
+	var names := {}          # (names only, and only to people who've been let in: a player's own number is between them and the host)
+	for id: int in players:
+		names[id] = {"name": players[id]["name"]}
+	for id: int in players:
+		if id != 1:
+			_set_roster.rpc_id(id, names)
 	roster_changed.emit()
 
 
@@ -519,7 +579,7 @@ func _set_roster(r: Dictionary) -> void:
 	var clean := {}
 	for k: Variant in r:
 		if typeof(k) == TYPE_INT and typeof(r[k]) == TYPE_DICTIONARY and clean.size() < GD.MAX_PLAYERS:
-			clean[k] = {"name": str(r[k].get("name", "Friend")).substr(0, 16)}
+			clean[k] = {"name": _plain(str(r[k].get("name", "Friend")), 16)}
 	players = clean
 	if not _let_in and players.has(multiplayer.get_unique_id()):
 		_let_in = true
@@ -534,8 +594,8 @@ func _set_roster(r: Dictionary) -> void:
 static func _clean_cfg(c: Dictionary) -> Dictionary:
 	var d := str(c.get("difficulty", "normal"))
 	# "run": a new number for every game started, so a message meant for the last one isn't taken for this one
-	return {"difficulty": d if GD.DIFFICULTY.has(d) else "normal", "seed": int(c.get("seed", 1)), "load": c.get("load", false) == true, "run": int(c.get("run", 0)),
-		"year": int(c.get("year", 0)) if int(c.get("year", 0)) in [1241, 1648, 1683, 1794, 1803, 1920, 1921, 1943, 1945, 1981, 1983, 2027, 2032] else 0, "stage": clampi(int(c.get("stage", 1)), 1, 8 if str(c.get("level", "")) == "ages" else 4),
+	return {"difficulty": d if GD.DIFFICULTY.has(d) else "normal", "seed": _int(c.get("seed"), 1), "load": _yes(c.get("load")), "run": _int(c.get("run"), 0),
+		"year": _int(c.get("year"), 0) if _int(c.get("year"), 0) in [1241, 1648, 1683, 1794, 1803, 1920, 1921, 1943, 1945, 1981, 1983, 2027, 2032] else 0, "stage": clampi(_int(c.get("stage"), 1), 1, 8 if str(c.get("level", "")) == "ages" else 4),
 		"level": str(c.get("level", "")) if str(c.get("level", "")) in ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "haiti", "1920", "1921", "1943", "1945", "1981", "1983", "pocket", "hunt", "teams", "ages"] else "",
 		"map": "east" if str(c.get("map", "")) == "east" else "centre"}          # (the levels: town.gd LEVELS)
 
@@ -597,6 +657,7 @@ func start_listening() -> bool:
 	_ask_t = 0.0
 	_scan.clear()
 	_scan_t = 0.0
+	_rounds = 0
 	note("Looking for games on the Wi-Fi.")
 	return true
 
@@ -649,11 +710,13 @@ func _process(delta: float) -> void:
 			_ask_t = 2.0
 			_shout(_ask, JSON.stringify({"tag": TAG + "-ask"}).to_utf8_buffer())
 		if not is_online() and _connecting <= 0.0 and not Settings.has_arg("no-ask"):
-			# an asking round: a few addresses a frame (a whole home network in about a second), again 2 s later
+			# an asking round: a few addresses a frame (a whole home network in about a second), again 2 s later; after three
+			# of those the whole network only every fifth time (10 s), and the games it has heard every time
 			if _scan.is_empty():
 				_scan_t -= delta
 				if _scan_t <= 0.0:
-					_scan = _scan_targets()
+					_rounds += 1
+					_scan = _scan_targets(_rounds <= 3 or _rounds % 5 == 0)
 					_scan_t = 2.0
 			for i in mini(6, _scan.size()):
 				_listener.set_dest_address(str(_scan.pop_back()), query_port())
@@ -675,7 +738,17 @@ func _answer() -> void:
 		var q := _responder.get_packet()
 		var ip := _responder.get_packet_ip()
 		var port := _responder.get_packet_port()
-		if q.size() > 64 or q.get_string_from_utf8() != TAG + "?" or not ip.is_valid_ip_address():
+		if q.size() > 64 or q.get_string_from_utf8() != TAG + "?" or not ip.is_valid_ip_address() or not _is_home(ip):
+			continue
+		var sec := Time.get_ticks_msec() / 1000
+		if _answers.size() > 300:
+			_answers.clear()
+		var a: Array = _answers.get(ip, [sec, 0])
+		if a[0] != sec:
+			a = [sec, 0]
+		a[1] += 1
+		_answers[ip] = a
+		if a[1] > 10:                                 # (a question can be sent in somebody else's name: they don't get a flood of answers)
 			continue
 		_responder.set_dest_address(ip, port)
 		_responder.put_packet(_game_info(true))
@@ -685,11 +758,11 @@ func _answer() -> void:
 ## addresses), one by one. Shouted messages (broadcasts) are the first thing Wi-Fi routers lose or block; a question
 ## sent straight to an address and its answer straight back get through like any other traffic. And a game that is
 ## heard but never answers is one this computer can't join: the list says so before anybody presses Join.
-func _scan_targets() -> Array:
+func _scan_targets(whole: bool) -> Array:
 	var t: Array = []
 	var nets := 0
 	for a: String in local_addresses():
-		if nets >= 2:
+		if nets >= 2 or not whole:
 			break
 		nets += 1
 		for n in range(1, 255):
@@ -753,23 +826,32 @@ func _listen() -> void:
 		n += 1
 		var pkt := _listener.get_packet()
 		var ip := _listener.get_packet_ip()
-		if pkt.size() > 512:
+		if pkt.size() > 512 or pkt.size() < 2 or pkt[0] != 123:          # (not a "{": not ours)
 			continue
-		var d: Variant = JSON.parse_string(pkt.get_string_from_utf8())
-		if typeof(d) != TYPE_DICTIONARY or str(d.get("tag", "")) != TAG or found_hosts.size() > 16:
+		var js := JSON.new()                  # (parse_string writes an error for every bit of nonsense somebody sends)
+		var d: Variant = js.data if js.parse(pkt.get_string_from_utf8()) == OK else null
+		if typeof(d) != TYPE_DICTIONARY or str(d.get("tag", "")) != TAG:
 			continue
 		var key := str(d.get("s", "")).substr(0, 24)
 		var old: Dictionary = found_hosts.get(key, {})
 		if old.has("ip") and ip == "127.0.0.1":
 			ip = old["ip"]
+		if old.is_empty():                  # (made-up games can't push the real ones out of the list)
+			var same_ip := 0
+			for k: String in found_hosts:
+				same_ip += 1 if found_hosts[k]["ip"] == ip else 0
+			if found_hosts.size() > 16 or same_ip >= 6:
+				continue
+		elif ip != old["ip"] and old["ip"] != "127.0.0.1" and (old["direct"] or not _yes(d.get("u"))):
+			continue                        # somebody else saying they're a game we know: it stays where it was
 		var ms := Time.get_ticks_msec()
-		var now := {"ip": ip, "host": str(d.get("host", "?")).substr(0, 16), "players": int(d.get("players", 1)) if typeof(d.get("players")) == TYPE_FLOAT else 1,
-			"in_game": d.get("in_game", false) == true, "same": str(d.get("v", "")) == GD.NET_VERSION, "seen": ms,
+		var now := {"ip": ip, "host": _plain(str(d.get("host", "?")), 16), "players": clampi(_int(d.get("players"), 1), 1, 8),
+			"in_game": _yes(d.get("in_game")), "same": str(d.get("v", "")) == GD.NET_VERSION, "seen": ms,
 			"port": clampi(int(d.get("port", GAME_PORT)), 1024, 65535) if typeof(d.get("port")) == TYPE_FLOAT else GAME_PORT,
-			"code": d.get("code", false) == true,
+			"code": _yes(d.get("code")),
 			# "direct": this host has answered a question this computer sent STRAIGHT to it (an older host can't say:
 			# no warning for those). A game that is only heard can't be joined.
-			"direct": old.get("direct", false) or d.get("u") == true or not d.has("u"),
+			"direct": old.get("direct", false) or _yes(d.get("u")) or not d.has("u"),
 			"first": int(old.get("first", ms)), "warned": old.get("warned", false)}
 		if old.is_empty():
 			note("Found a game: %s's town%s." % [now["host"], "" if now["same"] else ", a different version"])

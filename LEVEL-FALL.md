@@ -1,7 +1,7 @@
 # The Fall: phase 0, Racibórz today (as built)
 
 The opening of the story, played in today's real town, one Wednesday night in late March (2027 in the code). Phase 0 in `PHASE-0.md`.
-**(asked)** = the owner's idea; *(filled in)* = decided while the owner was asleep, to be reviewed. Most of it is *(filled in)* from PHASE-0.md.
+**(asked)** = the owner's idea; *(filled in)* = decided while building, to be reviewed. Most of it is *(filled in)* from PHASE-0.md.
 
 ## How it plays
 Four stages, then bread and salt, then the chest in the castle well. *(filled in: PHASE-0.md planned two levels for this; they're built as one level of

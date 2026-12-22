@@ -73,8 +73,10 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - Change `NET_VERSION` in `scripts/data/game_data.gd` when messages change. Check everything a friend sends. Ports 24790-24792.
 - `tests/wifi.sh` (15 s): joining from the list, leaving, coming back with your gold, four at once, a wrong code. Must say ALL GOOD. One Mac can't show Local Network
   trouble between two real computers.
-- **`tests/badwifi.sh` (2 minutes): everything that goes wrong on home Wi-Fi**: 6% lost and 90 ms late (`tests/badwifi.py` sits in between), 7 s of nothing, the host leaving, a friend's computer dying and *Join again*,
+- **`tests/badwifi.sh` (80 s): everything that goes wrong on home Wi-Fi**: 6% lost and 90 ms late (`tests/badwifi.py` sits in between), 7 s of nothing, the host leaving, a friend's computer dying and *Join again*,
   a late host, a game heard but not reached, the menu's own buttons, the ending together. Add a case for every new Wi-Fi bug.
+- **Safety on the Wi-Fi** (reviewed 22 December 2026): the last four cases of badwifi.sh are somebody trying to spoil it (`tests/badwifi.sh rude`, 22 s; `tests/liar.py`). Rules for new messages: the host checks who, where they stand, that numbers
+  are finite, and how often (`together.often()`); a player's own number (`pid`) never goes to other friends; text from others goes through `Net._plain()`; nothing from a message or the save folder is ever opened with `load()`.
 - Learnt here: a friend asks to come into the level again when the answer's slow, so the host must only put them at the start once (`_met`), or they're snatched back. At most 40 fighters in one message (`_send_fighters`).
   Every `@rpc` starts with `if not is_inside_tree(): return`. The built Mac app needs its own program ID (`tools/own_uuid.py`, done by build_apps.sh) or macOS keeps it off the Wi-Fi without asking; `tools/check_lan.sh` looks.
 

@@ -1541,6 +1541,13 @@ func _seen(was: Dictionary) -> void:
 		town.together.people[id].lie(view["downs"].has(id))
 
 
+## The host: a friend has gone (together.gd). Their horse or wagon stays, and if they come back they're met again
+func gone(id: int) -> void:
+	if _riders.has(id):
+		_getoff(id, place_of(id), 0.0)
+	_met.erase(id)
+
+
 # ------------------------------------------------------------------ horses and the wagon
 func _mount(who: int, id: int) -> void:
 	if not fighters.has(id) or not fighters[id].kind in ["horse", "cart"] or _riders.has(who) or not _near(who, Vector2(fighters[id].global_position.x, fighters[id].global_position.z), 6.0):
@@ -1680,7 +1687,7 @@ func next_trap() -> void:
 
 func _trap(who: int, kind: String, at: Vector3, yaw: float) -> void:
 	var mine := _kit_of(who)
-	if not kind in TRAPS or int(mine.get("traps", {}).get(kind, 0)) <= 0 or not at.is_finite() or place_of(who).distance_to(at) > 17.0:
+	if not kind in TRAPS or int(mine.get("traps", {}).get(kind, 0)) <= 0 or not at.is_finite() or place_of(who).distance_to(at) > 17.0 or _traps.size() >= 60:
 		return
 	mine["traps"][kind] = int(mine["traps"][kind]) - 1
 	_give(who, mine, -1)
@@ -1937,12 +1944,15 @@ func _c_ready() -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not _ok(id):
 		return
+	if not town.together.often(id, "ready", 4.0, 1.0):
+		return
 	_s_view.rpc_id(id, view)
 	_s_shut.rpc_id(id, town.era.gate_shut > 0.5)
 	if town.era.gate_broken:
 		_s_gate.rpc_id(id, true, 0.0)
 	var mine := _kit_of(id)
-	_late(id, mine)
+	if not _met.has(id):                    # (it hands things out: once each)
+		_late(id, mine)
 	_s_kit.rpc_id(id, mine, -1)
 	if mine["arms"].has(1):
 		_s_bolts.rpc_id(id, 3)
@@ -1959,7 +1969,7 @@ func _c_strike(id: int, arm: int, from: Vector3, head: bool) -> void:
 	if not is_inside_tree():                     # (a level that's just been left)
 		return
 	var who := multiplayer.get_remote_sender_id()
-	if not _ok(who) or not fighters.has(id) or arm < TRAMPLE or arm >= Arms.LIST.size() or not from.is_finite() or _downs.has(who):
+	if not _ok(who) or not fighters.has(id) or arm < TRAMPLE or arm >= Arms.LIST.size() or not from.is_finite() or _downs.has(who) or not town.together.often(who, "hit", 60.0, 20.0):
 		return
 	if arm == TRAMPLE:
 		if not _riders.has(who) or place_of(who).distance_to(fighters[id].global_position) > 7.0:
@@ -2048,11 +2058,15 @@ func _s_fighters(a: PackedFloat32Array) -> void:
 	if not is_inside_tree() or not _ready_:
 		return
 	for i in range(0, a.size() - 6, 7):
+		if not is_finite(a[i]) or not is_finite(a[i + 1]) or not is_finite(a[i + 5]) or not is_finite(a[i + 6]):
+			continue
 		var id := int(a[i])
 		var at := Vector3(a[i + 2], a[i + 3], a[i + 4])
-		if _dead.has(id):
+		if _dead.has(id) or not at.is_finite():
 			continue
 		if not fighters.has(id):
+			if fighters.size() >= 200:
+				return
 			_make(id, Fighter.NAMES[clampi(int(a[i + 1]), 0, Fighter.NAMES.size() - 1)], at, true)
 		if is_instance_valid(fighters[id]) and not fighters[id].down:
 			fighters[id].heard(at, a[i + 5], a[i + 6])
@@ -2086,21 +2100,21 @@ func _s_gone(id: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _s_hurt(dmg: float, from: Vector3, how: String) -> void:
-	if is_inside_tree():
+	if is_inside_tree() and is_finite(dmg) and from.is_finite():
 		hurt_me(dmg, from, how)
 
 
 @rpc("authority", "call_remote", "reliable")
 func _s_up(at: Vector3, health: float) -> void:
-	if is_inside_tree():
+	if is_inside_tree() and at.is_finite() and is_finite(health):
 		brought_in += 1
 		get_up(at, health)
 
 
 @rpc("authority", "call_remote", "unreliable")
 func _s_arrow(a: Vector3, b: Vector3, secs: float) -> void:
-	if is_inside_tree():
-		_fly(a, b, secs)
+	if is_inside_tree() and a.is_finite() and b.is_finite() and is_finite(secs):
+		_fly(a, b, clampf(secs, 0.0, 10.0))
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -2142,14 +2156,16 @@ func _s_kit(k: Dictionary, arm: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _s_ride(kind: String, look_: int, at: Vector3, yaw: float) -> void:
-	if is_inside_tree():
+	if is_inside_tree() and at.is_finite() and is_finite(yaw):
 		_ride_now(kind, look_, at, yaw)
 
 
 @rpc("authority", "call_remote", "reliable")
 func _s_trap(id: int, kind: String, at: Vector3, yaw: float, from: Vector3) -> void:
-	if is_inside_tree():
-		_show_trap(id, kind, at, yaw, from)
+	if is_inside_tree() and at.is_finite() and is_finite(yaw) and from.is_finite():
+		_hide_trap(id)                      # (told twice: one trap)
+		if _trap_nodes.size() < 80:
+			_show_trap(id, kind, at, yaw, from)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -2173,5 +2189,5 @@ func _s_say(name_: String, text: String) -> void:
 
 @rpc("authority", "call_remote", "unreliable")
 func _s_sound(nm: String, at: Vector3) -> void:
-	if is_inside_tree():
+	if is_inside_tree() and at.is_finite():
 		sound(nm, at)

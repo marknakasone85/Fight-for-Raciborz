@@ -20,7 +20,7 @@ const TEX := 512    # size of every generated tiling texture
 ## Generated textures are also kept on disk (user://look_cache/), so only the very first launch pays for them.
 ## Bump CACHE_VERSION whenever a generator changes, or old pictures will be reused.
 const CACHE_DIR := "user://look_cache/"
-const CACHE_VERSION := 2
+const CACHE_VERSION := 3
 
 static var _noise_tex: ImageTexture
 static var _normal_tex: ImageTexture
@@ -527,13 +527,21 @@ static func _pack(r: PackedByteArray, g: PackedByteArray, b: PackedByteArray, a:
 
 ## A texture made by `maker` (a Callable returning a mipmapped Image), cached in memory by the caller and on disk here.
 static func cached_texture(key: String, maker: Callable) -> ImageTexture:
-	var path := "%s%s_v%d.res" % [CACHE_DIR, key, CACHE_VERSION]
+	var path := "%s%s_v%d.img" % [CACHE_DIR, key, CACHE_VERSION]
 	if FileAccess.file_exists(path):
-		var res = ResourceLoader.load(path, "Image", ResourceLoader.CACHE_MODE_IGNORE)
-		if res is Image and not (res as Image).is_empty():
-			return ImageTexture.create_from_image(res)
+		# (plain numbers, never a Godot resource: one of those can carry a script, and somebody else's save folder would run it)
+		var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+		var d: Variant = f.get_var() if f else null
+		if typeof(d) == TYPE_ARRAY and d.size() == 5 and typeof(d[0]) == TYPE_INT and typeof(d[1]) == TYPE_INT and typeof(d[2]) == TYPE_BOOL and typeof(d[3]) == TYPE_INT and typeof(d[4]) == TYPE_PACKED_BYTE_ARRAY \
+				and d[0] > 0 and d[0] <= 4096 and d[1] > 0 and d[1] <= 4096 and d[3] >= 0 and d[3] < Image.FORMAT_MAX:
+			var kept := Image.create_from_data(d[0], d[1], d[2], d[3], d[4])
+			if kept and not kept.is_empty():
+				return ImageTexture.create_from_image(kept)
 	var img: Image = maker.call()
 	if not DirAccess.dir_exists_absolute(CACHE_DIR):
 		DirAccess.make_dir_recursive_absolute(CACHE_DIR)
-	ResourceSaver.save(img, path, ResourceSaver.FLAG_COMPRESS)
+	var w := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	if w:
+		w.store_var([img.get_width(), img.get_height(), img.has_mipmaps(), img.get_format(), img.get_data()])
+		w.close()
 	return ImageTexture.create_from_image(img)

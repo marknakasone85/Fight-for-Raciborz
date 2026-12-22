@@ -11,4 +11,5 @@ fi
 if [[ ! -d .godot/imported || -n "$(find art data -newer .godot/imported -print -quit 2>/dev/null)" ]]; then
   "$G" --headless --path . --import >/dev/null 2>&1; touch .godot/imported
 fi
-exec "$G" --path .
+# (what went wrong, if something did, is in this file: it stays on this computer)
+mkdir -p shots; exec "$G" --path . --log-file "$PWD/shots/last-game.log"

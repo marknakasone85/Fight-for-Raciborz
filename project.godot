@@ -3,6 +3,10 @@
 
 config_version=5
 
+[debug]
+
+file_logging/enable_file_logging.pc=false
+
 [application]
 
 config/name="The Fight for Racibórz"

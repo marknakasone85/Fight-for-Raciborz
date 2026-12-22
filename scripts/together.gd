@@ -12,6 +12,8 @@ var _here := {}           # the host: friends whose town is built and listening
 var _gold := {}           # the host: player's own id -> gold, so it's there when they join again
 var _welcomed := false
 var _t := 0.0
+var _asked := {}          # the host: friend -> when they last said hello (ms)
+var _spent := {}          # the host: [who, what] -> [how much is left, when (ms)]
 var _hello_t := 0.0
 
 
@@ -60,7 +62,7 @@ func _physics_process(dt: float) -> void:
 func _show(all: Dictionary) -> void:
 	var mine := multiplayer.get_unique_id()
 	for id: Variant in all:
-		if typeof(id) != TYPE_INT or id == mine or typeof(all[id]) != TYPE_ARRAY or all[id].size() != 6 or people.size() > 8:
+		if typeof(id) != TYPE_INT or id == mine or typeof(all[id]) != TYPE_ARRAY or all[id].size() != 6 or people.size() > 8 or typeof(all[id][0]) != TYPE_VECTOR3 or not all[id][0].is_finite():
 			continue
 		var m: Array = all[id]
 		if not people.has(id):
@@ -83,7 +85,30 @@ func _show(all: Dictionary) -> void:
 			people.erase(id)
 
 
+## The host: may they do this again already? `most` at once, `each` more every second (a friend's bad Wi-Fi delivers a few seconds' worth together)
+func often(who: int, what: String, most: float, each: float) -> bool:
+	var now := Time.get_ticks_msec()
+	var s: Array = _spent.get([who, what], [most, now])
+	var left := minf(most, float(s[0]) + float(now - int(s[1])) * 0.001 * each)
+	_spent[[who, what]] = [left - 1.0 if left >= 1.0 else left, now]
+	return left >= 1.0
+
+
 func _left(id: int) -> void:
+	if is_inside_tree() and multiplayer.is_server():
+		if town.level != null:
+			town.level.gone(id)
+		for i: int in _drivers.keys():          # the car they were driving is left where they were
+			if _drivers[i] == id:
+				var m: Array = _moves.get(id, [])
+				var s: Node = town.get_node_or_null("Street")
+				if s:
+					_car_news(0, i, Transform3D(Basis(Vector3.UP, m[1]), m[0]) if not m.is_empty() else s.parked[i]["t"], false)
+				_drivers.erase(i)
+	_asked.erase(id)
+	for k: Array in _spent.keys():
+		if k[0] == id:
+			_spent.erase(k)
 	_moves.erase(id)
 	_here.erase(id)
 	if people.has(id):
@@ -160,8 +185,18 @@ func _c_car(i: int, t: Transform3D, on: bool) -> void:
 	if not is_inside_tree() or not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
-	if _here.has(id) and i >= 0 and i < _cars_known() and t.origin.is_finite() and (not _drivers.has(i) or _drivers[i] == id):
-		_car_news(id, i, t, on)
+	if not _here.has(id) or not _moves.has(id) or i < 0 or i >= _cars_known() or not t.is_finite() or (_drivers.has(i) and _drivers[i] != id):
+		return
+	var p: Dictionary = town.get_node("Street").parked[i]
+	var me: Vector3 = _moves[id][0]
+	if on and (me.distance_to(p["t"].origin) > 15.0 or _drivers.values().has(id)):          # (beside it, and one car at a time)
+		return
+	if not on and (_drivers.get(i, 0) != id or me.distance_to(t.origin) > 40.0):
+		return
+	if on and not often(id, "car", 12.0, 0.5):
+		return
+	# (only where it stands and which way it points: a car of any size, on its head or in the sky, isn't one)
+	_car_news(id, i, Transform3D(Basis(Vector3.UP, atan2(t.basis.z.x, t.basis.z.z)), t.origin.clamp(Vector3(-town.half, -20, -town.half), Vector3(town.half, 400, town.half))), on)
 
 
 func _car_news(who: int, i: int, t: Transform3D, on: bool) -> void:
@@ -178,7 +213,7 @@ func _car_news(who: int, i: int, t: Transform3D, on: bool) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _s_car(i: int, t: Transform3D, on: bool) -> void:
-	if is_inside_tree():
+	if is_inside_tree() and t.is_finite():
 		_seen_car(i, t, on)
 
 
@@ -198,8 +233,9 @@ func _c_hello() -> void:
 	if not is_inside_tree() or not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
-	if not Net.players.has(id):
+	if not Net.players.has(id) or Time.get_ticks_msec() - int(_asked.get(id, -9999)) < 2000:          # (they knock until they're answered: once is enough)
 		return
+	_asked[id] = Time.get_ticks_msec()
 	_here[id] = true
 	var men := []
 	for m in town.men:
@@ -238,10 +274,11 @@ func _c_use(arm: int) -> void:
 	if not is_inside_tree() or not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
-	if _here.has(id):
+	arm = clampi(arm, 0, Arms.LIST.size() - 1)
+	if _here.has(id) and often(id, "use", 40.0, 20.0):
 		_tell_used(id, arm)
 		if people.has(id):
-			people[id].use(clampi(arm, 0, Arms.LIST.size() - 1))
+			people[id].use(arm)
 
 
 func _tell_used(who: int, arm: int) -> void:
@@ -264,6 +301,8 @@ func _c_hit(n: int, arm: int, from: Vector3) -> void:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if not _here.has(id) or not _moves.has(id) or n < 0 or n >= town.men.size() or arm < -2 or arm == -1 or arm >= Arms.LIST.size() or not from.is_finite():
+		return
+	if not often(id, "hit", 60.0, 20.0):
 		return
 	# (they must really be near enough to reach it; two metres' grace for the Wi-Fi)
 	if (_moves[id][0] as Vector3).distance_to(town.men[n].global_position) <= (6.0 if arm == -2 else float(Arms.LIST[arm]["reach"]) + 2.5):

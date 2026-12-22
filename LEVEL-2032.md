@@ -15,7 +15,7 @@ ending about what Poles gave the world. `scripts/level_pocket.gd`, in today's to
   Americans with Polish roots, Chicago, Polish as England's second language, 303 Squadron. Japan's Prime Minister, **Yoshi Nakasone (asked)**, sends weapons,
   soldiers and doctors.
 - **The leaders' names (asked):** Karol Nawrocki as Poland's Prime Minister and Dominik Tarczyński as the UK's Prime Minister, both real public figures,
-  named with the owner's OK (22 December 2026: "nothing wrong with naming public figures"). In 2032 the titles are the owner's: today Karol Nawrocki is
+  named with the owner's OK. In 2032 the titles are the owner's: today Karol Nawrocki is
   Poland's President and Dominik Tarczyński a member of the European Parliament. Hakeem Al-Marylandi and Yoshi Nakasone are made up. The British Prime
   Minister speaks on the radio in stage 3.
 - **The enemy:** soldiers with orders, walking robots (armoured: the UKM and the hunting rifle do best), drones (one hit brings them down) and the armoured
