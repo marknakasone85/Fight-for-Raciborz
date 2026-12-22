@@ -1,5 +1,5 @@
 extends Node
-## The other half of tests/wifistory.sh: joins 1794, works at the forge, and goes on to 1920 with the host.
+## The other half of tests/wifistory.sh: joins 1794, works at the forge, and goes on to Haiti with the host.
 ## (It lives under the root, so it's still there when the next phase loads.)
 
 var town: Node3D
@@ -34,7 +34,7 @@ func _ready() -> void:
 	say(await until(func() -> bool: return (lv.view.get("spots", []) as Array).size() < 2, 15), "I held it in the fire until it was done")
 	say(await until(func() -> bool: return lv.view["party"], 25), "the feast")
 	Settings.args.erase("test")
-	say(await until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.get("year") == 1920 and get_tree().current_scene.get("level") != null, 40), "the host took me on to 1920")
+	say(await until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.get("year") == 1803 and get_tree().current_scene.get("level") != null, 40), "the host took me on to Haiti")
 	town = get_tree().current_scene
 	say(await until(func() -> bool: return town.level.fighters.size() > 5 and int(town.level.view["stage"]) == 1, 25), "and I see the people there")
 	await get_tree().create_timer(1.5).timeout

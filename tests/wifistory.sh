@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Phases 3 to 8 with a friend (no windows, about 40 s): the friend joins 1794, works at the forge, and goes on to 1920 with the host. Must say ALL GOOD.
+# Phases 3 to 8 with a friend (no windows, about 40 s): the friend joins 1794, works at the forge, and goes on to Haiti with the host. Must say ALL GOOD.
 cd "$(dirname "$0")/.."
 OUT="${TMPDIR:-/tmp}/raciborz-tests"; mkdir -p "$OUT"; rm -f "$OUT"/y_*.log(N)
 B=$((27700 + (RANDOM % 80) * 20))

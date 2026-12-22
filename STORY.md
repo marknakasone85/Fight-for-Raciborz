@@ -135,7 +135,7 @@ The last line: *"Racibórz. A small town in a good country."*
 ## 2032: the last Polish pocket **(asked)**
 Poland has been divided again, and Racibórz is one of the last pockets still Polish. The allies' leaders don't stay at home: **they lead their own
 forces in combat (asked).**
-- **The President of the USA, Hakeem Al-Marylandi** (made up) **(asked)**, at the head of the American troops.
+- **The President of the USA, Hakeem Al-Marylandi** (made up) **(asked)**, at the head of the American troops. His wife Halina is Polish **(asked)**, which is where his love for Poland comes from; a devout Muslim *(filled in)*.
 - **The Prime Minister of Japan, Yoshi Nakasone** (made up) **(asked)**.
 - **The Prime Minister of Poland, Karol Nawrocki (asked)**, and **the Prime Minister of the UK, Dominik Tarczyński (asked)**: real public figures, named with
   the owner's OK (22 December 2026). Today one is Poland's President and the other a member of the European Parliament; in 2032 they hold the owner's titles.

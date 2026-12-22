@@ -11,20 +11,23 @@ var _hard := OptionButton.new()
 var _which := OptionButton.new()
 var _won := Label.new()
 var _langs: HBoxContainer
+static var _told := false             # what kind of game this is: said once each time it's opened
 const Words := preload("res://scripts/data/words.gd")
 ## The levels so far: [what the menu says, the year it's played in, its name in the save, its stages]
 const LEVELS := [["Phase 0:  The Fall.  Racibórz today", 2027, "fall", ["", "the last train", "the road from the east", "the Zamkowy bridge", "the castle gate"]],
 	["Phase 0:  Uncle's allotment.  Holy Thursday", 2027, "allotment", ["", "across the town", "the huts"]],
 	["Phase 1:  1241.  The Mongols at the gate", 1241, "1241", ["", "the market", "the bridge", "the gate", "the arrow"]],
 	["Phase 2:  1648.  The Wild Fields", 1648, "1648", ["", "the bridge", "Corpus Christi", "the wagon fort"]],
-	["Phase 2:  1648.  The hedge maze in the wood", 1648, "maze", ["", "the wood", "the maze", "the Shady Pond"]],
+	["Phase 2:  1648.  The hedge maze in the wood", 1648, "maze", ["", "the wood", "the maze", "the Shady Pond", "the springs"]],
 	["Phase 3:  1683.  Sobieski rides for Vienna", 1683, "1683", ["", "the night riders", "the King's supper", "the charge"]],
 	["Phase 4:  1794.  The scythes", 1794, "1794", ["", "papers, please", "the forge", "the guns on the Rynek"]],
 	["Side quest:  1802.  The Poles of Haiti", 1803, "haiti", ["", "the landing", "the order", "Vertières"]],
 	["Phase 5:  1920.  The Miracle", 1920, "1920", ["", "the aerial", "the wires", "the Gap"]],
 	["Phase 6:  1921.  The Uprising", 1921, "1921", ["", "the points", "Bruno", "over the water"]],
+	["Phase 7:  1943.  Volhynia: bring them home", 1943, "1943", ["", "the night before", "Sunday", "the bridge over the Bug"]],
 	["Phase 7:  1945.  Fire from both sides", 1945, "1945", ["", "the cellars", "the prison", "the Hour"]],
 	["Phase 8:  1981.  Solidarity", 1981, "1981", ["", "the leaflets", "the strike", "the shields"]],
+	["Phase 8:  1983.  Be not afraid", 1983, "1983", ["", "the wheels of the bus", "the gate", "the helicopter"]],
 	["Phase 9:  2032.  The last Polish pocket", 2032, "pocket", ["", "the camp", "the machines", "the counter-attack"]],
 	["Monster hunt:  the drowned, the strzyga and the noon lady", 2027, "hunt", ["", "the drowned", "the strzyga", "the noon lady"]],
 	["Team fight:  the castle against the Rynek", 2027, "teams", ["", "team fight"]]]
@@ -55,6 +58,8 @@ func _ready() -> void:
 		_join(Settings.arg("join"), 0)
 	else:
 		Net.start_listening()
+		if not _told and not Settings.has_arg("no-note"):
+			_note()
 	if Settings.has_arg("menu-shot"):
 		await get_tree().create_timer(2.0).timeout
 		get_viewport().get_texture().get_image().save_jpg(Settings.arg("menu-shot"), 0.9)
@@ -202,6 +207,42 @@ func _build() -> void:
 	_status.modulate = Color(1.0, 0.86, 0.5)
 	right.add_child(_status)
 	_show_hosts()
+
+
+## Before anything else: it's a game, it's made up, and where to find what's true (asked)
+func _note() -> void:
+	_told = true
+	var all := ColorRect.new()
+	all.color = Color(0.03, 0.03, 0.05, 0.93)
+	all.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(all)
+	var mid := CenterContainer.new()
+	mid.set_anchors_preset(PRESET_FULL_RECT)
+	all.add_child(mid)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(860, 0)
+	box.add_theme_constant_override("separation", 20)
+	mid.add_child(box)
+	box.add_child(_text("Before you play", 40))
+	for t: String in ["This is a game. The story is made up, and only loosely based on the history of Racibórz and of Poland. The town is real. Battles, dates and places have been changed, and most of the people are invented. Where a real person appears, what they say and do here is invented too.",
+			"Nobody in it stands for a whole nation. There were brave people and cruel people on every side, and some of the bravest helped their neighbours against their own.",
+			"It was made to be played, and to tell you about things not many people have heard of. When you finish a level, the last screen says what's really true. Some of it is sad. It isn't a history book: if something makes you curious, look it up."]:
+		var l := _text(t, 21)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(860, 0)
+		box.add_child(l)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	for q: Array in [["Polski", "pl"], ["English", "en"]]:
+		var b := _button(q[0], _lang.bind(q[1]))
+		b.custom_minimum_size = Vector2(150, 52)
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		row.add_child(b)
+	var on := _button("I understand", all.queue_free)
+	on.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(on)
+	on.grab_focus.call_deferred()
 
 
 func _text(s: String, size_: int) -> Label:

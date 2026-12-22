@@ -36,7 +36,11 @@ const UNI := {
 	"wehr": {"coat": Color(0.33, 0.37, 0.32), "legs": Color(0.28, 0.30, 0.28), "hem": 0.64, "hat": "stahl", "arm": "wz29", "gun": true, "belt": true},
 	"soviet": {"coat": Color(0.45, 0.40, 0.25), "legs": Color(0.36, 0.33, 0.22), "hem": 0.60, "hat": "pot", "arm": "wz29", "gun": true, "belt": true},
 	"partisan": {"legs": Color(0.24, 0.22, 0.20), "hem": 0.66, "hat": "cap", "arm": "blyskawica", "gun": true, "band": true, "belt": true},
+	"upa": {"coat": Color(0.33, 0.36, 0.28), "legs": Color(0.27, 0.25, 0.21), "hem": 0.68, "hat": "peaked", "arm": "wz29", "gun": true, "belt": true},
+	"kruk": {"coat": Color(0.20, 0.17, 0.14), "legs": Color(0.24, 0.24, 0.20), "hem": 0.50, "hat": "peaked", "arm": "blyskawica", "gun": true, "belt": true, "tash": true},
 	"zomo": {"coat": Color(0.27, 0.31, 0.38), "legs": Color(0.23, 0.26, 0.33), "hem": 0.78, "hat": "riot", "arm": "baton", "belt": true},
+	"colonel": {"coat": Color(0.22, 0.26, 0.33), "legs": Color(0.20, 0.23, 0.30), "hem": 0.60, "hat": "officer", "arm": "baton", "belt": true, "cross": Color(0.90, 0.90, 0.87)},
+	"pope": {"coat": Color(0.95, 0.94, 0.90), "legs": Color(0.95, 0.94, 0.90), "hem": 0.08, "hat": "zucchetto", "arm": "", "sash": Color(0.96, 0.95, 0.91), "hair": Color(0.80, 0.79, 0.76), "gold": true},
 	"striker": {"legs": Color(0.17, 0.20, 0.30), "hem": 0.80, "hat": "hard", "arm": "", "band": true},
 }
 const DEEL := [Color(0.20, 0.27, 0.42), Color(0.42, 0.20, 0.14), Color(0.36, 0.28, 0.18), Color(0.24, 0.32, 0.22), Color(0.46, 0.36, 0.18)]
@@ -328,7 +332,7 @@ static func parts(k: String, n: int) -> Dictionary:
 		belt = [Color(0.78, 0.60, 0.20), Color(0.28, 0.46, 0.30), Color(0.70, 0.12, 0.12)][v % 3]
 	var hem: float = {"woman": 0.10, "monk": 0.12, "priest": 0.08, "poludnica": 0.04, "strzyga": 0.30, "guard": 0.52, "captain": 0.48, "heavy": 0.42, "today": 0.84, "today_w": 0.50, "soldier": 0.82, "trooper": 0.82,
 		"ally": 0.82, "hero": 0.80, "leader": 0.80, "hajduk": 0.55, "ataman": 0.40}.get(k, UNI[k]["hem"] if UNI.has(k) else (0.50 if mongol else 0.60))
-	var flare := 0.30 if k in ["woman", "monk", "hwoman"] else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader"] else (0.24 if k == "priest" else 0.225))
+	var flare := 0.30 if k in ["woman", "monk", "hwoman"] else 0.22 if k == "pope" else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader"] else (0.24 if k == "priest" else 0.225))
 	var chest: Color = coat
 	var skirt: Color = coat.darkened(0.08)
 	if k == "guard":
@@ -930,6 +934,9 @@ static func _uni_body(t: SurfaceTool, k: String, coat: Color) -> void:
 		_loft(t, [_y(1.015, 0.178, 0.138, lb), _y(1.065, 0.178, 0.138, lb)], 14, false)
 		for s: float in [-0.085, 0.085]:                    # ammunition pouches
 			_loft(t, [[Vector3(s, 0.99, -0.150), Vector3(0.036, 0, 0), Vector3(0, 0, -0.03), lb], [Vector3(s, 1.075, -0.150), Vector3(0.036, 0, 0), Vector3(0, 0, -0.03), lb.lightened(0.05)]], 6)
+	if u.get("gold", false):                                # a gold cross on a chain
+		_loft(t, [[Vector3(0, 1.13, -0.150), Vector3(0.010, 0, 0), Vector3(0, 0, 0.006), Color(0.80, 0.62, 0.22)], [Vector3(0, 1.25, -0.152), Vector3(0.010, 0, 0), Vector3(0, 0, 0.006), Color(0.80, 0.62, 0.22)]], 6)
+		_ball(t, Vector3(0, 1.21, -0.154), Vector3(0.034, 0.010, 0.006), Color(0.80, 0.62, 0.22), 6)
 	if u.has("cross"):                                      # white straps crossed on the chest
 		for s: float in [-1.0, 1.0]:
 			_loft(t, [[Vector3(0.15 * s, 1.40, -0.112), Vector3(0.024, 0.01, 0), Vector3(0, 0, -0.012), u["cross"]], [Vector3(0.0, 1.24, -0.150), Vector3(0.024, 0.01, 0), Vector3(0, 0, -0.012), u["cross"]], [Vector3(-0.15 * s, 1.04, -0.132), Vector3(0.024, 0.01, 0), Vector3(0, 0, -0.012), u["cross"]]], 6)
@@ -1036,6 +1043,19 @@ static func _uni_hat(h: SurfaceTool, k: String, coat: Color, hair: Color) -> voi
 			var c := coat.darkened(0.30)
 			_loft(h, [_y(0.195, 0.100, 0.112, c), _y(0.235, 0.122, 0.136, c, 0, -0.008), _y(0.272, 0.096, 0.108, c, 0, -0.004), _y(0.282, 0.010, 0.012, c)], 12)
 			_loft(h, [[Vector3(0, 0.200, -0.100), Vector3(0.078, 0, 0), Vector3(0, 0.005, 0.01), c.darkened(0.1)], [Vector3(0, 0.186, -0.150), Vector3(0.056, 0, 0), Vector3(0, 0.004, 0.01), c.darkened(0.1)]], 8)
+		"peaked":                                        # a soft field cap, higher in front, notched
+			var c := coat.darkened(0.18)
+			_loft(h, [_y(0.185, 0.102, 0.114, c), _y(0.250, 0.104, 0.116, c), _y(0.285, 0.090, 0.102, c.lightened(0.04)), _y(0.292, 0.010, 0.012, c)], 12)
+			for s: float in [-1.0, 1.0]:
+				_ball(h, Vector3(0.032 * s, 0.285, -0.075), Vector3(0.034, 0.030, 0.030), c.lightened(0.04), 7)
+			_loft(h, [[Vector3(0, 0.196, -0.104), Vector3(0.080, 0, 0), Vector3(0, 0.005, 0.01), c.darkened(0.2)], [Vector3(0, 0.180, -0.158), Vector3(0.058, 0, 0), Vector3(0, 0.004, 0.01), c.darkened(0.2)]], 8)
+		"zucchetto":                                     # white hair, and a small white cap on the back of the head
+			_loft(h, [_y(0.215, 0.086, 0.094, white, 0, 0.018), _y(0.268, 0.070, 0.076, white, 0, 0.022), _y(0.290, 0.012, 0.014, white, 0, 0.022)], 14)
+		"officer":                                       # a peaked cap with a band
+			var c := coat.darkened(0.12)
+			_loft(h, [_y(0.190, 0.101, 0.113, c.darkened(0.4)), _y(0.228, 0.103, 0.115, c.darkened(0.4)), _y(0.262, 0.142, 0.150, c), _y(0.286, 0.128, 0.136, c), _y(0.294, 0.012, 0.014, c)], 16)
+			_ball(h, Vector3(0, 0.236, -0.122), Vector3(0.018, 0.018, 0.008), Color(0.80, 0.80, 0.80), 7)
+			_loft(h, [[Vector3(0, 0.198, -0.104), Vector3(0.084, 0, 0), Vector3(0, 0.005, 0.01), Color(0.05, 0.05, 0.06)], [Vector3(0, 0.176, -0.164), Vector3(0.060, 0, 0), Vector3(0, 0.004, 0.01), Color(0.05, 0.05, 0.06)]], 8)
 		"riot":                                          # a white riot helmet, its visor down
 			_loft(h, [_y(0.090, 0.112, 0.122, white, 0, 0.012), _y(0.170, 0.118, 0.128, white), _y(0.250, 0.108, 0.118, white), _y(0.310, 0.070, 0.078, white), _y(0.335, 0.006, 0.006, white)], 16)
 			_loft(h, [[Vector3(0, 0.215, -0.125), Vector3(0.086, 0, 0), Vector3(0, 0, -0.012), Color(0.16, 0.18, 0.22, 0.5)], [Vector3(0, 0.080, -0.132), Vector3(0.080, 0, 0), Vector3(0, 0, -0.012), Color(0.16, 0.18, 0.22, 0.5)]], 8)

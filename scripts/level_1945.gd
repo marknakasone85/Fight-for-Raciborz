@@ -56,7 +56,7 @@ func _fill() -> void:
 				{"do": "use", "goal": "Open the side gate without waking them. They see what's in front of them", "max": 300.0, "spots": [[Vector2(-384, 1041), "F   Cut the chain", 4.0]], "say": [[MAJOR, "Four outside. The one at the gate is asleep on his feet. Bolt cutters, and not a sound."]]},
 				{"do": "use", "goal": "Get the cell doors open", "max": 420.0, "spots": [[Vector2(-378, 1068), "F   Open the cells", 5.0], [Vector2(-420, 1058), "F   Open the cells", 5.0], [Vector2(-468, 1044), "F   Open the cells", 5.0]], "pay": [20, "The doors are open"]},
 				{"do": "escort", "tag": "free", "to": Vector2(-346, 1000), "r": 11.0, "max": 300.0, "goal": "Out by the side gate, all of them", "people": [["man", Vector2(-400, 1062), {"n": 9, "tag": "free", "spread": 7.0}]],
-					"waves": [[2.0, {"wehr": 4}, Vector2(-500, 1022)], [26.0, {"wehr": 4}, Vector2(-318, 1096)]], "say": [["A prisoner", "What day is it? ... Then I've missed Christmas. Give me that rifle."]], "pay": [25, "They're out"]},
+					"waves": [[2.0, {"wehr": 4}, Vector2(-500, 1022)], [26.0, {"wehr": 4}, Vector2(-308, 1086)]], "say": [["A prisoner", "What day is it? ... Then I've missed Christmas. Give me that rifle."]], "pay": [25, "They're out"]},
 				{"do": "fight", "min": 4.0, "left": 1, "max": 80.0, "goal": "Hold them off while the others get away", "wave": [[{"wehr": 4}, Vector2(-390, 1062)]]},
 				{"do": "wait", "secs": 9.0, "goal": "Into the dark. Tomorrow, everybody"}]},
 		{"name": "The Hour", "sub": "Five in the afternoon", "season": "winter", "hour": "dusk", "home": Vector2(11, 96), "arms": ["wz29", "blyskawica", "ur"], "drums": true,

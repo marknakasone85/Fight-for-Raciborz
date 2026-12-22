@@ -1,5 +1,5 @@
 extends Node
-## One half of tests/wifistory.sh: hosts 1794, watches a friend use one of the story's spots, wins the last stage, and takes them on to 1920.
+## One half of tests/wifistory.sh: hosts 1794, watches a friend use one of the story's spots, wins the last stage, and takes them on to Haiti.
 ## (It lives under the root, so it's still there when the next phase loads.)
 
 var town: Node3D
@@ -37,7 +37,7 @@ func _ready() -> void:
 	await get_tree().create_timer(3.0).timeout
 	Settings.args.erase("test")               # (the next phase would start this test again)
 	lv.interact()
-	say(await until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.get("year") == 1920 and get_tree().current_scene.get("level") != null, 25), "we're in 1920")
+	say(await until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.get("year") == 1803 and get_tree().current_scene.get("level") != null, 25), "we're in Haiti, 1803")
 	town = get_tree().current_scene
 	say(await until(func() -> bool: return town.together.people.size() == 1 and town.level._kits.size() == 2, 25), "and my friend came too")
 	await get_tree().create_timer(3.0).timeout

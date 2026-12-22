@@ -14,14 +14,14 @@ const LIST := {
 	"tick": [1, -8.0, 1.0, 1.0], "kill": [1, -9.0, 1.0, 1.0], "heart": [1, -6.0, 1.0, 1.0],
 	"rifle": [4, -2.0, 6.0, 700.0], "pistol": [3, -4.0, 4.0, 400.0], "musket": [3, 0.0, 8.0, 900.0], "mg": [4, -2.0, 8.0, 900.0], "blast": [3, 1.0, 20.0, 1500.0], "whistle": [2, -6.0, 10.0, 300.0],
 	"engine": [1, -9.0, 4.0, 120.0], "drone": [1, -9.0, 6.0, 140.0], "radio": [1, -10.0, 2.0, 30.0],
-	"wind": [1, -20.0, 1.0, 1.0], "fire": [1, -11.0, 2.5, 26.0], "drums": [1, -13.0, 1.0, 1.0], "feast": [1, -9.0, 1.0, 1.0],
+	"wind": [1, -20.0, 1.0, 1.0], "fire": [1, -11.0, 2.5, 26.0], "bees": [1, -8.0, 2.5, 30.0], "drums": [1, -13.0, 1.0, 1.0], "feast": [1, -9.0, 1.0, 1.0],
 }
 ## Black powder (1648): a slower, deeper bang than a rifle's, and a long roll back off the hills
 const MUSKET := {"len": 1.7, "nw": [0.8, 0.0012], "snap": [0.3, 0.005, 6000.0, 900.0],
 	"blast": [1.0, 0.0009, 0.085, 2600.0, 380.0, 40.0], "boom": [1.0, 82.0, 30.0, 0.04, 0.16],
 	"mech": [0.10, 0.0, 1500.0], "tail": [0.32, 0.03, 0.07, 0.5, 800.0, 220.0, 40.0],
 	"echo": [0.28, 0.3, 800.0, 0.62, 0.2, 500.0], "drive": 2.4}
-const LOOPS := ["wind", "fire", "drums", "feast", "engine", "drone", "radio"]
+const LOOPS := ["wind", "fire", "bees", "drums", "feast", "engine", "drone", "radio"]
 
 
 static func make(name: String, v: int) -> AudioStreamWAV:
@@ -199,6 +199,13 @@ static func make(name: String, v: int) -> AudioStreamWAV:
 				b[i] *= 0.6
 			b = S.crackle(b, R, 0.05, 3.8, 0.5, 90, 0.005, 5000, g, 0.0)
 			return S.to_wav(S.finish_loop(b, 0.8), R, true)
+		"bees":                                          # a lot of small wings, none quite in tune
+			b = S.make(4.0, R)
+			for i in 9:
+				b = S.sine_loop(b, R, 205.0 + 9.0 * float(i) + float((i * 7) % 5), 0.16, 0.5, 0.35)
+			b = S.am_loop(b, R, 0.75, 0.35)
+			b = S.am_loop(b, R, 7.0, 0.25, 0.8)
+			return S.to_wav(S.finish_loop(b, 0.7), R, true)
 		"drums":                                         # war drums, 8 beats
 			var beat := 0.52
 			b = S.make(beat * 8, R)

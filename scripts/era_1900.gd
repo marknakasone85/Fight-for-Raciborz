@@ -16,9 +16,12 @@ func build() -> void:
 	_snow.emitting = false
 	if town.year == 1945:
 		_smoke()
-	if town.year in [1920, 1921, 1945] or town.year == 1981:
+	if town.year in [1920, 1921, 1945] or town.year in [1981, 1983]:
 		town._column(Vector3(-1.0, town.height(-1.0, 3.5), 3.5))
 	blocks.append([-1.0, 3.5, 4.2])
+	for w: Array in town.head["jail"]:              # the wall round the prison (its side gate is the gap at -379, 1039)
+		for i in 4:
+			blocks.append([lerpf(w[0], w[2], (i + 0.5) / 4.0), lerpf(w[1], w[3], (i + 0.5) / 4.0), 0.5])
 	for i in 21:
 		blocks.append([90.3, -413.0 + i * 1.5, 0.75])
 		blocks.append([19.5, -412.0 + i * 1.9, 0.75])
@@ -90,10 +93,55 @@ func prop(q: Array) -> void:
 			_finish()
 		"flag":
 			_flag_at(q[1], q[2] if q.size() > 2 else 9.0)
+		"helicopter":                                 # where, turn: white over blue, standing with its blades drooping
+			_helicopter(q[1], q[2] if q.size() > 2 else 0.0)
 		"tree":                                       # a Christmas tree with lights
 			_christmas(q[1])
 		_:
 			super.prop(q)
+
+
+func _helicopter(at: Vector2, turn: float) -> void:
+	var o := ground(at.x, at.y)
+	var x := Vector3(cos(turn), 0, -sin(turn))                  # the way it's pointing
+	var z := Vector3(sin(turn), 0, cos(turn))
+	var white := Color(0.90, 0.90, 0.88)
+	var blue := Color(0.16, 0.28, 0.52)
+	var glass := Color(0.10, 0.14, 0.18)
+	var rings := [[5.4, 0.35, 0.40, 1.65], [4.9, 0.95, 0.85, 1.75], [3.9, 1.22, 1.15, 1.9], [-2.6, 1.25, 1.2, 1.95], [-4.2, 0.85, 0.8, 2.3], [-9.6, 0.24, 0.28, 3.0]]
+	for i in rings.size() - 1:
+		var a: Array = rings[i]
+		var b: Array = rings[i + 1]
+		for k in 12:
+			var u0 := TAU * k / 12.0
+			var u1 := TAU * (k + 1) / 12.0
+			var p := func(r: Array, u: float) -> Vector3: return o + x * float(r[0]) + z * cos(u) * float(r[1]) + Vector3.UP * (float(r[3]) + sin(u) * float(r[2]))
+			var side := absf(cos((u0 + u1) * 0.5))
+			var up := sin((u0 + u1) * 0.5)
+			st.set_color(glass if i == 1 and up > -0.2 and up < 0.8 else (blue if up < -0.3 or (side > 0.9 and i > 1) else white))
+			quad(p.call(a, u0), p.call(a, u1), p.call(b, u1), p.call(b, u0))
+			quad(p.call(b, u0), p.call(b, u1), p.call(a, u1), p.call(a, u0))
+	for s: float in [-1.0, 1.0]:
+		for i in 4:
+			box(o + x * (2.2 - i * 1.3) + z * 1.24 * s + Vector3.UP * 2.05, x, z, Vector3(0.5, 0.5, 0.06), glass)
+		beam(o + x * -1.4 + z * 0.9 * s + Vector3.UP * 1.1, o + x * -1.6 + z * 1.7 * s + Vector3.UP * 0.45, 0.07, DARK)
+		box(o + x * -1.6 + z * 1.7 * s, x, z, Vector3(0.9, 0.8, 0.25), DARK)
+	box(o + x * 3.6, x, z, Vector3(0.7, 0.6, 0.5), DARK)
+	box(o + x * 0.6 + Vector3.UP * 2.9, x, z, Vector3(3.6, 0.75, 1.3), white.darkened(0.06))
+	beam(o + x * 0.6 + Vector3.UP * 3.6, o + x * 0.6 + Vector3.UP * 4.25, 0.14, DARK)
+	for i in 5:
+		var d := x.rotated(Vector3.UP, TAU * i / 5.0 + 0.3)
+		beam(o + x * 0.6 + Vector3.UP * 4.2, o + x * 0.6 + d * 4.6 + Vector3.UP * 4.15, 0.07, DARK)
+		beam(o + x * 0.6 + d * 4.6 + Vector3.UP * 4.15, o + x * 0.6 + d * 8.4 + Vector3.UP * 3.65, 0.06, DARK)
+	box(o + x * -9.6 + Vector3.UP * 2.9, x, z, Vector3(1.0, 2.0, 0.14), blue)
+	for i in 3:
+		var d := (x * cos(TAU * i / 3.0) + Vector3.UP * sin(TAU * i / 3.0)) * 1.2
+		beam(o + x * -9.7 + z * 0.3 + Vector3.UP * 4.4, o + x * -9.7 + z * 0.3 + Vector3.UP * 4.4 + d, 0.05, DARK)
+	box(o + z * 1.9, x, z, Vector3(1.0, 0.35, 0.8), PLANK)
+	for i in 10:
+		var p := at + Vector2(x.x, x.z) * (4.8 - i * 1.5)
+		blocks.append([p.x, p.y, 1.7 if i < 7 else 0.8])
+	_finish()
 
 
 func _wire(a: Vector2, b: Vector2) -> void:

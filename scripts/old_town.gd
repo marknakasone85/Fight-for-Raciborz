@@ -438,6 +438,8 @@ func _castle_gate() -> void:
 func shut_gate(shut: bool, at_once := false) -> void:
 	gate_broken = false
 	gate_shut = 1.0 if shut else 0.0
+	if _gate_body == null:                     # (a country without a castle gate: Haiti, Volhynia, the eastern map)
+		return
 	_gate_body.collision_layer = 1 if shut else 0
 	for i in 2:
 		_leaves[i].visible = true
@@ -704,6 +706,35 @@ func prop(q: Array) -> void:
 			for i in 4:
 				_barrel(o + x * (0.8 * float(i % 2) - 0.4) + z * (0.8 * float(i / 2) - 0.4), 0.36, 0.95)
 			blocks.append([at.x, at.y, 1.1])
+		"hives":                                      # hollow logs with little roofs, stood in a half ring, and the bees about them
+			for i in 6:
+				var a := turn + PI * float(i) / 5.0
+				var p := ground(at.x + cos(a) * 5.0, at.y + sin(a) * 5.0)
+				beam(p - Vector3.UP * 0.2, p + Vector3.UP * 1.15, 0.30, LOG.lightened(0.03 * float(i % 3)))
+				box(p + Vector3.UP * 1.12, x, z, Vector3(0.95, 0.10, 0.95), PLANK)
+				box(p + Vector3.UP * 1.22, x, z, Vector3(0.70, 0.12, 0.70), Color(0.62, 0.52, 0.30))
+				box(p + Vector3(-cos(a), 0, -sin(a)) * 0.29 + Vector3.UP * 0.55, x, z, Vector3(0.12, 0.16, 0.12), DARK)
+				blocks.append([p.x, p.z, 0.7])
+			var b := bees(3.5, 46)
+			b.position = o + Vector3.UP * 1.3
+			add_child(b)
+			Sfx.burn(b, "bees", 30.0, -8.0)
+		"spring":                                     # water coming up between stones, with a hollow log to carry it off
+			for i in 11:
+				var a := TAU * float(i) / 11.0
+				var h := absi(hash([at, i]))
+				var p := ground(at.x + cos(a) * 1.15, at.y + sin(a) * 1.15)
+				box(p - Vector3.UP * 0.15, x.rotated(Vector3.UP, a), z.rotated(Vector3.UP, a), Vector3(0.5 + 0.05 * float(h % 5), 0.36 + 0.05 * float(h % 4), 0.42), Color(0.46, 0.45, 0.42).darkened(0.05 * float(h % 4)))
+			box(o + Vector3.UP * 0.02, x, z, Vector3(1.9, 0.07, 1.9), Color(0.20, 0.33, 0.36))
+			blocks.append([at.x, at.y, 1.2])
+		"pipe":                                       # hollow logs end to end along the ground, to q[3]
+			var to: Vector2 = q[3]
+			var n := int(at.distance_to(to) / 3.2)
+			for i in n:
+				var p0 := at.lerp(to, float(i) / n)
+				var p1 := at.lerp(to, float(i + 1) / n)
+				beam(ground(p0.x, p0.y) + Vector3.UP * 0.06, ground(p1.x, p1.y) + Vector3.UP * 0.06, 0.13, LOG)
+				box(ground(p0.x, p0.y) - Vector3.UP * 0.08, x, z, Vector3(0.34, 0.30, 0.34), DARK.lightened(0.06))
 		"table":                                      # one table with something on it
 			box(o + Vector3.UP * 0.74, x, z, Vector3(2.0, 0.07, 0.9), PLANK)
 			for i in 4:
@@ -725,8 +756,33 @@ func prop(q: Array) -> void:
 		_fire(o, false, 1.2)
 	elif q[0] == "banner":
 		banner(o, 7.0)
+	elif q[0] == "pipe":
+		_finish(false)                             # (nobody trips over it)
 	else:
 		_finish()
+
+
+## A cloud of bees, r metres across
+func bees(r: float, n: int) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = n
+	p.lifetime = 1.6
+	p.preprocess = 1.6
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = r
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.8
+	p.initial_velocity_max = 2.4
+	p.tangential_accel_min = -6.0
+	p.tangential_accel_max = 6.0
+	var m := BoxMesh.new()
+	m.size = Vector3(0.035, 0.03, 0.05)
+	m.material = town._paintbox(Color(0.30, 0.20, 0.05), 0.8)
+	p.mesh = m
+	p.visibility_range_end = 90.0
+	return p
 
 
 ## A long table with food on it, two bonfires and a banner: how every phase ends

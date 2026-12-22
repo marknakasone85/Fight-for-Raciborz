@@ -514,7 +514,7 @@ func interact() -> void:
 
 
 ## The whole story, phase by phase
-const STORY := ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "haiti", "1920", "1921", "1945", "1981", "pocket"]
+const STORY := ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "haiti", "1920", "1921", "1943", "1945", "1981", "1983", "pocket"]
 func next_level() -> String:
 	var i := STORY.find(NAME)
 	return STORY[i + 1] if i >= 0 and i + 1 < STORY.size() else ""
@@ -1565,7 +1565,7 @@ func set_trap() -> void:
 	var w: CharacterBody3D = town.walker
 	var fwd := -w.global_basis.z
 	var at := w.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * 2.4
-	if trap_pick in ["pitch", "grenade"]:     # thrown where you're looking, up to 15 m
+	if trap_pick in ["pitch", "grenade", "hive"]:     # thrown where you're looking, up to 15 m
 		var c: Camera3D = w.cam
 		var hit := town.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(c.global_position, c.global_position - c.global_basis.z * 15.0, 1, [w.get_rid()]))
 		at = hit["position"] if not hit.is_empty() else w.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * 9.0
@@ -1653,6 +1653,16 @@ func _tick_traps(dt: float) -> void:
 						var f: Fighter = fighters.get(fid)
 						if f != null and not f.down and f.d["side"] == 1 and f.global_position.distance_to(at) < 3.2:
 							_take(fid, 20.0 if f.kind == "utopek" else 13.0, Vector3.UP, int(q["who"]))
+			"hive":                               # they go for whoever's nearest, and it isn't you: you carried them nicely
+				gone = q["t"] > 13.0
+				q["tick"] = float(q["tick"]) + dt
+				if q["tick"] >= 0.5 and q["t"] > 0.7:
+					q["tick"] = 0.0
+					for fid: int in fighters.keys():
+						var f: Fighter = fighters.get(fid)
+						if f != null and not f.down and f.d["side"] == 1 and f.global_position.distance_to(at) < 5.5:
+							f.slow = 1.0
+							_take(fid, 12.0, Vector3.UP, int(q["who"]))
 		if gone:
 			_trap_off(id)
 
@@ -1747,6 +1757,24 @@ func _show_trap(id: int, kind: String, at: Vector3, yaw: float, from: Vector3) -
 			fly.tween_method(func(k: float) -> void:
 				g_.global_position = from.lerp(up, k).lerp(up.lerp(at + Vector3.UP * 0.06, k), k)
 				g_.rotation.x = k * 14.0, 0.0, 1.0, 0.7)
+		"hive":                             # a straw hive, thrown, and what was in it
+			var skep := MeshInstance3D.new()
+			var round_ := SphereMesh.new()
+			round_.radius = 0.24
+			round_.height = 0.44
+			round_.material = town._paintbox(Color(0.72, 0.56, 0.26), 0.95)
+			skep.mesh = round_
+			n.add_child(skep)
+			skep.global_position = from
+			var over := (from + at) * 0.5 + Vector3.UP * 3.0
+			var go_ := n.create_tween()
+			go_.tween_method(func(k: float) -> void: skep.global_position = from.lerp(over, k).lerp(over.lerp(at + Vector3.UP * 0.12, k), k), 0.0, 1.0, 0.65)
+			go_.tween_callback(func() -> void:
+				sound("thunk", at)
+				var cloud: CPUParticles3D = town.era.bees(3.2, 160)
+				n.add_child(cloud)
+				cloud.position.y = 1.3
+				Sfx.burn(cloud, "bees", 45.0, -2.0))
 		"pitch":                            # a pot, thrown, and fire where it breaks
 			var pot := MeshInstance3D.new()
 			var sp := SphereMesh.new()

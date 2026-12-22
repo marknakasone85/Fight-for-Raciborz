@@ -19,13 +19,18 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   woods, the church and the long bridge kept. town.gd `old_book` ("1241"/"1648"), `solid_picture()`; `ground_1648.gdshader`. Each stage sets its own
   paths up (`_set_area`). Fighters cossack, musketeer, tatar (mounted bow), ataman, hajduk; a fighter with meta "hold" keeps its post (a hilltop).
   `tests/1648.sh` (about 2 minutes, alone); `tests/wifi1648.sh` (60 s): a friend buys, shoots, follows to the wagon fort, shakes hands. `--lineup=1648` lines everybody up.
-- **The hedge maze, July 1648** (`LEVEL-MAZE.md`, asked): `scripts/level_maze.gd` ("maze", after "1648" in STORY); `scripts/arboretum.gd` (/root/Town/Arboretum, whenever the map is "east", today too): the maze
+- **The hedge maze and the springs, July 1648** (`LEVEL-MAZE.md`, asked): `scripts/level_maze.gd` ("maze", after "1648" in STORY); `scripts/arboretum.gd` (/root/Town/Arboretum, whenever the map is "east", today too): the maze
   (`plan()`, `cell()`, `far_ends()`), the platform (go up: `known`, and the maze is on your map), the thick wood, the toboggan run (`run_line()`), today's signs and pens. Its `blocks` go into the paths. Deer and goats: folk.gd `beast()`, fighter.gd BEASTS.
 - **1683, 1794, 1920, 1921, 1945, 1981** (`LEVELS-1683-1981.md`, phases 3 to 8): `scripts/level_story.gd` tells a level as a list of steps (read its top first); `level_<year>.gd` are the stories.
   Towns: `tools/later_towns.py` (run by build_map.py, or alone from material/centre_later.pickle) makes `data/1700.bin` (1683, 1794: town.gd `old_book`) and `data/1920.bin` (1920 to 1945: `house_book`,
   only what differs from centre.bin). `era_1700.gd`, `era_1900.gd` (/root/Town/WarTown); `prop()`. People: folk.gd `UNI`, fighter.gd WHEELS/SOFT/HORSEMEN/QUIET. Story order: level.gd `STORY`, `_go_on()`.
   `tests/story.sh [years] [--chatty]`, ONLY=2 (all 18 stages in under a minute); `tests/wifistory.sh` (alone). The owner's play-through guide: `TESTING.md`.
 - **Haiti, 1802 to 1804** (`LEVEL-HAITI.md`, side quest, asked): `tools/haiti.py` -> `data/haiti.bin` (made up; the level's own map, `town.map` "haiti"), `scripts/era_haiti.gd` (/root/Town/EraHaiti), `level_haiti.gd`. You never fight Haitians in it.
+- **Volhynia, July 1943** (`LEVEL-1943.md`, asked): `tools/volhynia.py` -> `data/volhynia.bin` (made up; `town.map` "volhynia"), `scripts/era_volhynia.gd`, `level_1943.gd`. Told with care: the killing is
+  never shown, you win by bringing people out, the enemy is a band and not a nation, and Petro, a Ukrainian, helps. Keep it so.
+- **June 1983** (`LEVEL-1983.md`, asked): `level_1983.gd`, John Paul II (kind "pope": nobody goes for him), the helicopter. No blood, like 1981.
+- The note before the first screen (`menu.gd` `_note()`, asked): it's a game, loosely based on history. `--no-note` leaves it out.
+- A level with its own map: `OLD_BOOKS` names it after the map, so `town.old` is `town.head`; see "haiti" and "volhynia" in town.gd for the eight places that need to know.
 - **2032** (`LEVEL-2032.md`, phase 9): `scripts/level_pocket.gd`; war_town.gd's camp(), ruin()/rebuild() and table_at(). Fighters drone (flies:
   fighter `_hover`), robot, hero (fists, wings), leader, ally (American, British, Japanese by id % 3). Karol Nawrocki (Poland's PM in 2032) and Dominik Tarczyński (the UK's PM in 2032) are named with the owner's OK.
   `town.gd` LEVELS: name -> [year, script] ("fall", "allotment", "1241", "1648", "pocket"); `--level=allotment` (or just `--year=`, for its first level);

@@ -29,6 +29,8 @@ This page decides, where it differs from the older pages. **(asked)** = the owne
 | 5 | **1920** | The Miracle on the Vistula | the Red Army, with Ukrainian allies on your side | an armoured car, an old tank |
 | 6 | **1921** | The Third Silesian Uprising | the German Freikorps | the armoured train, a home-made armoured truck |
 | 7 | **1939-1945** | War from both sides | Germans, then Soviets | a 7TP tank; *Kubuś*, the underground's armoured car |
+| 7 | **1943** | Volhynia: bringing families out (asked, 22 December 2026; `LEVEL-1943.md`) | the armed bands of Bandera's movement | wagons, a goods train |
+| 8 | **1983** | John Paul II at Góra św. Anny, and a rising without a shot (asked; `LEVEL-1983.md`) | the riot police | the parish bus, a helicopter |
 | 8 | **1981-1989** | Solidarity | the communist state, with Moscow behind it | their water cannon |
 | 9 | **The future** | The EU led by Germany, allied with Ukraine, and the Russians **(asked)** | their armies and machines, and the zombies; the Americans, the British and the Japanese help free the town **(asked)** | what Poland builds by then, and what the allies fly in |
 | end | | **(asked)** What Poles gave the world, not only Marie Curie, and a good country | | |

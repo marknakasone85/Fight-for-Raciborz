@@ -272,6 +272,11 @@ func _fight(f: Node3D, dt: float) -> void:
 		lv.trap_pick = "grenade"
 		_look(f.global_position, dt, 0.0)
 		lv.set_trap()
+	if d > 5.0 and d < 14.0 and sight and throw_t <= 0.0 and int(lv.kit.get("traps", {}).get("hive", 0)) > 0:
+		throw_t = 6.0
+		lv.trap_pick = "hive"
+		_look(f.global_position, 1.0, 0.0)
+		lv.set_trap()
 	var i: int = lv._index(arm)
 	if w.arms.now != i and w.arms.busy <= 0.0:
 		w.arms.take(i)

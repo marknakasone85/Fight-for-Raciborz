@@ -8,10 +8,12 @@ The owner asked for the arboretum and its hedge maze. It is in the game twice: t
 - It does have a hedge maze with a viewing platform. The listed point is about 100 m beyond the edge of our map, so **ours stands in the garden clearing next to it**, and its plan is made up.
 - There was no maze in 1648; the level's ending says so. The toboggan run, the pens and their places are made up too. A photo from the owner would settle all of this.
 
-## The three stages
+## The four stages
 1. **The wood.** Follow the deer round the riders, spring three snares, fight between the oaks (thick trunks stop bullets).
 2. **The maze**, in the mist before sunrise. Four berry pickers are tied up in dead ends, four guards are somewhere inside. Climb the platform on the far side and the maze is drawn on your map (M). Then bring them out.
 3. **The Shady Pond.** The guards, Captain Black Hryń in his black tent, and down the timber slide after the last of them.
+4. **The springs.** The brook has stopped and the brewery's sent a boy. Up to the Bee Man at the top of the wood; he gives you **hives to throw** (G). The muskets in the hollow, clay out of three springs, then hold the wooden
+   pipe while it fills. Props in `old_town.gd` `prop()`: hives, spring, pipe; the thrown hive is a trap in `level.gd` ("hive"). The Bee Man, the springs and the pipe are PHASE-2.md's.
 
 Feast: Our Lady of the Berries, 2 July.
 

@@ -64,11 +64,12 @@ pierogi, kiełbasa and mead. The villages are built where the old village cores 
 | ![Brzezie on Corpus Christi: the church and an altar with birch boughs](previews/1648-brzezie.jpg) | ![The wagon fort on the hill above Brzezie, and the old mound](previews/1648-wagon-fort.jpg) |
 
 Then into the **Obora wood**, today the Arboretum of the Moravian Gate: follow a deer round the riders' snares, find four berry pickers in a **hedge maze** in the mist, and go down the
-timber slide after the last of the raiders. The maze is there in today's town too ("East of town"). In full in [LEVEL-MAZE.md](LEVEL-MAZE.md).
+timber slide after the last of the raiders. Then up to the Bee Man, who has something better than muskets, and the springs that make the castle's beer. The maze is there in today's town too ("East of town"). In full in [LEVEL-MAZE.md](LEVEL-MAZE.md).
 
 | | |
 |---|---|
 | ![The hedge maze from its viewing platform](previews/arboretum-maze.jpg) | ![In the Obora wood, July 1648](previews/arboretum-wood.jpg) |
+| ![1648: one of the springs of Obora, and the wooden pipe to the brewery](previews/1648-spring.jpg) | |
 
 **Side quest, 1802: the Poles of Haiti.** Napoleon sends the Polish Legions across the ocean to put down people fighting to stop being slaves. Wojtek is ordered to shoot eight of them, cuts their
 ropes instead, and a year later stands beside the Haitians at Vertières. In full in [LEVEL-HAITI.md](LEVEL-HAITI.md).
@@ -88,6 +89,18 @@ Solidarity, where nobody fires a shot. Six phases, eighteen stages, in the town 
 | ![1683: janissaries, raiders, the Pasha and a winged hussar](previews/1683-people.jpg) | ![Racibórz inside its wall](previews/1683-town.jpg) |
 | ![1794: the scythemen before they run at the guns](previews/1794-scythemen.jpg) | ![The Rynek in 1920](previews/1920-rynek.jpg) |
 | ![1945: the prison on ul. Eichendorffa](previews/1945-prison.jpg) | ![Christmas Eve, 1981](previews/1981-christmas-eve.jpg) |
+
+**1943, Volhynia.** Franek, an engine driver from Racibórz, crosses the Bug to bring Polish families out before the bands of Bandera's movement reach them. Hold the church door on Bloody Sunday, get everybody
+through the wood, take the bridge. Petro, their Ukrainian neighbour, has four children under his hay. In full in [LEVEL-1943.md](LEVEL-1943.md).
+
+**1983, Be not afraid.** John Paul II is praying at Góra św. Anny, forty kilometres away, and the secret police have taken the wheels off the parish bus. Nobody fires a shot. In full in [LEVEL-1983.md](LEVEL-1983.md).
+
+| | |
+|---|---|
+| ![1943: the wooden church](previews/volhynia-church.jpg) | ![1943: the village of Lipówka](previews/volhynia-village.jpg) |
+| ![1983: it wasn't in the programme](previews/1983-helicopter.jpg) | ![1983: he's here](previews/1983-rynek.jpg) |
+
+**It's a game.** The story is made up, and only loosely based on history. After each level the last screen says what's really true.
 
 ## Racibórz today
 
@@ -135,7 +148,6 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 - More cut-scenes: the key people, the buildings close up
 - More monster hunts (the first is in: the drowned, the strzyga and the noon lady, [LEVEL-HUNT.md](LEVEL-HUNT.md))
 - Team fights are in: the Whites from the castle against the Reds from the Rynek, with friends on the Wi-Fi (on your own, against the computer's soldiers)
-- More of phase 2, 1648: the springs of Obora
 - Downloads for Mac, Windows and Linux, so nobody needs Godot
 
 The plans are in [ERAS.md](ERAS.md), [STORY.md](STORY.md) and [DESIGN.md](DESIGN.md).

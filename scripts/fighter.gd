@@ -68,8 +68,13 @@ const KINDS := {
 	"wehr": {"side": 1, "hp": 85, "speed": 3.9, "dmg": 11, "reach": 60.0, "every": 2.2, "how": "gun", "gold": 4},
 	"soviet": {"side": 1, "hp": 85, "speed": 4.0, "dmg": 10, "reach": 55.0, "every": 2.0, "how": "gun", "gold": 4},
 	"partisan": {"side": 0, "hp": 180, "speed": 4.1, "dmg": 17, "reach": 50.0, "every": 1.3, "how": "gun", "gold": 0},
+	# ---- Volhynia, 1943: the armed bands of Bandera's movement, and their leader (made up)
+	"upa": {"side": 1, "hp": 80, "speed": 3.9, "dmg": 11, "reach": 55.0, "every": 2.2, "how": "gun", "gold": 3},
+	"kruk": {"side": 1, "hp": 620, "speed": 4.0, "dmg": 12, "reach": 48.0, "every": 1.1, "how": "gun", "gold": 40, "armour": 0.2},
 	# ---- 1981: the riot police, and the strikers. Nobody dies here: they go down and are dragged away
 	"zomo": {"side": 1, "hp": 75, "speed": 3.7, "dmg": 8, "reach": 1.9, "every": 1.3, "how": "cut", "gold": 2, "wind": 0.55},
+	"colonel": {"side": 1, "hp": 520, "speed": 3.9, "dmg": 14, "reach": 2.0, "every": 1.1, "how": "cut", "gold": 40, "armour": 0.2, "wind": 0.5},
+	"pope": {"side": 0, "hp": 9000, "speed": 2.4, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},          # (1983: nobody on either side raises a hand to him: level_1983.gd)
 	"striker": {"side": 0, "hp": 170, "speed": 3.8, "dmg": 18, "reach": 1.8, "every": 1.1, "how": "punch", "gold": 0, "wind": 0.35},
 	# ---- wheels and guns
 	"armcar": {"side": 1, "hp": 700, "speed": 5.0, "dmg": 7, "reach": 70.0, "every": 2.8, "how": "mg", "gold": 30, "armour": 0.3},
@@ -83,14 +88,14 @@ const KINDS := {
 }
 const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest",
 	"drone", "robot", "hero", "leader", "ally", "strzyga", "poludnica", "cossack", "musketeer", "tatar", "ataman", "hajduk",
-	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w", "deer", "goat", "french", "frofficer", "polonais", "indigene", "maroon", "capois", "hman", "hwoman", "francais"]
+	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w", "deer", "goat", "french", "frofficer", "polonais", "indigene", "maroon", "capois", "hman", "hwoman", "francais", "upa", "kruk", "colonel", "pope"]
 const BEASTS := ["deer", "goat"]                                              # nobody's enemy
 const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot", "armcar", "tank", "armcar", "tank", "hydrant", "fieldgun", "deer", "goat"]
 
 const WHEELS := ["scout", "armcar", "tank", "hydrant"]                        # they drive, and burn where they stop
-const SOFT := ["zomo", "hydrant", "striker"]                                  # 1981: no blood, nobody blown apart
+const SOFT := ["zomo", "hydrant", "striker", "colonel", "pope"]                                  # 1981: no blood, nobody blown apart
 const HORSEMEN := ["rider", "sipahi", "hussar"]                               # they ride through you, turn, and come again
-const QUIET := ["janissary", "soldier", "scout", "wehr", "soviet", "freikorps", "bolshevik", "zomo", "armcar", "tank", "hydrant", "fieldgun", "grenadier", "prussian", "french"]
+const QUIET := ["janissary", "soldier", "scout", "wehr", "soviet", "freikorps", "bolshevik", "zomo", "armcar", "tank", "hydrant", "fieldgun", "grenadier", "prussian", "french", "upa"]
 const FLIES := 14.0                # how high a drone keeps
 
 var level: Node

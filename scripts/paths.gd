@@ -40,7 +40,7 @@ func setup(t: Node3D, blocks: Array, area := Rect2(), cell_ := 0.0) -> void:
 	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	grid.jumping_enabled = true
 	grid.update()
-	var im: Image = town.picture("pic3", town.map) if town.old_book == "" and town.house_book == "" else town.solid_picture()          # (today: the houses' footprints)
+	var im: Image = town.houses_picture()
 	im.convert(Image.FORMAT_L8)
 	var px := im.get_data()
 	var s := im.get_width()

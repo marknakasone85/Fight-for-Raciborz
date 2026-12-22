@@ -62,7 +62,7 @@ func _init() -> void:
 		3: [{"from": V.call(-200, 120, 200), "to": V.call(-60, 70, 80), "look": V.call(10, 15, 20), "secs": 9.0, "title": "Summer",
 			"text": "All winter the town burned. In the summer the counter-attack comes, and this time Racibórz isn't alone."},
 			{"from": V.call(120, 40, -330), "to": V.call(100, 22, -380), "look": V.call(70, 8, -410), "secs": 9.0, "title": "The Americans",
-			"text": "The President of the United States, Hakeem Al-Marylandi, leads his soldiers himself. About nine million Americans have Polish roots, and Chicago is one of the biggest Polish cities in the world."},
+			"text": "The President of the United States, Hakeem Al-Marylandi, leads his soldiers himself. He's a devout Muslim, and his wife Halina is Polish: he learnt the anthem from her and the pierogi from her mother. About nine million Americans have Polish roots, and Chicago is one of the biggest Polish cities in the world."},
 			{"from": V.call(40, 30, -370), "to": V.call(55, 18, -390), "look": V.call(70, 8, -412), "secs": 9.0, "title": "The British and the Japanese",
 			"text": "The British Prime Minister, Dominik Tarczyński, sends his soldiers: in England Polish is the most spoken language after English, and Britain remembers the Polish pilots of 303 Squadron. Japan's Prime Minister, Yoshi Nakasone, sends weapons, soldiers and doctors."}],
 		"end": [{"from": V.call(-120, 70, -60), "to": V.call(-40, 40, 10), "look": V.call(0, 12, 35), "secs": 8.0, "title": "15 August",
@@ -200,6 +200,8 @@ func _stage(s: int) -> void:
 			for i in 12:
 				_spawn("ally", YARD + Vector2(randf_range(-12, 12), randf_range(-10, 10)), 1.0)
 			_everyone("The President of the United States", "Mr Prime Minister. We'd have been here sooner, but the pierogi line at O'Hare was very long.")
+			_everyone("The President of the United States", "My wife's family is from Tarnów. She told me: go and help them, or sleep in the Oval Office. I would have come anyway. I love this country.")
+			_everyone("A letter, in with the American flour", "From Cazale, in Haiti. \"Our great-great-grandfather was one of yours. He did what was right when it was hard. We hear it's your turn. Here is some flour. Save us some soup.\"")
 			_everyone("Prime Minister Dominik Tarczyński, on the radio", "London is with Racibórz. Our lads are on the bridge, and half of them have a Polish grandmother.")
 
 
