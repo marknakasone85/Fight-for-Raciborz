@@ -1,4 +1,4 @@
-extends "res://scripts/landmarks.gd"
+extends "res://scripts/brickwork.gd"
 ## The railway station as it is since October 2024, from the railway's own photographs: three blocks in dark frames, brick piers and slits of glass in the two wings, an open
 ## terrace between them behind slanting posts (you walk onto it from the platform), the clock and the town's name above it, a wall of plants on the southern end, and a car
 ## park where the old annex was. You can walk into the hall from the street. Today, 2027 and 2032 only (town.new_rynek()): the map's own station is the one from 1979.
@@ -21,8 +21,6 @@ const RUST := Color(0.27, 0.13, 0.08)
 const POST := Color(0.34, 0.20, 0.14)
 const PALE := Color(0.66, 0.66, 0.63)
 
-var _s := {}                                              # "paint", "soft" (nothing to bump into), "brick", "glass", "clear", "glow" -> SurfaceTool
-var _shine: Array[StandardMaterial3D] = []
 var _wait := 0.0
 
 
@@ -78,13 +76,8 @@ static func at(s: float, d: float, y: float) -> Vector3:
 
 
 func build() -> void:
-	for k: String in ["paint", "soft", "brick", "glass", "clear", "glow"]:
-		var t := SurfaceTool.new()
-		t.begin(Mesh.PRIMITIVE_TRIANGLES)
-		t.set_smooth_group(-1)
-		t.set_color(Color.WHITE)
-		t.set_uv(Vector2.ZERO)                             # (every corner has one, the round bars' too)
-		_s[k] = t
+	frame(A, S, D)
+	begin()
 	_wing(NORTH, MID[0], false)
 	_wing(MID[1], SOUTH, true)
 	_middle()
@@ -93,35 +86,7 @@ func build() -> void:
 	_terrace()
 	_plants()
 	_car_park()
-	_commit()
-
-
-## A box from s0 to s1, d0 to d1, y0 to y1
-func slab(what: String, s0: float, s1: float, d0: float, d1: float, y0: float, y1: float, col := Color.WHITE) -> void:
-	var t: SurfaceTool = _s[what]
-	t.set_color(col)
-	var c := [at(s0, d0, y0), at(s1, d0, y0), at(s1, d1, y0), at(s0, d1, y0)]
-	var u := Vector3.UP * (y1 - y0)
-	var w := [s1 - s0, d1 - d0, s1 - s0, d1 - d0]
-	var from := [s0, d0, s0, d0]
-	for i in 4:
-		var a: Vector3 = c[i]
-		var b: Vector3 = c[(i + 1) % 4]
-		_face(t, [a, b, b + u, a + u], from[i], y0, w[i], y1 - y0)
-	_face(t, [c[0] + u, c[1] + u, c[2] + u, c[3] + u], s0, d0, s1 - s0, d1 - d0)
-	_face(t, [c[3], c[2], c[1], c[0]], s0, d0, s1 - s0, d1 - d0)
-
-
-func _face(t: SurfaceTool, q: Array, u: float, v: float, w: float, h: float) -> void:
-	var uv := [Vector2(u, -v), Vector2(u + w, -v), Vector2(u + w, -v - h), Vector2(u, -v - h)]
-	for i: int in [0, 2, 1, 0, 3, 2]:
-		t.set_uv(uv[i])
-		t.add_vertex(q[i])
-
-
-func bar(what: String, a: Vector3, b: Vector3, r: float, col: Color) -> void:
-	_s[what].set_color(col)
-	town._bar(_s[what], a, b, r)
+	commit()
 
 
 ## A wing: brick piers and slits of glass set back in a dark frame; on the platform's side, brick and big windows under an overhanging roof
@@ -196,12 +161,12 @@ func _middle() -> void:
 		l.outline_modulate = Color(0.93, 0.94, 0.96)
 		l.modulate = Color(0.95, 0.96, 0.98)
 		l.shaded = false
-		l.position = at(9.0, -0.86, 13.87) if side < 0.0 else at(7.0, DEEP + 1.44, 13.87)
+		l.position = p3(9.0, -0.86, 13.87) if side < 0.0 else p3(7.0, DEEP + 1.44, 13.87)
 		var n := D * side
 		l.rotation.y = atan2(n.x, n.y)
 		l.visibility_range_end = 400.0
 		add_child(l)
-	var c := at(-4.0, -0.88, 13.87)                                        # the clock: twelve marks and two hands
+	var c := p3(-4.0, -0.88, 13.87)                                        # the clock: twelve marks and two hands
 	var x := Vector3(S.x, 0, S.y)
 	for h in 12:
 		var r := x * sin(TAU * h / 12.0) + Vector3.UP * cos(TAU * h / 12.0)
@@ -258,13 +223,13 @@ func _hall() -> void:
 		var d := 3.0 + i * 2.6
 		slab("glass", b - 0.03, b + 0.02, d, d + 2.0, LOW + 1.0, LOW + 2.4)
 		slab("paint", b - 0.35, b, d - 0.1, d + 2.1, LOW + 0.88, LOW + 1.0, FRAME)
-		_sign("KASA %d" % (i + 1), at(b - 0.06, d + 1.0, LOW + 2.65), Vector2(-S.x, -S.y), 60, Color.WHITE)
+		_sign("KASA %d" % (i + 1), p3(b - 0.06, d + 1.0, LOW + 2.65), Vector2(-S.x, -S.y), 60, Color.WHITE)
 	for i in 2:                                                            # what leaves, what comes
 		var s := 0.6 + i * 3.6
 		slab("paint", s, s + 3.0, e - 0.12, e, LOW + 1.85, LOW + 2.95, Color(0.04, 0.05, 0.08))
-		_sign(["ODJAZDY", "PRZYJAZDY"][i], at(s + 1.5, e - 0.15, LOW + 2.72), -D, 40, Color(1.0, 0.85, 0.35))
+		_sign(["ODJAZDY", "PRZYJAZDY"][i], p3(s + 1.5, e - 0.15, LOW + 2.72), -D, 40, Color(1.0, 0.85, 0.35))
 		_sign([" 7:42   Katowice      1\n 8:05   Rybnik          2\n 8:31   Chałupki       1\n 9:10   Wrocław      2", " 7:38   Chałupki       2\n 8:02   Katowice      1\n 8:55   Wrocław      1\n 9:06   Rybnik          2"][i],
-			at(s + 1.5, e - 0.15, LOW + 2.24), -D, 25, Color(0.95, 0.97, 1.0))
+			p3(s + 1.5, e - 0.15, LOW + 2.24), -D, 25, Color(0.95, 0.97, 1.0))
 	for r in 2:
 		for i in 4:                                                        # black seats on steel
 			var s := -3.6 + i * 0.62
@@ -276,7 +241,7 @@ func _hall() -> void:
 	for i in 3:                                                            # paper, plastic, glass
 		slab("paint", a + 0.1, a + 0.6, 3.2 + i * 0.55, 3.7 + i * 0.55, LOW, LOW + 1.0, [Color(0.20, 0.36, 0.62), Color(0.72, 0.60, 0.12), Color(0.18, 0.46, 0.24)][i])
 	var o := OmniLight3D.new()
-	o.position = at(3.0, 5.0, LOW + 2.4)
+	o.position = p3(3.0, 5.0, LOW + 2.4)
 	o.omni_range = 13.0
 	o.light_energy = 2.6
 	o.light_color = Color(1.0, 0.95, 0.86)
@@ -313,9 +278,9 @@ func _terrace() -> void:
 	var s_ := a + 0.8
 	while s_ < b - 0.8:                                                    # the posts lean this way and that, and some of them cross
 		var lean := rng.randf_range(-0.75, 0.75)
-		bar("soft", at(s_, -0.35, HIGH), at(s_ + lean, -0.35, 13.0), 0.065, POST)
+		bar("soft", p3(s_, -0.35, HIGH), p3(s_ + lean, -0.35, 13.0), 0.065, POST)
 		if rng.randf() < 0.3:
-			bar("soft", at(s_ + lean * 0.9, -0.22, HIGH), at(s_ - lean * 0.4, -0.22, 13.0), 0.065, POST)
+			bar("soft", p3(s_ + lean * 0.9, -0.22, HIGH), p3(s_ - lean * 0.4, -0.22, 13.0), 0.065, POST)
 		s_ += rng.randf_range(0.65, 1.15)
 	slab("clear", a + 0.5, b - 0.5, -0.08, -0.05, HIGH, HIGH + 1.15)
 	for i in 14:                                                           # tubs of pale concrete along the glass
@@ -332,7 +297,7 @@ func _terrace() -> void:
 		for k: float in [0.1, 1.74]:
 			slab("soft", q[0] + k, q[0] + k + 0.06, q[1], q[1] + 0.5, HIGH, HIGH + 0.42, FRAME)
 	for i in 6:
-		var c := at(a + 4.0 + (i % 3) * 14.0, 4.4 if i < 3 else 9.6, 12.88)
+		var c := p3(a + 4.0 + (i % 3) * 14.0, 4.4 if i < 3 else 9.6, 12.88)
 		for k in 6:
 			var p := c + Vector3(cos(TAU * k / 6.0), 0, sin(TAU * k / 6.0)) * 1.15
 			var q := c + Vector3(cos(TAU * (k + 1) / 6.0), 0, sin(TAU * (k + 1) / 6.0)) * 1.15
@@ -341,7 +306,7 @@ func _terrace() -> void:
 
 func _bush(rng: RandomNumberGenerator, s: float, d: float, y: float, r: float, n: int) -> void:
 	for i in n:
-		var p := at(s + rng.randf_range(-r, r), d + rng.randf_range(-r, r) * 0.55, y + rng.randf_range(0.0, r * 0.9))
+		var p := p3(s + rng.randf_range(-r, r), d + rng.randf_range(-r, r) * 0.55, y + rng.randf_range(0.0, r * 0.9))
 		_leaf(rng, p, Vector3(rng.randf_range(-1, 1), rng.randf_range(0.2, 1), rng.randf_range(-1, 1)).normalized(), 0.13, Color(0.15, 0.27, 0.10).lerp(Color(0.32, 0.42, 0.17), rng.randf()))
 
 
@@ -368,7 +333,7 @@ func _plants() -> void:
 			col = Color(0.58, 0.12, 0.12)
 		elif k >= 8.3 and k < 10.6:
 			col = Color(0.42, 0.38, 0.14)
-		_leaf(rng, at(SOUTH - 0.12 + rng.randf_range(0.0, 0.14), d, y), (n + Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.2, 0.9), rng.randf_range(-0.6, 0.6))).normalized(), rng.randf_range(0.09, 0.17), col * rng.randf_range(0.7, 1.2))
+		_leaf(rng, p3(SOUTH - 0.12 + rng.randf_range(0.0, 0.14), d, y), (n + Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.2, 0.9), rng.randf_range(-0.6, 0.6))).normalized(), rng.randf_range(0.09, 0.17), col * rng.randf_range(0.7, 1.2))
 
 
 ## Where the old annex was: paving, bays, and the concrete wall that holds the platform up
@@ -379,86 +344,10 @@ func _car_park() -> void:
 		slab("soft", 52.0 + i * 2.6, 52.12 + i * 2.6, 3.2, 8.1, LOW - 0.05, LOW + 0.012, Color(0.82, 0.82, 0.80))
 	var s := SOUTH
 	while s < 65.2:                                                        # railings along the top
-		bar("soft", at(s, 8.3, HIGH), at(s, 8.3, HIGH + 1.1), 0.02, FRAME)
+		bar("soft", p3(s, 8.3, HIGH), p3(s, 8.3, HIGH + 1.1), 0.02, FRAME)
 		s += 0.16
 	slab("paint", SOUTH, 65.3, 8.26, 8.34, HIGH + 1.05, HIGH + 1.12, FRAME)
 	slab("clear", SOUTH, 65.3, 8.29, 8.31, HIGH, HIGH + 1.05)
-
-
-static func _bricks() -> ImageTexture:
-	var im := Image.create(128, 64, false, Image.FORMAT_RGB8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for row in 8:
-		for b in 4:
-			var c := Color(0.36, 0.20, 0.155).lerp(Color(0.24, 0.135, 0.115), rng.randf()) * rng.randf_range(0.8, 1.2)
-			for y in 7:
-				for x in 31:
-					im.set_pixel((b * 32 + x + (row % 2) * 16) % 128, row * 8 + y, c * rng.randf_range(0.92, 1.08))
-			for x in 32:
-				im.set_pixel((b * 32 + x + (row % 2) * 16) % 128, row * 8 + 7, Color(0.27, 0.25, 0.235))
-			for y in 8:
-				im.set_pixel((b * 32 + 31 + (row % 2) * 16) % 128, row * 8 + y, Color(0.27, 0.25, 0.235))
-	im.generate_mipmaps()
-	return ImageTexture.create_from_image(im)
-
-
-func _commit() -> void:
-	var solid := PackedVector3Array()
-	for k: String in _s:
-		var m := StandardMaterial3D.new()
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.roughness = 0.75
-		match k:
-			"paint", "soft":
-				m.vertex_color_use_as_albedo = true
-				m.vertex_color_is_srgb = true
-				m.roughness = 0.6 if k == "paint" else 0.85
-				m.metallic_specular = 0.25
-			"brick":
-				m.albedo_texture = _bricks()
-				m.uv1_scale = Vector3(1.0, 1.0 / 0.6, 1.0)
-				m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-				m.roughness = 0.9
-			"glass":
-				m.albedo_color = Color(0.035, 0.045, 0.055)
-				m.roughness = 0.06
-				m.metallic_specular = 0.9
-				m.emission_enabled = true
-				m.emission = Color(1.0, 0.80, 0.52)
-				m.emission_energy_multiplier = 0.0
-				_shine.append(m)
-			"clear":
-				m.albedo_color = Color(0.55, 0.66, 0.70, 0.16)
-				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				m.roughness = 0.05
-				m.metallic_specular = 0.9
-			"glow":
-				m.albedo_color = Color(0.95, 0.94, 0.90)
-				m.emission_enabled = true
-				m.emission = Color(1.0, 0.96, 0.88)
-				m.emission_energy_multiplier = 0.9
-				_shine.append(m)
-		_s[k].generate_normals()
-		var mesh: ArrayMesh = _s[k].commit()
-		mesh.surface_set_material(0, m)
-		var mi := MeshInstance3D.new()
-		mi.name = k.capitalize()
-		mi.mesh = mesh
-		if k in ["glow", "clear"]:
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-		if not k in ["soft", "glow"]:
-			solid.append_array(mesh.get_faces())
-	_s.clear()
-	var sh := ConcavePolygonShape3D.new()
-	sh.backface_collision = true
-	sh.set_faces(solid)
-	var cs := CollisionShape3D.new()
-	cs.shape = sh
-	var body := StaticBody3D.new()
-	body.add_child(cs)
-	add_child(body)
 
 
 ## Lit at night, dark when the town's lights go out (the town's windows know which: town._walls "night")

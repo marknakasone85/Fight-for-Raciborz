@@ -48,7 +48,11 @@ func build() -> void:
 	_court()
 	_post()
 	_water_tower()
-	_jail_wall()
+	var jail: Node3D = load("res://scripts/prison.gd").new()          # (it extends this one, so not by its name)
+	jail.name = "Prison"
+	jail.town = town
+	town.add_child(jail)
+	jail.build()
 	_park()
 	_halinka()
 	var solid := _finish(true)
@@ -452,19 +456,6 @@ func _water_tower() -> void:
 
 
 ## The wall round the prison
-func _jail_wall() -> void:
-	for w in town.head["jail"]:
-		var a := Vector3(w[0], 0, w[1])
-		var b := Vector3(w[2], 0, w[3])
-		var x := (b - a).normalized()
-		var n := Vector3(-x.z, 0, x.x)
-		var g := ground((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)
-		var l := a.distance_to(b)
-		box(g - Vector3.UP * 0.8, x, n, Vector3(l + 0.1, 5.6, 0.5), Color(0.38, 0.285, 0.245).darkened(0.05 * float(int(absf(a.x)) % 3)))
-		box(g + Vector3.UP * 4.8, x, n, Vector3(l + 0.1, 0.16, 0.7), Color(0.40, 0.38, 0.35))
-		box(Vector3(a.x, g.y - 0.8, a.z), x, n, Vector3(0.6, 5.8, 0.75), Color(0.33, 0.245, 0.21))
-
-
 # ------------------------------------------------------------------ the castle
 ## The gatehouse: plaster walls, a tiled hip roof, and a passage you can really walk through
 func _gatehouse() -> void:
@@ -779,6 +770,7 @@ func _well() -> void:
 # ------------------------------------------------------------------ lamps, benches, flowers, fountains
 ## The old town's lamps: a black post with two or three white globes. Elsewhere, a lantern.
 func _lamps() -> void:
+	var gas: bool = town.house_book != ""                  # 1920 to 1945: cast-iron gas lamps in the old town, plain iron ones on brackets elsewhere
 	var iron: StandardMaterial3D = town._paintbox(Color(0.05, 0.055, 0.05), 0.5, 0.4)
 	var globe := StandardMaterial3D.new()
 	globe.albedo_color = Color(0.92, 0.90, 0.83)
@@ -845,8 +837,57 @@ func _lamps() -> void:
 						rest.append(Transform3D(Basis(Vector3.UP, atan2(out.z, -out.x)), at))
 	for q in [[-17, 30], [14, 30], [-18, 2], [18, -8], [-14, -30], [16, -38], [-6, -62], [20, 10], [40, -420], [78, -410], [38, -392]] if town.map == "centre" else []:
 		old_town.append(Transform3D(Basis(), ground(q[0], q[1])))
-	town._many(globes, old_town, 200.0, 320.0)
-	town._many(plain, rest, 200.0, 400.0)
+	town._many(_gas_lamp() if gas else globes, old_town, 200.0, 320.0)
+	town._many(_gas_lamp(false) if gas else plain, rest, 200.0, 400.0)
+
+
+## A gas lamp of about 1900: a fluted cast-iron post with a ladder bar, and a six-sided glass lantern with a little roof. `fine` has a stone foot and rings
+func _gas_lamp(fine := true) -> ArrayMesh:
+	var iron: StandardMaterial3D = town._paintbox(Color(0.045, 0.055, 0.048), 0.5, 0.4)
+	var g := SurfaceTool.new()
+	g.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top := 3.3 if fine else 3.6
+	if fine:
+		town._bar(g, Vector3(0, -0.3, 0), Vector3(0, 0.18, 0), 0.19)
+		town._bar(g, Vector3(0, 0.18, 0), Vector3(0, 0.85, 0), 0.10)
+		for y: float in [0.85, 1.6, top - 0.35]:
+			town._bar(g, Vector3(0, y, 0), Vector3(0, y + 0.07, 0), 0.085)
+	town._bar(g, Vector3(0, -0.3, 0), Vector3(0, top, 0), 0.05)
+	town._bar(g, Vector3(-0.32, top - 0.22, 0), Vector3(0.32, top - 0.22, 0), 0.018)          # (the lamplighter leans the ladder on it)
+	for i in 6:
+		var a := Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0))
+		var b := Vector3(cos(TAU * (i + 1) / 6.0), 0, sin(TAU * (i + 1) / 6.0))
+		var foot := Vector3(0, top + 0.06, 0)
+		var head := Vector3(0, top + 0.56, 0)
+		town._bar(g, Vector3(0, top, 0), foot + a * 0.13, 0.014)
+		town._bar(g, foot + a * 0.13, head + a * 0.23, 0.014)
+		town._bar(g, head + a * 0.23, head + b * 0.23, 0.02)
+		town._bar(g, foot + a * 0.13, foot + b * 0.13, 0.014)
+		for q: Array in [[a * 0.28, b * 0.28, Vector3(0, 0.24, 0)], [b * 0.28, a * 0.28, Vector3(0, 0.0, 0)]]:          # (the roof, and under it)
+			for v: Vector3 in q:
+				g.add_vertex(head + v)
+	town._bar(g, Vector3(0, top + 0.78, 0), Vector3(0, top + 0.95, 0), 0.03)
+	g.generate_normals()
+	var m := g.commit()
+	iron.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.surface_set_material(0, iron)
+	g.clear()
+	g.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 6:
+		var a := Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0))
+		var b := Vector3(cos(TAU * (i + 1) / 6.0), 0, sin(TAU * (i + 1) / 6.0))
+		var lo := Vector3(0, top + 0.06, 0)
+		var hi := Vector3(0, top + 0.56, 0)
+		for v: Vector3 in [lo + a * 0.125, hi + b * 0.225, lo + b * 0.125, lo + a * 0.125, hi + a * 0.225, hi + b * 0.225]:
+			g.add_vertex(v)
+	g.generate_normals()
+	m = g.commit(m)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.86, 0.82, 0.66)
+	glass.roughness = 0.2
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.surface_set_material(1, glass)
+	return m
 
 
 ## Chimneys along the ridges and dormer windows in the old town's roofs
@@ -886,11 +927,22 @@ func roofs() -> void:
 
 
 func _furniture() -> void:
-	# benches
+	# benches (1920 to 1945: white slats on curled iron legs, with a high back)
+	var then: bool = town.house_book != ""
+	var wood := Color(0.45, 0.28, 0.16) if not then else Color(0.66, 0.65, 0.58)
+	if then:
+		for h in [0.94, 1.02]:
+			box(Vector3(0, h, 0.33), Vector3.RIGHT, Vector3.BACK, Vector3(1.8, 0.05, 0.03), wood)
+		st.set_color(Color(0.06, 0.065, 0.06))
+		for x in [-0.72, 0.72]:
+			for i in 8:
+				var a := PI * i / 8.0
+				var b := PI * (i + 1) / 8.0
+				town._bar(st, Vector3(x, 0.58 + sin(a) * 0.12, -0.02 - cos(a) * 0.22), Vector3(x, 0.58 + sin(b) * 0.12, -0.02 - cos(b) * 0.22), 0.018)
 	for z in [-0.18, -0.06, 0.06, 0.18]:
-		box(Vector3(0, 0.44, z), Vector3.RIGHT, Vector3.BACK, Vector3(1.8, 0.045, 0.10), Color(0.45, 0.28, 0.16))
+		box(Vector3(0, 0.44, z), Vector3.RIGHT, Vector3.BACK, Vector3(1.8, 0.045, 0.10), wood)
 	for h in [0.62, 0.78]:
-		box(Vector3(0, h, 0.27), Vector3.RIGHT, Vector3.BACK, Vector3(1.8, 0.10, 0.04), Color(0.45, 0.28, 0.16))
+		box(Vector3(0, h, 0.27), Vector3.RIGHT, Vector3.BACK, Vector3(1.8, 0.10, 0.04), wood)
 	for x in [-0.72, 0.72]:
 		box(Vector3(x, 0, 0), Vector3.RIGHT, Vector3.BACK, Vector3(0.07, 0.44, 0.42), Color(0.10, 0.10, 0.10))
 		box(Vector3(x, 0.44, 0.29), Vector3.RIGHT, Vector3.BACK, Vector3(0.05, 0.46, 0.04), Color(0.10, 0.10, 0.10))
@@ -943,7 +995,8 @@ func _furniture() -> void:
 	for q in [[4, -68, 0.55], [11, -72, 0.45], [-3, -74, 0.5]]:
 		firs.append(Transform3D(Basis().scaled(Vector3.ONE * q[2]), ground(q[0], q[1])))
 	town._many(Trees.tree_mesh("mountains", 0), firs, 200.0, 500.0)
-	_jets(wet, pond)
+	if town.house_book == "":
+		_jets(wet, pond)
 
 
 func _take_mesh() -> Mesh:

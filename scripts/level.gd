@@ -300,6 +300,11 @@ func carrying() -> bool:
 	return (view.get("carrying", []) as Array).has(_me())
 
 
+## Several places to go at once (things to carry, things to take apart): [where, what it says]. They're shown instead of the goal's own mark.
+func _marks() -> Array:
+	return []
+
+
 func over() -> bool:                      # the fighting's done: nobody gets hurt any more
 	return int(view["stage"]) == 4 and _step >= 50
 
@@ -627,7 +632,12 @@ func _go_on() -> void:
 func number(n: int) -> void:
 	if shop == "" and _number(n):           # (the level's own use for 1, 2, 3: answering a riddle)
 		return
-	if shop == "" or n < 1 or n > SHOPS[shop]["goods"].size():
+	if shop == "":                          # the weapon with that number (weapon_bar.gd)
+		var arms: Node3D = town.walker.arms
+		if n >= 1 and n <= arms.owned.size() and arms.busy <= 0.3 and arms.now != arms.owned[n - 1]:
+			arms.take(arms.owned[n - 1])
+		return
+	if n < 1 or n > SHOPS[shop]["goods"].size():
 		return
 	var item: String = SHOPS[shop]["goods"][n - 1]
 	if _host():
@@ -848,7 +858,13 @@ func _act(id: int, how: String) -> void:
 
 const GD := preload("res://scripts/data/game_data.gd")
 func _hard() -> Dictionary:
-	return GD.DIFFICULTY.get(str(Settings.arg("difficulty", Net.cfg.get("difficulty", "normal"))), GD.DIFFICULTY["normal"])
+	var how := str(Settings.arg("difficulty", Net.cfg.get("difficulty", "normal")))
+	var d: Dictionary = GD.DIFFICULTY.get(how, GD.DIFFICULTY["normal"])
+	if _beaten > 0 and how != "hard":                 # lost this stage before: blows hurt less each time, down to a third, and fewer come
+		d = d.duplicate()
+		d["hurt"] = float(d["hurt"]) * maxf(0.35, 1.0 - 0.17 * _beaten)
+		d["many"] = float(d["many"]) * maxf(0.7, 1.0 - 0.1 * _beaten)
+	return d
 
 
 func blow(f: Fighter, key: int, dmg: float) -> void:
@@ -964,6 +980,8 @@ func _strike(who: int, id: int, arm: int, from: Vector3, head: bool) -> void:
 	var dmg := float(w["dmg"])
 	if w["id"] == "kopia" and _riders.get(who, "") == "horse":          # the hussar's lance, at the gallop: what it was made for
 		dmg *= 2.5
+	if w["id"] == "lanca" and _riders.get(who, "") == "horse":
+		dmg *= 2.0
 	if arm == 9 and _riders.get(who, "") == "horse":          # a spear from horseback, at the gallop
 		dmg *= 1.6
 	if head:
@@ -1069,6 +1087,8 @@ func _all_off() -> void:
 
 ## Wrecks and their fires, gone
 var _tries := 0
+var _beaten := 0                   # how often this stage has been lost
+var _again := false
 var _face_it := 0
 ## A stage begins, and there's nowhere marked yet: look the way that's most open
 func _look_open() -> void:
@@ -1304,7 +1324,11 @@ func _fallen(dt: float) -> void:
 				_everyone(HELPER, ["Up! Up, you're no use to me lying down.", "On your feet. I can't do that again."][_helped - 1])
 				_show({"downs": []})
 			else:
+				_beaten += 1
+				_again = true
 				_begin(view["stage"])
+				_again = false
+				_everyone(HELPER, "Again, then. They're as tired as you are: it'll be a little easier.")
 		return
 	for id: int in _downs.keys():
 		_downs[id] = float(_downs[id]) - dt
@@ -1437,7 +1461,7 @@ func _make(id: int, k: String, at: Vector3, puppet: bool) -> Fighter:
 func _wave(who: Dictionary, at: Vector2, spread := 7.0) -> void:
 	var more := float(_hard()["many"]) + 0.55 * (standing().size() + _downs.keys().filter(func(k: int) -> bool: return k > 0 and (k == 1 or town.together._here.has(k))).size() - 1)
 	for k: String in who:
-		for i in int(roundf(int(who[k]) * more)):
+		for i in maxi(1, int(roundf(int(who[k]) * more))):
 			_spawn(k, at, spread)
 
 
@@ -1460,6 +1484,8 @@ func _clear(all: bool) -> void:
 func _begin(s: int) -> void:
 	_clear(true)
 	_clear_traps()
+	if not _again:
+		_beaten = 0
 	_tries += 1                            # (a new go at it: what's burnt out from the last one is cleared away, on every computer)
 	view["tries"] = _tries
 	_sweep()

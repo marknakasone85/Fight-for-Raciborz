@@ -68,10 +68,11 @@ func _stage_start(_s: int) -> void:
 		var mine := _kit_of(k)
 		_late(k, mine)
 		_give(k, mine, -1)
-	_show({"score": [0, 0], "goal": "Put the other team down: first to %d" % WIN})
+	_show({"score": [0, 0]})
 
 
 func _stage(_s: int) -> void:
+	_show({"goal": "Put the other team down: first to %d" % WIN})          # (here: _begin empties it after _stage_start)
 	_everyone("", "%s against %s. The bridge is between you." % [TEAMS[0], TEAMS[1]])
 
 
@@ -206,7 +207,7 @@ func _story(dt: float) -> void:
 	if view["party"]:
 		return
 	var s: Array = view.get("score", [0, 0])
-	_note("%s %d  ·  %s %d   ·   %d:%02d" % [TEAMS[0], s[0], TEAMS[1], s[1], maxi(0, int(600.0 - _t)) / 60, maxi(0, int(600.0 - _t)) % 60])
+	_note("%s %d  ·  %s %d   ·   %s" % [TEAMS[0], s[0], TEAMS[1], s[1], "%d:%02d" % [maxi(0, int(600.0 - _t)) / 60, maxi(0, int(600.0 - _t)) % 60]])
 	if town.together._here.is_empty():                  # on your own: the Reds are soldiers from the Rynek
 		_bots_t -= dt
 		if _bots_t <= 0.0 and _foes() < 4:

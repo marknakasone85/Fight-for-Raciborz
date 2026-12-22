@@ -1,5 +1,6 @@
 extends Node
-## Pictures of what a player sees in a level: standing at the start, then firing at something, then the big map.
+## Pictures of what a player sees in a level: standing at the start, then firing at something, then the big map, a shop, the mission page (Tab), and with the keys hidden.
+## (--face: turned the way the game turns you at the start.)
 ## tests/game.pl 40 --path . --resolution 1600x900 -- --test=look --hud --level=1920 --stage=1 [--arm=wz29]   -> shots/look_<level>_1.jpg ...
 var town: Node3D
 func snap(n: int) -> void:
@@ -11,8 +12,10 @@ func _ready() -> void:
 	lv.god = true
 	snap(1)
 	var i: int = lv._index(Settings.arg("gun", "wz29"))
-	w.arms.owned.append(i)
-	lv.kit["arms"].append(i)
+	if not w.arms.owned.has(i):
+		w.arms.owned.append(i)
+	if not lv.kit["arms"].has(i):
+		lv.kit["arms"].append(i)
 	w.arms.take(i)
 	var f: Node3D = lv._spawn(Settings.arg("foe", "bolshevik"), Vector2(w.global_position.x, w.global_position.z - 16.0), 0.5)
 	f.d = f.d.duplicate()
@@ -33,4 +36,21 @@ func _ready() -> void:
 	town.hud._map._size()
 	await get_tree().create_timer(0.4).timeout
 	snap(4)
+	town.hud._map.big = false
+	town.hud._map._size()
+	for id: String in lv.SHOPS:                          # the first shop that's open, then the mission page, then the keys hidden
+		if int(lv.view["stage"]) >= lv.SHOPS[id]["from"] and int(lv.view["stage"]) <= lv.SHOPS[id]["to"]:
+			w.place(Vector3(lv.SHOPS[id]["at"].x, town.floor_at(lv.SHOPS[id]["at"].x, lv.SHOPS[id]["at"].y) + 0.3, lv.SHOPS[id]["at"].y), w.rotation.y)
+			lv.shop = id
+			break
+	await get_tree().create_timer(0.4).timeout
+	snap(5)
+	lv.shop = ""
+	town.hud.pause(true)
+	await get_tree().create_timer(0.4).timeout
+	snap(6)
+	town.hud.pause(false)
+	Profile.data["keys"] = false
+	await get_tree().create_timer(0.6).timeout
+	snap(7)
 	get_tree().quit()

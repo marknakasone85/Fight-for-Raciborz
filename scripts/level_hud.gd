@@ -5,27 +5,23 @@ extends CanvasLayer
 const Words := preload("res://scripts/data/words.gd")
 
 var level: Node
+const Keys := preload("res://scripts/keys.gd")
+const Briefs := preload("res://scripts/data/briefs.gd")
+var _head := Label.new()          # which mission, which stage
+var log_: Array = []               # what people said, for the mission page
+var _bars := Control.new()
+var _shop := Control.new()
 var _goal := Label.new()
 var _note := Label.new()
 var _title := Label.new()
 var _under := Label.new()
 var _who := Label.new()
 var _text := Label.new()
-var _hint := Label.new()
-var _bag := Label.new()
 var _aim := Control.new()
 var _goal_back := Panel.new()
 var _goal_k := 0.0
 var _last_goal := ""
-var _shop := Label.new()
-var _shop_back := ColorRect.new()
 var _red := ColorRect.new()
-var _health := ColorRect.new()
-var _food := ColorRect.new()
-var _food_name := Label.new()
-var _rage := ColorRect.new()
-var _rage_back := ColorRect.new()
-var _rage_name := Label.new()
 var _gate := ColorRect.new()
 var _gate_back := ColorRect.new()
 var _gate_name := Label.new()
@@ -41,7 +37,6 @@ var _mark_red := false
 var _gain := Label.new()
 var _gain_k := 0.0
 var _edges := {}
-var _shown := 0.0                # how long the buttons have been on the screen
 
 
 func _ready() -> void:
@@ -89,8 +84,10 @@ func _ready() -> void:
 	gb.border_width_left = 5
 	gb.set_corner_radius_all(4)
 	_goal_back.add_theme_stylebox_override("panel", gb)
-	_place(_goal_back, Control.PRESET_CENTER_TOP, Vector2(-300, 20), Vector2(600, 46))
-	_label(_goal, 25, Control.PRESET_CENTER_TOP, Vector2(-600, 26), Vector2(1200, 34))
+	_place(_goal_back, Control.PRESET_CENTER_TOP, Vector2(-300, 14), Vector2(600, 46))
+	_label(_head, 14, Control.PRESET_CENTER_TOP, Vector2(-600, 18), Vector2(1200, 20))
+	_head.modulate = GOLD
+	_label(_goal, 25, Control.PRESET_CENTER_TOP, Vector2(-600, 37), Vector2(1200, 34))
 	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label(_note, 19, Control.PRESET_CENTER_TOP, Vector2(-600, 62), Vector2(1200, 28))
 	_note.modulate = Color(1, 0.86, 0.55)
@@ -100,37 +97,17 @@ func _ready() -> void:
 	_who.modulate = Color(1, 0.86, 0.55)
 	_label(_text, 25, Control.PRESET_CENTER_BOTTOM, Vector2(-520, -250), Vector2(1040, 74))
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label(_hint, 22, Control.PRESET_CENTER, Vector2(-500, 60), Vector2(1000, 30))
-	_label(_bag, 18, Control.PRESET_BOTTOM_LEFT, Vector2(38, -62), Vector2(1000, 26))
-	_bag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var back := ColorRect.new()
-	back.color = Color(0, 0, 0, 0.55)
-	_place(back, Control.PRESET_BOTTOM_LEFT, Vector2(36, -34), Vector2(304, 16))
-	_health.color = Color(0.72, 0.10, 0.10)
-	_place(_health, Control.PRESET_BOTTOM_LEFT, Vector2(38, -32), Vector2(300, 12))
-	var back2 := ColorRect.new()
-	back2.color = Color(0, 0, 0, 0.55)
-	_place(back2, Control.PRESET_BOTTOM_LEFT, Vector2(36, -16), Vector2(304, 9))
-	_food.color = Color(0.82, 0.62, 0.22)
-	_place(_food, Control.PRESET_BOTTOM_LEFT, Vector2(38, -15), Vector2(300, 6))
-	_label(_food_name, 14, Control.PRESET_BOTTOM_LEFT, Vector2(346, -22), Vector2(200, 20))
-	_food_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_rage_back.color = Color(0, 0, 0, 0.55)
-	_place(_rage_back, Control.PRESET_BOTTOM_LEFT, Vector2(36, -45), Vector2(304, 9))
-	_rage.color = Color(0.95, 0.22, 0.05)
-	_place(_rage, Control.PRESET_BOTTOM_LEFT, Vector2(38, -44), Vector2(300, 6))
-	_label(_rage_name, 14, Control.PRESET_BOTTOM_LEFT, Vector2(346, -51), Vector2(300, 20))
-	_rage_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_bars.draw.connect(_draw_bars)
+	_place(_bars, Control.PRESET_BOTTOM_LEFT, Vector2(36, -150), Vector2(800, 140))
 	_gate_back.color = Color(0, 0, 0, 0.55)
 	_place(_gate_back, Control.PRESET_CENTER_TOP, Vector2(-162, 98), Vector2(324, 12))
 	_gate.color = Color(0.72, 0.52, 0.26)
 	_place(_gate, Control.PRESET_CENTER_TOP, Vector2(-160, 100), Vector2(320, 8))
 	_label(_gate_name, 15, Control.PRESET_CENTER_TOP, Vector2(-160, 110), Vector2(320, 22))
 	_gate_name.text = "The gate"
-	_shop_back.color = Color(0.05, 0.04, 0.03, 0.82)
-	_place(_shop_back, Control.PRESET_CENTER, Vector2(150, -190), Vector2(560, 380))
-	_label(_shop, 21, Control.PRESET_CENTER, Vector2(178, -170), Vector2(510, 340))
-	_shop.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_shop.draw.connect(_draw_shop)
+	_place(_shop, Control.PRESET_CENTER, Vector2(150, -250), Vector2(600, 560))
+	_shop.visible = false
 	_end.visible = false
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.05, 0.04, 0.03, 0.80)
@@ -172,6 +149,10 @@ func say(who: String, text: String) -> void:
 	if _queue.size() > 0 and _queue[-1][1] == text:
 		return
 	_queue.append([who, text])
+	if log_.is_empty() or log_[-1][1] != text:
+		log_.append([who, text])
+		if log_.size() > 12:
+			log_.pop_front()
 	if _queue.size() > 4:
 		_queue.pop_front()
 
@@ -237,16 +218,12 @@ func _process(dt: float) -> void:
 		else:
 			_who.text = ""
 			_text.text = ""
-	_health.size.x = 300.0 * clampf(level.hp / 100.0, 0.0, 1.0)
-	_food.size.x = 300.0 * clampf(level.hunger / 100.0, 0.0, 1.0)
-	_rage.size.x = 300.0 * clampf(level.rage / 100.0, 0.0, 1.0)
-	_rage_back.visible = level.rage > 0.5
-	_rage.visible = _rage_back.visible
-	_rage_name.text = "" if level.rage < 0.5 else Words.of("RAGE: you hit %d%% harder" % roundi(level.rage * 0.5))
-	_rage_name.modulate = Color(1.0, 0.45, 0.3)
-	_food.color = Color(0.82, 0.62, 0.22) if level.hunger > 25.0 else Color(0.95, 0.35, 0.15).lerp(Color(0.82, 0.62, 0.22), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006))
-	_food_name.text = Words.of("hungry" if level.hunger < 25.0 and level.hunger > 0.0 else ("starving: you can't run" if level.hunger <= 0.0 else ""))
-	_health.color = Color(0.80, 0.56, 0.12) if level.courage > 0.0 else Color(0.72, 0.10, 0.10)
+	_text.offset_right = 520.0 if level.shop == "" else 130.0          # (beside the shop, not under it)
+	_who.offset_right = 600.0 if level.shop == "" else 130.0
+	_text.offset_left = -520.0 if level.shop == "" else -440.0
+	_who.offset_left = -600.0 if level.shop == "" else -440.0
+	_look_round(dt)
+	_bars.queue_redraw()
 	var g: float = v["gate"]
 	for c: Control in [_gate, _gate_back, _gate_name]:
 		c.visible = g >= 0.0
@@ -257,10 +234,6 @@ func _process(dt: float) -> void:
 		_words()
 		if randf() < 0.25:
 			level.cheer()
-	_shown += dt
-	if _shown > 50.0 and _shown < 900.0:          # by now you know the buttons; H brings them back
-		_shown = 1000.0
-		level.town.hud._help.visible = false
 	if v["goal"] != _last_goal:              # a new thing to do: it flashes, so you notice
 		_last_goal = v["goal"]
 		_goal_k = 1.0
@@ -269,65 +242,130 @@ func _process(dt: float) -> void:
 	_goal_k = maxf(0.0, _goal_k - dt * 0.35)
 	_goal.modulate = Color(1, 1, 1).lerp(GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)) if _goal_k > 0.0 else Color(1, 1, 1)
 	_goal_back.visible = _goal.text != ""
-	var wide := minf(1240.0, maxf(_goal.get_theme_default_font().get_string_size(_goal.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x, 260.0) + 60.0)
-	var two := wide > 880.0                          # (a long one goes on two lines: the street's name is beside it)
-	wide = minf(wide, 880.0)
+	var at: int = v["stage"]
+	_head.text = "" if _goal.text == "" or at < 1 or at >= level.STAGES.size() else (_where() + Words.of("MISSION") + ("  %d / %d" % [at, level.STAGES.size() - 1] if level.STAGES.size() > 2 else "") + "   ·   " + Words.of(level.STAGES[at]).to_upper())
+	var wide := minf(1240.0, maxf(maxf(_head.get_theme_default_font().get_string_size(_head.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, _goal.get_theme_default_font().get_string_size(_goal.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x), 260.0) + 60.0)
+	var two := wide > 830.0                          # (a long one goes on two lines: the street's name is beside it)
+	wide = minf(wide, 830.0)
 	_goal.offset_left = -wide * 0.5 + 20.0
 	_goal.offset_right = wide * 0.5 - 20.0
-	_goal.offset_bottom = 96.0 if two else 60.0
-	_note.offset_top = 96.0 if two else 62.0
+	_goal.offset_bottom = 107.0 if two else 71.0
+	_note.offset_top = 105.0 if two else 71.0
 	_note.offset_bottom = _note.offset_top + 28.0
 	for c: Control in [_gate_back, _gate, _gate_name]:
-		c.position.y = {_gate_back: 98.0, _gate: 100.0, _gate_name: 110.0}[c] + (36.0 if two else 4.0)
+		c.position.y = {_gate_back: 98.0, _gate: 100.0, _gate_name: 110.0}[c] + (46.0 if two else 14.0)
 	_goal_back.offset_left = -wide * 0.5
 	_goal_back.offset_right = wide * 0.5
-	_goal_back.offset_bottom = (98.0 if _note.text != "" else 66.0) + (34.0 if two else 0.0)
+	_goal_back.offset_bottom = (105.0 if _note.text != "" else 77.0) + (34.0 if two else 0.0)
 	_aim.queue_redraw()
 	_stand_pillars()
-	level.town.hud._map.visible = not v["party"] and level.town.hud._help != null and (not Settings.has_arg("shots") or Settings.has_arg("hud"))
+	level.town.hud._map.visible = not v["party"] and level.shop == "" and (not Settings.has_arg("shots") or Settings.has_arg("hud"))
 
 
 func v_goal() -> String:
 	return level.view["goal"]
 
 
+## Bottom left: what you carry and the key for it, then rage, health and food, each with its name on it
+func _draw_bars() -> void:
+	if level.view["party"]:
+		return
+	var font := _bars.get_theme_default_font()
+	var y := 118.0
+	var line := func(at_y: float, name_: String, k: float, col: Color, extra := "") -> void:          # (a lambda keeps the numbers it was made with)
+		_bars.draw_rect(Rect2(0, at_y, 304, 20), Color(0, 0, 0, 0.58))
+		_bars.draw_rect(Rect2(2, at_y + 2, 300.0 * clampf(k, 0.0, 1.0), 16), col)
+		var s := "%s  %d" % [Words.of(name_), roundi(clampf(k, 0.0, 1.0) * 100.0)] + ("   " + Words.of(extra) if extra != "" else "")
+		_bars.draw_string_outline(font, Vector2(8, at_y + 15), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.75))
+		_bars.draw_string(font, Vector2(8, at_y + 15), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1))
+	var low := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+	line.call(y, "Food", level.hunger / 100.0, Color(0.70, 0.50, 0.14) if level.hunger > 25.0 else Color(0.90, 0.30, 0.12).lerp(Color(0.70, 0.50, 0.14), low), "" if level.hunger >= 25.0 else ("hungry: eat (R)" if level.hunger > 0.0 else "starving: you can't run"))
+	y -= 24.0
+	line.call(y, "Health", level.hp / 100.0, Color(0.80, 0.56, 0.12) if level.courage > 0.0 else (Color(0.72, 0.10, 0.10) if level.hp > 30.0 else Color(0.95, 0.15, 0.12).lerp(Color(0.60, 0.06, 0.06), low)))
+	if level.rage > 0.5:
+		y -= 24.0
+		line.call(y, "Rage", level.rage / 100.0, Color(0.95, 0.32, 0.05), "you hit harder")
+	y -= 32.0
+	var x := 0.0
+	for q: Array in _carry:                                # [keys, words]
+		if not (q[0] as Array).is_empty():
+			x += Keys.paint(_bars, font, Vector2(x, y), q[0], 22.0) + 8.0
+		_bars.draw_string_outline(font, Vector2(x, y + 17), q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, 0.75))
+		_bars.draw_string(font, Vector2(x, y + 17), q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1))
+		x += font.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 22.0
+		if x > 520.0:                                      # (a long bag: the rest a line higher)
+			x = 0.0
+			y -= 28.0
+
+
+## The shop: a number to press, what it is, what it costs (red: not enough gold yet), what it does
+func _draw_shop() -> void:
+	if not level.SHOPS.has(level.shop):
+		return
+	var font := _shop.get_theme_default_font()
+	var d: Dictionary = level.SHOPS[level.shop]
+	var b := StyleBoxFlat.new()
+	b.bg_color = Color(0.05, 0.04, 0.03, 0.88)
+	b.border_color = GOLD
+	b.border_width_top = 3
+	b.set_corner_radius_all(6)
+	_shop.draw_style_box(b, Rect2(0, 0, 600, 126 + d["goods"].size() * 50))
+	_shop.draw_string(font, Vector2(24, 38), Words.of(d["name"]), HORIZONTAL_ALIGNMENT_LEFT, 552, 23, Color(1, 1, 1))
+	_shop.draw_string(font, Vector2(24, 64), Words.of("You have %d gold złoty" % level.town.gold), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, GOLD)
+	var k: Dictionary = level.kit
+	for i in d["goods"].size():
+		var id: String = d["goods"][i]
+		var item: Array = level.GOODS[id]
+		var mine: bool = (id in ["hat", "shield", "mail"] and k[id]) or k["arms"].has(level._index(id))
+		var can: bool = level.town.gold >= int(item[1])
+		var y: float = 82.0 + i * 50
+		var dim := 0.5 if mine or not can else 1.0
+		Keys.paint(_shop, font, Vector2(24, y + 3), [str(i + 1)], 28.0, dim)
+		_shop.draw_string(font, Vector2(66, y + 17), Words.of(item[0]), HORIZONTAL_ALIGNMENT_LEFT, 390, 19, Color(1, 1, 1, dim))
+		_shop.draw_string(font, Vector2(66, y + 37), Words.of(item[2]), HORIZONTAL_ALIGNMENT_LEFT, 510, 14, Color(1, 1, 1, 0.7 * dim))
+		_shop.draw_string(font, Vector2(440, y + 17), Words.of("yours" if mine else "%d gold" % item[1]), HORIZONTAL_ALIGNMENT_RIGHT, 136, 19, Color(0.6, 0.9, 0.6) if mine else (GOLD if can else Color(1.0, 0.45, 0.38)))
+	var end: float = 94.0 + d["goods"].size() * 50
+	var x := 24.0 + Keys.paint(_shop, font, Vector2(24, end), ["1–%d" % d["goods"].size()], 22.0) + 8.0
+	_shop.draw_string(font, Vector2(x, end + 17), Words.of("buy"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1))
+	x += font.get_string_size(Words.of("buy"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 26.0
+	x += Keys.paint(_shop, font, Vector2(x, end), ["F"], 22.0) + 8.0
+	_shop.draw_string(font, Vector2(x, end + 17), Words.of("close the shop"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1))
+
+
+var _carry: Array = []
 func _words() -> void:
 	var k: Dictionary = level.kit
-	var s := PackedStringArray()
+	_carry = []
 	var named := func(id: String) -> String: return Words.of(level.GOODS[id][0]).to_lower() if level.GOODS.has(id) else Words.of(id)
-	for q: String in ["mail", "hat", "shield"]:
-		if k[q]:
-			s.append(named.call(q) + (Words.of("  (right button)") if q == "shield" else ""))
 	var food := PackedStringArray()
 	for f: String in k["food"]:
 		if int(k["food"][f]) > 0:
 			food.append("%s %d" % [named.call(f), int(k["food"][f])])
 	if food.size() > 0:
-		s.append(", ".join(food) + Words.of("  (R to eat)"))
-	if k["arms"].has(1):
-		s.append(Words.of("%d bolts" % level.bolts))
-	var traps := PackedStringArray()
+		_carry.append([["R"], ", ".join(food)])
+	var kinds := 0
+	var trap := ""
 	for t: String in level.TRAPS:
 		if int(k.get("traps", {}).get(t, 0)) > 0:
-			traps.append("%s%s %d" % ["» " if t == level.trap_pick else "", named.call(t), int(k["traps"][t])])
-	if traps.size() > 0:
-		s.append(", ".join(traps) + Words.of("  (G to use, T for another)"))
-	_bag.text = "   ·   ".join(s)
+			kinds += 1
+			if t == level.trap_pick or trap == "":
+				trap = "%s %d" % [named.call(t), int(k["traps"][t])]
+	if trap != "":
+		_carry.append([["G"], trap])
+		if kinds > 1:
+			_carry.append([["T"], Words.of("another trap")])
+	var worn := PackedStringArray()
+	for q: String in ["mail", "hat", "shield"]:
+		if k[q]:
+			worn.append(named.call(q))
+	if worn.size() > 0:
+		_carry.append([["right"] if k["shield"] else [], ", ".join(worn)])
+	if k["arms"].has(1):
+		_carry.append([[], Words.of("%d bolts" % level.bolts)])
 	var o: Array = level.offer()
-	_hint.text = Words.of(o[1]) if o.size() > 0 and level.shop == "" else ""
+	level.town.hud.prompt(o[1] if o.size() > 0 and level.shop == "" else "")
 	_shop.visible = level.shop != ""
-	_shop_back.visible = _shop.visible
-	if _shop.visible:
-		var shop: Dictionary = level.SHOPS[level.shop]
-		var t: String = Words.of(shop["name"]) + "\n" + Words.of("You have %d gold złoty" % level.town.gold) + "\n"
-		for i in shop["goods"].size():
-			var id: String = shop["goods"][i]
-			var item: Array = level.GOODS[id]
-			var mine: bool = (id in ["hat", "shield", "mail"] and k[id]) or k["arms"].has(level._index(id))
-			t += "\n%d   %s,  %s" % [i + 1, Words.of(item[0]), Words.of("yours" if mine else "%d gold" % item[1])]
-			t += "\n       %s" % Words.of(item[2])
-		_shop.text = t + "\n\n" + Words.of("Press the number to buy   ·   F to go")
-		_shop_back.offset_bottom = _shop_back.offset_top + 130 + shop["goods"].size() * 60
+	_shop.queue_redraw()
 	if not level.view["end"].is_empty() and not _end.visible and _title_t < 0.0:
 		var e: Dictionary = level.view["end"]
 		_end.visible = true
@@ -339,11 +377,23 @@ func _words() -> void:
 ## Where to go, on the screen and on the small map: [place, words, colour, is it the main one]. The story's mark; every spot there's something to do;
 ## or, when there's only fighting to do, the nearest of them
 const GOLD := Color(1.0, 0.80, 0.22)
+
+
+## Where and when you are, always on the screen (somebody in 2027 thought it was 1241)
+func _where() -> String:
+	var b: Array = Briefs.OF.get(level.NAME, [])
+	return "" if b.size() < 2 else Words.of(str(b[1])) + "   ·   "
+
+
 func targets() -> Array:
 	var v: Dictionary = level.view
 	var t: Node3D = level.town
 	var out: Array = []
 	if v["party"] or level.down:
+		return out
+	for q: Array in level._marks():
+		out.append([q[0], Words.of(str(q[1])), GOLD, true])
+	if not out.is_empty():
 		return out
 	var main: Variant = v["mark"]
 	for q: Array in v.get("spots", []):
@@ -354,16 +404,56 @@ func targets() -> Array:
 	if out.is_empty() and str(v["goal"]) != "":
 		var far := 1e9
 		var at := Vector3.INF
-		for id: int in level.fighters:
-			var f: Node3D = level.fighters[id]
-			if is_instance_valid(f) and not f.down and f.d["side"] == 1 and f.hunt:
-				var d: float = f.global_position.distance_to(t.walker.global_position)
-				if d < far:
-					far = d
-					at = f.global_position
-		if far > 12.0 and far < 1e8:
+		for hunting: bool in [true, false]:                  # the nearest who's after you; else the nearest at all ("8 of them left": but where?)
+			for id: int in level.fighters:
+				var f: Node3D = level.fighters[id]
+				if is_instance_valid(f) and not f.down and f.d["side"] == 1 and (f.hunt if hunting else not f.has_meta("calm")):
+					var d: float = f.global_position.distance_to(t.walker.global_position)
+					if d < far:
+						far = d
+						at = f.global_position
+			if far < 1e8:
+				break
+		if far > 6.0 and far < 1e8:
 			out.append([at, "", Color(1.0, 0.30, 0.22), true])
 	return out
+
+
+## A stage begins with you looking where you have to go, or at least not at a wall
+var _began := ""
+var _turn_t := -1.0
+func _look_round(dt: float) -> void:
+	var now := "%s/%s" % [level.view["stage"], level.view.get("tries", 0)]
+	if now != _began:
+		_began = now
+		_turn_t = 0.4
+	if _turn_t < 0.0 or level.cut.playing:
+		return
+	_turn_t -= minf(dt, 0.04)                       # (at least ten pictures: right after loading the walls aren't there yet to be looked at)
+	if _turn_t >= 0.0 or level.town.walker.ride != "" or (Settings.has_arg("test") and not Settings.has_arg("face")):          # (the computer player turns by itself)
+		return
+	var w: CharacterBody3D = level.town.walker
+	var eye: Vector3 = w.cam.global_position
+	var yaw := w.rotation.y
+	var near := 1e9
+	for m: Array in targets():
+		var d: Vector3 = m[0] - eye
+		if m[2] == GOLD and Vector2(d.x, d.z).length() < near:
+			near = Vector2(d.x, d.z).length()
+			yaw = atan2(-d.x, -d.z)
+	var best := yaw
+	var most := 0.0
+	for a: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, PI]:
+		var to := Vector3(-sin(yaw + a), 0, -cos(yaw + a))
+		var hit := w.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + to * 30.0, 1, [w.get_rid()]))
+		var far := 30.0 if hit.is_empty() else eye.distance_to(hit["position"])
+		if far >= minf(14.0, near - 1.0):
+			best = yaw + a
+			break
+		if far > most:
+			most = far
+			best = yaw + a
+	w.rotation.y = best
 
 
 ## A diamond over each of them with how far it is; an arrow at the edge of the screen when it's behind you or to the side
@@ -372,7 +462,11 @@ func _draw_aim() -> void:
 	var cam: Camera3D = t.walker.cam
 	var box := _aim.size
 	var font := _aim.get_theme_default_font()
-	for m: Array in targets():
+	var me: Vector3 = t.walker.global_position
+	var all := targets()
+	all.sort_custom(func(a: Array, b: Array) -> bool: return me.distance_to(a[0]) > me.distance_to(b[0]))          # (the nearest on top)
+	var said: Array = []
+	for m: Array in all:
 		var p: Vector3 = m[0] + Vector3.UP * (2.3 if m[2] == GOLD else 2.6)
 		var behind := cam.is_position_behind(p)
 		var q := cam.unproject_position(p)
@@ -387,6 +481,8 @@ func _draw_aim() -> void:
 			var d := q - mid
 			var k := minf(in_.size.x * 0.5 / maxf(absf(d.x), 0.001), in_.size.y * 0.5 / maxf(absf(d.y), 0.001))
 			q = mid + d * k
+			if t.hud.panel.grow(30.0).has_point(q):          # (beside the list of keys, not on top of it)
+				q.x = t.hud.panel.end.x + 60.0
 		var far := int(t.walker.global_position.distance_to(m[0]))
 		var r := (15.0 + 2.0 * sin(Time.get_ticks_msec() * 0.006)) if m[3] else 10.0
 		var c: Color = m[2]
@@ -396,7 +492,13 @@ func _draw_aim() -> void:
 			var a := (q - mid).normalized()
 			var s := a.orthogonal()
 			_aim.draw_colored_polygon(PackedVector2Array([q + a * 44.0, q + a * 24.0 + s * 13.0, q + a * 24.0 - s * 13.0]), c)
-		for z: Array in [["%d m" % far, 34.0, 20], [m[1] if far < 40 else "", 56.0, 17]]:
+		said.push_front([q, r, "%d m" % far, m[1] if far < 40 else ""])
+	for n in said.size():                                # (the words last, so that no diamond stands on them; of several close together only the nearest says it)
+		var q: Vector2 = said[n][0]
+		var r: float = said[n][1]
+		if said.slice(0, n).any(func(o: Array) -> bool: return absf(o[0].x - q.x) < 90.0 and absf(o[0].y - q.y) < 50.0):
+			continue
+		for z: Array in [[said[n][2], 34.0, 20], [said[n][3], 56.0, 17]]:
 			if z[0] != "":
 				_aim.draw_string_outline(font, q + Vector2(-150, r + z[1] - 12.0), z[0], HORIZONTAL_ALIGNMENT_CENTER, 300, z[2], 6, Color(0, 0, 0, 0.8))
 				_aim.draw_string(font, q + Vector2(-150, r + z[1] - 12.0), z[0], HORIZONTAL_ALIGNMENT_CENTER, 300, z[2], Color(1, 1, 1))

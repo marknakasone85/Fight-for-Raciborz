@@ -19,7 +19,7 @@ func _fill() -> void:
 	START_GOLD = 45
 	START_KIT = {"arms": [], "hat": false, "shield": false, "mail": false, "food": {"bread": 2}, "traps": {}}
 	GOODS = {
-		"szabla": ["Cavalry sabre", 40, "for when it gets close"], "hat": ["Steel helmet", 20, "14% less harm"], "mail": ["Greatcoat over a chest plate", 60, "38% less harm"],
+		"szabla": ["Cavalry sabre", 40, "for when it gets close"], "lanca": ["Uhlan's lance", 45, "best from a horse, at the gallop"], "hat": ["Steel helmet", 20, "14% less harm"], "mail": ["Greatcoat over a chest plate", 60, "38% less harm"],
 		"bread": ["Army bread", 3, "+40 food, +22 health"], "soup": ["Pea soup with bacon", 5, "+50 food, +30 health"], "pierogi": ["Pierogi with cabbage and mushrooms", 6, "+45 food, +40 health"], "tea": ["Tea with lemon", 2, "+8 food, +10 health, warm hands"], "aid": ["Field dressing", 10, "+80 health, no food"],
 		"grenade": ["Hand grenade", 8, "throw it (G), then get down: stops wheels too"], "fence": ["Barbed wire", 12, "3 m of wire on stakes (G): nobody walks through"],
 	}
@@ -28,7 +28,7 @@ func _fill() -> void:
 	trap_pick = "grenade"
 	SHOPS = {
 		"kitchen": {"name": "The field kitchen", "at": Vector2(-9, 30), "who": ["legion", -12.0, 31.5, 60.0], "say": "Pea soup. It's always pea soup. The war's run on it.", "goods": ["szabla", "grenade", "fence", "hat", "mail", "bread", "soup", "pierogi", "aid"], "from": 1, "to": 2},
-		"lorry": {"name": "The supply lorry", "at": Vector2(101, -176), "who": ["legion", 98.5, -175.0, 100.0], "say": "Grenades, wire, dressings. Sign here. Never mind, don't sign.", "goods": ["grenade", "fence", "hat", "mail", "bread", "soup", "tea", "aid"], "from": 3, "to": 3},
+		"lorry": {"name": "The supply lorry", "at": Vector2(101, -176), "who": ["legion", 98.5, -175.0, 100.0], "say": "Grenades, wire, dressings. Sign here. Never mind, don't sign.", "goods": ["lanca", "grenade", "fence", "hat", "mail", "bread", "soup", "tea", "aid"], "from": 3, "to": 3},
 	}
 	PROPS = [["table", Vector2(12, 40), 0.2], ["cart", Vector2(-13, 34), 0.4, Color(0.30, 0.32, 0.26)], ["cart", CART, 0.5, Color(0.28, 0.26, 0.20)], ["cart", TRUCK, 1.5, Color(0.28, 0.26, 0.20)], ["crates", Vector2(97, -179), 0.3],
 		["sandbags", Vector2(110, -206), Vector2(119, -199)], ["sandbags", Vector2(127, -192), Vector2(134, -187)], ["flag", Vector2(7, 43), 9.0]]

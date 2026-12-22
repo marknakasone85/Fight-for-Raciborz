@@ -9,6 +9,7 @@ const Hud := preload("res://scripts/hud.gd")
 const Dummy := preload("res://scripts/dummy.gd")
 const Together := preload("res://scripts/together.gd")
 const Station := preload("res://scripts/station.gd")
+const Prison := preload("res://scripts/prison.gd")
 const Landmarks := preload("res://scripts/landmarks.gd")
 const Ambience := preload("res://scripts/ambience.gd")
 const Rynek := preload("res://scripts/rynek.gd")
@@ -78,6 +79,7 @@ var _noise: Texture2D
 
 
 func _ready() -> void:
+	get_tree().paused = false
 	var t0 := Time.get_ticks_msec()
 	_tick_at = t0
 	year = int(Net.cfg.get("year", 0))
@@ -305,6 +307,8 @@ func _read() -> void:
 		var im := Image.new()
 		im.load_png_from_buffer(_part("pic%d" % i))
 		_pics.append(im)
+	if map == "centre" and old_book == "":
+		Prison.pave(self, _pics[0])
 	if house_book != "":
 		_pics[3] = solid_picture()
 	for w in head["water"]:
@@ -887,6 +891,8 @@ func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colou
 func _plants() -> void:
 	var by := [[], [], []]
 	for t in (head if old_book == "" else old)["trees"]:
+		if map == "centre" and old_book == "" and Prison.yard(t[0], t[1], 1.5):
+			continue
 		by[int(t[3]) % 3].append(t)
 	for k in 3:
 		var spots: Array[Transform3D] = []
@@ -1314,7 +1320,7 @@ func _shots(folder: String) -> void:
 	var list := [
 		["rynek", 8, 44, 1.7, -28, 5], ["sq_top", 6, 78, 52.0, -8, -38], ["sq_wide", -14, 50, 13.0, 18, -14], ["sq_seat", -1.5, 25.5, 1.7, -12, -5], ["sq_new", 14, 36, 1.8, -42, 6], ["sq_col", 5.5, -5, 1.7, -150, 24], ["rynek_n", -4, 40, 1.7, 2, 6], ["james", -14, 12, 1.7, 62, 9], ["east", -16, 34, 1.7, 95, 6], ["dluga", -14, 40, 1.7, -76, 8], ["gate", -8, -4, 1.7, -78, 5],
 		["farny", 10, 128, 1.7, 65, 12], ["bridge", 196, -262, 2.6, -22, 0], ["castle", 48, -392, 1.7, 8, 7], ["castle_e", 40, -432, 1.7, 98, 6], ["castle_gate", 118, -417, 1.7, -88, 5],
-		["station", 372, 262, 1.7, 40, 5], ["st_south", 401, 241, 1.7, 58, 7], ["st_front", 415, 206, 1.7, 40, 14], ["st_mid", 421, 178, 1.7, 100, 6], ["st_platform", 463, 212, 1.7, -30, 5], ["st_terrace", 440, 212, 5.3, -20, 2], ["st_hall", 438.0, 188.2, 1.6, 140, -2], ["square", 404, 186, 1.7, -70, 8], ["halinka", 0, 0, 1.6, 0, 0], ["tower", 38, 328, 1.7, -58, 12], ["sundial", -44, 45, 1.7, 8, 24], ["museum", -207, -122, 1.7, -32, 22], ["strzecha", -690, -470, 1.7, 65, 9], ["court", -34, 326, 1.7, -63, 14], ["post", 398, 116, 1.7, 158, 9], ["jail", -340, 1052, 1.7, -138, 9], ["water_tower", -48, 1176, 1.7, 116, 17], ["cars", 0, 0, 1.7, 0, 0], ["stop", 0, 0, 1.7, 0, 0], ["zebra", 0, 0, 1.7, 0, 0], ["corner", 0, 0, 1.7, 0, 0],
+		["station", 372, 262, 1.7, 40, 5], ["st_south", 401, 241, 1.7, 58, 7], ["st_front", 415, 206, 1.7, 40, 14], ["st_mid", 421, 178, 1.7, 100, 6], ["st_platform", 463, 212, 1.7, -30, 5], ["st_terrace", 440, 212, 5.3, -20, 2], ["st_hall", 438.0, 188.2, 1.6, 140, -2], ["square", 404, 186, 1.7, -70, 8], ["halinka", 0, 0, 1.6, 0, 0], ["tower", 38, 328, 1.7, -58, 12], ["sundial", -44, 45, 1.7, 8, 24], ["museum", -207, -122, 1.7, -32, 22], ["strzecha", -690, -470, 1.7, 65, 9], ["court", -34, 326, 1.7, -63, 14], ["post", 398, 116, 1.7, 158, 9], ["jail", -386, 1032, 1.7, 194, 8], ["bench", -9, 17.5, 1.5, -40, -8], ["lamp", -13, 33, 1.7, -53, 12], ["jail_wall", -352, 1008, 1.7, -138, 6], ["jail_near", -391, 1064, 1.7, 202, 9], ["jail_tower", -470, 1085, 40.0, 150, -12], ["jail_side", -510, 1062, 1.7, 195, 12], ["ramp_n", 103.0, -437.0, 3.2, 70.0, -4.0], ["ramp_s", 103.0, -399.0, 3.2, 50.0, -4.0], ["water_tower", -48, 1176, 1.7, 116, 17], ["cars", 0, 0, 1.7, 0, 0], ["stop", 0, 0, 1.7, 0, 0], ["zebra", 0, 0, 1.7, 0, 0], ["corner", 0, 0, 1.7, 0, 0],
 		["dluga2", -196, -4, 1.7, -45, 6], ["dluga3", -128, 30, 1.7, -68, 6], ["roth2", 0, 0, 1.7, 0, 0], ["shell", 0, 0, 1.7, 0, 0], ["bema2", -150, 700, 1.7, -30, 8], ["roth", -196, 748, 2.4, -140, 1], ["bema", -38, 622, 1.7, -140, 8], ["above", -150, 420, 170.0, 12, -26], ["river", 40, -330, 26.0, 190, -10],
 		["w_platform", 463, 190, 1.7, -150, 2], ["w_train", 472, 168, 6.0, -165, -10], ["w_church", 8, 120, 1.7, 75, 8], ["w_bosacka", 818, -296, 1.7, 72, 2],
 		["w_bridge", 204, -356, 1.8, 186, 1], ["w_gate", 72, -412, 1.7, 86, 3], ["w_gate_out", 128, -416, 1.7, -92, 2], ["w_yard", 34, -392, 1.7, 62, 4], ["w_station_air", 560, 120, 45.0, -125, -26], ["w_gardens", -566, 446, 1.7, -108, 1], ["w_gardens_air", -520, 400, 30.0, -115, -22], ["w_handcart", 105, -410, 1.7, 230, 2], ["w_camp", 300, -540, 2.0, 0, 3], ["w_camp_air", 360, -500, 35.0, -50, -28], ["w_hero", 119, -413, 1.7, -105, 4], ["w_allies", 38, -398, 1.7, 75, 3],
@@ -1336,7 +1342,7 @@ func _shots(folder: String) -> void:
 	if map == "east":                      # the eastern map: its own places
 		list = [["e_bridge", -545, -1265, 1.7, 99, 1], ["e_canal", -470, -1150, 25.0, 200, -18], ["e_allotments", -500, 280, 1.7, -135, 2], ["e_pits", -330, 470, 6.0, -100, -4],
 			["e_brzezie", 388, 778, 1.7, 153, 12], ["e_widok", 1700, 1600, 1.8, 120, -1], ["e_from_widok", 1765, 1674, 12.0, -60, -6], ["e_air", 600, -400, 220.0, 225, -32], ["e_obora", -220, -1200, 1.7, 100, 2],
-			["o_hives", 612, -1684, 9.0, 0, -28], ["o_spring", 451, -1733, 1.8, 59, -18], ["o_pipe", 420, -1708, 2.2, 45, -12], ["e_fort", 1258, 996, 1.8, 58, 3], ["e_bridge2", -455, -1312, 12.0, 132, -9], ["e_fort_air", 1225, 1040, 45.0, 45, -32], ["e_altar", 318, 760, 1.7, 122, 4], ["e_village", -40, -1340, 1.7, -20, 1], ["a_maze", 462, -1916, 1.7, 88, 0], ["a_tower", 531, -1916, 6.0, -90, -22], ["a_in", 484, -1916, 1.6, 90, 0], ["a_wood", 430, -1760, 1.7, 60, 4], ["a_run", 378, -1656, 2.2, -118, -10], ["a_zoo", 412, -1640, 1.7, -50, 0], ["a_air", 420, -1840, 60.0, 45, -35], ["a_pond", 440, -1676, 1.7, 45, -2], ["e_well", 459, 880, 2.0, 37, 6], ["e_brzezie_air", 330, 690, 28.0, 150, -28], ["e_sutler", -590, -1300, 1.7, 146, 0]]
+			["o_hives", 612, -1684, 9.0, 0, -28], ["o_spring", 451, -1733, 1.8, 59, -18], ["o_pipe", 420, -1708, 2.2, 45, -12], ["e_fort", 1258, 996, 1.8, 58, 3], ["e_bridge2", -455, -1312, 12.0, 132, -9], ["e_fort_air", 1225, 1040, 45.0, 45, -32], ["e_altar", 318, 760, 1.7, 122, 4], ["e_village", -40, -1340, 1.7, -20, 1], ["a_maze", 462, -1916, 1.7, 88, 0], ["a_tower", 531, -1916, 6.0, -90, -22], ["a_in", 484, -1916, 1.6, 90, 0], ["a_wood", 430, -1760, 1.7, 60, 4], ["a_run", 378, -1656, 2.2, -118, -10], ["a_zoo", 412, -1640, 1.7, -50, 0], ["a_air", 420, -1840, 60.0, 45, -35], ["a_pond", 440, -1676, 1.7, 45, -2], ["e_manor", 352, 803, 1.8, -96, 5], ["e_garden", 438, 775, 2.2, 36, -4], ["e_ring", 1300, 995, 9.0, -35, -24], ["e_well", 459, 880, 2.0, 37, 6], ["e_brzezie_air", 330, 690, 28.0, 150, -28], ["e_sutler", -590, -1300, 1.7, 146, 0]]
 	if Settings.has_arg("audit"):          # random spots on real streets, looking along them: --audit=24 --seed=1
 		list = []
 		var r := RandomNumberGenerator.new()

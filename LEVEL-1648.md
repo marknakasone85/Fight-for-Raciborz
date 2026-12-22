@@ -45,6 +45,7 @@ hill the ring sits on the flat top beside an old mound eight metres higher, and 
 - Building it again: `python3 -I tools/build_map.py --area=east` (80 s), or only the villages, from what that left in material/: `python3 -I tools/old_east.py` (5 s).
 
 ## Not yet
-- Placing the wagons of the tabor yourself; bees and the Bee Man; wreaths you can float yourself.
-- The cottages are one shape in two sizes. A manor house in Brzezie, a wooden church before the brick one, and fences would help. (Sweep wells,
+- Wreaths you can float yourself.
+- The cottages are one shape in two sizes. A wooden church before the brick one would help. (In: the squire's manor by the church, fenced kitchen gardens, and the last four wagons
+  of the ring, which you push in yourself: all four, and two more hajduks stand with you. Sweep wells,
   haystacks and wayside shrines are in, near where it's played.)

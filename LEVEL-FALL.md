@@ -41,7 +41,8 @@ Holy Thursday, the next morning, by day. `scripts/level_allotment.gd`; in the me
 ## Choices to review
 - **The year in the code is 2027**, next March: the game was started in December 2026.
 - **Names:** Sergeant Kowalczyk, Mr Wawrzyniec the hunter; the captain, the priest and the engineer have no names.
-- **The handcart's three things** are remembered at the end ("people will remember"), but nothing later uses them yet.
+- **The handcart's three things** all matter the next morning (level_allotment.gd): medicine is two bandages each, blankets three teas each, with the ammunition a corporal comes along,
+  the radio warns you before the reinforcements; flour and seed potatoes save asking the neighbours.
 - **The President** is a voice and a line of text, never named.
 - **Difficulty:** the computer player wins every stage on normal; stages 3 and 4 are quicker than 1241's. A person who stands still in the open goes down.
 - **The station building** is the long 1979 one beside the platform; it was pulled down in 2022 and the new one isn't in.

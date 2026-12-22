@@ -4,8 +4,8 @@ A first-person game about one real Polish town that wouldn't give in: **Racibór
 hasn't happened yet. You walk its real streets and fight with the weapons of each age, many of them made in Poland: the hussar's lance, the
 war scythe, the Vis, the Błyskawica, the Grot.
 
-Made with [Godot](https://godotengine.org) 4.8. **It's early days:** the whole story can be played from beginning to end, ten phases and thirty-four stages,
-alone or with friends: **today**, **1241**, **1648**, **1683**, **1794**, **1920**, **1921**, **1945**, **1981** and **2032**. Trying it out? See [TESTING.md](TESTING.md). There's a monster hunt, team fights, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
+Made with [Godot](https://godotengine.org) 4.8. **It's early days:** the whole story can be played from beginning to end, ten phases and forty-seven stages,
+alone or with friends: **today**, **1241**, **1648**, **1683**, **1794**, **1802**, **1920**, **1921**, **1943**, **1945**, **1981**, **1983** and **2032**. Trying it out? See [TESTING.md](TESTING.md). There's a monster hunt, team fights, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
 
 ![Racibórz in January 1241: the town, the river and the bridge to the castle](previews/1241-castle.jpg)
 
@@ -145,9 +145,14 @@ The Windows and Linux versions haven't been tried on a real computer yet: if one
 | **Shift** | run | **Click** | use your weapon |
 | **Space** | jump | **Mouse wheel**, **Q E** | change it |
 | **Right button** | hold them off (better with a shield) | **R** | eat |
-| **F** | talk, buy, ride, drive; fly (today) | **1 to 9** | buy (in a shop); go to a place (today) |
+| **F** | talk, buy, ride, drive; fly (today) | **1 to 9** | choose a weapon; buy (in a shop); go to a place (today) |
 | **G** | set a trap | **T** | another trap |
-| **M** (map), **H** | a bigger map; hide the buttons | **Esc** | menu |
+| **M** | a bigger map | **H** | hide the list of keys, or show it |
+| **Tab** | your mission | **Esc** | menu: your mission, how to play, settings |
+
+All of this is on the screen as well, and under *How to play* on the first screen.
+
+![The screen: your mission at the top, the small map, which key does what, health and food, and your weapons](previews/the-screen.jpg)
 
 In today's town the parked cars can be driven (F by the driver's door), people walk the pavements, and the straw men on the Rynek are there to be hit. Each one you knock down is worth a gold złoty.
 

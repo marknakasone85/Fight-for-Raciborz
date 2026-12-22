@@ -3,7 +3,7 @@ extends Node
 
 var path := "user://profile.json"
 ## "rejoin": the game this computer was last in; "host_code": the join code it last gave out; "ask_code": it asks friends for one
-var data := {"name": "", "id": "", "rejoin": {}, "host_code": {}, "ask_code": false, "levels": {}, "bank": 0.0, "difficulty": "normal", "blood": true, "music": true, "lang": "pl", "fall_cart": [], "1648_fair": 0.0}
+var data := {"name": "", "id": "", "rejoin": {}, "host_code": {}, "ask_code": false, "levels": {}, "bank": 0.0, "difficulty": "normal", "blood": true, "music": true, "lang": "pl", "keys": true, "mouse": 1.0, "volume": 1.0, "fall_cart": [], "1648_fair": 0.0}
 
 
 func _ready() -> void:
@@ -23,6 +23,7 @@ func _ready() -> void:
 		data["name"] = Settings.arg("name").substr(0, 16)
 	if Settings.has_arg("lang"):
 		data["lang"] = "en" if Settings.arg("lang") == "en" else "pl"
+	Settings.apply()
 	preload("res://scripts/data/words.gd").setup()          # Polish or English on every screen
 
 

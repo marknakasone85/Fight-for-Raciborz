@@ -295,7 +295,7 @@ func _castle_yard() -> void:
 		for i in 5:
 			for e: float in [-1.4, 1.4]:
 				beam(o + x * (i * 2.7 - 5.4) + z * e, o + x * (i * 2.7 - 5.4) + z * e + Vector3.UP * 4.25, 0.11, LOG)
-		beam(o - z * 1.65 + x * -5.6 + Vector3.UP * 5.25, o - z * 1.65 + x * (2.6 if s > 0.0 else 5.6) + Vector3.UP * 5.25, 0.05, LOG)
+		beam(o - z * 1.65 + x * (-5.6 if s > 0.0 else -2.6) + Vector3.UP * 5.25, o - z * 1.65 + x * (2.6 if s > 0.0 else 5.6) + Vector3.UP * 5.25, 0.05, LOG)
 		for i in 5:
 			blocks.append([110.4 + i * 1.5, -419.0 + 12.6 * s, 0.9])
 		var foot := ground(108.4, -419.0 + 12.6 * s) - Vector3.UP * 0.15
@@ -308,6 +308,14 @@ func _castle_yard() -> void:
 			var up_ := r.cross(x).normalized() * (0.006 if r.cross(x).y > 0.0 else -0.006)          # (painted on: a real rung would trip you)
 			st.set_color(LOG.darkened(0.2))
 			quad(q - x * 0.95 - r * 0.04 + up_, q + x * 0.95 - r * 0.04 + up_, q + x * 0.95 + r * 0.04 + up_, q - x * 0.95 + r * 0.04 + up_)
+		st.set_color(PLANK.darkened(0.25))                    # boarded in underneath, so that nobody walks in and catches their head
+		var low := Vector3(top.x, foot.y - 0.3, top.z)
+		var deep := Vector3(foot.x, foot.y - 0.3, foot.z)
+		for e: float in [-0.93, 0.93]:
+			quad(deep + x * e, foot + x * e, top + x * e, low + x * e)
+			quad(low + x * e, top + x * e, foot + x * e, deep + x * e)
+		quad(low - x * 0.93, top - x * 0.93, top + x * 0.93, low + x * 0.93)
+		quad(low + x * 0.93, top + x * 0.93, top - x * 0.93, low - x * 0.93)
 		beam(foot + x * 0.95 * s + Vector3.UP * 0.9, top + x * 0.95 * s + Vector3.UP * 0.9, 0.04, LOG)
 		beam(foot + x * 0.95 * s, foot + x * 0.95 * s + Vector3.UP * 0.9, 0.05, LOG)
 		if r.y > 2.0:

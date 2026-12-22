@@ -11,6 +11,16 @@ You can also pick any phase from the list and start it straight away; nothing is
 
 **Easy** is for just looking round and following the story. **Normal** is what the computer player is tested on.
 
+## What's on the screen
+- **Top middle:** your mission: which stage, what to do now, and how much is left. The **gold diamond** and the pillar of light show where.
+- **Top right:** your gold and the **small map** (**M** makes it bigger).
+- **Left:** which key does what. **H** hides it and brings it back, and the game remembers.
+- **Bottom right:** your weapons. The one in your hand has the gold frame; **1 to 9** or the mouse wheel changes it.
+- **Bottom left:** health, food and rage, and what you're carrying, each with its key.
+- **Tab** (or **Esc**): the mission in full, what people said, *How to play* and *Settings* (language, mouse, loudness, music, blood). On your own the game stops while you read.
+
+*How to play* and *Settings* are on the first screen too, and it tells you what each phase is about before you press Play.
+
 ## The whole story
 | | Phase | Stages |
 |---|---|---|
@@ -67,5 +77,4 @@ I've tested it with two copies on one Mac, over a pretend bad Wi-Fi as well. Onl
 - People don't have voices, only subtitles. (There is music now, and the sounds of each age.)
 - The pre-war town is today's real buildings with townhouses where the concrete blocks stand; which house looked like what in 1920 is a guess.
 - The brewery is planned but not in.
-- Today's lamps and benches are still on the Rynek in 1920 and 1945.
 - The ready-made apps (`tools/build_apps.sh`) aren't signed by Apple or Microsoft, so the first start needs a word with the computer: on a Mac, open it once, then System Settings > Privacy & Security > Open Anyway; on Windows, More info > Run anyway. The Windows and Linux ones haven't been tried on a real computer yet.

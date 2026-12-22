@@ -135,7 +135,7 @@ func _stage_start(s: int) -> void:
 	_leg = 1
 	_prayed = 0.0
 	_truce = true
-	_show({"tied": 1 if s == 1 else 0, "colonel": 0})
+	_show({"tied": 1 if s == 1 else 0, "colonel": 0, "ring": 0 if s == 3 else 15})
 
 
 func _stage(s: int) -> void:
@@ -200,6 +200,10 @@ func _stable(s: int) -> void:
 
 # ------------------------------------------------------------------ F: the handshake
 func _offer(p: Vector2) -> Array:
+	if int(view["stage"]) == 3 and int(view.get("ring", 15)) != 15:
+		for k in Era.LOOSE.size():
+			if not int(view["ring"]) & (1 << k) and p.distance_to(town.era.waiting(k)) < 3.6:
+				return ["wagon:%d" % k, "F   Push the wagon into the ring"]
 	if int(view["stage"]) == 3 and int(view.get("colonel", 0)) != 0 and fighters.has(int(view["colonel"])):
 		var c: Fighter = fighters[int(view["colonel"])]
 		if not c.down and p.distance_to(Vector2(c.global_position.x, c.global_position.z)) < 3.5:
@@ -208,6 +212,13 @@ func _offer(p: Vector2) -> Array:
 
 
 func _use(who: int, what: String) -> void:
+	if what.begins_with("wagon:") and int(view["stage"]) == 3:
+		var k := int(what.get_slice(":", 1))
+		var at := place_of(who)
+		if k >= 0 and k < Era.LOOSE.size() and at != Vector3.INF and not int(view.get("ring", 15)) & (1 << k) and Vector2(at.x, at.z).distance_to(town.era.waiting(k)) < 6.0:
+			_show({"ring": int(view["ring"]) | (1 << k)})
+			_purse(5, "A wagon in the ring")
+		return
 	if what != "hand" or int(view["stage"]) != 3 or _step != 10 or not fighters.has(_colonel):
 		return
 	var p := place_of(who)
@@ -225,6 +236,9 @@ func _use(who: int, what: String) -> void:
 func _view_changed(was: Dictionary) -> void:
 	if int(view.get("stage", 0)) != int(was.get("stage", 0)) and not _host():
 		_set_area(int(view["stage"]))
+	if int(view.get("ring", 15)) != int(was.get("ring", 15)):
+		for k in Era.LOOSE.size():
+			town.era.roll(k, int(view["ring"]) & (1 << k) != 0, int(view["ring"]) == 0)
 	if int(view.get("tied", 1)) != int(was.get("tied", 1)):
 		for t in _tied:
 			t.visible = int(view.get("tied", 1)) == 1
@@ -274,12 +288,16 @@ func _bridge(dt: float) -> void:
 	_eyes(dt)
 	if _step == 0:
 		_step = 1
-		_show({"goal": "Buy what you need at the sutler's wagon", "mark": [Era.SUTLER.x, Era.SUTLER.y]})
+		_show({"goal": "Buy what you need at the sutler's wagon, then go to the bridge", "mark": [Era.SUTLER.x, Era.SUTLER.y]})
 	elif _step == 1:
 		var bought := false
 		for k: String in _kits:
 			bought = bought or _kits[k]["arms"].size() > 1 or _kits[k]["mail"] or _kits[k]["hat"]
-		if (bought and _t > 12.0) or _t > 60.0:
+		var gone := false                          # (you needn't buy anything: walking on is enough)
+		for k in standing():
+			var p := place_of(k)
+			gone = gone or Vector2(p.x, p.z).distance_to(Era.SUTLER) > 28.0
+		if ((bought or gone) and _t > 12.0) or _t > 60.0:
 			_step = 2
 			_t = 0.0
 			_everyone(SERGEANT, "Two carts went over to Obora at dawn for milk, and nobody's come back. Tatars, the shepherds say. They sit their horses on the high ground and watch; if one sees you for long, he blows his horn.")
@@ -461,7 +479,27 @@ func _attack() -> void:
 ## The wagon fort: noon to dusk, the mound, the colonel
 func _tabor(dt: float) -> void:
 	if _step == 0:
+		var left := []                                     # the last four wagons first: you push them in, or the farmers do
+		for k in Era.LOOSE.size():
+			if not int(view.get("ring", 15)) & (1 << k):
+				left.append(town.era.waiting(k))
+		if not left.is_empty() and _t < 50.0:
+			var me: Vector3 = town.walker.global_position
+			left.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(Vector2(me.x, me.z)) < b.distance_to(Vector2(me.x, me.z)))
+			var g := "Close the ring: push the last wagons in (F). %d to go" % left.size()
+			if g != str(view["goal"]):
+				_show({"goal": g, "mark": [left[0].x, left[0].y]})
+			return
+		if not left.is_empty():
+			_everyone("Old Kuba", "Leave the rest, we've got them. All together, lads: heave!")
+			_show({"ring": 15})
+		else:                                              # all four by yourselves: two more muskets come to stand with you
+			for i in 2:
+				var h := _spawn("hajduk", Era.FORT + Vector2(-2.0 + 4.0 * i, -3.0), 1.0)
+				h.post = h.global_position
+			_everyone("Old Kuba", "All four, and you didn't wait for us? Then these two lads with muskets can stand with you instead of pushing.")
 		_step = 1
+		_t = 0.0
 		_show({"goal": "Get ready. Caltrops and stakes in the two ways in (G); buy at the quartermaster's wagon", "mark": [Era.STORE.x, Era.STORE.y]})
 	elif _step == 1:
 		_note("They'll be here in %d" % maxi(0, int(45.0 - _t)))

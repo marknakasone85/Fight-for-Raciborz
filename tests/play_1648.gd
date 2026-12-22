@@ -116,6 +116,14 @@ func play(dt: float) -> void:
 	if (lv.hp < 50.0 or lv.hunger < 30.0) and meal <= 0.0 and lv._has_food():
 		lv.eat()
 		meal = 2.0
+	if stage == 3 and lv._step == 0 and lv.view["mark"] != null and int(lv.view.get("ring", 15)) != 15:          # the last wagons, into the ring
+		var at := Vector3(lv.view["mark"][0], 0, lv.view["mark"][1])
+		if _flat(at) > 3.2:
+			_walk(at, 6.0, dt)
+		else:
+			w.drive = Vector3.ZERO
+			_press()
+		return
 	if _shopping(dt):
 		return
 	var v: Dictionary = lv.view

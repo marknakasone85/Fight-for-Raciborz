@@ -114,7 +114,7 @@ func _fill() -> void:
 			"steps": [
 				{"do": "wait", "secs": 9.0, "goal": "Listen to Walenty the forester", "say": [[WALENTY, "The brewery's sent a boy. Nothing's coming down the pipe, and half the town's ill from drinking the river. Somebody has stopped the springs. There's one man who'll know."]]},
 				{"do": "go", "at": HIVES + Vector2(-7, 0), "r": 7.0, "goal": "Go up to the Bee Man, at the top of the wood", "call": "_together", "max": 240.0},
-				{"do": "wait", "secs": 16.0, "goal": "The Bee Man", "give": ["hive"], "say": [[BEES, "WIPE YOUR FEET!"], [WALENTY, "We're outdoors."],
+				{"do": "wait", "secs": 16.0, "goal": "Listen to the Bee Man", "give": ["hive"], "say": [[BEES, "WIPE YOUR FEET!"], [WALENTY, "We're outdoors."],
 					[BEES, "I know where we are. ... It was those riders. Clay in all three springs, so that the town would come up here and pay. The last of them are in the hollow, with muskets. Muskets! Here. I've got something better. Throw it far, and then don't stand there thinking."]]},
 				{"do": "clear", "tag": "hollow", "mark": HOLLOW, "max": 260.0, "goal": "Muskets in the hollow. Throw them a hive (G)", "call": "_together",
 					"people": [["musketeer", HOLLOW, {"n": 4, "tag": "hollow", "hold": true, "spread": 2.5}]],

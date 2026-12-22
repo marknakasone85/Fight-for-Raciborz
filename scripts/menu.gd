@@ -13,6 +13,10 @@ var _won := Label.new()
 var _langs: HBoxContainer
 static var _told := false             # what kind of game this is: said once each time it's opened
 const Words := preload("res://scripts/data/words.gd")
+const Pages := preload("res://scripts/pages.gd")
+const Briefs := preload("res://scripts/data/briefs.gd")
+var _brief := VBoxContainer.new()       # what the chosen mission is about, on the right
+var _sheet: Control                     # how to play or the settings, when they're open
 ## The levels so far: [what the menu says, the year it's played in, its name in the save, its stages]
 const LEVELS := [["Phase 0:  The Fall.  Racibórz today", 2027, "fall", ["", "the last train", "the road from the east", "the Zamkowy bridge", "the castle gate"]],
 	["Phase 0:  Uncle's allotment.  Holy Thursday", 2027, "allotment", ["", "across the town", "the huts"]],
@@ -78,7 +82,10 @@ func _ready() -> void:
 		if not _told and not Settings.has_arg("no-note"):
 			_note()
 	if Settings.has_arg("menu-shot"):
-		await get_tree().create_timer(2.0).timeout
+		await get_tree().create_timer(1.0).timeout
+		if Settings.has_arg("page"):
+			_open(Settings.arg("page"))
+		await get_tree().create_timer(1.0).timeout
 		get_viewport().get_texture().get_image().save_jpg(Settings.arg("menu-shot"), 0.9)
 		get_tree().quit()
 
@@ -180,36 +187,29 @@ func _build() -> void:
 	var ticks := HBoxContainer.new()
 	ticks.add_theme_constant_override("separation", 24)
 	left.add_child(ticks)
-	var gore := CheckBox.new()
-	gore.text = "Blood"
-	gore.button_pressed = bool(Profile.data.get("blood", true))
-	gore.add_theme_font_size_override("font_size", 17)
-	gore.toggled.connect(func(on: bool) -> void:
-		Profile.data["blood"] = on
-		Profile.save())
-	ticks.add_child(gore)
-	var tune := CheckBox.new()
-	tune.text = "Music"
-	tune.button_pressed = bool(Profile.data.get("music", true))
-	tune.add_theme_font_size_override("font_size", 17)
-	tune.toggled.connect(func(on: bool) -> void:
-		Profile.data["music"] = on
-		Profile.save())
-	ticks.add_child(tune)
 	var ask := CheckBox.new()
 	ask.text = "Ask friends for a code"
 	ask.button_pressed = Profile.data["ask_code"]
 	ask.add_theme_font_size_override("font_size", 17)
 	ask.toggled.connect(func(on: bool) -> void: Net.set_ask_code(on))
 	ticks.add_child(ask)
-	left.add_child(_button("Quit", func() -> void: get_tree().quit()))
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 8)
+	left.add_child(foot)
+	for q: Array in [["How to play", _open.bind("how")], ["Settings", _open.bind("settings")], ["Quit", func() -> void: get_tree().quit()]]:
+		var b := _button(q[0], q[1])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		foot.add_child(b)
 
 	var right := VBoxContainer.new()
 	right.position = Vector2(760, 250)
 	right.custom_minimum_size = Vector2(700, 0)
 	right.add_theme_constant_override("separation", 12)
 	add_child(right)
-	right.add_child(_text("Friends' towns on this Wi-Fi", 24))
+	_brief.custom_minimum_size = Vector2(700, 0)
+	_brief.add_theme_constant_override("separation", 8)
+	right.add_child(_brief)
+	right.add_child(_text("Friends' towns on this Wi-Fi", 22))
 	_list.add_theme_constant_override("separation", 10)
 	right.add_child(_list)
 	_code.placeholder_text = "The host's 4-digit code"
@@ -232,6 +232,41 @@ func _build() -> void:
 	_status.modulate = Color(1.0, 0.86, 0.5)
 	right.add_child(_status)
 	_show_hosts()
+
+
+## How to play, or the settings, over everything (Esc or the button closes it)
+func _open(what: String) -> void:
+	_close()
+	_sheet = ColorRect.new()
+	_sheet.color = Color(0.03, 0.03, 0.05, 0.88)
+	_sheet.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(_sheet)
+	var mid := CenterContainer.new()
+	mid.set_anchors_preset(PRESET_FULL_RECT)
+	_sheet.add_child(mid)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	mid.add_child(box)
+	var p := Pages.panel()
+	box.add_child(p)
+	p.get_child(0).add_child(Pages.how() if what == "how" else Pages.settings())
+	var b := _button("Back", _close)
+	box.add_child(b)
+	b.grab_focus.call_deferred()
+
+
+func _close() -> void:
+	if _sheet:
+		_sheet.queue_free()
+		_sheet = null
+		for b: Button in _langs.get_children():          # (the language may have been changed in there)
+			b.button_pressed = b.name == Words.lang()
+		_stages()
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if _sheet and e is InputEventKey and e.pressed and e.physical_keycode == KEY_ESCAPE:
+		_close()
 
 
 ## Before anything else: it's a game, it's made up, and where to find what's true (asked)
@@ -314,6 +349,16 @@ func _stages() -> void:
 	for i in range(1, mini(q[3].size() - 1, int(l.get("stage", 1))) + 1):
 		_from.add_item(Words.of("Start at stage %d:  %s" % [i, q[3][i]]), i)
 	_from.select(_from.item_count - 1)
+	for c in _brief.get_children():
+		c.queue_free()
+	var about: Array = Briefs.of(q[2])
+	if not about.is_empty():
+		_brief.add_child(Pages.text(about[0], 30, Color.WHITE, 700))
+		_brief.add_child(Pages.text(about[1], 18, Pages.GOLD, 700))
+		_brief.add_child(Pages.text(about[2], 19, Color.WHITE, 700))
+		_brief.add_child(Pages.text("YOUR MISSION", 15, Pages.GOLD, 700))
+		_brief.add_child(Pages.text(about[3], 19, Color.WHITE, 700))
+		_brief.add_child(Pages._gap(10))
 	_won.visible = int(l.get("won", 0)) > 0 or float(Profile.data["bank"]) > 0.0
 	_won.text = Words.of("Won %d times.  In the castle well: %d gold złoty" % [int(l.get("won", 0)), int(Profile.data["bank"])])
 

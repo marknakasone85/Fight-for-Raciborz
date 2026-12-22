@@ -16,4 +16,5 @@ Wojtek is made up. It's the Haitians' revolution: **they lead it and they win it
 - **Weapons:** Charleville musket with its bayonet, machete; a lancer's szabla and a flintlock pistol to buy.
 - **What's true** is on the last screen: the Legions, the ones who refused or changed sides, Capois at Vertières, the citizenship of 1805, Cazale.
 - In 2032 a letter comes from Cazale, in with the American flour.
-- **Not yet:** the lance; more than one ending to stage 2.
+- The Polish lancer's lance is in the camp shop (stage 3; twice as strong from a horse), and on the supply lorry in 1920.
+- **Not yet:** more than one ending to stage 2.

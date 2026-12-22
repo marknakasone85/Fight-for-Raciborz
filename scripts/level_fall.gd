@@ -60,7 +60,7 @@ func _init() -> void:
 		3: [{"from": V.call(300, 60, -200), "to": V.call(240, 30, -280), "look": V.call(198, 8, -318), "look2": V.call(190, 8, -300), "secs": 9.0, "title": "The Zamkowy bridge",
 			"text": "The castle bridge. In 1945, on Good Friday before dawn, the retreating army blew it up. The town built it again. It has always been built again."}],
 		4: [{"from": V.call(200, 70, -330), "to": V.call(130, 40, -380), "look": V.call(60, 12, -430), "secs": 8.0, "title": "The castle of Racibórz",
-			"text": "The seat of the Piast dukes of Racibórz since the 1200s, on what was an island in the Oder. In January 1241 it threw back the Mongols."},
+			"text": "The seat of the Piast dukes of Racibórz since the 1200s, on what was an island in the Oder. It has thrown back armies before: the Mongols broke their teeth on it, eight hundred years ago."},
 			{"from": V.call(22, 24, -378), "to": V.call(42, 17, -398), "look": V.call(55, 14, -470), "secs": 8.0, "title": "The chapel of St Thomas",
 			"text": "Built around 1290 by Duke Przemysław, after he sheltered the Bishop of Wrocław here. They call it the pearl of Silesian Gothic. Tonight it's the field hospital."}],
 		"end": [{"from": V.call(170, 50, -470), "to": V.call(128, 38, -440), "look": V.call(93, 25, -417), "secs": 8.0, "title": "Dawn",
@@ -259,6 +259,27 @@ func _home() -> Vector3:
 
 func _stable(_s: int) -> void:
 	pass
+
+
+## What's to be loaded, carried and taken apart, each with its own diamond
+func _marks() -> Array:
+	var s: int = view["stage"]
+	var out: Array = []
+	if s == 1 and not view.get("dark", false) and str(view["goal"]).begins_with("Help unload"):
+		var cart: Array = view.get("cart", [])
+		for i in TAKE.size():
+			if not cart.has(TAKE[i]):
+				out.append([_crates[i].position, ""])
+	elif s == 2 and int(view.get("fallback", 0)) == 1 and not carrying():          # (with him on your shoulders it's the ambulance)
+		for i in _wounded.size():
+			if int(view.get("wounded", [0, 0])[i]) == 0 and _wounded[i].visible:
+				out.append([_wounded[i].position, "A wounded man"])
+	elif s == 3 and int(view.get("woman", 0)) == 1:
+		var ch: Array = view.get("charges", [])
+		for i in ch.size():
+			if not ch[i]:
+				out.append([town.era.charges[i].position, "A charge"])
+	return out
 
 
 # ------------------------------------------------------------------ F: what's here to use
@@ -468,6 +489,8 @@ func _train(_dt: float) -> void:
 		_way_i = 0
 		_everyone("A priest with a storm lantern", "Stay close to the light, all of you. The Church of the Assumption. It's not far. Follow me, and bring the handcart.")
 	elif _step == 5:
+		if str(view["goal"]) == "Listen":
+			_show({"goal": "Follow the priest's lantern to the church", "mark": [DOOR.x, DOOR.y]})
 		_lead()
 		_note("The church: %d m" % int(_left_of_way()))
 		if fighters.has(_priest) and Vector2(fighters[_priest].global_position.x, fighters[_priest].global_position.z).distance_to(DOOR) < 4.0:
@@ -482,7 +505,7 @@ func _train(_dt: float) -> void:
 		_step = 7
 		_t = 0.0
 		_purse(10, "You got everybody to the church")
-		_show({"goal": "Eat something at the door. Get warm", "mark": null})
+		_show({"goal": "Rest by the door and eat something (R). They'll call you in a moment", "mark": null})
 	elif _step == 7 and _t > 22.0:
 		_step = 8
 		_t = 0.0
@@ -675,7 +698,7 @@ func _gate_stage() -> void:
 		if _t > 50.0:
 			_step = 2
 			_t = 0.0
-			_show({"goal": "Hold the gate", "mark": null})
+			_show({"goal": "Hold the gate", "mark": [94.0, -417.0]})
 			_wave({"soldier": 8}, RONDO, 8.0)
 	elif _step == 2 and (_t > 100.0 or (_t > 10.0 and _foes() <= 2)):
 		_step = 3

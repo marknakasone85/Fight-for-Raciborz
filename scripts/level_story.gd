@@ -534,7 +534,7 @@ func _watch(dt: float) -> void:
 		s = s + dt if seen_ else maxf(0.0, s - dt * 0.6)
 		_seen_for[id] = s
 		worst = maxf(worst, s)
-	var after: float = w.get("after", 3.0)
+	var after: float = float(w.get("after", 3.0)) * (1.0 + 0.5 * mini(_beaten, 4))          # (lost it before: they take longer to notice)
 	_worst = worst
 	if worst >= after:
 		_worst = 0.0

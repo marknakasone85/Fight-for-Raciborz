@@ -16,7 +16,7 @@ func _ready() -> void:
 	var sp := town.get_world_3d().direct_space_state
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.30
-	cap.height = 1.2                              # (from 0.46 m up: walker.gd steps onto anything lower)
+	cap.height = 1.5                              # (from 0.46 m up, walker.gd steps onto anything lower, to 1.96 m: low eaves count)
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = cap
 	q.collision_mask = 1
@@ -34,15 +34,9 @@ func _ready() -> void:
 			var c := Vector2i(i, j)
 			if p.grid.is_point_solid(c) or (part != 0 and p._part[j * p.W + i] != part):
 				continue
-			var edge := false                     # (only near something: the middle of a field is a field)
-			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]:
-				var e := c + d
-				edge = edge or e.x < 0 or e.y < 0 or e.x >= p.W or e.y >= p.H or p.grid.is_point_solid(e)
-			if not edge and not Settings.has_arg("all"):
-				continue
-			tried += 1
+			tried += 1                            # (every square: a thin wall can stand in the open, like the piece of town wall south of the Rynek)
 			var a: Vector3 = p.place(c)
-			q.transform = Transform3D(Basis(), a + Vector3.UP * 1.06)
+			q.transform = Transform3D(Basis(), a + Vector3.UP * 1.21)
 			q.motion = Vector3.ZERO
 			var hit := sp.intersect_shape(q, 1)
 			if not hit.is_empty():
@@ -50,15 +44,15 @@ func _ready() -> void:
 				inside[Vector2i(int(a.x), int(a.z))] = _name(hit[0]["collider"])
 				inside_c[c] = true
 				continue
-			for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
-				if p.grid.is_point_solid(c + d):
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]:          # (aslant too: the paths go that way when both corners are open)
+				if i + d.x < 0 or p.grid.is_point_solid(c + d) or p.grid.is_point_solid(c + Vector2i(d.x, 0)) or p.grid.is_point_solid(c + Vector2i(0, d.y)):
 					continue
 				var b: Vector3 = p.place(c + d)
-				q.transform = Transform3D(Basis(), b + Vector3.UP * 1.06)
+				q.transform = Transform3D(Basis(), b + Vector3.UP * 1.21)
 				q.motion = Vector3.ZERO
 				if not sp.intersect_shape(q, 1).is_empty():
 					continue                      # (said when it's that square's turn)
-				q.transform = Transform3D(Basis(), a + Vector3.UP * 1.06)
+				q.transform = Transform3D(Basis(), a + Vector3.UP * 1.21)
 				q.motion = b - a
 				if sp.cast_motion(q)[0] < 0.98:
 					between[Vector2i(int(a.x), int(a.z))] = snappedf(b.y - a.y, 0.1)
@@ -80,12 +74,12 @@ func _bake(p: RefCounted, q: PhysicsShapeQueryParameters3D, sp: PhysicsDirectSpa
 	var shut := inside.duplicate()
 	var wide := CapsuleShape3D.new()
 	wide.radius = 0.48
-	wide.height = 1.2
+	wide.height = 1.5
 	q.shape = wide
 	q.motion = Vector3.ZERO
 	for g: Array in gaps:                         # the one of the two that's nearer the wall
 		for c: Vector2i in g:
-			q.transform = Transform3D(Basis(), p.place(c) + Vector3.UP * 1.06)
+			q.transform = Transform3D(Basis(), p.place(c) + Vector3.UP * 1.21)
 			if not shut.has(c) and not sp.intersect_shape(q, 1).is_empty():
 				shut[c] = true
 		if not shut.has(g[0]) and not shut.has(g[1]):          # (a fence between them, near neither)

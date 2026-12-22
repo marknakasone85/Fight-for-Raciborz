@@ -20,6 +20,14 @@ func _ready() -> void:
 		get_viewport().scaling_3d_scale = clampf(1080.0 / h, 0.5, 1.0)
 
 
+## What the player set in the menus (pages.gd)
+func apply() -> void:
+	mouse = 0.0022 * clampf(float(Profile.data["mouse"]), 0.2, 3.0)
+	var v := clampf(float(Profile.data["volume"]), 0.0, 1.0)
+	AudioServer.set_bus_mute(0, v < 0.01)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v, 0.01)))
+
+
 func has_arg(n: String) -> bool:
 	return args.has(n)
 

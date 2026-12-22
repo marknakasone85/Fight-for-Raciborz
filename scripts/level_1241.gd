@@ -305,7 +305,7 @@ func _siege() -> void:
 			_step = 2
 			_t = 0.0
 			_hear("horn", Vector3(200, 20, -420))
-			_show({"goal": "Hold the gate", "mark": null})
+			_show({"goal": "Hold the gate", "mark": [118.0, -409.0]})
 			_wave({"raider": 6, "archer": 3}, Vector2(196, -420), 8.0)
 	elif _step == 2 and (_t > 80.0 or (_t > 8.0 and _foes() <= 1)):
 		_step = 3

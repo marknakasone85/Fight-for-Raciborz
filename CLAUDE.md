@@ -56,6 +56,10 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - `shaders/walls.gdshader` draws every window and door from the wall's size and the kind of building; `ground.gdshader` draws the ground from three painted pictures.
 - Borrowed from Goat War Front (don't change that game from here): `scripts/battle/look.gd`, `props_trees.gd`, `shaders/foliage_*`, `sky_*`, `water_*`, `terrain_ground`.
 
+- **What to do and how** (asked: "the instructions should be clear"): `scripts/hud.gd` has the list of keys (H; `Profile.data["keys"]`), what F does here (`prompt()`), and the menu (Esc or Tab; alone, the game stops: `get_tree().paused`).
+  `scripts/pages.gd` = the pages, for the first screen and the menu alike: `mission()`, `how()`, `settings()`; `scripts/data/briefs.gd` = what each level is about (a new level needs one). `scripts/keys.gd` draws keys and mouse buttons;
+  `scripts/weapon_bar.gd` the weapons (pictures made from the models; 1-9 choose outside a shop). level_hud.gd `_look_round()`: a stage begins with you facing the goal. `tests/keys.gd` presses them all; `--test=words` also
+  checks that every level's goods, shops, stages and briefing have their Polish; `tests/icons.gd` a sheet of all weapons; `tests/look.gd` (`--face`) seven pictures of a level, with a shop and the mission page.
 - **The screen** (asked): `scripts/minimap.gd` (M: bigger), `level_hud.gd` `targets()` (where to go: the map, the diamonds and the pillars of light all use it), `scripts/shot.gd` (every bullet you see: `Shot.fire`).
   `tests/keys.gd` presses W A S D and the arrows; `tests/look.gd` (needs `--hud`) takes pictures of what a player sees.
 
@@ -70,11 +74,17 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - **The station since October 2024** (`scripts/station.gd`, /root/Town/Station, `town.new_rynek()` years): built from the railway's photographs in its own directions (s southwards along the front, d in from the
   street). `old_one()` leaves the 1979 building out of the map's walls and roofs, `level_ground()` flattens the ground under it (before the ground is built), `opens()` is the car park for the paths.
   The hall is open from the street, the terrace from the platform. 1981 and 1983 keep the ribbed one. Pictures: `st_south`, `st_front`, `st_mid`, `st_platform`, `st_terrace`, `st_hall`.
+- `scripts/brickwork.gd` (extends landmarks.gd): slabs, bricks and windows along a front, shared by `station.gd` and `scripts/prison.gd` (/root/Town/Prison: ul. Eichendorffa's gatehouse and wall, from Commons photographs; `walls()`: 1945 and 1983 keep
+  the whole ring). From 1920 to 1945 landmarks.gd builds gas lamps and high-backed benches. A constant in era_1648.gd is a constant in every era that extends it: RING there broke Volhynia once, so load all levels after touching it.
 - **Nobody gets stuck** (asked: the worst kind of bug): `tests/snags.sh` (30 s) slides a player-sized body along every path of all 41 stages. `data/snags.bin` lists the squares with something solid in them; paths.gd
   shuts them (`_shut_snags`, again in `join()`). **After changing houses, walls, heights or things you can bump into: `tests/snags.sh --bake`** (90 s), which writes the list and looks again. A bridge's sides are shut too
   (`_bridge_sides`), and `floor_at` ends where the bridge does. `tests/steps.gd` (`--test=steps --box=x0,z0,x1,z1`) draws a place's heights and what's open.
   Two causes to remember: the player used to stop at anything over 11 cm (now `walker.gd _step_up`, 0.42 m: kerbs, stairs; `tests/kerbs.gd`), and bridges began with a kerb (now a ramp at each end: `RAMP` in town.gd,
   in the mesh and in `floor_at`).
+- **A newcomer** (asked: play it yourself): `tests/newcomer.sh [levels]` (about 6 minutes for all): starts at the first screen, presses the real keys and knows only what the screen shows (`targets()`, F). It isn't passed or
+  failed: it lists where it was LOST, STUCK or SLOW. It found goals without a mark (a level's `_marks()` gives several at once), banks you couldn't climb (`floor_max_angle` is 66 degrees now) and stages too hard to win
+  (`_beaten` in level.gd: each time a stage is lost, blows hurt less and fewer come; not on hard). `tests/ramps.gd`: up and down the castle's platforms.
+- The year is always on the screen (`level_hud.gd` `_where()`): a player in 2027 thought it was 1241, because the first weapon in your hands was labelled "Knight's sword, 1241". Never put a weapon's year on the screen in a level.
 - **Escorts** (level_story.gd `_escort`): people follow within 26 m of a player, or 90 m once somebody's being led; those left further behind wait, are counted on the screen, and the marker goes to the nearest of them.
 
 ## Playing together
@@ -123,7 +133,7 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 ## Known gaps
 - Buildings were measured in 2017. Done by hand from photos: the Rynek, ul. Długa's colours, the castle, the prison tower and town wall, the Holy Spirit church, the station square, the Strzecha,
   the old hospital, the court, the post office, the prison, the water tower on ul. 1 Maja. The station's sizes are read off photographs. Guesses: which colour belongs to which house in ul. Długa beyond the Rynek end,
-  where Halinka and the concert shell stand, Park Roth's islet. The line of the prison's wall, the parked cars and the trees on the lawns are made up. Not yet: the gatehouse of the prison. The town looks modern in every era so far.
+  where Halinka and the concert shell stand, Park Roth's islet. The line of the prison's wall, the parked cars and the trees on the lawns are made up. The prison's gatehouse is from photographs; behind it is guessed. The town looks modern in every era so far.
 - Check positions against the map files before building something by hand (`OIOR_L` has the historic walls; Commons photos have coordinates): the prison tower was first put 450 m away from where it stands.
 - Credit when released: GUGiK (Polish national mapping agency) data, and OpenStreetMap if any of it is used.
 

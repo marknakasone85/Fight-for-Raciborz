@@ -31,6 +31,36 @@ func _ready() -> void:
 		if out == en or (nums > 0 and not str(17) in out):
 			print("BAD  not found: %s -> %s" % [en.left(60), out.left(60)])
 			bad += 1
+	# what every level sells and says about itself, the briefings, and the pages of the menus
+	var lines := {}
+	for b: Array in preload("res://scripts/data/briefs.gd").OF.values():
+		for t: String in b:
+			lines[t] = "briefs"
+	for q: Array in preload("res://scripts/menu.gd").LEVELS:
+		lines[q[0]] = "menu"
+		for t: String in q[3]:
+			lines[t] = "menu"
+	for id: String in town.LEVELS:
+		var lv: Node = load("res://scripts/" + str(town.LEVELS[id][1]).get_file()).new()
+		for g: Array in lv.GOODS.values():
+			lines[g[0]] = id
+			lines[g[2]] = id
+		for h: Dictionary in lv.SHOPS.values():
+			lines[h["name"]] = id
+			lines[h["say"]] = id
+		for t: String in lv.STAGES:
+			lines[t] = id
+		lv.free()
+	var re := RegEx.create_from_string("(?:text\\(|_part\\([lr], |_key\\([lr], \\[.*?\\], |_dot\\([lr], \"\\w+\", .*?, |_tick\\(|_slider\\(|\\]\\], |\\[)\"([^\"]*)\"")
+	for f: String in ["pages", "hud"]:
+		for m in re.search_all(FileAccess.get_file_as_string("res://scripts/%s.gd" % f)):
+			if " " in m.get_string(1):
+				lines[m.get_string(1)] = f
+	for t: String in lines:
+		if t.length() > 2 and not Words.PL.has(t) and Words.of(t) == t:
+			print("BAD  no Polish (%s): %s" % [lines[t], t.left(90)])
+			bad += 1
+	print("ok   %d lines of goods, shops, stages, briefings and menus" % lines.size())
 	print("ok   %d lines with numbers or names, %d lines in all" % [n, Words.PL.size()])
 	print("RESULT ", "ALL GOOD" if bad == 0 else "%d PROBLEMS" % bad)
 	get_tree().quit()

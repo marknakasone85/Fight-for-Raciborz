@@ -48,7 +48,7 @@ func _ready() -> void:
 	arms.town = town
 	arms.cam = cam
 	cam.add_child(arms)
-	floor_max_angle = deg_to_rad(50)
+	floor_max_angle = deg_to_rad(66)          # (a river bank or a ditch, on hands and knees: everybody else walks up them too, and nobody's left at the bottom)
 	floor_snap_length = 0.45
 	if Settings.args.has("shots") or Settings.args.has("test"):
 		set_process_unhandled_input(false)      # checks and pictures never touch the real mouse
@@ -90,6 +90,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_ESCAPE:
+				town.hud.pause(not town.hud.paused())
+			KEY_TAB:
 				town.hud.pause(not town.hud.paused())
 			KEY_F:
 				if town.level != null:

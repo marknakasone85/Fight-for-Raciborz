@@ -15,6 +15,8 @@ const FORT := Vector2(1288.0, 978.0)             # the wagon fort, on the hill a
 const FORT_R := 15.0
 const BARROW := Vector2(1333.0, 976.0)           # the old mound beside it: whoever stands on top sees into the ring
 const GAPS := [0.0, PI]                          # the two ways into the ring: east, towards the mound, and west
+const LOOSE := [3, 5, 11, 13]                     # the wagons the last stage begins without: you push them in (roll)
+const MANOR := Vector2(322.0, 806.0)             # the squire's house, looking at the church
 const STORE := Vector2(1281.0, 984.0)            # the quartermaster's wagon, inside
 
 ## Summer: a high sun, a long gold evening, a short bright night (St John's is the shortest)
@@ -36,8 +38,13 @@ func build() -> void:
 		_altar(a)
 	_cart(CARTS + Vector2(3.0, 2.5), 1.3, Color(0.86, 0.86, 0.82))          # the milk carts, their horses gone
 	_cart(CARTS + Vector2(-2.5, 4.5), 2.2, Color(0.86, 0.86, 0.82))
+	_manor()
 	_fort()
 	_finish()
+	for k in LOOSE.size():
+		var a := TAU * float(LOOSE[k]) / WAGONS
+		_wagon(FORT + Vector2(cos(a), sin(a)) * FORT_R, a + PI / 2)
+		_loose.append(_finish())
 	_village_things()
 	banner(ground(FORT.x - 2.0, FORT.y - 3.0), 7.0)
 	for f: Array in [[SUTLER.x + 5.0, SUTLER.y - 3.0, 0], [INN.x - 6.0, INN.y + 5.0, 0], [FORT.x - 4.0, FORT.y + 3.0, 0]]:
@@ -69,14 +76,17 @@ func _altar(at: Vector2) -> void:
 
 
 ## The wagon fort, the tabor: farm wagons in a ring, wheels chained, boards up on the outside, straw bales in between, two ways in
+const WAGONS := 16
+var _loose: Array[MeshInstance3D] = []
 func _fort() -> void:
-	var n := 16
+	var n := WAGONS
 	for i in n:
 		var a := TAU * i / n
 		if GAPS.any(func(g: float) -> bool: return absf(angle_difference(a, g)) < 0.1):
 			continue
 		var c := FORT + Vector2(cos(a), sin(a)) * FORT_R
-		_wagon(c, a + PI / 2)
+		if not i in LOOSE:
+			_wagon(c, a + PI / 2)
 		var b := a + TAU / n * 0.5                          # a straw bale between this one and the next
 		if not GAPS.any(func(g: float) -> bool: return absf(angle_difference(a + TAU / n, g)) < 0.1):
 			var q := FORT + Vector2(cos(b), sin(b)) * (FORT_R + 0.3)
@@ -87,6 +97,36 @@ func _fort() -> void:
 	_cart(STORE, 0.9, Color(0.50, 0.40, 0.26))
 	for i in 4:
 		_barrel(ground(STORE.x + 2.2 + 0.8 * i, STORE.y - 1.8), 0.34, 0.9)
+
+
+## Where one of the loose wagons waits, inside the ring
+func waiting(k: int) -> Vector2:
+	var a := TAU * float(LOOSE[k]) / WAGONS
+	return FORT + Vector2(cos(a), sin(a)) * (FORT_R - 5.0)
+
+
+## A loose wagon to its place in the ring (or back inside, waiting)
+func roll(k: int, home: bool, at_once := false) -> void:
+	var a := TAU * float(LOOSE[k]) / WAGONS
+	var c := FORT + Vector2(cos(a), sin(a)) * FORT_R
+	var w := waiting(k)
+	var to := Vector3.ZERO if home else Vector3(w.x - c.x, town.floor_at(w.x, w.y) - town.floor_at(c.x, c.y), w.y - c.y)
+	var mi := _loose[k]
+	if mi.position.is_equal_approx(to):
+		return
+	if at_once:
+		mi.position = to
+		return
+	var solid: CollisionShape3D = mi.get_child(0).get_child(0)
+	solid.set_deferred("disabled", true)                    # (not solid while it rolls: it would push people into the straw)
+	var t := create_tween()
+	t.tween_property(mi, "position", to, 1.3).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(func() -> void:
+		var me: Vector3 = town.walker.global_position
+		if Vector2(me.x, me.z).distance_to(c) < 3.4 and home:            # whoever's standing in the hole is inside now
+			var q := c + (FORT - c).normalized() * 4.2
+			town.walker.place(Vector3(q.x, town.floor_at(q.x, q.y) + 0.2, q.y), town.walker.rotation.y)
+		solid.set_deferred("disabled", false))
 
 
 ## A farm wagon on its side of the ring: the bed, four wheels, ladder sides, and planks stood up against the outside
@@ -242,6 +282,27 @@ func _village_things() -> void:
 			continue
 		_sweep_well(at, a + 0.6 * float(k % 3))
 		k += 1
+	var gardens := 0
+	for h in town.old["houses"]:
+		var p := Vector2(h[0], h[1])
+		if str(h[7]) != "house" or float(h[3]) < 10.0 or absi(hash([h[1], h[0]])) % 5 > 2 or (p.distance_to(CHURCH) > 190.0 and p.distance_to(CARTS) > 160.0):
+			continue
+		var a: float = h[4]
+		var gc := p - Vector2(cos(a), -sin(a)) * (float(h[2]) * 0.5 + 2.6)
+		var free := ALTARS.all(func(q: Vector2) -> bool: return gc.distance_to(q) > 9.0) and SHRINES.all(func(q: Vector2) -> bool: return gc.distance_to(q) > 7.0) and gc.distance_to(INN) > 12.0 and gc.distance_to(MANOR) > 18.0 and gc.distance_to(CARTS) > 14.0
+		for i in 5:                                        # (nothing in the way, and room to walk round it: no track, no other house)
+			for j in 7:
+				var q := gc - Vector2(cos(a), -sin(a)) * (float(i) * 1.3 - 1.0) + Vector2(sin(a), cos(a)) * (float(j) * 1.9 - 5.7)
+				free = free and town.paint(0, 0, q.x, q.y) < 0.2 and town.solid_picture().get_pixel(int((q.x + town.half) * 0.5), int((q.y + town.half) * 0.5)).r < 0.5
+		for t in town.old["trees"]:
+			free = free and gc.distance_squared_to(Vector2(t[0], t[1])) > 30.0
+		for b: Array in blocks:
+			free = free and gc.distance_to(Vector2(b[0], b[1])) > float(b[2]) + 6.0
+		if free:
+			_garden(p, h[2], a, gardens)
+			if Settings.has_arg("clock"):
+				print("     clock: a garden at %s" % gc.round())
+			gardens += 1
 	var r := RandomNumberGenerator.new()
 	r.seed = 1648
 	var stacks := 0
@@ -249,7 +310,7 @@ func _village_things() -> void:
 		var c: Vector2 = spots[i % spots.size()]
 		var p := c + Vector2(r.randf_range(-300, 300), r.randf_range(-300, 300))
 		var px: Color = town.pixel(0, p.x, p.y)
-		if px.b < 0.6 or px.r > 0.2 or px.g > 0.2 or stacks >= 70:
+		if px.b < 0.6 or px.r > 0.2 or px.g > 0.2 or stacks >= 70 or p.distance_to(MANOR) < 22.0:
 			continue
 		_haystack(p, r.randf_range(0.8, 1.15))
 		stacks += 1
@@ -257,7 +318,109 @@ func _village_things() -> void:
 		_shrine(q)
 	_finish()
 	if Settings.has_arg("clock"):
-		print("     clock: %d sweep wells, %d haystacks, %d shrines" % [k, stacks, SHRINES.size()])
+		print("     clock: %d sweep wells, %d gardens, %d haystacks, %d shrines" % [k, gardens, stacks, SHRINES.size()])
+
+
+## A kitchen garden against a cottage's gable side: a wattle fence round it, cabbages and hollyhocks in it. Nobody walks in: the paths go round
+func _garden(p: Vector2, w: float, a: float, seed_: int) -> void:
+	var x := Vector3(cos(a), 0, -sin(a))
+	var z := Vector3(sin(a), 0, cos(a))
+	var c := p - Vector2(x.x, x.z) * (w * 0.5 + 2.6)
+	var o := ground(c.x, c.y)
+	for q: Array in [[-1.0, -1.0, 1.0, -1.0], [-1.0, -1.0, -1.0, 1.0], [-1.0, 1.0, 1.0, 1.0]]:
+		var from: Vector3 = o + x * 2.6 * q[0] + z * 3.6 * q[1]
+		var to: Vector3 = o + x * 2.6 * q[2] + z * 3.6 * q[3]
+		from.y = town.floor_at(from.x, from.z)
+		to.y = town.floor_at(to.x, to.z)
+		var n := int(from.distance_to(to) / 0.65)
+		for i in n + 1:
+			var s := from.lerp(to, float(i) / n)
+			beam(s + Vector3.DOWN * 0.2, s + Vector3.UP * (1.12 + 0.07 * float((i + seed_) % 3)), 0.03, LOG.lightened(0.05))
+		for h in 6:                                    # woven between them
+			beam(from + Vector3.UP * (0.12 + 0.16 * h), to + Vector3.UP * (0.12 + 0.16 * h), 0.045, Color(0.40, 0.31, 0.20).darkened(0.08 * float((h + seed_) % 3)))
+	for i in 4:
+		for j in 6:
+			var s := o + x * (-1.8 + 1.1 * i) + z * (-2.9 + 1.15 * j)
+			s.y = town.floor_at(s.x, s.z)
+			if i == 0:                                  # hollyhocks along the fence
+				beam(s, s + Vector3.UP * 1.5, 0.025, Color(0.25, 0.36, 0.14))
+				for k in 4:
+					box(s + Vector3.UP * (0.7 + 0.2 * k), x.rotated(Vector3.UP, k), z.rotated(Vector3.UP, k), Vector3(0.17, 0.12, 0.17), [Color(0.78, 0.30, 0.42), Color(0.90, 0.80, 0.82), Color(0.62, 0.12, 0.22)][(j + seed_) % 3])
+			else:
+				box(s, x.rotated(Vector3.UP, i + j), z.rotated(Vector3.UP, i + j), Vector3(0.46, 0.26, 0.46), Color(0.36, 0.52, 0.28).darkened(0.05 * float((i * j) % 4)))
+				box(s + Vector3.UP * 0.16, x, z, Vector3(0.24, 0.2, 0.24), Color(0.52, 0.66, 0.40))
+	for i in 3:
+		for j in 4:
+			var s := o + x * (-1.9 + 1.9 * i) + z * (-2.9 + 1.93 * j)
+			blocks.append([s.x, s.z, 1.3])
+
+
+## The squire's manor in Brzezie: lime-washed, a "broken" Polish roof of shingles, a porch on four columns, two white chimneys (made up, like hundreds that stood)
+func _manor() -> void:
+	var o := ground(MANOR.x, MANOR.y)
+	var way := (CHURCH - MANOR).normalized()
+	var z := Vector3(way.x, 0, way.y)                       # out of the front door
+	var x := Vector3.UP.cross(z).normalized()
+	for q: Array in [[-9.0, 5.0], [9.0, 5.0], [-9.0, -5.0], [9.0, -5.0]]:
+		o.y = maxf(o.y, town.floor_at((o + x * q[0] + z * q[1]).x, (o + x * q[0] + z * q[1]).z))
+	var lime := Color(0.90, 0.88, 0.82)
+	var wood := Color(0.27, 0.20, 0.14)
+	var L := 17.0
+	var W := 9.4
+	box(o + Vector3.DOWN * 1.6, x, z, Vector3(L + 0.3, 2.0, W + 0.3), Color(0.52, 0.49, 0.44))
+	box(o + Vector3.UP * 0.3, x, z, Vector3(L, 3.2, W), lime)
+	for s: float in [-1.0, 1.0]:                             # windows with shutters, front and back, and one at each end
+		for wx: float in [-6.6, -3.9, 3.9, 6.6] + ([0.0] if s < 0.0 else []):
+			_manor_window(o + x * wx + z * (W * 0.5) * s, x, z * s)
+		for wz: float in [-2.2, 2.2]:
+			_manor_window(o + x * (L * 0.5) * s + z * wz, z, x * s)
+	var tiles := Color(0.30, 0.23, 0.17)
+	var up := Vector3.UP
+	var tiers := [[3.5, L * 0.5 + 0.7, W * 0.5 + 0.7, 5.6, L * 0.5 - 1.0, W * 0.5 - 1.5], [5.95, L * 0.5 - 0.6, W * 0.5 - 1.1, 8.2, L * 0.5 - 3.6, 0.0]]          # lower and upper roof, [height, half length, half width] twice
+	for t: Array in tiers:
+		for s: float in [-1.0, 1.0]:
+			st.set_color(tiles.lightened(0.04 * (s + 1.0)))
+			quad(o + up * t[0] - x * t[1] + z * t[2] * s, o + up * t[0] + x * t[1] + z * t[2] * s, o + up * t[3] + x * t[4] + z * t[5] * s, o + up * t[3] - x * t[4] + z * t[5] * s)
+			st.set_color(tiles)
+			quad(o + up * t[0] + x * t[1] * s - z * t[2], o + up * t[0] + x * t[1] * s + z * t[2], o + up * t[3] + x * t[4] * s + z * t[5], o + up * t[3] + x * t[4] * s - z * t[5])
+		box(o + up * (float(t[0]) - 0.12), x, z, Vector3(t[1] * 2.0, 0.14, t[2] * 2.0), wood)
+	box(o + up * 5.5, x, z, Vector3((L * 0.5 - 1.1) * 2.0, 0.5, (W * 0.5 - 1.6) * 2.0), lime.darkened(0.06))          # the break between them
+	for s: float in [-1.0, 1.0]:
+		box(o + up * 6.4 + x * 3.6 * s, x, z, Vector3(0.9, 2.5, 0.7), lime)
+		box(o + up * 8.9 + x * 3.6 * s, x, z, Vector3(1.1, 0.16, 0.9), Color(0.5, 0.3, 0.22))
+	# the porch
+	var f := o + z * (W * 0.5)
+	box(f + z * 1.3 + Vector3.DOWN * 1.6, x, z, Vector3(5.2, 1.9, 2.7), Color(0.58, 0.55, 0.50))
+	box(f + z * 2.95 + Vector3.DOWN * 1.6, x, z, Vector3(3.4, 1.74, 0.7), Color(0.55, 0.52, 0.47))
+	for s: float in [-2.2, -0.85, 0.85, 2.2]:
+		beam(f + z * 2.3 + x * s + up * 0.3, f + z * 2.3 + x * s + up * 3.3, 0.17, lime.lightened(0.2))
+		box(f + z * 2.3 + x * s + up * 0.3, x, z, Vector3(0.46, 0.16, 0.46), lime)
+		box(f + z * 2.3 + x * s + up * 3.15, x, z, Vector3(0.46, 0.16, 0.46), lime)
+	box(f + z * 1.3 + up * 3.3, x, z, Vector3(5.4, 0.35, 2.7), lime)
+	st.set_color(lime)
+	for d: float in [2.6, 0.0]:
+		quad(f + z * d + x * -2.7 + up * 3.65, f + z * d + x * 2.7 + up * 3.65, f + z * d + up * 5.3, f + z * d + up * 5.3)
+	for s: float in [-1.0, 1.0]:
+		st.set_color(tiles)
+		quad(f + z * 2.9 + x * 3.0 * s + up * 3.5, f + z * -2.4 + x * 3.0 * s + up * 3.5, f + z * -2.4 + up * 5.4, f + z * 2.9 + up * 5.4)
+	box(f + z * 0.05 + up * 0.3, x, z, Vector3(1.5, 2.5, 0.12), wood)
+	for s: float in [-0.35, 0.35]:
+		box(f + z * 0.12 + x * s + up * 0.5, x, z, Vector3(0.55, 2.1, 0.06), wood.lightened(0.10))
+	for i in 13:
+		for j in 9:
+			var p := o + x * (-9.0 + 1.5 * i) + z * (-5.2 + 1.5 * j)
+			if j < 7 or absf(-9.0 + 1.5 * i) < 3.4:
+				blocks.append([p.x, p.z, 1.1])
+
+
+func _manor_window(at: Vector3, x: Vector3, out: Vector3) -> void:
+	var g := at + Vector3.UP * 1.35
+	box(g + out * 0.02, x, out, Vector3(1.15, 1.5, 0.08), Color(0.93, 0.92, 0.88))
+	box(g + Vector3.UP * 0.1 + out * 0.05, x, out, Vector3(0.95, 1.3, 0.06), Color(0.10, 0.12, 0.14))
+	box(g + Vector3.UP * 0.1 + out * 0.07, x, out, Vector3(0.06, 1.3, 0.06), Color(0.93, 0.92, 0.88))
+	box(g + Vector3.UP * 0.85 + out * 0.07, x, out, Vector3(0.95, 0.06, 0.06), Color(0.93, 0.92, 0.88))
+	for s: float in [-0.86, 0.86]:
+		box(g + x * s + out * 0.03, x, out, Vector3(0.52, 1.5, 0.06), Color(0.20, 0.32, 0.22))
 
 
 ## A sweep well (żuraw): a forked post, a long pole on it with a weight at one end and the bucket's pole at the other, over a box of planks

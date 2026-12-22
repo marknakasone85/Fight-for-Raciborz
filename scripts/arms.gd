@@ -35,6 +35,7 @@ const LIST := [
 	{"id": "fists", "name": "Bare hands", "year": 1981, "kind": "cut", "dmg": 24, "reach": 1.8, "every": 0.38, "info": "All you've got, and there are ten million of you."},
 	{"id": "charleville", "name": "Charleville musket", "year": 1777, "kind": "shot", "dmg": 110, "reach": 150.0, "every": 4.6, "pierce": true, "info": "What the French gave the Polish Legions, bayonet and all. Bite the cartridge, ram it down, fire."},
 	{"id": "machete", "name": "Machete", "year": 1803, "kind": "cut", "dmg": 52, "reach": 2.2, "every": 0.5, "info": "It was made to cut somebody else's sugar cane. Somebody handed it to you."},
+	{"id": "lanca", "name": "Lancer's lance", "year": 1803, "kind": "stab", "dmg": 90, "reach": 4.0, "every": 1.1, "info": "Ash wood, a steel point and a white and red pennant. The Polish lancers made it so feared that every army in Europe copied it. Best from a horse."},
 ]
 
 var town: Node3D
@@ -345,13 +346,13 @@ func _part(to: Node3D, shape: String, size: Vector3, at: Vector3, turn: Vector3,
 
 
 func _glove(m: Node3D, id: String) -> void:
-	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "spear", "bow", "hunting", "ukm", "musket", "charleville", "hornbow", "wz29", "wz28", "ur"]
+	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "lanca", "spear", "bow", "hunting", "ukm", "musket", "charleville", "hornbow", "wz29", "wz28", "ur"]
 	for k in (2 if two else 1):
-		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "charleville": -0.42, "hornbow": -0.42, "wz29": -0.40, "wz28": -0.42, "ur": -0.45}[id])
+		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "lanca": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "charleville": -0.42, "hornbow": -0.42, "wz29": -0.40, "wz28": -0.42, "ur": -0.45}[id])
 		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "charleville", "pistol", "wz29", "wz28", "ur", "revolver"] and k == 0:
 			g = Vector3(0, -0.075, 0.03)
 		# a fist: the palm, four fingers round the handle, a thumb across them
-		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "machete", "axe", "mace", "nadziak", "koncerz", "hockey", "baton"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "kosa"] else Vector3(0, 0.98, -0.2))
+		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "machete", "axe", "mace", "nadziak", "koncerz", "hockey", "baton"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "lanca", "kosa"] else Vector3(0, 0.98, -0.2))
 		if k == 1 and not id in ["bow", "hornbow"]:
 			up = Vector3(0, 0.1, -0.99)
 		var out := up.cross(Vector3.RIGHT).normalized()
@@ -408,6 +409,19 @@ func _make_kopia(m: Node3D) -> void:
 	_part(t, "cyl", Vector3(0.022, 0.26, 0.001), Vector3(0, 0, -4.02), Vector3(-PI / 2, 0, 0), "steel")
 	for i in 2:                                    # the long pennant, white over red
 		_part(t, "box", Vector3(0.006, 0.11, 0.95), Vector3(0.0, -0.09 - i * 0.11, -3.25), Vector3(0.05, 0.05, 0), "white" if i == 0 else "red")
+
+
+func _make_lanca(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.035, 0.045, 0)
+	t.position = Vector3(0.02, 0.03, 0)
+	m.add_child(t)
+	_part(t, "cyl", Vector3(0.019, 3.5, 0.017), Vector3(0, 0, -0.95), Vector3(-PI / 2, 0, 0), "wood")
+	_part(t, "cyl", Vector3(0.024, 0.30, 0.024), Vector3(0, 0, -0.02), Vector3(PI / 2, 0, 0), "leather")
+	_part(t, "cyl", Vector3(0.022, 0.12, 0.022), Vector3(0, 0, -2.66), Vector3(-PI / 2, 0, 0), "steel")
+	_part(t, "cyl", Vector3(0.020, 0.24, 0.001), Vector3(0, 0, -2.83), Vector3(-PI / 2, 0, 0), "steel")
+	for i in 2:                                    # the pennant, white over red
+		_part(t, "box", Vector3(0.006, 0.12, 0.62), Vector3(0.0, -0.08 - i * 0.12, -2.28), Vector3(0.05, 0.05, 0), "white" if i == 0 else "red")
 
 
 func _make_kosa(m: Node3D) -> void:

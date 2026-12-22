@@ -23,7 +23,7 @@ func _fill() -> void:
 			START_KIT["arms"] = [i]
 	GOODS = {
 		"pistol": ["Flintlock pistol", 50, "one heavy shot, then a long wait"], "szabla": ["Szabla", 35, "a dead lancer's: light and very quick"],
-		"hat": ["A czapka with an iron plate in it", 20, "14% less harm"], "mail": ["A cuirassier's breastplate", 70, "38% less harm"],
+		"lanca": ["Lancer's lance", 45, "white and red, and four metres of not coming any closer"], "hat": ["A czapka with an iron plate in it", 20, "14% less harm"], "mail": ["A cuirassier's breastplate", 70, "38% less harm"],
 		"bread": ["Ship's biscuit", 2, "+30 food, +10 health. Tap it first"], "mango": ["Mangoes", 3, "+20 food, +25 health"], "cassava": ["Cassava bread", 4, "+40 food, +25 health"],
 		"griot": ["Griot", 7, "fried pork with sour orange: +45 food, +45 health"], "herbs": ["Leaf tea", 10, "it brings the fever down: +80 health, no food"],
 		"garlic": ["Iron garlic", 6, "spikes to scatter (G): hurt, slow, throw riders"], "pitch": ["Pot of burning pitch", 10, "throw it (G): fire on the ground for ten seconds"],
@@ -33,7 +33,7 @@ func _fill() -> void:
 	SHOPS = {
 		"market": {"name": "The market woman", "at": Vector2(12, -266), "who": ["hwoman", 14.5, -267.0, 240.0], "say": "Soldier. You're all so pale. Eat a mango. No, you peel it first.", "goods": ["mango", "cassava", "griot", "herbs"], "from": 1, "to": 1},
 		"kuba": {"name": "What Kuba has put aside", "at": Vector2(70, -58), "who": ["polonais", 72.0, -56.0, 40.0], "say": "Don't ask where I got it. Ask what it costs.", "goods": ["szabla", "pistol", "hat", "cassava", "mango", "herbs", "garlic"], "from": 2, "to": 2},
-		"camp": {"name": "Cécile's people, with the baskets", "at": Vector2(206, 12), "who": ["hwoman", 204.0, 14.0, 20.0], "say": "Take what you need. Pay what you have. After today there'll be nobody to pay.", "goods": ["pistol", "hat", "mail", "griot", "cassava", "mango", "herbs", "pitch"], "from": 3, "to": 3},
+		"camp": {"name": "Cécile's people, with the baskets", "at": Vector2(206, 12), "who": ["hwoman", 204.0, 14.0, 20.0], "say": "Take what you need. Pay what you have. After today there'll be nobody to pay.", "goods": ["lanca", "pistol", "hat", "mail", "griot", "cassava", "mango", "herbs", "pitch"], "from": 3, "to": 3},
 	}
 	PROPS = [["crates", Vector2(-7, -306), 0.3], ["barrels", Vector2(7, -308)], ["sacks", Vector2(9, -312)], ["cart", Vector2(64, -40), 0.8, Color(0.52, 0.56, 0.24)], ["crates", Vector2(74, -60), 0.4],
 		["sacks", Vector2(202, 17)], ["cart", Vector2(210, 18), 1.2, Color(0.72, 0.52, 0.22)], ["heap", Vector2(292, -22), 1.35, 10.0]]

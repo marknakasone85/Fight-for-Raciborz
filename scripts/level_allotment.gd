@@ -131,9 +131,14 @@ func _late(_id: int, mine: Dictionary) -> void:
 func _stage_start(s: int) -> void:
 	_work.clear()
 	_alerted = false
+	var brought := _cart_load() if s == 1 else []          # what came on the last train's handcart is worth something now
 	for k in [1] + town.together._here.keys():
 		var mine := _kit_of(k)
 		_late(k, mine)
+		if brought.has("medicine"):
+			mine["food"]["aid"] = int(mine["food"].get("aid", 0)) + 2
+		if brought.has("blankets"):
+			mine["food"]["tea"] = int(mine["food"].get("tea", 0)) + 3
 		_give(k, mine, -1)
 	_show({"pusher": 0, "hut": 0, "bed": 0, "cooked": 0, "sights": [], "light": 0})
 
@@ -150,6 +155,10 @@ func _stage(s: int) -> void:
 			_scout = sc.id
 			_patrol_i = 1
 			_everyone("The captain", "Who here can grow a potato? ... You. Your uncle had an allotment, didn't he? Take the handcart and your neighbour. Bring back what grows.")
+			if _cart_load().has("medicine"):
+				_everyone("The castle's doctor", "You brought the medicine off that train. Take two of these with you, then, and don't be proud about using them.")
+			if _cart_load().has("blankets"):
+				_everyone("A grandmother in the castle hall", "Eleven of us slept under your blankets. Here's a flask of tea for the road. No, take it.")
 		2:
 			for i in 8:
 				var at: Vector2 = _huts[(i * 7 + 3) % maxi(1, _huts.size())] if _huts.size() > 0 else GARDENS
@@ -160,6 +169,10 @@ func _stage(s: int) -> void:
 			pu.post = pu.global_position
 			_pusher = pu.id
 			_show({"pusher": _pusher, "cart": _cart_load()})
+			if _cart_load().has("ammunition"):
+				var co := _spawn("trooper", GARDENS + Vector2(5, -5), 0.5)
+				co.post = co.global_position
+				_everyone("A corporal from the castle", "You're the one who put the ammunition on the cart? Then this magazine's yours, really. I'll come and spend it with you.")
 			_everyone("Your neighbour", "Listen. Doors. They're going through the huts, hut by hut. Eight of them. We know these lanes and they don't.")
 
 
@@ -339,6 +352,9 @@ func _gardens(dt: float) -> void:
 						fighters[id].hunt = true
 				_everyone("Your neighbour", "They've seen us! Use the hedges!")
 				_gates_t = _all + 12.0
+				if _cart_load().has("radio"):                  # (the radio from the train: you hear them calling for help, and there's time)
+					_gates_t = _all + 40.0
+					_everyone("The radio on the handcart", "... all units, trouble in the gardens by the canal, four men on foot from the road, over ...")
 		if _alerted and _gates_t > 0.0 and _gates_t < _all:          # the shooting brings more of them up the road
 			_gates_t = -1.0
 			_wave({"soldier": 4}, Vector2(-470, 390), 6.0)
