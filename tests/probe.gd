@@ -1,24 +1,61 @@
 extends Node
-## Looking into one thing at a time (a scratch test): where the first few fighters are and how they're getting on.
+## Scratch test: what costs the frames in a scene (tests/game.pl 60 --path . --resolution 1600x900 -- --test=probe --level=1648 --stage=1).
+## Hides one kind of thing at a time and counts frames for 3 s each.
 var town: Node3D
 var t := 0.0
-var next := 0.0
+var frames := 0
+var phase := -1
+var names := ["everything", "no grass", "no near trees", "no far trees", "no trees, no grass", "no shadows"]
+var hidden: Array = []
 
-func _ready() -> void:
-	town.level.paths.finish()
-	var lv: Node = town.level
-	for q: Array in [[Vector3(1050, 0, -216), Vector3(833, 0, -289)], [Vector3(1050, 0, -216), Vector3(905, 0, -262)], [Vector3(905, 0, -262), Vector3(833, 0, -289)]]:
-		print("joined %s %s: %s, find %d points" % [q[0], q[1], lv.paths.joined(q[0], q[1]), lv.paths.find(q[0], q[1]).size()])
-
-func _physics_process(dt: float) -> void:
+func _process(dt: float) -> void:
 	t += dt
-	town.walker.drive = Vector3.ZERO
-	if t > next:
-		next = t + 6.0
-		var lv: Node = town.level
-		for id: int in lv.fighters:
-			var f: Node3D = lv.fighters[id]
-			if f.d["side"] == 1:
-				print("%3d s %s at %s target %d path %d/%d next %.1f open %s" % [int(t), f.kind, f.global_position.round(), f.target, f._i, f._path.size(), f._path_t, lv.paths.open(f.global_position)])
-	if t > 60.0:
-		get_tree().quit()
+	if t < 8.0:
+		return
+	var p := int((t - 8.0) / 3.0)
+	if p != phase:
+		if phase >= 0:
+			print("PROBE %s: %d fps" % [names[phase], frames / 3])
+		for n: Node3D in hidden:
+			n.visible = true
+		hidden.clear()
+		town.sun.shadow_enabled = true
+		phase = p
+		frames = 0
+		if phase >= names.size():
+			get_tree().quit()
+			return
+		match names[phase]:
+			"no grass":
+				var g := town.get_node_or_null("Grass")
+				if g: hidden.append(g)
+			"no water":
+				for c in town.get_children():
+					if c is MeshInstance3D and c.material_override != null and str(c.material_override.resource_name).contains("water"):
+						hidden.append(c)
+				for c in town.find_children("*", "MeshInstance3D", false, false):
+					var m: Material = (c as MeshInstance3D).get_active_material(0)
+					if m is ShaderMaterial and (m as ShaderMaterial).shader and str((m as ShaderMaterial).shader.resource_path).contains("water"):
+						hidden.append(c)
+			"no near trees":
+				for c in town.find_children("*", "MultiMeshInstance3D", false, false):
+					if (c as MultiMeshInstance3D).visibility_range_begin == 0.0:
+						hidden.append(c)
+			"no far trees":
+				for c in town.find_children("*", "MultiMeshInstance3D", false, false):
+					if (c as MultiMeshInstance3D).visibility_range_begin > 0.0:
+						hidden.append(c)
+			"no trees, no grass":
+				for c in town.find_children("*", "MultiMeshInstance3D", true, false):
+					hidden.append(c)
+			"no shadows":
+				town.sun.shadow_enabled = false
+			"no houses":
+				for c in town.find_children("*", "MeshInstance3D", false, false):
+					var m: Material = (c as MeshInstance3D).get_active_material(0)
+					if m == town._walls or m == town._roofs:
+						hidden.append(c)
+		for n: Node3D in hidden:
+			n.visible = false
+		print("PROBE   (%s: %d things hidden)" % [names[phase], hidden.size()])
+	frames += 1

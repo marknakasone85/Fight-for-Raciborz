@@ -40,6 +40,7 @@ hill the ring sits on the flat top beside an old mound eight metres higher, and 
 ## Checking
 - `tests/1648.sh` (about 2 minutes, alone): the computer player plays the three stages at once (`tests/play_1648.gd`): it buys a musket, crosses
   the bridge, walks with the procession without firing first, holds the ring, takes the mound and shakes the colonel's hand. Each must say ALL GOOD.
+- `tests/wifi1648.sh` (60 s): a friend joins 1648, buys a horn bow, shoots a Cossack, follows the host to the wagon fort and shakes the colonel's hand.
 - `tests/shots.sh e_bridge,e_village,e_sutler,e_brzezie,e_altar,e_fort,e_fort_air --level=1648`: pictures.
 - Building it again: `python3 -I tools/build_map.py --area=east` (80 s), or only the villages, from what that left in material/: `python3 -I tools/old_east.py` (5 s).
 

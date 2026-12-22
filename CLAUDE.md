@@ -18,7 +18,7 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   (run by build_map.py --area=east, or alone from material/east_1648.pickle) makes `data/1648.bin`: cottages where today's village cores are, tracks, fields,
   woods, the church and the long bridge kept. town.gd `old_book` ("1241"/"1648"), `solid_picture()`; `ground_1648.gdshader`. Each stage sets its own
   paths up (`_set_area`). Fighters cossack, musketeer, tatar (mounted bow), ataman, hajduk; a fighter with meta "hold" keeps its post (a hilltop).
-  `tests/1648.sh` (about 2 minutes, alone). `--lineup=1648` lines everybody up.
+  `tests/1648.sh` (about 2 minutes, alone); `tests/wifi1648.sh` (60 s): a friend buys, shoots, follows to the wagon fort, shakes hands. `--lineup=1648` lines everybody up.
 - **2032** (`LEVEL-2032.md`, phase 9): `scripts/level_pocket.gd`; war_town.gd's camp(), ruin()/rebuild() and table_at(). Fighters drone (flies:
   fighter `_hover`), robot, hero (fists, wings), leader, ally (American, British, Japanese by id % 3). Karol Nawrocki (Poland's PM in 2032) and Dominik Tarczyński (the UK's PM in 2032) are named with the owner's OK.
   `town.gd` LEVELS: name -> [year, script] ("fall", "allotment", "1241", "1648", "pocket"); `--level=allotment` (or just `--year=`, for its first level);

@@ -709,9 +709,53 @@ func _plants() -> void:
 			var s: float = t[2]
 			spots.append(Transform3D(Basis(Vector3.UP, float(h % 628) / 100.0).scaled(Vector3(s, s * (0.9 + float(h % 23) / 100.0), s)), Vector3(t[0], height(t[0], t[1]) - 0.05, t[1])))
 		var groups := {}
-		for q: Array in _many(Trees.tree_mesh(biome(), k), spots, 200.0, {1241: 620.0, 1648: 800.0}.get(year, 1100.0)):
+		var far: float = {1241: 620.0}.get(year, 1100.0)
+		if map == "east":                    # out east the woods are thick: whole trees near you, simple ones further off
+			far = 110.0
+		for q: Array in _many(Trees.tree_mesh(biome(), k), spots, 200.0, far):
 			groups[q[0]] = true
 		_tree_groups.append(groups.keys())
+		if map == "east":
+			var simple := {}
+			for q: Array in _many(_far_tree(k), spots, 200.0, 1100.0):
+				simple[q[0]] = true
+			for mi: MultiMeshInstance3D in simple:
+				mi.visibility_range_begin = 220.0
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## A tree as seen from far off: a trunk and one lump of leaves the size and colour of the real one (tree_mesh), about 60 triangles
+func _far_tree(k: int) -> Mesh:
+	var real := Trees.tree_mesh(biome(), k)
+	var box := real.get_aabb()
+	var h := box.size.y
+	var w := maxf(box.size.x, box.size.z) * 0.5
+	var sp: String = Trees.species(biome())[k % Trees.species(biome()).size()]
+	var leaf := Color(0.13, 0.22, 0.08) if sp != "pine" else Color(0.08, 0.15, 0.07)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(Color(0.22, 0.18, 0.14))
+	_bar(st, Vector3.ZERO, Vector3(0, h * 0.55, 0), h * 0.025)
+	var c := Vector3(0, h * 0.64, 0)                     # one lump of leaves
+	var r := Vector3(w * 0.85, h * (0.30 if sp != "pine" else 0.40), w * 0.85)
+	for j in 4:
+		for m in 6:
+			var p: Array[Vector3] = []
+			for q: Array in [[j, m], [j + 1, m], [j + 1, m + 1], [j, m + 1]]:
+				var th := PI * float(q[0]) / 4.0
+				var ph := TAU * float(q[1]) / 6.0 + 0.5 * float(q[0] % 2)
+				p.append(c + Vector3(sin(th) * cos(ph) * r.x, cos(th) * r.y, sin(th) * sin(ph) * r.z))
+			st.set_color(leaf.lightened(0.10 * float(j < 1)).darkened(0.12 * float(j > 2)))
+			for v: Vector3 in [p[0], p[1], p[2], p[0], p[2], p[3]]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 1.0
+	var mesh := st.commit()
+	mesh.surface_set_material(0, m)
+	return mesh
 
 
 ## The season (asked: one phase can run from winter to summer): "summer" (leaves), "bare" (late March, late November: no

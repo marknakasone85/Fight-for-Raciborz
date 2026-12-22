@@ -25,7 +25,8 @@ func _process(_dt: float) -> void:
 	if p.y - town.height(p.x, p.z) > 40.0:
 		return
 	var made := 0
-	for r in REACH + 1:                    # the nearest first, a few in each frame
+	var reach := REACH if town.old_book == "" else REACH - 1          # (out in the country it's everywhere: a little less far)
+	for r in reach + 1:                    # the nearest first, a few in each frame
 		for x in range(-r, r + 1):
 			for z in range(-r, r + 1):
 				var k := at + Vector2i(x, z)
@@ -49,7 +50,7 @@ func _grow(k: Vector2i) -> MultiMeshInstance3D:
 		var jz := z + rng.randf_range(-0.55, 0.55)
 		var a: Color = town.pixel(0, jx, jz)
 		if town.old_book != "":                       # 1648: none on the tracks, little by the houses and in the corn
-			if a.r > 0.25 or a.g > 0.55 or (a.b > 0.5 and rng.randf() > 0.15):
+			if a.r > 0.25 or a.g > 0.55 or (a.b > 0.5 and rng.randf() > 0.15) or rng.randf() < 0.35:          # (and thinner: it's everywhere out here)
 				continue
 			var yo: float = town.height(x, z)
 			var so := rng.randf_range(0.45, 0.85)
