@@ -68,4 +68,4 @@ I've tested it with two copies on one Mac, over a pretend bad Wi-Fi as well. Onl
 - The pre-war town is today's real buildings with townhouses where the concrete blocks stand; which house looked like what in 1920 is a guess.
 - The brewery is planned but not in.
 - Today's lamps and benches are still on the Rynek in 1920 and 1945.
-- The ready-made apps (`tools/build_apps.sh`) aren't signed by Apple or Microsoft, so the first start needs a right-click, Open. The Windows and Linux ones haven't been tried on a real computer yet.
+- The ready-made apps (`tools/build_apps.sh`) aren't signed by Apple or Microsoft, so the first start needs a word with the computer: on a Mac, open it once, then System Settings > Privacy & Security > Open Anyway; on Windows, More info > Run anyway. The Windows and Linux ones haven't been tried on a real computer yet.

@@ -130,7 +130,13 @@ You can **go inside** St James's and the Church of the Assumption, and the shops
 
 ## Play
 
-Double-click **Play Racibórz.command**, or run `godot --path .` in this folder. Both need Godot 4.8.
+**[Download it for Mac, Windows or Linux](https://github.com/marknakasone85/Fight-for-Raciborz/releases/latest)**: unzip and open, nothing else needed. The apps aren't signed by Apple or Microsoft, so the first time:
+- **Mac:** open it once, close the warning, then System Settings > Privacy & Security > **Open Anyway**.
+- **Windows:** **More info > Run anyway**.
+
+The Windows and Linux versions haven't been tried on a real computer yet: if one doesn't start, please say so under Issues.
+
+**From this folder instead:** double-click **Play Racibórz.command**, or run `godot --path .` in this folder. Both need Godot 4.8.
 
 | | | | |
 |---|---|---|---|
@@ -161,7 +167,6 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 - More cut-scenes: the key people, the buildings close up
 - More monster hunts (the first is in: the drowned, the strzyga and the noon lady, [LEVEL-HUNT.md](LEVEL-HUNT.md))
 - Team fights are in: the Whites from the castle against the Reds from the Rynek, with friends on the Wi-Fi (on your own, against the computer's soldiers)
-- Downloads for Mac, Windows and Linux, so nobody needs Godot (`tools/build_apps.sh` makes them already; they aren't on this page yet)
 
 The plans are in [ERAS.md](ERAS.md), [STORY.md](STORY.md) and [DESIGN.md](DESIGN.md).
 

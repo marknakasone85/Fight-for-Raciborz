@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Makes the game as apps that don't need Godot, into builds/ (not committed): Mac, Windows and Linux. About 20 seconds, then the zips.
 #   tools/build_apps.sh           all three        tools/build_apps.sh macOS        one of them (macOS, Windows, Linux)
-# Needs Godot 4.8 with its export templates. The apps aren't signed by Apple or Microsoft: on a Mac, right-click > Open the first time.
+# Needs Godot 4.8 with its export templates. The apps aren't signed by Apple or Microsoft: on a Mac, System Settings > Privacy & Security > Open Anyway the first time. They're on GitHub as releases: gh release create vX.Y.Z builds/*.zip (ask the owner first).
 cd "$(dirname "$0")/.."
 mkdir -p builds/mac "builds/windows/Fight for Raciborz" "builds/linux/Fight for Raciborz"; touch builds/.gdignore
 godot --headless --path . --import >/dev/null 2>&1
@@ -22,6 +22,6 @@ for w in ${@:-macOS Windows Linux}; do for q in ${=w}; do
     dwarfdump --uuid "$bin" | grep -q 4C4C44 && { echo "macOS: it still has Godot's own program ID"; exit 1; }
   fi
   zip="$PWD/builds/Fight-for-Raciborz-$q.zip"; rm -f "$zip"
-  if [[ $q == macOS ]]; then ditto -c -k --keepParent "$out" "$zip"; else (cd $dir && zip -qry "$zip" "$what"); fi
+  if [[ $q == macOS ]]; then ditto -c -k --norsrc --noextattr --keepParent "$out" "$zip"; else (cd $dir && zip -qry "$zip" "$what"); fi
   echo "$q: $(du -h "$zip" | cut -f1)  $zip"
 done; done
