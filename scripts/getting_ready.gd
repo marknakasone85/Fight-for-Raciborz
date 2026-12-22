@@ -68,6 +68,7 @@ func _ready() -> void:
 
 func _go() -> void:
 	var t0 := Time.get_ticks_msec()
+	Net.getting_ready = true
 	for i in 3:
 		await get_tree().process_frame
 	get_tree().root.add_child(_world)
@@ -109,10 +110,10 @@ func _go() -> void:
 		steps[i].call()
 		for f in 3:
 			await get_tree().process_frame
-		Net._frame_ms = 0                                  # (these aren't worth a line each in the connection log)
 		worst = maxi(worst, Time.get_ticks_msec() - t)
 		_k = float(i + 1) / steps.size()
 		_bar.queue_redraw()
+	Net.getting_ready = false
 	Net.note("Got the game ready on this computer: %.0f s, the longest standstill %.1f s." % [(Time.get_ticks_msec() - t0) / 1000.0, worst / 1000.0])
 	_world.queue_free()
 	Profile.data["ready"] = _key()

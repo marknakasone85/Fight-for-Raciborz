@@ -61,6 +61,7 @@ var _try_ip := ""
 var _try_port := 0
 var _try_n := 0
 var _try_t := 0
+var getting_ready := false # (getting_ready.gd: it stands still a second or two at a time, on purpose)
 var loading := false       # this computer is loading a town: it says nothing meanwhile, and everybody should wait
 var _load_frames := 0
 var _in_since := 0         # a friend: since when they've been in this town (ms)
@@ -180,7 +181,7 @@ func silence() -> float:
 
 func _watch_link() -> void:
 	var now := Time.get_ticks_msec()
-	if _frame_ms > 0 and now - _frame_ms > 700:
+	if _frame_ms > 0 and now - _frame_ms > 700 and not getting_ready:
 		note("This computer stopped for %.1f s (loading, or something slow)." % ((now - _frame_ms) / 1000.0))
 		for who: int in _heard:          # (that isn't the Wi-Fi's silence)
 			_heard[who][0] = now
