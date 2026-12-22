@@ -9,6 +9,13 @@
 > z -800..3200), in the same game metres as the town so positions never change; phase 2's levels load it instead of the centre. It needs four more 1 m height
 > sheets (NMT, 2024) from opendata.geoportal.gov.pl: M-34-61-D-a-3-3 (Obora), M-34-61-D-a-3-4, M-34-61-D-c-1-1 (Brzezie) and M-34-61-D-c-1-2 (Widok),
 > about 37 MB each. Then 1648's look for it: villages where Brzezie's and Obora's old cores are, fields, the forest, and the wagon fort.
+>
+> **Reading the ground like a commander (asked: the maps are for understanding Racibórz's military tactics).** *(filled in)* With real 1 m heights the
+> fights follow the land: **the Widok hill over Brzezie sees everything** (whoever holds it holds the fields; that's why the drones are flown from there);
+> **the Oder's bends and the Ulga canal are obstacles** with few crossings (the canal's one long bridge, 2.2 km from the castle, has no cover); **railway
+> embankments, field edges, orchards and woods are cover and the ways in**. Enemies take the high ground first and come by the real approaches, down the
+> hollows and along the embankments, instead of walking straight at you; the paths and the computer's choices are worked out from the heights
+> (`tools/build_map.py` can mark the high points, the dead ground each one can't see, and the crossings).
 
 Eight weeks after Easter, from Corpus Christi (27 May) to St John's Night (23 June). The town is alive, hungry, and being watched. The first army comes
 from the east. History's echo is **1648, the Cossack uprising**, when the open country to the east belonged to whoever moved fastest.
