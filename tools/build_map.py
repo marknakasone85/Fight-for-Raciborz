@@ -119,8 +119,12 @@ def measured(gx, gz):
             h = {}
             for _ in range(6):
                 k, v = f.readline().split(); h[k.lower()] = float(v)
+            nc, nr = int(h["ncols"]), int(h["nrows"])
+            x0 = h.get("xllcenter", h.get("xllcorner", 0)) - E0
+            z0 = -(h.get("yllcenter", h.get("yllcorner", 0)) + nr - 1 - N0)
+            if x0 > gx.max() or x0 + nc * h["cellsize"] < gx.min() or z0 > gz.max() or z0 + nr * h["cellsize"] < gz.min():
+                continue                       # (a sheet for another part of the county: not this map)
             data = np.fromstring(f.read(), dtype=np.float32, sep=" ")
-        nc, nr = int(h["ncols"]), int(h["nrows"])
         if data.size != nc * nr:
             print("  (%s isn't complete: left out)" % os.path.basename(p)); continue
         data = data.reshape(nr, nc)
