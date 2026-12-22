@@ -14,6 +14,7 @@ from scipy.interpolate import griddata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import old_town
 import old_east
+import later_towns
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 E0, N0, H0 = 444211.0, 247491.0, 180.0
@@ -502,6 +503,7 @@ def main():
     chunks = collections.defaultdict(lambda: {"wall": [], "roof": []})
     foot = Image.new("L", (TEX, TEX), 0); fd = ImageDraw.Draw(foot); k = TEX / (2 * HALF)
     stats, places, parapets = collections.Counter(), [], []
+    spans = []                              # every building: its number, style and where its triangles are (later_towns.py)
     kept, slices = {}, []                   # what of today stands in 1241 too: the churches and the castle
     for gid, fs in B:
         g = [p for kd, p in fs if kd == "G"]
@@ -604,6 +606,8 @@ def main():
                         put_roof(a_ + lip, b_ + lip, b_ + dn, fr, s, w, (0.40, 0.38, 0.36), 0.75); put_roof(a_ + lip, b_ + dn, a_ + dn, fr, s, w, (0.40, 0.38, 0.36), 0.75)
                         under = np.array([0, -1.0, 0]); c2 = tuple(v * 0.9 for v in col)
                         put_roof(a_ + dn, b_ + dn, wb + dn, under, s, w, c2, 0.75); put_roof(a_ + dn, wb + dn, wa + dn, under, s, w, c2, 0.75)
+        for kd_, w0 in zip(("wall", "roof"), was):
+            spans.append((gid, st, kd_, (int((x + HALF) // CHUNK), int((z + HALF) // CHUNK)), w0, len(ck[kd_])))
         if st == "castle" and math.hypot(x - 45, z + 445) < 80 or gid[9:13] in old_town.KEEP and hand or (st == "church" and top - base > 40):
             kept[gid] = "castle" if st == "castle" or gid[9:13] == "FF76" else "church"
         if gid[9:13] == "FF76" and hand:
@@ -859,8 +863,12 @@ def main():
     tracks = [[[round(x, 2), round(z, 2)] for x, z in p] for _, p, _ in rails]
 
     if TOWN:
-        old_town.build({"HALF": HALF, "CHUNK": CHUNK, "ROOT": ROOT, "at": lambda x, z: at(ground, x, z), "B": B, "chunks": chunks, "kept": kept, "slices": slices, "squares": squares,
-                    "town_roads": [(a, p) for a, p, _ in on if surf(a) not in soft and a.get("klasaDrogi") != "droga wewnętrzna"], "trees": trees, "field": field, "low": low})
+        ctx = {"HALF": HALF, "CHUNK": CHUNK, "ROOT": ROOT, "at": lambda x, z: at(ground, x, z), "B": B, "chunks": chunks, "kept": kept, "slices": slices, "squares": squares,
+                    "town_roads": [(a, p) for a, p, _ in on if surf(a) not in soft and a.get("klasaDrogi") != "droga wewnętrzna"], "trees": trees, "field": field, "low": low}
+        old_town.build(ctx)
+        later_towns.save({**{k_: v_ for k_, v_ in ctx.items() if k_ not in ("at", "chunks")}, "ground": ground, "CELL": CELL, "wood": wood, "spans": spans, "stacks": stacks, "dormers": dormers,
+                          "parapets": parapets, "chunks": {ck: {kd: chunks[ck][kd] if any(s[1] == ck and s[2] == kd for s in slices) else [] for kd in ("wall", "roof")} for ck in chunks}})
+        later_towns.build()                 # 1683-1794 and 1920-1945: data/1700.bin, data/1920.bin
     if AREA == "east":                      # 1648, phase 2: data/1648.bin (tools/old_east.py). What it needs is kept in material/, to run it again alone
         old_east.save({"HALF": HALF, "CHUNK": CHUNK, "CELL": CELL, "ROOT": ROOT, "ground": ground, "B": B, "kept": kept, "low": low, "decks": decks,
                        "kept_rows": [(ck, kd, chunks[ck][kd][lo:hi]) for gid, ck, kd, lo, hi in slices],

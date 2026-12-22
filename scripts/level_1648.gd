@@ -589,7 +589,7 @@ func _feast() -> void:
 	Sfx.near("cheer")
 	town.era.feast()
 	screen.title("1648.  The fields are ours", "St John's Night: bonfires, and wreaths on the water")
-	Profile.data["1648_fair"] = int((view["end"] as Dictionary).get("fair", 0))          # (for the phases where it matters)
+	Profile.data["1648_fair"] = float((view["end"] as Dictionary).get("fair", 0))          # (for the phases where it matters)
 	Profile.won("1648", town.gold)
 	hp = 100.0
 	hunger = 100.0

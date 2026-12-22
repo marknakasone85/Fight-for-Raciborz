@@ -193,7 +193,7 @@ func _bridge_posts() -> void:
 		for k in m:
 			var q := a.lerp(b, (k + 0.5) / m)
 			var c := PLANK.darkened(0.05 * float((k * 7) % 5))
-			if k % 6 == 2:
+			if k % 6 == 2 and town.year == 1241:          # (snow between the planks)
 				c = Color(0.70, 0.73, 0.78)
 			box(q - Vector3.UP * 0.03, s, x, Vector3(10.9, 0.05, 0.38), c)
 
@@ -650,3 +650,105 @@ func _paint_sky(m: Dictionary) -> void:
 	town.sun.light_energy = m["sun"]
 	town.sun.rotation = Vector3(-deg_to_rad(m["elev"]), deg_to_rad(m["az"]), 0)
 	town._walls.set_shader_parameter("night", m["night"])
+
+
+# ------------------------------------------------------------------ things a level puts down (level_story.gd): the same on every computer
+const FOODS := [[Color(0.62, 0.40, 0.20), Vector3(0.32, 0.15, 0.22)], [Color(0.92, 0.86, 0.66), Vector3(0.24, 0.06, 0.20)], [Color(0.42, 0.24, 0.15), Vector3(0.13, 0.20, 0.13)], [Color(0.80, 0.50, 0.10), Vector3(0.14, 0.14, 0.14)], [Color(0.60, 0.14, 0.12), Vector3(0.14, 0.12, 0.14)]]
+
+## [what, where, which way (radians), and for some a colour or a size]
+func prop(q: Array) -> void:
+	var at: Vector2 = q[1]
+	var turn: float = q[2] if q.size() > 2 else 0.0
+	var o := ground(at.x, at.y)
+	var x := Vector3(cos(turn), 0, -sin(turn))
+	var z := Vector3(sin(turn), 0, cos(turn))
+	match q[0]:
+		"tent":                                       # a round striped tent with a pennant
+			var col: Color = q[3] if q.size() > 3 else Color(0.62, 0.14, 0.12)
+			var r := 2.6
+			for i in 12:
+				var a := Vector3(cos(TAU * i / 12.0), 0, sin(TAU * i / 12.0)) * r
+				var b := Vector3(cos(TAU * (i + 1) / 12.0), 0, sin(TAU * (i + 1) / 12.0)) * r
+				st.set_color(col if i % 2 == 0 else Color(0.84, 0.79, 0.66))
+				quad(o + a - Vector3.UP * 0.3, o + b - Vector3.UP * 0.3, o + b * 0.95 + Vector3.UP * 1.9, o + a * 0.95 + Vector3.UP * 1.9)
+				for p: Vector3 in [o + a * 1.12 + Vector3.UP * 1.75, o + b * 1.12 + Vector3.UP * 1.75, o + Vector3.UP * 4.3]:
+					st.add_vertex(p)
+			beam(o + Vector3.UP * 4.1, o + Vector3.UP * 5.6, 0.04, LOG)
+			box(o + Vector3(0.45, 5.2, 0), Vector3.RIGHT, Vector3.BACK, Vector3(0.9, 0.3, 0.02), Color(0.80, 0.62, 0.20))
+			blocks.append([at.x, at.y, 2.8])
+		"heap":                                       # a barricade of carts, tables and beams across a street; size = how wide
+			var wide: float = q[3] if q.size() > 3 else 8.0
+			for i in int(wide * 3.0):
+				var h := absi(hash([at, i]))
+				var p := o + x * (-wide * 0.5 + wide * (i + 0.5) / (wide * 3.0)) + z * (float(h % 10) / 10.0 - 0.5) + Vector3.UP * (0.25 * float(h % 4))
+				var y2 := float(h % 13) * 0.24
+				box(p, x.rotated(Vector3.UP, y2), z.rotated(Vector3.UP, y2), Vector3(0.7 + 0.12 * float(h % 9), 0.35 + 0.08 * float(h % 5), 0.3 + 0.07 * float(h % 6)), [PLANK, LOG, PLANK.darkened(0.3), Color(0.40, 0.30, 0.24)][h % 4])
+			for i in int(wide / 1.4) + 1:
+				var p := at + Vector2(x.x, x.z) * (-wide * 0.5 + i * 1.4)
+				blocks.append([p.x, p.y, 0.8])
+		"cart":
+			_cart(at, turn, q[3] if q.size() > 3 else Color(0.66, 0.56, 0.36))
+		"stall":
+			_stall(at, turn, q[3] if q.size() > 3 else Color(0.55, 0.12, 0.10), [[Color(0.62, 0.40, 0.20), 0.30, 0.14, 0.20], [Color(0.86, 0.76, 0.48), 0.24, 0.12, 0.24], [Color(0.42, 0.24, 0.15), 0.18, 0.24, 0.18]])
+		"crates":
+			for i in 6:
+				var p := o + x * (0.75 * float(i % 3) - 0.75) + Vector3.UP * (0.52 * float(i / 3)) + z * (0.1 * float(i % 2))
+				box(p, x, z, Vector3(0.7, 0.5, 0.55), PLANK.darkened(0.08 * float(i % 3)))
+			blocks.append([at.x, at.y, 1.2])
+		"sacks":                                      # corn or flour
+			for i in 9:
+				var p := o + x * (0.55 * float(i % 4) - 0.8) + Vector3.UP * (0.36 * float(i / 4)) + z * (0.08 * float(i % 3))
+				box(p, x.rotated(Vector3.UP, 0.2 * (i % 3)), z.rotated(Vector3.UP, 0.2 * (i % 3)), Vector3(0.5, 0.36, 0.72), Color(0.74, 0.66, 0.50).darkened(0.05 * float(i % 3)))
+			blocks.append([at.x, at.y, 1.2])
+		"barrels":
+			for i in 4:
+				_barrel(o + x * (0.8 * float(i % 2) - 0.4) + z * (0.8 * float(i / 2) - 0.4), 0.36, 0.95)
+			blocks.append([at.x, at.y, 1.1])
+		"table":                                      # one table with something on it
+			box(o + Vector3.UP * 0.74, x, z, Vector3(2.0, 0.07, 0.9), PLANK)
+			for i in 4:
+				var p := o + x * (0.9 if i % 2 == 0 else -0.9) + z * (0.35 if i < 2 else -0.35)
+				beam(p, p + Vector3.UP * 0.74, 0.04, LOG)
+			box(o + Vector3.UP * 0.81, x, z, Vector3(0.6, 0.35, 0.45), q[3] if q.size() > 3 else Color(0.20, 0.22, 0.24))
+			blocks.append([at.x, at.y, 1.2])
+		"wall":                                       # a wall of planks and posts, or of concrete: across a street; how wide, what colour
+			var wide: float = q[3] if q.size() > 3 else 10.0
+			var col: Color = q[4] if q.size() > 4 else PLANK.darkened(0.25)
+			for i in int(wide / 0.5):
+				box(o + x * (-wide * 0.5 + 0.25 + i * 0.5) - Vector3.UP * 0.2, x, z, Vector3(0.49, 3.1 + 0.05 * float(i % 3), 0.16), col.darkened(0.04 * float(i % 4)))
+			for i in int(wide / 1.2) + 1:
+				var p := at + Vector2(x.x, x.z) * (-wide * 0.5 + i * 1.2)
+				blocks.append([p.x, p.y, 0.7])
+	if q[0] == "fire":
+		_fire(o, true, 1.2)
+	elif q[0] == "torch":
+		_fire(o, false, 1.2)
+	elif q[0] == "banner":
+		banner(o, 7.0)
+	else:
+		_finish()
+
+
+## A long table with food on it, two bonfires and a banner: how every phase ends
+func feast_at(at: Vector2, turn := 0.0) -> void:
+	var o := ground(at.x, at.y)
+	var x := Vector3(cos(turn), 0, -sin(turn))
+	var z := Vector3(sin(turn), 0, cos(turn))
+	for t: float in [-2.4, 2.4]:
+		var g := o + z * t
+		g.y = town.floor_at(g.x, g.z)
+		box(g + Vector3.UP * 0.74, x, z, Vector3(12.0, 0.07, 1.1), Color(0.93, 0.92, 0.88))
+		for i in 5:
+			for s: float in [-0.4, 0.4]:
+				beam(g + x * (-5.4 + i * 2.7) + z * s, g + x * (-5.4 + i * 2.7) + z * s + Vector3.UP * 0.74, 0.05, LOG)
+		for s: float in [-1.15, 1.15]:
+			box(g + z * s + Vector3.UP * 0.40, x, z, Vector3(12.0, 0.07, 0.34), PLANK.darkened(0.1))
+		for i in 28:
+			var h := absi(hash([i, t]))
+			var q: Array = FOODS[h % 5]
+			box(g + x * (-5.6 + i * 0.41) + z * (-0.35 + 0.1 * float(h % 8)) + Vector3.UP * 0.82, x.rotated(Vector3.UP, h % 6), z.rotated(Vector3.UP, h % 6), q[1], (q[0] as Color).darkened(0.03 * float(h % 4)))
+	_finish()
+	for s: float in [-1.0, 1.0]:
+		var f := o + x * 8.5 * s
+		_fire(Vector3(f.x, town.floor_at(f.x, f.z), f.z), true, 1.3)
+	banner(ground(at.x + x.x * 7.2, at.y + x.z * 7.2), 6.5)

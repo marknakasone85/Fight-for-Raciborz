@@ -1,0 +1,45 @@
+extends Node
+## One half of tests/wifistory.sh: hosts 1794, watches a friend use one of the story's spots, wins the last stage, and takes them on to 1920.
+## (It lives under the root, so it's still there when the next phase loads.)
+
+var town: Node3D
+var bad := 0
+
+
+func say(ok: bool, what: String) -> void:
+	bad += int(not ok)
+	print("%s host story: %s" % ["ok  " if ok else "BAD ", what])
+
+
+func until(f: Callable, secs: float) -> bool:
+	var end := Time.get_ticks_msec() + int(secs * 1000)
+	while Time.get_ticks_msec() < end:
+		if f.call():
+			return true
+		await get_tree().create_timer(0.05).timeout
+	return false
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	reparent(get_tree().root)
+	var lv: Node = town.level
+	var t: Node = town.together
+	say(await until(func() -> bool: return t.people.size() == 1, 40), "a friend arrived")
+	say(await until(func() -> bool: return lv._kits.size() == 2, 20), "their level is ready")
+	lv._begin(2)
+	await get_tree().create_timer(1.0).timeout
+	say(await until(func() -> bool: return lv._left.size() == 1, 30), "they heated a blade at the forge, one spot of two done")
+	lv._begin(3)
+	await get_tree().create_timer(1.5).timeout
+	lv._party()
+	say(lv.view["party"] and lv.offer().size() > 0 and lv.offer()[0] == "next", "at the end F would take us on (%s)" % str(lv.offer()))
+	await get_tree().create_timer(3.0).timeout
+	Settings.args.erase("test")               # (the next phase would start this test again)
+	lv.interact()
+	say(await until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.get("year") == 1920 and get_tree().current_scene.get("level") != null, 25), "we're in 1920")
+	town = get_tree().current_scene
+	say(await until(func() -> bool: return town.together.people.size() == 1 and town.level._kits.size() == 2, 25), "and my friend came too")
+	await get_tree().create_timer(3.0).timeout
+	print("RESULT host story: %d BAD" % bad)
+	get_tree().quit()

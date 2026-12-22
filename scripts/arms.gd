@@ -24,6 +24,13 @@ const LIST := [
 	{"id": "hornbow", "name": "Polish horn bow", "year": 1648, "kind": "bolt", "dmg": 62, "reach": 110.0, "every": 1.0, "info": "Short, of horn, wood and sinew, like the Tatars' own. Quicker than any musket, and quiet."},
 	{"id": "pistol", "name": "Wheel-lock pistol", "year": 1648, "kind": "shot", "dmg": 80, "reach": 45.0, "every": 4.5, "info": "Wound up with a key; a steel wheel spins on a stone and lights the powder. One shot, then a long wait."},
 	{"id": "musket", "name": "Musket", "year": 1648, "kind": "shot", "dmg": 125, "reach": 160.0, "every": 6.5, "pierce": true, "info": "Heavy and slow, and it goes through anything. Aim low, fire, and wait for the smoke to clear."},
+	{"id": "koncerz", "name": "Koncerz", "year": 1683, "kind": "stab", "dmg": 78, "reach": 3.0, "every": 0.8, "pierce": true, "info": "The hussar's long thrusting sword, for when the lance is broken. It goes through mail."},
+	{"id": "revolver", "name": "Nagant revolver", "year": 1920, "kind": "shot", "dmg": 40, "reach": 60.0, "every": 0.45, "info": "Seven shots, and it works in the mud. Later they made it in Radom too."},
+	{"id": "wz29", "name": "Mauser rifle", "year": 1920, "kind": "shot", "dmg": 90, "reach": 280.0, "every": 1.35, "pierce": true, "info": "Taken down from over somebody's fireplace. Poland later made its own, the wz. 29, in Radom."},
+	{"id": "wz28", "name": "wz. 28 machine gun", "year": 1930, "kind": "auto", "dmg": 28, "reach": 300.0, "every": 0.12, "info": "The Polish army's light machine gun, made in Warsaw."},
+	{"id": "ur", "name": "wz. 35 \"Ur\"", "year": 1939, "kind": "shot", "dmg": 420, "reach": 320.0, "every": 2.6, "pierce": true, "info": "The secret Polish rifle that went through the armour of a tank. The crates said it was for Uruguay."},
+	{"id": "hockey", "name": "Hockey stick", "year": 1981, "kind": "cut", "dmg": 34, "reach": 2.3, "every": 0.6, "info": "From the school gym. Nobody asked for it back."},
+	{"id": "fists", "name": "Bare hands", "year": 1981, "kind": "cut", "dmg": 24, "reach": 1.8, "every": 0.38, "info": "All you've got, and there are ten million of you."},
 ]
 
 var town: Node3D
@@ -135,7 +142,7 @@ func use() -> void:
 			t.tween_callback(_strike.bind(w))
 		_:
 			if town.level != null:
-				town.level.sound({"bolt": "twang", "shot": "musket" if w["id"] in ["musket", "pistol"] else ("pistol" if w["id"] in ["vis", "vis100"] else "rifle"), "auto": "mg" if w["id"] == "ukm" else "rifle"}[w["kind"]], cam.global_position)
+				town.level.sound({"bolt": "twang", "shot": "musket" if w["id"] in ["musket", "pistol"] else ("pistol" if w["id"] in ["vis", "vis100", "revolver"] else "rifle"), "auto": "mg" if w["id"] in ["ukm", "wz28"] else "rifle"}[w["kind"]], cam.global_position)
 				if w["id"] in ["musket", "pistol"]:                # black powder: a cloud you can't see through
 					town.level.puff(cam.global_transform * Vector3(0.25, -0.1, -1.6), Color(0.88, 0.88, 0.86), 16 if w["id"] == "musket" else 9)
 			_shoot(w)
@@ -300,13 +307,13 @@ func _part(to: Node3D, shape: String, size: Vector3, at: Vector3, turn: Vector3,
 
 
 func _glove(m: Node3D, id: String) -> void:
-	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "spear", "bow", "hunting", "ukm", "musket", "hornbow"]
+	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "spear", "bow", "hunting", "ukm", "musket", "hornbow", "wz29", "wz28", "ur"]
 	for k in (2 if two else 1):
-		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "hornbow": -0.42}[id])
-		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "pistol"] and k == 0:
+		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "hornbow": -0.42, "wz29": -0.40, "wz28": -0.42, "ur": -0.45}[id])
+		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "pistol", "wz29", "wz28", "ur", "revolver"] and k == 0:
 			g = Vector3(0, -0.075, 0.03)
 		# a fist: the palm, four fingers round the handle, a thumb across them
-		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "axe", "mace", "nadziak"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "kosa"] else Vector3(0, 0.98, -0.2))
+		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "axe", "mace", "nadziak", "koncerz", "hockey", "baton"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "kosa"] else Vector3(0, 0.98, -0.2))
 		if k == 1 and not id in ["bow", "hornbow"]:
 			up = Vector3(0, 0.1, -0.99)
 		var out := up.cross(Vector3.RIGHT).normalized()
@@ -666,3 +673,72 @@ func _make_musket(m: Node3D) -> void:
 	_part(m, "box", Vector3(0.006, 0.05, 0.012), Vector3(0.026, 0.035, 0.03), Vector3(-0.6, 0, 0), "brass")
 	for z: float in [-0.66, -0.36, -0.08]:
 		_part(m, "cyl", Vector3(0.024, 0.012, 0.024), Vector3(0, 0.005, z), Vector3(PI / 2, 0, 0), "brass")
+
+
+# ------------------------------------------------------------------ 1683, 1920 to 1989
+func _make_koncerz(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.55, 0.08, 0.10)
+	m.add_child(t)
+	_part(t, "cyl", Vector3(0.016, 0.16, 0.015), Vector3(0, 0, 0.02), Vector3(PI / 2, 0, 0), "leather")
+	_part(t, "ball", Vector3(0.026, 0.026, 0.026), Vector3(0, 0, 0.11), Vector3.ZERO, "brass")
+	_part(t, "box", Vector3(0.17, 0.018, 0.020), Vector3(0, 0, -0.07), Vector3.ZERO, "brass")
+	_part(t, "cyl", Vector3(0.013, 1.25, 0.003), Vector3(0, 0, -0.70), Vector3(-PI / 2, 0, 0), "steel")
+
+
+func _make_revolver(m: Node3D) -> void:
+	_part(m, "cyl", Vector3(0.010, 0.15, 0.009), Vector3(0, 0.034, -0.15), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "cyl", Vector3(0.023, 0.055, 0.023), Vector3(0, 0.026, -0.045), Vector3(PI / 2, 0, 0), "steel")
+	_part(m, "box", Vector3(0.022, 0.050, 0.11), Vector3(0, 0.018, -0.03), Vector3.ZERO, "dark")
+	_part(m, "box", Vector3(0.027, 0.105, 0.042), Vector3(0, -0.052, 0.025), Vector3(0.35, 0, 0), "wood")
+
+
+func _make_wz29(m: Node3D) -> void:
+	_part(m, "box", Vector3(0.040, 0.046, 0.62), Vector3(0, -0.004, -0.26), Vector3.ZERO, "wood")
+	_part(m, "box", Vector3(0.038, 0.11, 0.25), Vector3(0, -0.05, 0.16), Vector3(0.15, 0, 0), "wood")
+	_part(m, "cyl", Vector3(0.0095, 0.74, 0.008), Vector3(0, 0.024, -0.50), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "box", Vector3(0.026, 0.026, 0.16), Vector3(0, 0.024, -0.05), Vector3.ZERO, "steel")
+	_part(m, "cyl", Vector3(0.006, 0.055, 0.006), Vector3(0.03, 0.018, 0.0), Vector3(0, 0, PI / 2 - 0.5), "steel")
+	_part(m, "ball", Vector3(0.011, 0.011, 0.011), Vector3(0.054, 0.004, 0.0), Vector3.ZERO, "steel")
+	_part(m, "box", Vector3(0.004, 0.020, 0.006), Vector3(0, 0.040, -0.84), Vector3.ZERO, "dark")
+
+
+func _make_wz28(m: Node3D) -> void:
+	_part(m, "box", Vector3(0.046, 0.085, 0.34), Vector3(0, 0.0, -0.10), Vector3.ZERO, "dark")
+	_part(m, "box", Vector3(0.050, 0.055, 0.22), Vector3(0, -0.008, -0.38), Vector3.ZERO, "wood")
+	_part(m, "cyl", Vector3(0.012, 0.48, 0.010), Vector3(0, 0.018, -0.68), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "box", Vector3(0.040, 0.11, 0.24), Vector3(0, -0.035, 0.19), Vector3(0.12, 0, 0), "wood")
+	_part(m, "box", Vector3(0.026, 0.17, 0.070), Vector3(0, -0.115, -0.13), Vector3(-0.06, 0, 0), "dark")
+	for s: float in [-1.0, 1.0]:
+		_part(m, "cyl", Vector3(0.006, 0.26, 0.006), Vector3(0.045 * s, -0.10, -0.84), Vector3(0.1, 0, 0.35 * s), "dark")
+
+
+func _make_ur(m: Node3D) -> void:
+	_part(m, "box", Vector3(0.044, 0.050, 0.50), Vector3(0, -0.006, -0.20), Vector3.ZERO, "wood")
+	_part(m, "box", Vector3(0.042, 0.13, 0.26), Vector3(0, -0.055, 0.17), Vector3(0.16, 0, 0), "wood")
+	_part(m, "cyl", Vector3(0.012, 1.15, 0.010), Vector3(0, 0.026, -0.78), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "cyl", Vector3(0.020, 0.07, 0.020), Vector3(0, 0.026, -1.36), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "box", Vector3(0.024, 0.075, 0.060), Vector3(0, -0.065, -0.10), Vector3.ZERO, "dark")
+	for s: float in [-1.0, 1.0]:
+		_part(m, "cyl", Vector3(0.006, 0.28, 0.006), Vector3(0.045 * s, -0.11, -0.62), Vector3(0.1, 0, 0.35 * s), "dark")
+
+
+func _make_hockey(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.95, 0.12, 0.10)
+	m.add_child(t)
+	_part(t, "box", Vector3(0.022, 0.030, 1.05), Vector3(0, 0, -0.40), Vector3.ZERO, "ash")
+	_part(t, "box", Vector3(0.020, 0.26, 0.062), Vector3(0, -0.11, -0.92), Vector3(0.25, 0, 0), "ash")
+	_part(t, "box", Vector3(0.024, 0.20, 0.066), Vector3(0, -0.13, -0.92), Vector3(0.25, 0, 0), "dark")
+	_part(t, "box", Vector3(0.026, 0.034, 0.20), Vector3(0, 0, 0.02), Vector3.ZERO, "white")
+
+
+func _make_fists(_m: Node3D) -> void:          # (the glove is all there is)
+	pass
+
+
+func _make_baton(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.95, 0.12, 0.10)
+	m.add_child(t)
+	_part(t, "cyl", Vector3(0.018, 0.78, 0.016), Vector3(0, 0, -0.28), Vector3(-PI / 2, 0, 0), "white")

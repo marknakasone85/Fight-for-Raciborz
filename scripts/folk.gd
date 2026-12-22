@@ -10,6 +10,26 @@ const FUR := Color(0.34, 0.25, 0.17)
 const IRON := Color(0.50, 0.52, 0.55, 0.5)
 const MAIL := Color(0.40, 0.42, 0.45, 0.5)
 const BOOT := Color(0.18, 0.12, 0.08)
+## Everybody from 1683 to 1989: coat, trousers, how long the coat is, what's on the head, what's in the hand, what's on the arm
+const UNI := {
+	"janissary": {"coat": Color(0.60, 0.14, 0.12), "legs": Color(0.20, 0.28, 0.50), "hem": 0.34, "hat": "bork", "arm": "musket", "gun": true, "sash": Color(0.80, 0.62, 0.22), "skin": Color(0.68, 0.48, 0.35), "beard": true},
+	"akinji": {"coat": Color(0.26, 0.40, 0.36), "legs": Color(0.72, 0.66, 0.54), "hem": 0.52, "hat": "turban", "arm": "szabla", "sash": Color(0.72, 0.20, 0.14), "skin": Color(0.68, 0.48, 0.35), "beard": true},
+	"sipahi": {"coat": Color(0.52, 0.36, 0.14), "legs": Color(0.50, 0.12, 0.12), "hem": 0.50, "hat": "turban", "arm": "spear", "sash": Color(0.20, 0.34, 0.56), "skin": Color(0.68, 0.48, 0.35), "beard": true},
+	"pasha": {"coat": Color(0.14, 0.36, 0.24), "legs": Color(0.60, 0.12, 0.12), "hem": 0.16, "hat": "turban", "arm": "mace", "sash": Color(0.84, 0.66, 0.22), "cloak": Color(0.62, 0.10, 0.12), "plume": true, "skin": Color(0.68, 0.48, 0.35), "beard": true},
+	"hussar": {"coat": Color(0.62, 0.09, 0.11), "legs": Color(0.62, 0.09, 0.11), "hem": 0.62, "hat": "szyszak", "arm": "kopia", "plate": true, "cloak": Color(0.66, 0.50, 0.24)},
+	"grenadier": {"coat": Color(0.13, 0.27, 0.17), "legs": Color(0.82, 0.80, 0.74), "hem": 0.60, "hat": "mitre", "arm": "musket", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.64, 0.12, 0.12)},
+	"prussian": {"coat": Color(0.10, 0.14, 0.32), "legs": Color(0.84, 0.82, 0.76), "hem": 0.58, "hat": "tricorne", "arm": "musket", "gun": true, "cross": Color(0.88, 0.87, 0.82), "cuff": Color(0.70, 0.14, 0.12)},
+	"kosynier": {"coat": Color(0.86, 0.83, 0.75), "legs": Color(0.62, 0.16, 0.14), "hem": 0.42, "hat": "krakuska", "arm": "kosa", "sash": Color(0.66, 0.10, 0.12), "tash": true},
+	"bolshevik": {"coat": Color(0.43, 0.38, 0.29), "legs": Color(0.32, 0.29, 0.22), "hem": 0.32, "hat": "budenovka", "arm": "wz29", "gun": true, "belt": true},
+	"legion": {"coat": Color(0.40, 0.44, 0.36), "legs": Color(0.36, 0.40, 0.33), "hem": 0.62, "hat": "rogatywka", "arm": "wz29", "gun": true, "belt": true, "tash": true},
+	"freikorps": {"coat": Color(0.37, 0.40, 0.37), "legs": Color(0.30, 0.32, 0.31), "hem": 0.62, "hat": "stahl", "arm": "wz29", "gun": true, "belt": true},
+	"insurgent": {"legs": Color(0.22, 0.20, 0.19), "hem": 0.72, "hat": "cap", "arm": "wz29", "gun": true, "band": true, "belt": true},
+	"wehr": {"coat": Color(0.33, 0.37, 0.32), "legs": Color(0.28, 0.30, 0.28), "hem": 0.64, "hat": "stahl", "arm": "wz29", "gun": true, "belt": true},
+	"soviet": {"coat": Color(0.45, 0.40, 0.25), "legs": Color(0.36, 0.33, 0.22), "hem": 0.60, "hat": "pot", "arm": "wz29", "gun": true, "belt": true},
+	"partisan": {"legs": Color(0.24, 0.22, 0.20), "hem": 0.66, "hat": "cap", "arm": "blyskawica", "gun": true, "band": true, "belt": true},
+	"zomo": {"coat": Color(0.27, 0.31, 0.38), "legs": Color(0.23, 0.26, 0.33), "hem": 0.78, "hat": "riot", "arm": "baton", "belt": true},
+	"striker": {"legs": Color(0.17, 0.20, 0.30), "hem": 0.80, "hat": "hard", "arm": "", "band": true},
+}
 const DEEL := [Color(0.20, 0.27, 0.42), Color(0.42, 0.20, 0.14), Color(0.36, 0.28, 0.18), Color(0.24, 0.32, 0.22), Color(0.46, 0.36, 0.18)]
 const WOOL := [Color(0.45, 0.36, 0.26), Color(0.32, 0.36, 0.30), Color(0.50, 0.26, 0.20), Color(0.30, 0.34, 0.46), Color(0.56, 0.48, 0.34), Color(0.38, 0.28, 0.36)]
 
@@ -88,6 +108,11 @@ func setup(k: String, n: int) -> void:
 		"trooper", "ally", "leader": hold("grot")
 		"hero": _wings()
 		"poludnica": hold("kosa")
+		_:
+			if UNI.has(k) and UNI[k]["arm"] != "":
+				hold(UNI[k]["arm"])
+			if k == "hussar":
+				_back_wings()
 		"priest":
 			hold("lantern")
 			_held.position = Vector3(0, -0.05, -0.05)
@@ -100,7 +125,7 @@ func setup(k: String, n: int) -> void:
 			_held.add_child(l)
 	if k in ["heavy", "guard"] or (k == "raider" and _n % 3 == 0):
 		shield(k == "guard")
-	if k in ["rider", "chief", "tatar"]:
+	if k in ["rider", "chief", "tatar", "sipahi", "hussar"]:
 		mount()
 	scale = Vector3.ONE * (0.95 + 0.012 * float(_n % 9)) * (1.06 if k in ["heavy", "chief", "ataman"] else 1.0)
 
@@ -237,6 +262,12 @@ static func parts(k: String, n: int) -> Dictionary:
 	elif k == "hajduk":                                   # the Polish foot soldier's blue
 		coat = Color(0.22, 0.30, 0.54).darkened(0.03 * v)
 		legs = Color(0.25, 0.30, 0.46)
+	if UNI.has(k):
+		var u: Dictionary = UNI[k]
+		coat = (u["coat"] as Color).darkened(0.025 * v) if u.has("coat") else WOOL[v]
+		legs = u.get("legs", coat.darkened(0.12))
+		if u.has("skin"):
+			skin = u["skin"]
 	var out := {}
 	if k == "shield":
 		var s := _new()
@@ -287,7 +318,7 @@ static func parts(k: String, n: int) -> Dictionary:
 	if cossack or k == "hajduk":                          # a sash of coloured silk
 		belt = [Color(0.78, 0.60, 0.20), Color(0.28, 0.46, 0.30), Color(0.70, 0.12, 0.12)][v % 3]
 	var hem: float = {"woman": 0.10, "monk": 0.12, "priest": 0.08, "poludnica": 0.04, "strzyga": 0.30, "guard": 0.52, "captain": 0.48, "heavy": 0.42, "today": 0.84, "today_w": 0.50, "soldier": 0.82, "trooper": 0.82,
-		"ally": 0.82, "hero": 0.80, "leader": 0.80, "hajduk": 0.55, "ataman": 0.40}.get(k, 0.50 if mongol else 0.60)
+		"ally": 0.82, "hero": 0.80, "leader": 0.80, "hajduk": 0.55, "ataman": 0.40}.get(k, UNI[k]["hem"] if UNI.has(k) else (0.50 if mongol else 0.60))
 	var flare := 0.30 if k in ["woman", "monk"] else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader"] else (0.24 if k == "priest" else 0.225))
 	var chest: Color = coat
 	var skirt: Color = coat.darkened(0.08)
@@ -347,6 +378,8 @@ static func parts(k: String, n: int) -> Dictionary:
 		for i in 6:
 			var a := 1.05 * i + v
 			_loft(t, [[Vector3(cos(a) * 0.19, 1.38, sin(a) * 0.12), Vector3(0.018, 0, 0), Vector3(0, 0, 0.012), Color(0.16, 0.24, 0.10, 0.25)], [Vector3(cos(a) * 0.24, 0.85 - 0.06 * float(i % 3), sin(a) * 0.19), Vector3(0.012, 0, 0), Vector3(0, 0, 0.010), Color(0.13, 0.20, 0.09, 0.25)]], 4)
+	if UNI.has(k):
+		_uni_body(t, k, coat)
 	out["torso"] = _done(t)
 	# ---- the head: chin, cheeks, brow; nose, eyes, ears, hair
 	var h := _new()
@@ -425,6 +458,8 @@ static func parts(k: String, n: int) -> Dictionary:
 			_loft(h, [_y(0.13, 0.118, 0.128, hc.darkened(0.1)), _y(0.155, 0.116, 0.126, hc), _y(0.24, 0.108, 0.118, hc), _y(0.30, 0.080, 0.088, hc), _y(0.335, 0.030, 0.034, hc), _y(0.342, 0.004, 0.004, hc)], 16)
 			if k == "soldier":                           # goggles on the front
 				_loft(h, [[Vector3(-0.06, 0.255, -0.112), Vector3(0, 0.016, 0), Vector3(0, 0, -0.012), Color(0.05, 0.05, 0.05)], [Vector3(0.06, 0.255, -0.112), Vector3(0, 0.016, 0), Vector3(0, 0, -0.012), Color(0.05, 0.05, 0.05)]], 6)
+		_ when UNI.has(k):
+			_uni_hat(h, k, coat, hair)
 		"monk":
 			_loft(h, [_y(-0.10, 0.170, 0.140, coat, 0, 0.01), _y(-0.02, 0.125, 0.115, coat, 0, 0.03), _y(0.05, 0.080, 0.070, coat.darkened(0.2), 0, 0.065)], 12)
 	if dead:                                              # long wet hair over the face
@@ -444,6 +479,8 @@ static func parts(k: String, n: int) -> Dictionary:
 	if k in ["heavy", "chief"]:
 		for i in 3:
 			_loft(ar, [_y(-0.02 - i * 0.075, 0.098 - i * 0.006, 0.100 - i * 0.006, IRON.darkened(0.2)), _y(0.05 - i * 0.075, 0.080 - i * 0.006, 0.084 - i * 0.006, IRON)], 10, false)
+	if UNI.has(k) and UNI[k].get("band", false):
+		_uni_band(ar)
 	out["arm"] = _done(ar)
 	var th := _new()
 	_loft(th, [_y(0.02, 0.092, 0.098, legs), _y(-0.16, 0.084, 0.090, legs), _y(-0.43, 0.058, 0.062, legs), _y(-0.47, 0.050, 0.054, legs)], 10)
@@ -815,7 +852,7 @@ func _process(dt: float) -> void:
 		_head.rotation = Vector3(aim, sin(_t * 0.5) * 0.18 * (1.0 - k), 0)
 	if kind in ["archer", "bowman", "tatar"]:
 		right = Vector3(0.5 - sin(_step) * 0.2 * k, 0, 0.1)
-	elif kind in ["soldier", "trooper", "ally", "leader", "musketeer", "hajduk"]:          # the rifle across the body, both hands on it
+	elif kind in ["soldier", "trooper", "ally", "leader", "musketeer", "hajduk"] or (UNI.has(kind) and UNI[kind].get("gun", false)):          # the rifle across the body, both hands on it
 		right = Vector3(0.95 - sin(_step) * 0.08 * k, 0.15, 0.12)
 		left = Vector3(1.10, 0.75, 0.42)
 	elif kind == "priest":                                # the lantern held out
@@ -854,7 +891,7 @@ func _process(dt: float) -> void:
 	var w := minf(1.0, dt * (22.0 if _swing > 0.0 else 11.0))
 	_arm[0].rotation = _arm[0].rotation.lerp(right, w)
 	_arm[1].rotation = _arm[1].rotation.lerp(left, w)
-	if _held and kind in ["soldier", "trooper", "ally", "leader", "musketeer", "hajduk"]:          # a rifle points where they look, whatever the arm's doing
+	if _held and (kind in ["soldier", "trooper", "ally", "leader", "musketeer", "hajduk"] or (UNI.has(kind) and UNI[kind].get("gun", false))):          # a rifle points where they look, whatever the arm's doing
 		_held.rotation = Vector3(-_arm[0].rotation.x + aim + (0.55 if _swing > 0.0 else -0.12), -_arm[0].rotation.y, -_arm[0].rotation.z)
 
 
@@ -870,3 +907,230 @@ func _ride(_dt: float) -> void:
 	_hneck.rotation.x = sin(a + 0.3) * 0.12 * g + sin(_t * 0.6) * 0.05 * (1.0 - g)
 	_body.position.y = 0.40 + _hbody.position.y
 	_body.rotation = Vector3(-0.16 * g, 0, 0)
+
+
+# ------------------------------------------------------------------ 1683 to 1989 (UNI): sashes, belts, armbands, plates, and hats
+static func _uni_body(t: SurfaceTool, k: String, coat: Color) -> void:
+	var u: Dictionary = UNI[k]
+	if u.has("sash"):
+		_loft(t, [_y(0.99, 0.176, 0.134, u["sash"]), _y(1.03, 0.184, 0.142, u["sash"]), _y(1.09, 0.184, 0.140, u["sash"]), _y(1.12, 0.178, 0.134, u["sash"])], 14, false)
+	if u.get("belt", false):
+		var lb := Color(0.20, 0.12, 0.07)
+		_loft(t, [_y(1.015, 0.178, 0.138, lb), _y(1.065, 0.178, 0.138, lb)], 14, false)
+		for s: float in [-0.085, 0.085]:                    # ammunition pouches
+			_loft(t, [[Vector3(s, 0.99, -0.150), Vector3(0.036, 0, 0), Vector3(0, 0, -0.03), lb], [Vector3(s, 1.075, -0.150), Vector3(0.036, 0, 0), Vector3(0, 0, -0.03), lb.lightened(0.05)]], 6)
+	if u.has("cross"):                                      # white straps crossed on the chest
+		for s: float in [-1.0, 1.0]:
+			_loft(t, [[Vector3(0.15 * s, 1.40, -0.112), Vector3(0.024, 0.01, 0), Vector3(0, 0, -0.012), u["cross"]], [Vector3(0.0, 1.24, -0.150), Vector3(0.024, 0.01, 0), Vector3(0, 0, -0.012), u["cross"]], [Vector3(-0.15 * s, 1.04, -0.132), Vector3(0.024, 0.01, 0), Vector3(0, 0, -0.012), u["cross"]]], 6)
+	if u.has("cuff"):                                       # the facings down the front
+		_loft(t, [_y(1.12, 0.05, 0.02, u["cuff"], 0, -0.130), _y(1.40, 0.075, 0.02, u["cuff"], 0, -0.112)], 6)
+	if u.get("plate", false):                               # the hussar's breastplate: steel, a brass edge and a brass cross
+		_loft(t, [_y(1.04, 0.192, 0.150, IRON), _y(1.14, 0.206, 0.166, IRON), _y(1.30, 0.218, 0.164, IRON.lightened(0.08)), _y(1.41, 0.170, 0.118, IRON)], 14, false)
+		_loft(t, [_y(1.02, 0.197, 0.155, Color(0.80, 0.60, 0.22, 0.5)), _y(1.045, 0.197, 0.155, Color(0.80, 0.60, 0.22, 0.5))], 14, false)
+		_loft(t, [_y(1.20, 0.010, 0.008, Color(0.82, 0.62, 0.22, 0.5), 0, -0.172), _y(1.33, 0.010, 0.008, Color(0.82, 0.62, 0.22, 0.5), 0, -0.160)], 6)
+		_loft(t, [_y(1.275, 0.042, 0.008, Color(0.82, 0.62, 0.22, 0.5), 0, -0.168), _y(1.292, 0.042, 0.008, Color(0.82, 0.62, 0.22, 0.5), 0, -0.166)], 6)
+	if u.has("cloak"):
+		var cl: Color = u["cloak"]
+		_loft(t, [_y(0.42, 0.29, 0.09, cl.darkened(0.1), 0, 0.20), _y(0.9, 0.25, 0.07, cl, 0, 0.17), _y(1.36, 0.22, 0.07, cl, 0, 0.09), _y(1.46, 0.12, 0.06, FUR, 0, 0.03)], 12)
+	if k in ["bolshevik", "soviet", "wehr", "freikorps", "legion"]:             # a collar, and a roll over the shoulder for the Reds
+		_loft(t, [_y(1.42, 0.092, 0.080, coat.darkened(0.1)), _y(1.475, 0.078, 0.072, coat.darkened(0.1))], 12, false)
+
+
+## The band on the left arm: white over red
+static func _uni_band(ar: SurfaceTool) -> void:
+	_loft(ar, [_y(-0.17, 0.066, 0.070, Color(0.90, 0.90, 0.87)), _y(-0.205, 0.064, 0.068, Color(0.90, 0.90, 0.87))], 10, false)
+	_loft(ar, [_y(-0.206, 0.064, 0.068, Color(0.74, 0.07, 0.10)), _y(-0.245, 0.062, 0.066, Color(0.74, 0.07, 0.10))], 10, false)
+
+
+static func _uni_hat(h: SurfaceTool, k: String, coat: Color, hair: Color) -> void:
+	var u: Dictionary = UNI[k]
+	var white := Color(0.90, 0.88, 0.82)
+	if u.get("beard", false):
+		var bc := Color(0.10, 0.08, 0.07)
+		_loft(h, [_y(0.100, 0.076, 0.050, bc, 0, -0.050), _y(0.055, 0.068, 0.053, bc, 0, -0.048), _y(0.010, 0.040, 0.032, bc, 0, -0.062), _y(-0.015, 0.012, 0.012, bc, 0, -0.066)], 10)
+	if u.get("tash", false):
+		for s: float in [-1.0, 1.0]:
+			_loft(h, [[Vector3(0.004 * s, 0.104, -0.108), Vector3(0, 0.007, 0), Vector3(0, 0, -0.006), hair], [Vector3(0.048 * s, 0.092, -0.092), Vector3(0, 0.004, 0), Vector3(0, 0, -0.004), hair]], 5)
+	match u["hat"]:
+		"bork":                                          # the janissaries' tall white felt, folded down behind
+			_loft(h, [_y(0.175, 0.104, 0.114, Color(0.80, 0.62, 0.22)), _y(0.215, 0.106, 0.116, Color(0.80, 0.62, 0.22)), _y(0.22, 0.100, 0.110, white), _y(0.46, 0.088, 0.092, white, 0, 0.01), _y(0.50, 0.070, 0.070, white, 0, 0.05)], 14)
+			_loft(h, [_y(0.49, 0.085, 0.030, white, 0, 0.07), _y(0.30, 0.092, 0.020, white, 0, 0.145), _y(0.10, 0.096, 0.016, white, 0, 0.155)], 10)
+		"turban":
+			var c := white if not u.get("plume", false) else Color(0.94, 0.92, 0.88)
+			_loft(h, [_y(0.165, 0.108, 0.118, c.darkened(0.06)), _y(0.205, 0.142, 0.150, c), _y(0.255, 0.146, 0.154, c.darkened(0.04)), _y(0.300, 0.118, 0.126, c), _y(0.325, 0.070, 0.074, Color(0.62, 0.12, 0.12)), _y(0.375, 0.020, 0.022, Color(0.62, 0.12, 0.12))], 14)
+			if u.get("plume", false):
+				_loft(h, [_y(0.24, 0.018, 0.012, Color(0.84, 0.66, 0.22), 0, -0.150), _y(0.46, 0.028, 0.010, Color(0.92, 0.92, 0.90), 0, -0.110), _y(0.56, 0.006, 0.006, Color(0.92, 0.92, 0.90), 0, -0.05)], 6)
+		"szyszak":                                       # the lobster-tail helmet: a ridged bowl, a peak, the tail down the neck
+			_loft(h, [_y(0.170, 0.106, 0.118, IRON), _y(0.225, 0.104, 0.116, IRON.lightened(0.06)), _y(0.290, 0.070, 0.080, IRON), _y(0.325, 0.020, 0.022, Color(0.80, 0.60, 0.22, 0.5)), _y(0.365, 0.006, 0.006, Color(0.80, 0.60, 0.22, 0.5))], 14)
+			_loft(h, [[Vector3(0, 0.190, -0.105), Vector3(0.095, 0, 0), Vector3(0, 0.006, 0.01), IRON], [Vector3(0, 0.180, -0.170), Vector3(0.060, 0, 0), Vector3(0, 0.005, 0.01), IRON]], 8)
+			for i in 4:
+				_loft(h, [_y(0.15 - i * 0.045, 0.098 + i * 0.008, 0.030, IRON.darkened(0.05 * float(i % 2)), 0, 0.100 + i * 0.010), _y(0.105 - i * 0.045, 0.102 + i * 0.008, 0.030, IRON.darkened(0.12), 0, 0.106 + i * 0.010)], 10)
+		"mitre":                                         # a grenadier's cap with a brass front
+			_loft(h, [_y(0.170, 0.104, 0.114, Color(0.62, 0.12, 0.12)), _y(0.225, 0.104, 0.114, Color(0.62, 0.12, 0.12)), _y(0.36, 0.062, 0.066, Color(0.13, 0.27, 0.17)), _y(0.46, 0.012, 0.014, white)], 12)
+			_loft(h, [[Vector3(0, 0.18, -0.118), Vector3(0.092, 0, 0), Vector3(0, 0, -0.008), Color(0.82, 0.64, 0.26, 0.5)], [Vector3(0, 0.34, -0.092), Vector3(0.066, 0, 0), Vector3(0, 0, -0.008), Color(0.82, 0.64, 0.26, 0.5)], [Vector3(0, 0.46, -0.048), Vector3(0.012, 0, 0), Vector3(0, 0, -0.008), Color(0.82, 0.64, 0.26, 0.5)]], 8)
+		"tricorne":
+			var b := Color(0.07, 0.07, 0.08)
+			_loft(h, [_y(0.195, 0.104, 0.114, b), _y(0.270, 0.088, 0.096, b), _y(0.290, 0.020, 0.022, b)], 12)
+			for i in 3:
+				var a := -PI / 2 + TAU * i / 3.0 + PI
+				var d := Vector3(cos(a), 0, sin(a))
+				var side := Vector3(-d.z, 0, d.x)
+				_loft(h, [[d * 0.095 + Vector3.UP * 0.20, side * 0.150, d * 0.012, b], [d * 0.120 + Vector3.UP * 0.285, side * 0.120, d * 0.010, white]], 6)
+		"krakuska":                                      # the four-cornered red cap with a lambskin band and a peacock feather
+			_loft(h, [_y(0.175, 0.108, 0.118, Color(0.14, 0.12, 0.11)), _y(0.225, 0.110, 0.120, Color(0.16, 0.14, 0.12))], 14)
+			_loft(h, [_y(0.225, 0.110, 0.120, Color(0.70, 0.08, 0.10)), _y(0.290, 0.150, 0.150, Color(0.70, 0.08, 0.10)), _y(0.305, 0.010, 0.010, Color(0.62, 0.07, 0.09))], 4)
+			_loft(h, [_y(0.24, 0.008, 0.006, Color(0.14, 0.36, 0.30), 0.095, -0.03), _y(0.42, 0.024, 0.006, Color(0.12, 0.42, 0.40), 0.12, 0.01), _y(0.46, 0.004, 0.004, Color(0.2, 0.3, 0.5), 0.12, 0.02)], 6)
+		"budenovka":                                     # the pointed cloth helmet
+			_loft(h, [_y(0.160, 0.104, 0.114, coat), _y(0.230, 0.098, 0.108, coat), _y(0.310, 0.052, 0.058, coat), _y(0.385, 0.012, 0.012, coat.lightened(0.05))], 12)
+			_loft(h, [_y(0.15, 0.102, 0.040, coat.darkened(0.08), 0, 0.06), _y(0.02, 0.092, 0.040, coat.darkened(0.08), 0, 0.075)], 10)
+			_loft(h, [[Vector3(0, 0.215, -0.108), Vector3(0.026, 0, 0), Vector3(0, 0.026, 0), Color(0.66, 0.06, 0.06)], [Vector3(0, 0.215, -0.113), Vector3(0.018, 0, 0), Vector3(0, 0.018, 0), Color(0.66, 0.06, 0.06)]], 5)
+		"rogatywka":                                     # the Polish four-cornered cap, with the eagle and a peak
+			_loft(h, [_y(0.185, 0.100, 0.112, coat.darkened(0.08)), _y(0.225, 0.102, 0.114, coat.darkened(0.08))], 14)
+			_loft(h, [_y(0.225, 0.110, 0.118, coat), _y(0.285, 0.140, 0.140, coat), _y(0.298, 0.010, 0.010, coat.darkened(0.05))], 4)
+			_loft(h, [[Vector3(0, 0.190, -0.098), Vector3(0.076, 0, 0), Vector3(0, 0.005, 0.01), Color(0.10, 0.08, 0.06)], [Vector3(0, 0.168, -0.158), Vector3(0.054, 0, 0), Vector3(0, 0.004, 0.01), Color(0.10, 0.08, 0.06)]], 8)
+			_loft(h, [[Vector3(0, 0.236, -0.116), Vector3(0.017, 0, 0), Vector3(0, 0.017, 0), Color(0.86, 0.86, 0.84, 0.5)], [Vector3(0, 0.236, -0.120), Vector3(0.012, 0, 0), Vector3(0, 0.012, 0), Color(0.86, 0.86, 0.84, 0.5)]], 6)
+		"stahl":                                         # a steel helmet, flared over the ears and neck
+			var g := Color(0.22, 0.25, 0.22, 0.5)
+			_loft(h, [_y(0.105, 0.128, 0.140, g, 0, 0.014), _y(0.165, 0.112, 0.124, g, 0, 0.006), _y(0.240, 0.104, 0.116, g), _y(0.295, 0.078, 0.088, g), _y(0.325, 0.030, 0.034, g), _y(0.332, 0.004, 0.004, g)], 16)
+			_loft(h, [[Vector3(0, 0.180, -0.112), Vector3(0.092, 0, 0), Vector3(0, 0.006, 0.01), g], [Vector3(0, 0.168, -0.146), Vector3(0.070, 0, 0), Vector3(0, 0.005, 0.01), g]], 8)
+		"pot":                                           # a plain round one
+			var g := Color(0.26, 0.29, 0.20, 0.5)
+			_loft(h, [_y(0.150, 0.118, 0.130, g), _y(0.215, 0.110, 0.122, g), _y(0.285, 0.082, 0.092, g), _y(0.322, 0.030, 0.034, g), _y(0.330, 0.004, 0.004, g)], 16)
+		"cap":                                           # a flat cloth cap
+			var c := coat.darkened(0.30)
+			_loft(h, [_y(0.195, 0.100, 0.112, c), _y(0.235, 0.122, 0.136, c, 0, -0.008), _y(0.272, 0.096, 0.108, c, 0, -0.004), _y(0.282, 0.010, 0.012, c)], 12)
+			_loft(h, [[Vector3(0, 0.200, -0.100), Vector3(0.078, 0, 0), Vector3(0, 0.005, 0.01), c.darkened(0.1)], [Vector3(0, 0.186, -0.150), Vector3(0.056, 0, 0), Vector3(0, 0.004, 0.01), c.darkened(0.1)]], 8)
+		"riot":                                          # a white riot helmet, its visor down
+			_loft(h, [_y(0.090, 0.112, 0.122, white, 0, 0.012), _y(0.170, 0.118, 0.128, white), _y(0.250, 0.108, 0.118, white), _y(0.310, 0.070, 0.078, white), _y(0.335, 0.006, 0.006, white)], 16)
+			_loft(h, [[Vector3(0, 0.215, -0.125), Vector3(0.086, 0, 0), Vector3(0, 0, -0.012), Color(0.16, 0.18, 0.22, 0.5)], [Vector3(0, 0.080, -0.132), Vector3(0.080, 0, 0), Vector3(0, 0, -0.012), Color(0.16, 0.18, 0.22, 0.5)]], 8)
+		"hard":                                          # a miner's or a builder's helmet
+			var c: Color = [Color(0.86, 0.70, 0.18), Color(0.86, 0.86, 0.84), Color(0.72, 0.20, 0.12)][absi(hash(coat)) % 3]
+			_loft(h, [_y(0.180, 0.128, 0.142, c), _y(0.200, 0.112, 0.124, c), _y(0.265, 0.096, 0.106, c), _y(0.310, 0.050, 0.056, c), _y(0.322, 0.006, 0.006, c)], 14)
+
+
+## The winged hussars' wings: two bent wooden frames rising from the back, set with eagle feathers
+func _back_wings() -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.50, 0.12, 0.12)
+	var fe := StandardMaterial3D.new()
+	fe.albedo_color = Color(0.93, 0.92, 0.88)
+	fe.roughness = 0.85
+	fe.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for s: float in [-1.0, 1.0]:
+		var p := Vector3(0.11 * s, 1.05, 0.16)
+		var a := 0.0
+		for i in 9:
+			var d := Vector3(0.03 * s, cos(a), -sin(a) * 0.9 + 0.12).normalized()
+			var b := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.025, 0.155, 0.035)
+			bm.material = wood
+			b.mesh = bm
+			b.position = p + d * 0.07
+			b.rotation.x = -a + 0.1
+			_body.add_child(b)
+			if i > 1:
+				var f := MeshInstance3D.new()
+				var fm := BoxMesh.new()
+				fm.size = Vector3(0.012, 0.075, 0.34)
+				fm.material = fe
+				f.mesh = fm
+				f.position = p + Vector3(0.012 * s, 0.05, 0.19)
+				f.rotation.x = 0.35 - a * 0.75
+				_body.add_child(f)
+			p += d * 0.145
+			a += 0.0 if i < 4 else 0.24
+
+
+# ------------------------------------------------------------------ machines of 1794 to 1981, made of boxes and wheels
+static func machine(k: String) -> Node3D:
+	if not _made.has(k):
+		var st := _new()
+		var dk := Color(0.06, 0.06, 0.07)
+		var bx := func(o: Vector3, s: Vector3, c: Color, turn := Vector3.ZERO) -> void:
+			var a := BoxMesh.new()
+			a.size = s
+			_paint_in(st, a, c, Transform3D(Basis.from_euler(turn), o))
+		var wheel := func(o: Vector3, r: float, w: float, c: Color) -> void:
+			var a := CylinderMesh.new()
+			a.top_radius = r
+			a.bottom_radius = r
+			a.height = w
+			a.radial_segments = 14
+			_paint_in(st, a, c, Transform3D(Basis(Vector3.BACK, PI / 2), o))
+		var tube := func(o: Vector3, r: float, l: float, c: Color, up := 0.0) -> void:
+			var a := CylinderMesh.new()
+			a.top_radius = r
+			a.bottom_radius = r * 1.15
+			a.height = l
+			a.radial_segments = 12
+			_paint_in(st, a, c, Transform3D(Basis(Vector3.RIGHT, -PI / 2 + up), o))
+		match k:
+			"armcar":                                      # 1920: a lorry with boiler plate all round it and a turret
+				var g := Color(0.36, 0.38, 0.30, 0.5)
+				bx.call(Vector3(0, 1.10, 0.5), Vector3(1.9, 1.3, 3.0), g)
+				bx.call(Vector3(0, 0.95, -1.65), Vector3(1.3, 0.85, 1.4), g.darkened(0.05))
+				bx.call(Vector3(0, 1.55, -1.02), Vector3(1.5, 0.14, 0.06), dk)
+				var tw := CylinderMesh.new()
+				tw.top_radius = 0.62
+				tw.bottom_radius = 0.70
+				tw.height = 0.65
+				_paint_in(st, tw, g.darkened(0.08), Transform3D(Basis(), Vector3(0, 2.05, 0.5)))
+				tube.call(Vector3(0, 2.05, -0.45), 0.06, 1.0, dk)
+				for x: float in [-0.86, 0.86]:
+					for z: float in [-1.75, 1.35]:
+						wheel.call(Vector3(x, 0.45, z), 0.45, 0.20, dk)
+				bx.call(Vector3(0, 1.35, -0.98), Vector3(1.6, 0.8, 0.05), Color(0.62, 0.10, 0.08))
+			"tank":                                        # 1945
+				var g := Color(0.24, 0.29, 0.20, 0.5)
+				bx.call(Vector3(0, 1.0, 0), Vector3(1.9, 0.75, 5.0), g)
+				bx.call(Vector3(0, 1.0, -2.5), Vector3(1.9, 0.62, 0.9), g, Vector3(0.75, 0, 0))
+				bx.call(Vector3(0, 1.72, -0.35), Vector3(1.5, 0.68, 2.0), g.darkened(0.05))
+				tube.call(Vector3(0, 1.78, -2.5), 0.075, 2.9, g.darkened(0.15))
+				for x: float in [-1.15, 1.15]:
+					bx.call(Vector3(x, 0.52, 0), Vector3(0.48, 0.95, 5.2), dk)
+					for i in 5:
+						wheel.call(Vector3(x * 1.02, 0.46, -1.9 + i * 0.95), 0.42, 0.50, g.darkened(0.2))
+			"hydrant":                                     # 1981: the riot police's water cannon
+				var g := Color(0.30, 0.36, 0.46, 0.5)
+				bx.call(Vector3(0, 1.75, 0.7), Vector3(2.2, 1.6, 4.0), g)
+				bx.call(Vector3(0, 1.55, -2.0), Vector3(2.15, 1.3, 1.3), g.lightened(0.05))
+				bx.call(Vector3(0, 1.85, -2.67), Vector3(1.9, 0.55, 0.05), dk)
+				bx.call(Vector3(0, 1.05, 0.7), Vector3(2.22, 0.22, 4.02), Color(0.86, 0.86, 0.84))
+				bx.call(Vector3(0, 2.75, -0.2), Vector3(0.9, 0.35, 0.9), g.darkened(0.1))
+				tube.call(Vector3(0, 2.85, -1.0), 0.07, 1.2, dk, 0.1)
+				bx.call(Vector3(0, 2.32, -2.0), Vector3(1.4, 0.14, 0.24), Color(0.12, 0.22, 0.62))
+				bx.call(Vector3(0, 0.75, -2.75), Vector3(2.3, 0.5, 0.12), dk)
+				for x: float in [-0.95, 0.95]:
+					for z: float in [-1.9, 0.6, 1.9]:
+						wheel.call(Vector3(x, 0.52, z), 0.52, 0.32, dk)
+			_:                                             # a bronze field gun on its carriage
+				var wd := Color(0.34, 0.42, 0.34)
+				tube.call(Vector3(0, 1.02, -0.7), 0.12, 1.9, Color(0.62, 0.48, 0.24, 0.5), 0.06)
+				bx.call(Vector3(0, 0.62, 0.9), Vector3(0.34, 0.24, 2.6), wd, Vector3(0.22, 0, 0))
+				bx.call(Vector3(0, 0.78, -0.35), Vector3(1.5, 0.16, 0.16), wd.darkened(0.2))
+				for x: float in [-0.75, 0.75]:
+					wheel.call(Vector3(x, 0.68, -0.35), 0.68, 0.09, Color(0.30, 0.22, 0.14))
+					wheel.call(Vector3(x * 1.04, 0.68, -0.35), 0.14, 0.14, Color(0.18, 0.16, 0.14))
+				for i in 5:
+					var a := SphereMesh.new()
+					a.radius = 0.11
+					a.height = 0.22
+					_paint_in(st, a, dk, Transform3D(Basis(), Vector3(1.4 + 0.22 * float(i % 3), 0.11 + 0.18 * float(i / 3), 0.6)))
+		_made[k] = _done(st)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _made[k]
+	mi.visibility_range_end = 420.0
+	mi.material_override = paint()
+	return mi
+
+
+static func _paint_in(st: SurfaceTool, mesh: PrimitiveMesh, c: Color, at: Transform3D) -> void:
+	var arr := mesh.get_mesh_arrays()
+	var cols := PackedColorArray()
+	cols.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	cols.fill(c)
+	arr[Mesh.ARRAY_COLOR] = cols
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	st.append_from(m, 0, at)

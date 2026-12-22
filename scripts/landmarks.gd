@@ -18,8 +18,9 @@ var roof := TILE                  # (snow in 1241)
 func build() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
-	if town.year == 1241:                 # only the castle's own old parts
-		roof = Color(0.80, 0.83, 0.88)
+	if town.old_book in ["1241", "1700"]:  # only the castle's own old parts
+		if town.year == 1241:
+			roof = Color(0.80, 0.83, 0.88)
 		_gatehouse()
 		_wall_walk()
 		_west_wall()

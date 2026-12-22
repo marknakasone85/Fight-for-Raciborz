@@ -39,10 +39,44 @@ const KINDS := {
 	"tatar": {"side": 1, "hp": 80, "speed": 7.6, "dmg": 9, "reach": 36.0, "every": 2.6, "how": "bow", "gold": 4},
 	"ataman": {"side": 1, "hp": 700, "speed": 4.2, "dmg": 24, "reach": 2.4, "every": 1.3, "how": "cut", "gold": 40, "armour": 0.3, "wind": 0.5},
 	"hajduk": {"side": 0, "hp": 200, "speed": 3.6, "dmg": 30, "reach": 70.0, "every": 5.0, "how": "gun", "gold": 0, "sound": "musket"},
+	# ---- 1683: the Sultan's army, and the winged hussars
+	"janissary": {"side": 1, "hp": 80, "speed": 3.5, "dmg": 22, "reach": 58.0, "every": 6.5, "how": "gun", "gold": 3, "sound": "musket"},
+	"akinji": {"side": 1, "hp": 85, "speed": 4.1, "dmg": 13, "reach": 2.1, "every": 1.15, "how": "cut", "gold": 3, "wind": 0.5},
+	"sipahi": {"side": 1, "hp": 95, "speed": 8.0, "dmg": 16, "reach": 2.6, "every": 1.6, "how": "stab", "gold": 5},
+	"pasha": {"side": 1, "hp": 650, "speed": 4.0, "dmg": 26, "reach": 2.4, "every": 1.3, "how": "cut", "gold": 50, "armour": 0.35, "wind": 0.5},
+	"hussar": {"side": 0, "hp": 420, "speed": 8.6, "dmg": 95, "reach": 3.6, "every": 1.2, "how": "stab", "gold": 0},
+	# ---- 1794: the Tsarina's grenadiers, the King of Prussia's men, and the scythemen
+	"grenadier": {"side": 1, "hp": 85, "speed": 3.5, "dmg": 22, "reach": 60.0, "every": 6.0, "how": "gun", "gold": 3, "sound": "musket"},
+	"prussian": {"side": 1, "hp": 80, "speed": 3.6, "dmg": 20, "reach": 62.0, "every": 5.2, "how": "gun", "gold": 3, "sound": "musket"},
+	"kosynier": {"side": 0, "hp": 190, "speed": 4.2, "dmg": 48, "reach": 3.1, "every": 1.5, "how": "cut", "gold": 0, "wind": 0.45},
+	# ---- 1920 and 1921
+	"bolshevik": {"side": 1, "hp": 75, "speed": 3.8, "dmg": 11, "reach": 58.0, "every": 2.6, "how": "gun", "gold": 3},
+	"legion": {"side": 0, "hp": 190, "speed": 3.8, "dmg": 26, "reach": 64.0, "every": 2.4, "how": "gun", "gold": 0},
+	"freikorps": {"side": 1, "hp": 80, "speed": 3.8, "dmg": 11, "reach": 60.0, "every": 2.4, "how": "gun", "gold": 3},
+	"insurgent": {"side": 0, "hp": 180, "speed": 3.9, "dmg": 26, "reach": 62.0, "every": 2.4, "how": "gun", "gold": 0},
+	# ---- the Second World War: both armies, and the underground
+	"wehr": {"side": 1, "hp": 85, "speed": 3.9, "dmg": 11, "reach": 60.0, "every": 2.2, "how": "gun", "gold": 4},
+	"soviet": {"side": 1, "hp": 85, "speed": 4.0, "dmg": 10, "reach": 55.0, "every": 2.0, "how": "gun", "gold": 4},
+	"partisan": {"side": 0, "hp": 180, "speed": 4.1, "dmg": 17, "reach": 50.0, "every": 1.3, "how": "gun", "gold": 0},
+	# ---- 1981: the riot police, and the strikers. Nobody dies here: they go down and are dragged away
+	"zomo": {"side": 1, "hp": 75, "speed": 3.7, "dmg": 8, "reach": 1.9, "every": 1.3, "how": "cut", "gold": 2, "wind": 0.55},
+	"striker": {"side": 0, "hp": 170, "speed": 3.8, "dmg": 18, "reach": 1.8, "every": 1.1, "how": "punch", "gold": 0, "wind": 0.35},
+	# ---- wheels and guns
+	"armcar": {"side": 1, "hp": 700, "speed": 5.0, "dmg": 7, "reach": 70.0, "every": 2.8, "how": "mg", "gold": 30, "armour": 0.3},
+	"tank": {"side": 1, "hp": 1100, "speed": 3.2, "dmg": 9, "reach": 75.0, "every": 2.6, "how": "mg", "gold": 50, "armour": 0.12},
+	"hydrant": {"side": 1, "hp": 450, "speed": 3.4, "dmg": 3, "reach": 30.0, "every": 2.4, "how": "mg", "gold": 20, "armour": 0.5, "sound": "splash"},
+	"today": {"side": 0, "hp": 60, "speed": 3.4, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
+	"today_w": {"side": 0, "hp": 60, "speed": 3.3, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
+	"fieldgun": {"side": 1, "hp": 420, "speed": 0.0, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 15, "armour": 0.4},
 }
 const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest",
-	"drone", "robot", "hero", "leader", "ally", "strzyga", "poludnica", "cossack", "musketeer", "tatar", "ataman", "hajduk"]
-const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot"]          # not people
+	"drone", "robot", "hero", "leader", "ally", "strzyga", "poludnica", "cossack", "musketeer", "tatar", "ataman", "hajduk",
+	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w"]
+const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot", "armcar", "tank", "hydrant", "fieldgun"]          # not people
+const WHEELS := ["scout", "armcar", "tank", "hydrant"]                        # they drive, and burn where they stop
+const SOFT := ["zomo", "hydrant", "striker"]                                  # 1981: no blood, nobody blown apart
+const HORSEMEN := ["rider", "sipahi", "hussar"]                               # they ride through you, turn, and come again
+const QUIET := ["soldier", "scout", "wehr", "soviet", "freikorps", "bolshevik", "zomo", "armcar", "tank", "hydrant", "fieldgun", "grenadier", "prussian"]
 const FLIES := 14.0                # how high a drone keeps
 
 var level: Node
@@ -106,15 +140,16 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	if k == "robot":
 		folk._body.visible = false
 		folk.add_child(Folk.robot())
-	if k == "scout":
+	if k in WHEELS or k == "fieldgun":
 		folk._body.visible = false
-		folk.add_child(Folk.scout_car())
-		Sfx.burn(self, "engine", 110.0, -1.0)
+		folk.add_child(Folk.scout_car() if k == "scout" else Folk.machine(k))
+		if k in WHEELS:
+			Sfx.burn(self, "engine", 110.0, -1.0)
 	add_child(folk)
 	var cs := CollisionShape3D.new()
 	var c := CapsuleShape3D.new()
-	c.radius = 0.62 if folk.riding else (1.05 if k in ["scout", "robot"] else (0.7 if k == "drone" else 0.38))
-	c.height = 2.35 if folk.riding else (2.2 if k == "scout" else (3.2 if k == "robot" else (1.4 if k == "drone" else 1.85)))
+	c.radius = 0.62 if folk.riding else (1.05 if k in WHEELS or k in ["robot", "fieldgun"] else (0.7 if k == "drone" else 0.38))
+	c.height = 2.35 if folk.riding else (2.2 if k in WHEELS else (3.2 if k == "robot" else (1.4 if k == "drone" else 1.85)))
 	cs.shape = c
 	cs.position.y = c.height * 0.5
 	add_child(cs)
@@ -128,7 +163,7 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 
 
 func heart() -> Vector3:
-	if kind in ["ram", "scout"]:
+	if kind in WHEELS or kind in ["ram", "fieldgun"]:
 		return global_position + Vector3.UP * 1.3
 	if kind == "robot":
 		return global_position + Vector3.UP * 2.0
@@ -140,13 +175,13 @@ func heart() -> Vector3:
 ## Somebody on this computer has hit them: the host decides
 func hit(arm: int, from: Vector3, at := Vector3.ZERO) -> void:
 	if not down:
-		var head_y: float = 2.05 if folk.riding else (2.6 if kind == "robot" else (99.0 if kind in ["drone", "scout"] else 1.48))
+		var head_y: float = 2.05 if folk.riding else (2.6 if kind == "robot" else (99.0 if kind in WHEELS or kind in ["drone", "fieldgun"] else 1.48))
 		level.strike(id, arm, from, at != Vector3.ZERO and at.y > global_position.y + head_y)
 
 
 ## Where a gun's shot comes from
 func muzzle() -> Vector3:
-	if kind == "scout":
+	if kind in WHEELS:
 		return global_position + Vector3.UP * 2.35 + global_basis * Vector3(0, 0, -1.3)
 	if kind in ["robot", "drone"]:
 		return heart() + global_basis * Vector3(0, -0.2, -0.9)
@@ -159,7 +194,7 @@ func fall(dir: Vector3) -> void:
 	down = true
 	collision_layer = 0
 	remove_from_group("target")
-	if kind in ["scout", "robot"]:        # it burns where it stops
+	if kind in WHEELS or kind in ["robot", "fieldgun"]:        # it burns where it stops
 		level.wreck(self)
 		return
 	if kind == "drone":                   # it falls out of the sky
@@ -203,7 +238,7 @@ func _process(dt: float) -> void:
 		_voice = randf_range(5.0, 14.0)
 		if kind == "utopek":
 			level.sound("groan", heart())
-		elif d["side"] == 1 and speed_now > 1.0 and not kind in ["soldier", "scout"]:          # (today's soldiers keep quiet)
+		elif d["side"] == 1 and speed_now > 1.0 and not kind in QUIET:          # (today's soldiers keep quiet)
 			level.sound("shout", heart())
 	if folk.riding and speed_now > 3.0:
 		_hoof -= dt
@@ -276,12 +311,12 @@ func think(dt: float) -> void:
 	if d["side"] == 1 and level.gate_between(global_position, to) and not (gun and _flat(to) < float(d["reach"]) * 0.8 and level.sees(heart(), to + Vector3.UP * 1.5)):
 		_at_gate(dt)
 		return
-	if kind == "rider" and _charge(to, dt):
+	if kind in HORSEMEN and _charge(to, dt):
 		return
 	var far := _flat(to)
 	var reach: float = d["reach"]
 	var shoots: bool = d["how"] in ["bow", "gun", "mg"]
-	if shoots and far < (6.0 if kind != "scout" else 22.0) and d["side"] == 1 and level.paths.open(global_position + (global_position - to).normalized() * 1.5):
+	if shoots and far < (6.0 if not kind in WHEELS else (0.0 if kind == "hydrant" else 22.0)) and d["side"] == 1 and level.paths.open(global_position + (global_position - to).normalized() * 1.5):
 		_go(global_position + (global_position - to).normalized() * 4.0, d["speed"], dt)          # archers back off
 		_turn(to - global_position, dt, 6.0)
 		return
@@ -391,7 +426,7 @@ func _burst(key: int, n: int) -> void:
 
 ## Knocked back a little by a blow, and put off their stroke
 func stagger(dir: Vector3, k: float) -> void:
-	if kind in ["heavy", "ram", "chief", "scout", "robot", "drone", "hero", "leader", "ataman"] or folk.riding:
+	if kind in MACHINES or kind in ["heavy", "chief", "hero", "leader", "ataman", "pasha"] or folk.riding:
 		return
 	var away := Vector3(dir.x, 0, dir.z).normalized()
 	_move(away * 0.55 * k)
@@ -446,7 +481,7 @@ func _at_gate(dt: float) -> void:
 			target = level.on_the_wall()
 			if target != 0:
 				_begin(0.75)
-			elif kind == "scout":                       # or into the barricade
+			elif kind in WHEELS:                       # or into the barricade
 				level.acted(id, "mg")
 				level.hit_gate(float(d["dmg"]) * 5.0)
 			return

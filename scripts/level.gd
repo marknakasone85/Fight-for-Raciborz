@@ -450,8 +450,9 @@ func eat() -> void:
 func offer() -> Array:
 	if down:
 		return []
-	if view["party"]:                     # (only what the level has for the end)
-		return _offer(Vector2(town.walker.global_position.x, town.walker.global_position.z))
+	if view["party"]:                     # (only what the level has for the end, and the way on)
+		var last := _offer(Vector2(town.walker.global_position.x, town.walker.global_position.z))
+		return ["next", "F   On to the next phase"] if last.is_empty() and next_level() != "" and _host() and not cut.playing else last
 	var p := Vector2(town.walker.global_position.x, town.walker.global_position.z)
 	var s: int = view["stage"]
 	if town.walker.ride != "":
@@ -494,6 +495,9 @@ func interact() -> void:
 		else:
 			_c_mount.rpc_id(1, int(o[0].substr(6)))
 		return
+	if o[0] == "next":
+		_go_on()
+		return
 	if o[0].begins_with("shop:"):
 		shop = o[0].substr(5)
 		if _said != shop:
@@ -503,6 +507,29 @@ func interact() -> void:
 		_use(1, o[0])
 	else:
 		_c_use_thing.rpc_id(1, o[0])
+
+
+## The whole story, phase by phase
+const STORY := ["fall", "allotment", "1241", "1648", "1683", "1794", "1920", "1921", "1945", "1981", "pocket"]
+func next_level() -> String:
+	var i := STORY.find(NAME)
+	return STORY[i + 1] if i >= 0 and i + 1 < STORY.size() else ""
+
+
+## Everybody goes on to the next phase together
+func _go_on() -> void:
+	var c: Dictionary = Net.cfg.duplicate()
+	c["level"] = next_level()
+	c["year"] = town.LEVELS[next_level()][0]
+	c["stage"] = 1
+	Profile.reached(next_level(), 1)
+	Settings.args.erase("level")               # (started from the command line: the rest of the story isn't)
+	Settings.args.erase("stage")
+	Settings.args.erase("year")
+	if Net.is_online():
+		Net.start_game(c)
+	else:
+		Net.start_offline(c)
 
 
 func number(n: int) -> void:
@@ -551,9 +578,9 @@ func strike(id: int, arm: int, from: Vector3, head: bool) -> void:
 		var f: Fighter = fighters[id]
 		var iron: bool = f.d.has("armour") and arm >= 0 and not Arms.LIST[arm].has("pierce")
 		sound("clang" if iron else "hit", f.heart())
-		if not f.kind in Fighter.MACHINES and f.kind != "utopek":
+		if not f.kind in Fighter.MACHINES and not f.kind in Fighter.SOFT and f.kind != "utopek":
 			bleed(f.heart(), f.global_position - town.walker.global_position, 10)
-		puff(f.heart(), Color(0.2, 0.2, 0.2) if f.kind in ["soldier", "scout"] else (Folk.DEEL[absi(id) % 5] if f.d["side"] == 1 and f.kind != "utopek" else Color(0.45, 0.50, 0.42)), 9)
+		puff(f.heart(), Color(0.2, 0.2, 0.2) if f.kind in Fighter.QUIET else (Folk.DEEL[absi(id) % 5] if f.d["side"] == 1 and f.kind != "utopek" else Color(0.45, 0.50, 0.42)), 9)
 		screen.hit(false)
 		Sfx.near("tick")
 		_struck[id] = Time.get_ticks_msec()
@@ -632,7 +659,7 @@ func choose(f: Fighter) -> int:
 		var o: Fighter = fighters[id]
 		if o.down or o.d["side"] == f.d["side"] or o.kind in ["ram", "horse", "cart"]:
 			continue
-		if f.kind in ["soldier", "scout"] and o.d["how"] == "":          # (today's soldiers have orders: they don't shoot at people walking away)
+		if f.kind in Fighter.QUIET and o.d["how"] == "":          # (today's soldiers have orders: they don't shoot at people walking away)
 			continue
 		if f.kind == "hero" and o.kind == "drone":          # (his fists don't reach the sky)
 			continue
@@ -868,6 +895,8 @@ func _strike(who: int, id: int, arm: int, from: Vector3, head: bool) -> void:
 		return
 	var w: Dictionary = Arms.LIST[arm]
 	var dmg := float(w["dmg"])
+	if w["id"] == "kopia" and _riders.get(who, "") == "horse":          # the hussar's lance, at the gallop: what it was made for
+		dmg *= 2.5
 	if arm == 9 and _riders.get(who, "") == "horse":          # a spear from horseback, at the gallop
 		dmg *= 1.6
 	if head:
@@ -918,7 +947,7 @@ func _take(id: int, dmg: float, dir: Vector3, who: int) -> void:
 	if f.kind == "chief":
 		_step = 50
 		_t = 0.0
-	if f.kind in ["rider", "tatar"] and randf() < 0.75:          # the horse runs a little way, and stands
+	if f.kind in ["rider", "tatar", "sipahi"] and randf() < 0.75:          # the horse runs a little way, and stands
 		var h := _make(_new_id(), "horse", paths.place(paths.nearest(f.global_position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)))), false)
 		h.yaw = f.yaw
 
@@ -938,7 +967,7 @@ func boom(at: Vector3, dmg: float, far: float) -> void:
 			else:
 				_s_hurt.rpc_id(k, h, at, "blast")
 	for id: int in fighters.keys():
-		if fighters.has(id) and not fighters[id].down and fighters[id].kind != "scout" and fighters[id].global_position.distance_to(at) < far * 0.7:
+		if fighters.has(id) and not fighters[id].down and not fighters[id].kind in Fighter.WHEELS and fighters[id].global_position.distance_to(at) < far * 0.7:
 			_take(id, dmg, at.direction_to(fighters[id].global_position), 0)
 
 
@@ -1097,7 +1126,7 @@ func _fell(id: int, dir: Vector3) -> void:
 	if fighters.has(id):
 		var f: Fighter = fighters[id]
 		puff(f.global_position + Vector3.UP * 0.2, Color(0.82, 0.85, 0.90), 14)
-		if not f.kind in Fighter.MACHINES and f.kind != "utopek":
+		if not f.kind in Fighter.MACHINES and not f.kind in Fighter.SOFT and f.kind != "utopek":
 			bleed(f.heart(), dir, 26)
 			_pool(f.global_position + dir.normalized() * 0.8, randf_range(0.5, 0.8))
 			if Time.get_ticks_msec() - int(_blasted.get(id, -99999)) < 700 and blood:
@@ -1506,7 +1535,7 @@ func set_trap() -> void:
 	var w: CharacterBody3D = town.walker
 	var fwd := -w.global_basis.z
 	var at := w.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * 2.4
-	if trap_pick == "pitch":                  # thrown where you're looking, up to 15 m
+	if trap_pick in ["pitch", "grenade"]:     # thrown where you're looking, up to 15 m
 		var c: Camera3D = w.cam
 		var hit := town.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(c.global_position, c.global_position - c.global_basis.z * 15.0, 1, [w.get_rid()]))
 		at = hit["position"] if not hit.is_empty() else w.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * 9.0
@@ -1566,7 +1595,7 @@ func _tick_traps(dt: float) -> void:
 					if Vector2(f.global_position.x - at.x, f.global_position.z - at.z).length() < 2.0:
 						q["hit"][fid] = true
 						f.slow = 4.0
-						_take(fid, 75.0 if f.kind in ["rider", "tatar"] else 20.0, Vector3.UP, int(q["who"]))
+						_take(fid, 75.0 if f.kind in ["rider", "tatar", "sipahi"] else 20.0, Vector3.UP, int(q["who"]))
 			"fence":
 				var e: Array = _fence_ends(at, q["yaw"])
 				for fid: int in fighters:
@@ -1576,6 +1605,15 @@ func _tick_traps(dt: float) -> void:
 						if c.distance_to(f.global_position) < 1.5:
 							q["hp"] = float(q["hp"]) - 14.0 * dt
 				gone = float(q["hp"]) <= 0.0
+			"grenade":
+				gone = q["t"] > 1.5
+				if gone:
+					for fid: int in fighters.keys():           # (whoever threw it gets the gold; a direct hit stops wheels too)
+						var f: Fighter = fighters.get(fid)
+						if f != null and not f.down and f.d["side"] == 1 and f.global_position.distance_to(at) < 5.5:
+							_blasted[fid] = Time.get_ticks_msec()
+							_take(fid, 420.0 if f.kind in Fighter.WHEELS or f.kind == "fieldgun" else 150.0 * (1.15 - f.global_position.distance_to(at) / 7.0), at.direction_to(f.global_position), int(q["who"]))
+					boom(at, 45.0, 5.0)
 			"pitch":
 				gone = q["t"] > 10.5
 				q["tick"] = float(q["tick"]) + dt
@@ -1665,6 +1703,20 @@ func _show_trap(id: int, kind: String, at: Vector3, yaw: float, from: Vector3) -
 			cs.position.y = 0.6
 			body.add_child(cs)
 			n.add_child(body)
+		"grenade":                          # thrown; it lies there a moment
+			var g_ := MeshInstance3D.new()
+			var cy := CylinderMesh.new()
+			cy.top_radius = 0.045
+			cy.bottom_radius = 0.045
+			cy.height = 0.13
+			cy.material = town._paintbox(Color(0.24, 0.26, 0.20), 0.6, 0.3)
+			g_.mesh = cy
+			n.add_child(g_)
+			var up := (from + at) * 0.5 + Vector3.UP * 3.0
+			var fly := g_.create_tween()
+			fly.tween_method(func(k: float) -> void:
+				g_.global_position = from.lerp(up, k).lerp(up.lerp(at + Vector3.UP * 0.06, k), k)
+				g_.rotation.x = k * 14.0, 0.0, 1.0, 0.7)
 		"pitch":                            # a pot, thrown, and fire where it breaks
 			var pot := MeshInstance3D.new()
 			var sp := SphereMesh.new()

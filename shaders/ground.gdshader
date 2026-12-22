@@ -9,6 +9,7 @@ uniform float half_size = 1200.0;
 uniform float river = 3.0;
 uniform float snow = 0.0;          // the season (scripts/town.gd set_season): snow lying, and grass gone dry
 uniform float dry = 0.0;
+uniform float old_streets = 0.0;   // before asphalt (1920 to 1945): stone setts instead
 varying vec3 wp;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -26,6 +27,8 @@ void fragment() {
 	vec2 uv = wp.xz / (half_size * 2.0) + 0.5;
 	vec2 wob = (texture(noise_tex, wp.xz * 0.23).rg - 0.5) * 0.00005;
 	vec3 a = texture(pic0, uv + wob).rgb, b = texture(pic1, uv + wob).rgb, c = texture(pic2, uv + wob).rgb;
+	a.g = max(a.g, a.r * old_streets);
+	a.r *= 1.0 - old_streets;
 	float aa = max(fwidth(wp.x), fwidth(wp.z));
 	vec4 n0 = texture(noise_tex, wp.xz * 0.013);
 	vec4 n1 = texture(noise_tex, wp.xz * 0.12);

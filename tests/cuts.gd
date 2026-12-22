@@ -11,7 +11,7 @@ func _process(dt: float) -> void:
 	seen = seen or c.playing
 	if c.playing and t > 1.0 + n * 3.0:
 		n += 1
-		get_viewport().get_texture().get_image().save_jpg("%s/shots/cut%s_%d.jpg" % [ProjectSettings.globalize_path("res://"), Settings.arg("stage", "1"), n], 0.85)
+		get_viewport().get_texture().get_image().save_jpg("%s/shots/cut%s_%s_%d.jpg" % [ProjectSettings.globalize_path("res://"), town.level_name, Settings.arg("stage", "1"), n], 0.85)
 	if (seen and not c.playing) or t > 40.0:
 		print("CUTS: %d pictures, it %s" % [n, "played and ended" if seen and not c.playing else "didn't play"])
 		get_tree().quit()

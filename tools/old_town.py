@@ -59,8 +59,8 @@ def cottage(ck, r, x, z, w, l, a, y, eave, two, look=None):
     else:
         daub = r.random() < look["daub"]
         col = r.choice(look.get("walls", DAUB) if daub else LOGS); j = r.uniform(-0.03, 0.03); col = tuple(v + j for v in col)
-        k = (15 if daub else 14) / 16.0
-        th = r.random() < look["thatch"]; rc = r.choice(THATCH if th else SHINGLE); rk = 0.88 if th else 0.12
+        k = look.get("kind", 15 if daub else 14) / 16.0
+        th = r.random() < look["thatch"]; rc = r.choice(THATCH if th else look.get("tiles", SHINGLE)); rk = 0.88 if th else (0.0 if "tiles" in look else 0.12)
         rise = w * 0.5 * r.uniform(*look.get("rise", (1.10, 1.35)))
     U, V, up = np.array([math.cos(a), 0, -math.sin(a)]), np.array([math.sin(a), 0, math.cos(a)]), np.array([0, 1.0, 0])
     o = np.array([x, y - 0.05, z])
@@ -72,7 +72,7 @@ def cottage(ck, r, x, z, w, l, a, y, eave, two, look=None):
         put(ck["wall"], q[3], q[2], P(0, eave + rise, s * l / 2), V * s, [(0, eave), (w, eave), (w / 2, eave + rise)], (w, eave), col, k)
         # the roof: a thick slab that hangs over
         sl = math.hypot(w / 2, rise); d = np.array(U * s * (w / 2) - up * rise) / sl; n = np.array(U * s * rise + up * (w / 2)) / sl
-        ov, vg, tk = 0.62, 0.38, 0.30 if th else 0.10
+        ov, vg, tk = (0.62, 0.38, 0.30 if th else 0.10) if look is None or "over" not in look else (*look["over"], 0.12)
         e0, e1 = P(0, eave + rise + 0.06, -l / 2 - vg), P(0, eave + rise + 0.06, l / 2 + vg)
         f0, f1 = e0 + d * (sl + ov), e1 + d * (sl + ov)
         L = ck["roof"]; ln = l + 2 * vg
@@ -83,9 +83,12 @@ def cottage(ck, r, x, z, w, l, a, y, eave, two, look=None):
             slab(L, [f, e, e + n * tk, f + n * tk], vv, [(0, 0), (sl, 0), (sl, tk), (0, tk)], (0, 0), tuple(v * 0.7 for v in rc), rk)
 
 
-def build(c):
+def build(c, spec=None):
+    """The town of 1241; or, with a spec (later_towns.py), a later one on the same plan: {"name", "seed", "two": (chance near the Rynek, further
+    out), "eaves": (lo, hi) of the tall ones, "look": function(random, tall) -> cottage()'s look, "wood": the woods' mask}"""
+    spec = spec or {}
     HALF, CHUNK, at, B, chunks, kept = c["HALF"], c["CHUNK"], c["at"], c["B"], c["chunks"], c["kept"]
-    r = random.Random(1241)
+    r = random.Random(spec.get("seed", 1241))
     S = 2400                                                            # one square metre each
     px = lambda p: [(x + HALF, z + HALF) for x, z in p]
     # ---- the tracks
@@ -158,8 +161,8 @@ def build(c):
             return False
         bd.polygon(px(q), fill=255); sd.polygon(px(corners(x, z, w, l, a)), fill=255)
         near = math.hypot(x, z)
-        two = tall if tall is not None else r.random() < (0.55 if near < 130 else 0.12)
-        houses.append((x, z, w, l, a, min(g), r.uniform(4.9, 5.5) if two else r.uniform(2.5, 3.1), two))
+        two = tall if tall is not None else r.random() < (spec.get("two", (0.55, 0.12))[0] if near < 130 else spec.get("two", (0.55, 0.12))[1])
+        houses.append((x, z, w, l, a, min(g), r.uniform(*spec.get("eaves", (4.9, 5.5))) if two else r.uniform(2.5, 3.1), two))
         return True
 
     # ---- where houses stand today, houses stood then: split into narrow ones with their gables to the street
@@ -264,12 +267,14 @@ def build(c):
         out[ck][kd] += rows
 
     for x, z, w, l, a, y, eave, two in houses:
-        cottage(out[(int((x + HALF) // CHUNK), int((z + HALF) // CHUNK))], r, x, z, w, l, a, y, eave, two)
+        cottage(out[(int((x + HALF) // CHUNK), int((z + HALF) // CHUNK))], r, x, z, w, l, a, y, eave, two, spec["look"](r, two) if "look" in spec else None)
     # ---- the file
     near = np.asarray(Image.fromarray((np.clip(1.4 - ndimage.distance_transform_edt(np.asarray(solid) == 0) / 7.0, 0, 1) * 255).astype(np.uint8)))
     noise = ndimage.gaussian_filter(np.random.default_rng(7).random((S, S)).astype(np.float32), 3); noise = (noise - noise.mean()) / noise.std()
     soft = ndimage.gaussian_filter(tr.astype(np.float32), 1.6)
     pic = np.dstack([np.clip(soft + noise * 14 * (soft > 6), 0, 255), np.minimum(near, 255), np.asarray(Image.fromarray(c["field"]).resize((S, S), Image.BILINEAR))]).astype(np.uint8)
+    if "wood" in spec:                                                 # (the summer ground reads the woods from the fourth channel)
+        pic = np.dstack([pic, np.asarray(Image.fromarray(spec["wood"]).resize((S, S), Image.BILINEAR))]).astype(np.uint8)
     blob, toc = io.BytesIO(), {}
     def store(name, data):
         while blob.tell() % 16: blob.write(b"\0")
@@ -282,8 +287,8 @@ def build(c):
             if cc[kd]:
                 arr = np.array(cc[kd], dtype="<f4"); count += len(arr) // 3
                 store("%s_%d_%d" % (kd, i, j), np.concatenate([arr[:, 0:3].ravel(), arr[:, 3:6].ravel(), arr[:, 6:8].ravel(), arr[:, 8:10].ravel(), arr[:, 10:14].ravel()]).tobytes())
-    head = {"toc": toc, "pale": pale, "gates": gates, "trees": trees, "way": WAY, "houses": [[round(v, 2) for v in h[:7]] for h in houses]}
+    head = {"toc": toc, "pale": pale, "gates": gates, "trees": trees, "way": WAY, **({"decks": [0]} if spec else {}), "houses": [[round(v, 2) for v in h[:7]] for h in houses]}
     h = json.dumps(head, ensure_ascii=False, separators=(",", ":")).encode(); h += b" " * (-(len(h) + 8) % 16)
-    p = os.path.join(c["ROOT"], "data", "1241.bin")
+    p = os.path.join(c["ROOT"], "data", spec.get("name", "1241") + ".bin")
     with open(p, "wb") as f: f.write(b"RAC1" + struct.pack("<I", len(h)) + h + blob.getvalue())
-    print("1241: %d houses (%d where houses stand today), %d pieces of palisade, gates %s, %d trees, %d triangles, %.1f MB" % (len(houses), first, len(pale), [g[:3] for g in gates], len(trees), count, os.path.getsize(p) / 1e6))
+    print(spec.get("name", "1241") + ": %d houses (%d where houses stand today), %d pieces of palisade, gates %s, %d trees, %d triangles, %.1f MB" % (len(houses), first, len(pale), [g[:3] for g in gates], len(trees), count, os.path.getsize(p) / 1e6))

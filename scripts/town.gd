@@ -13,11 +13,17 @@ const Street := preload("res://scripts/street.gd")
 const OldTown := preload("res://scripts/old_town.gd")
 const Era1648 := preload("res://scripts/era_1648.gd")
 ## The ages with their own book of old houses (tools/old_town.py, tools/old_east.py): today's houses, streets and lamps are left out
-const OLD_BOOKS := {1241: "1241", 1648: "1648"}
+const OLD_BOOKS := {1241: "1241", 1648: "1648", 1683: "1700", 1794: "1700"}
+## 1920 to 1945: today's map with the houses that stood before the war where the concrete blocks are now (tools/later_towns.py)
+const HOUSE_BOOKS := {1920: "1920", 1921: "1920", 1945: "1920"}
+const ERAS := {1683: ["Era1700", "res://scripts/era_1700.gd"], 1794: ["Era1700", "res://scripts/era_1700.gd"], 1920: ["WarTown", "res://scripts/era_1900.gd"], 1921: ["WarTown", "res://scripts/era_1900.gd"],
+	1945: ["WarTown", "res://scripts/era_1900.gd"], 1981: ["WarTown", "res://scripts/era_1900.gd"]}
 const WarTown := preload("res://scripts/war_town.gd")
 ## The levels: name -> [the year it's played in, its script]. (Year 0 is today's town, to walk round.)
 const LEVELS := {"fall": [2027, "res://scripts/level_fall.gd"], "allotment": [2027, "res://scripts/level_allotment.gd"], "1241": [1241, "res://scripts/level_1241.gd"],
-	"1648": [1648, "res://scripts/level_1648.gd"], "pocket": [2032, "res://scripts/level_pocket.gd"], "hunt": [2027, "res://scripts/level_hunt.gd"],
+	"1648": [1648, "res://scripts/level_1648.gd"], "1683": [1683, "res://scripts/level_1683.gd"], "1794": [1794, "res://scripts/level_1794.gd"],
+	"1920": [1920, "res://scripts/level_1920.gd"], "1921": [1921, "res://scripts/level_1921.gd"], "1945": [1945, "res://scripts/level_1945.gd"], "1981": [1981, "res://scripts/level_1981.gd"],
+	 "pocket": [2032, "res://scripts/level_pocket.gd"], "hunt": [2027, "res://scripts/level_hunt.gd"],
 	"teams": [2027, "res://scripts/level_teams.gd"]}
 const Grass := preload("res://scripts/grass.gd")
 
@@ -39,6 +45,7 @@ const EAST_PLACES := [
 ]
 var head := {}
 var old := {}                    # what data/1241.bin (or 1648.bin) says
+var house_book := ""             # "1920", in those years: `old` is then only what differs from today
 var old_book := ""               # "1241" or "1648", in those ages
 var era: Node3D                  # in a level: scripts/old_town.gd in 1241, scripts/war_town.gd in 2027
 var level: Node                  # the level being played, if any
@@ -79,8 +86,9 @@ func _ready() -> void:
 	if level_name != "":
 		year = LEVELS[level_name][0]
 	map = str(Settings.arg("map", Net.cfg.get("map", "centre")))
-	if not map in ["centre", "east"] or year == 1241:
+	if not map in ["centre", "east"] or year == 1241 or ERAS.has(year):
 		map = "centre"
+	house_book = HOUSE_BOOKS.get(year, "")
 	if year == 1648:                    # (phase 2 is played east of the town)
 		map = "east"
 	old_book = OLD_BOOKS.get(year, "")
@@ -109,7 +117,7 @@ func _ready() -> void:
 	add_child(marks)
 	marks.build()
 	_tick("marks.build()")
-	if old_book == "":
+	if old_book == "" and house_book == "" and year != 1981:
 		var street := Street.new()
 		street.name = "Street"
 		street.town = self
@@ -118,6 +126,13 @@ func _ready() -> void:
 	if year >= 2027:                    # today's town at war: the Fall, and 2032
 		era = WarTown.new()
 		era.name = "WarTown"
+		era.town = self
+		add_child(era)
+		era.build()
+		_tick("era.build()")
+	elif ERAS.has(year):
+		era = load(ERAS[year][1]).new()
+		era.name = ERAS[year][0]
 		era.town = self
 		add_child(era)
 		era.build()
@@ -215,6 +230,13 @@ func _read() -> void:
 	if head.is_empty() or (old_book != "" and old.is_empty()):
 		get_tree().quit(1)
 		return
+	if house_book != "":                 # (the chimneys, dormers and parapets of the houses that aren't there yet go with them)
+		old = _open(house_book)
+		if old.is_empty():
+			get_tree().quit(1)
+			return
+		for k: String in ["stacks", "dormers", "parapets"]:
+			head[k] = old[k]
 	n = int(head["n"])
 	cell = head["cell"]
 	half = head["half"]
@@ -229,6 +251,8 @@ func _read() -> void:
 		var im := Image.new()
 		im.load_png_from_buffer(_part("pic%d" % i))
 		_pics.append(im)
+	if house_book != "":
+		_pics[3] = solid_picture()
 	for w in head["water"]:
 		if w["river"]:
 			river = w["level"]
@@ -249,7 +273,7 @@ func _open(book: String) -> Dictionary:
 func _part(key: String, book := "") -> PackedByteArray:
 	if book == "":
 		book = map
-	var t: Array = (old if book == old_book else head)["toc"][key]
+	var t: Array = (old if book != map else head)["toc"][key]
 	var from: int = _books[book][1] + int(t[0])
 	return (_books[book][0] as PackedByteArray).slice(from, from + int(t[1]))
 
@@ -259,7 +283,7 @@ var _solid: Image
 ## again for each stage (level_1648.gd)
 func solid_picture() -> Image:
 	if _solid == null:
-		_solid = picture("solid", old_book)
+		_solid = picture("solid", old_book if old_book != "" else house_book)
 		_solid.convert(Image.FORMAT_L8)
 	return _solid
 
@@ -396,11 +420,11 @@ var _ground_mat: ShaderMaterial
 func _ground() -> void:
 	var mat := ShaderMaterial.new()
 	_ground_mat = mat
-	mat.shader = {"": preload("res://shaders/ground.gdshader"), "1241": preload("res://shaders/ground_1241.gdshader"), "1648": preload("res://shaders/ground_1648.gdshader")}[old_book]
+	mat.shader = {"": preload("res://shaders/ground.gdshader"), "1241": preload("res://shaders/ground_1241.gdshader"), "1648": preload("res://shaders/ground_1648.gdshader"), "1700": preload("res://shaders/ground_1648.gdshader")}[old_book]
 	if old_book != "":
 		WorkerThreadPool.wait_for_task_completion(_old_pic)
 		mat.set_shader_parameter("pic", ImageTexture.create_from_image(_old_tex))
-		if year == 1648:
+		if year != 1241:
 			_pics = [_old_tex]               # (the grass reads it: tracks, by the houses, fields, woods)
 	for i in 3 if old_book == "" else 0:
 		var im: Image = _pics[i].duplicate()
@@ -408,6 +432,8 @@ func _ground() -> void:
 		mat.set_shader_parameter("pic%d" % i, ImageTexture.create_from_image(im))
 	mat.set_shader_parameter("noise_tex", _noise)
 	mat.set_shader_parameter("half_size", half)
+	if house_book != "":                 # before asphalt: stone setts
+		mat.set_shader_parameter("old_streets", 1.0)
 	mat.set_shader_parameter("river", river)
 	WorkerThreadPool.wait_for_group_task_completion(_ground_job)
 	for c in _ground_bits:
@@ -487,10 +513,21 @@ func _houses() -> void:
 		m.set_shader_parameter("snow", 1.0 if year == 1241 else 0.0)
 	var book := map if old_book == "" else old_book
 	var body := StaticBody3D.new()
+	var keys: Array = []
 	for key: String in (head if old_book == "" else old)["toc"]:
+		keys.append([key, book])
+	if house_book != "":
+		for key: String in old["toc"]:
+			keys.append([key, house_book])
+	for kb: Array in keys:
+		var key: String = kb[0]
 		if not (key.begins_with("wall_") or key.begins_with("roof_")):
 			continue
-		var b := _part(key, book)
+		var b := _part(key, kb[1])
+		if house_book != "" and kb[1] == map and (old["skip"] as Dictionary).has(key):
+			b = _without(b, old["skip"][key])
+			if b.is_empty():
+				continue
 		var c := b.size() / 56                                      # 14 numbers for each corner
 		var v := b.slice(0, c * 12).to_vector3_array()
 		_mesh({Mesh.ARRAY_VERTEX: v, Mesh.ARRAY_NORMAL: b.slice(c * 12, c * 24).to_vector3_array(),
@@ -503,6 +540,24 @@ func _houses() -> void:
 		cs.shape = sh
 		body.add_child(cs)
 	add_child(body)
+
+
+## One piece of the map's houses without some of its corners (from, to)
+func _without(b: PackedByteArray, skip: Array) -> PackedByteArray:
+	var c := b.size() / 56
+	var keep: Array = []
+	var at := 0
+	for q: Array in skip:
+		if int(q[0]) > at:
+			keep.append([at, int(q[0])])
+		at = int(q[1])
+	if at < c:
+		keep.append([at, c])
+	var out := PackedByteArray()
+	for part: Array in [[0, 12], [12, 12], [24, 8], [32, 8], [40, 16]]:          # corners, normals, uv, uv2, colours: one after another in the file
+		for k: Array in keep:
+			out.append_array(b.slice(c * part[0] + k[0] * part[1], c * part[0] + k[1] * part[1]))
+	return out
 
 
 # ------------------------------------------------------------------ water, bridges, rails
@@ -1144,13 +1199,17 @@ func _shots(folder: String) -> void:
 		var who: Array = ["raider", "archer", "heavy", "utopek", "utopek", "guard", "bowman", "captain", "man", "woman", "smith", "monk", "player", "rider", "chief"]
 		if Settings.arg("lineup") == "today":
 			who = ["soldier", "trooper", "priest", "ally", "ally", "ally", "leader", "hero", "strzyga", "poludnica", "today", "today_w"]
+		elif Settings.arg("lineup") == "later":
+			who = ["janissary", "akinji", "pasha", "sipahi", "hussar", "grenadier", "prussian", "kosynier"]
+		elif Settings.arg("lineup") == "modern":
+			who = ["bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker"]
 		elif Settings.arg("lineup") == "1648":
 			who = ["cossack", "cossack", "cossack", "musketeer", "ataman", "tatar", "hajduk", "hajduk", "man", "woman", "priest"]
 		for k in who:
 			var f: Node3D = load("res://scripts/folk.gd").new()
 			f.setup(k, int(x * 3.0) + 1)
 			add_child(f)
-			x += 1.9 if k in ["rider", "chief", "player", "hero", "poludnica", "tatar", "ataman"] else 1.15
+			x += 1.9 if k in ["rider", "chief", "player", "hero", "poludnica", "tatar", "ataman", "sipahi", "hussar"] else 1.15
 			f.position = Vector3(-14.0 + x, height(-14.0 + x, 30.0), 30.0)
 			f.rotation.y = PI + 0.35
 		list = [["line1", -11.0, 34.4, 1.55, -2, -4], ["line2", -6.3, 34.4, 1.55, 0, -4], ["line3", 0.6, 34.8, 1.65, 4, -2], ["line4", 4.6, 35.6, 1.8, 6, -2]]

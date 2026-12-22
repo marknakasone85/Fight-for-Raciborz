@@ -17,6 +17,12 @@ const LEVELS := [["Phase 0:  The Fall.  Racibórz today", 2027, "fall", ["", "th
 	["Phase 0:  Uncle's allotment.  Holy Thursday", 2027, "allotment", ["", "across the town", "the huts"]],
 	["Phase 1:  1241.  The Mongols at the gate", 1241, "1241", ["", "the market", "the bridge", "the gate", "the arrow"]],
 	["Phase 2:  1648.  The Wild Fields", 1648, "1648", ["", "the bridge", "Corpus Christi", "the wagon fort"]],
+	["Phase 3:  1683.  Sobieski rides for Vienna", 1683, "1683", ["", "the night riders", "the King's supper", "the charge"]],
+	["Phase 4:  1794.  The scythes", 1794, "1794", ["", "papers, please", "the forge", "the guns on the Rynek"]],
+	["Phase 5:  1920.  The Miracle", 1920, "1920", ["", "the aerial", "the wires", "the Gap"]],
+	["Phase 6:  1921.  The Uprising", 1921, "1921", ["", "the points", "Bruno", "over the water"]],
+	["Phase 7:  1945.  Fire from both sides", 1945, "1945", ["", "the cellars", "the prison", "the Hour"]],
+	["Phase 8:  1981.  Solidarity", 1981, "1981", ["", "the leaflets", "the strike", "the shields"]],
 	["Phase 9:  2032.  The last Polish pocket", 2032, "pocket", ["", "the camp", "the machines", "the counter-attack"]],
 	["Monster hunt:  the drowned, the strzyga and the noon lady", 2027, "hunt", ["", "the drowned", "the strzyga", "the noon lady"]],
 	["Team fight:  the castle against the Rynek", 2027, "teams", ["", "team fight"]]]
@@ -112,6 +118,10 @@ func _build() -> void:
 		_which.add_item(q[0])
 	_which.add_theme_font_size_override("font_size", 19)
 	_which.item_selected.connect(func(_i: int) -> void: _stages())
+	for i in LEVELS.size():                        # the story goes on where you left it: the first phase you haven't won
+		if LEVELS[i][2] in preload("res://scripts/level.gd").STORY and int(Profile.data["levels"].get(LEVELS[i][2], {}).get("won", 0)) == 0:
+			_which.select(i)
+			break
 	left.add_child(_which)
 	var big := _button("Play", func() -> void: Net.start_offline(_level()))
 	big.custom_minimum_size = Vector2(0, 60)
