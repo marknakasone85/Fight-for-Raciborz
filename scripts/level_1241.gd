@@ -12,6 +12,7 @@ var _road_t := 0.0
 
 
 func _init() -> void:
+	ONE_SIDE = [2]                    # (behind the people on the road, not in front of them)
 	NAME = "1241"
 	SUBTITLES = ["", "Racibórz, January 1241", "Before dark", "After dark", "The last hour of the night"]
 	HOURS = ["day", "day", "dusk", "night", "night"]

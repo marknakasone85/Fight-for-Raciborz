@@ -79,6 +79,7 @@ func _fill() -> void:
 				{"do": "fight", "min": 10.0, "max": 130.0, "goal": "Hold the bridge", "wave": [[{"bolshevik": 6, "armcar": 1}, Vector2(192, -335)]], "say": [[SERGEANT, "Armoured car! Rifles won't do it. Grenades, close as you dare!"]], "pay": [20, "The bridge held"],
 					"after": [[JAN, "It worked. Oh, it worked! The Second Army's gone north. There's nobody on their left. Nobody at all!"]]},
 				{"do": "go", "at": FAR + Vector2(-6, -40), "r": 14.0, "max": 260.0, "goal": "Through the gap: over the bridge, now!", "call": "_charge_on", "people": [["legion", TOWN_END, {"n": 4, "spread": 4.0}], ["bolshevik", Vector2(160, -365), {"n": 3, "stay": true}]]},
+				{"do": "points", "max": 420.0, "goal": "Take the far bank, house by house", "points": [[Vector2(150, -386), "The telephone exchange", {"bolshevik": 3}], [Vector2(214, -392), "The radio truck", {"bolshevik": 4}]], "call": "_charge_on", "counter": [[2.0, {"bolshevik": 5}, Vector2(330, -400)]], "stand": 35.0, "pay": [15, "The far bank is ours"]},
 				{"do": "clear", "tag": "staff", "max": 260.0, "goal": "Their general's headquarters. End it", "mark": Vector2(250, -400), "call": "_charge_on",
 					"people": [["bolshevik", Vector2(250, -400), {"n": 6, "tag": "staff", "stay": true, "spread": 8.0}], ["armcar", Vector2(290, -402), {"tag": "staff", "stay": true}]], "pay": [40, "The Miracle on the Oder"],
 					"after": [["A Red soldier, with his hands up", "Is it true? Can we go home?"], [SERGEANT, "Go on. Home's that way. Mind the river."]]},

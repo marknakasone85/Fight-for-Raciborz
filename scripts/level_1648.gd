@@ -34,6 +34,7 @@ var _fair_from := {}                      # the host: how fair it stood when eac
 
 
 func _init() -> void:
+	ONE_SIDE = [1]
 	NAME = "1648"
 	STAGES = ["", "The bridge", "Corpus Christi", "The wagon fort"]
 	SUBTITLES = ["", "East of Racibórz, June 1648", "Brzezie, the Thursday after Trinity", "The hill above Brzezie, noon"]

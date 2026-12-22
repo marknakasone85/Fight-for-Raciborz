@@ -63,6 +63,7 @@ func _fill() -> void:
 				{"do": "clear", "tag": "store", "max": 200.0, "goal": "Take back the corn: the sheds by the east gate", "mark": Vector2(120, -6),
 					"people": [["prussian", Vector2(120, -8), {"n": 3, "tag": "store", "stay": true, "spread": 5.0}], ["grenadier", Vector2(134, -6), {"n": 1, "tag": "store", "stay": true}], ["kosynier", Vector2(-10, 22), {"n": 4}]],
 					"call": "_follow", "say": [[BARTEK, "They've locked up the whole harvest. Our harvest. I cut that barley myself."]], "pay": [20, "The corn is back"]},
+				{"do": "points", "max": 420.0, "goal": "Now the east gate, so that nobody else walks in", "points": [[Vector2(96, -8), "The east gate", {"prussian": 3}]], "counter": [[2.0, {"prussian": 4}, Vector2(-60, -22)]], "stand": 35.0},
 				{"do": "wait", "secs": 10.0, "goal": "Eat something. In the morning, the guns", "say": [[TERESA, "They've put two cannon on the Rynek, pointing at the church. They think we'll stay indoors."]]}]},
 		{"name": "The guns on the Rynek", "sub": "Morning", "hour": "dawn", "home": Vector2(-22, 60), "arms": ["szabla", "kosa"], "drums": true,
 			"cut": [{"from": V(-50, 40, 90), "to": V(-30, 20, 60), "look": V(14, 6, 10), "secs": 8.0, "title": "Two bronze cannon",
@@ -75,8 +76,9 @@ func _fill() -> void:
 					"after": [[BARTEK, "Out! It went out! With my cap! ... My mother made that cap."]]},
 				{"do": "use", "goal": "Turn the guns round", "spots": [[GUNS[0] + Vector2(-1.6, 0.6), "F   Put your shoulder to the wheel", 4.0], [GUNS[1] + Vector2(-1.6, 0.6), "F   Put your shoulder to the wheel", 4.0]]},
 				{"do": "hold", "at": Vector2(12, 14), "r": 34.0, "secs": 95.0, "goal": "Hold the Rynek", "call": "_our_guns",
-					"waves": [[4.0, {"grenadier": 5}, Vector2(104, -4)], [32.0, {"prussian": 6}, Vector2(-82, -34)], [62.0, {"grenadier": 4, "prussian": 4}, Vector2(-12, 112)]],
+					"waves": [[4.0, {"grenadier": 4}, Vector2(104, -4)], [32.0, {"prussian": 4}, Vector2(-82, -34)], [62.0, {"grenadier": 3, "prussian": 3}, Vector2(-12, 112)]],
 					"say": [[TERESA, "Here they all come. Together! They haven't agreed on anything in years."]]},
+				{"do": "points", "max": 420.0, "goal": "Two of their posts are left. Take them", "points": [[Vector2(14, -34), "St James's", {"prussian": 3}], [Vector2(-58, -24), "The west gate", {"grenadier": 3}]]},
 				{"do": "fight", "left": 1, "min": 3.0, "max": 90.0, "goal": "Finish it", "pay": [40, "The town is one town"],
 					"after": [["The Prussian colonel", "This wasn't in the treaty."], [BARTEK, "It was in ours."]]},
 				{"do": "wait", "secs": 9.0, "goal": "Pull the barricade down. Somebody's bringing the wreath"}]}]

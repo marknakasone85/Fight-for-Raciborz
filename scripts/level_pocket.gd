@@ -376,7 +376,7 @@ func _machines(_dt: float) -> void:
 		_note("%d of them" % _foes())
 
 
-func _counter(_dt: float) -> void:
+func _counter(_dt: float) -> void:                    # (the summer: over the bridge, and the flags go up one by one)
 	_follow()
 	if _step == 0:
 		_step = 1
@@ -386,11 +386,14 @@ func _counter(_dt: float) -> void:
 		_step = 2
 		_t = 0.0
 		_everyone("The President of the United States", "Bridge is ours. Rynek next. Polish friends first, please. It's your town.")
-		_wave({"soldier": 8, "robot": 2, "drone": 3}, RYNEK, 14.0)
+		_wave({"soldier": 5, "robot": 1, "drone": 3}, RYNEK, 14.0)
+		_posts_begin([[RYNEK + Vector2(-20, -8), "The west side", {"soldier": 3}], [Vector2(14, -34), "St James's", {"soldier": 3, "robot": 1}], [Vector2(11, 60), "The south side", {"soldier": 3}]])
 		_spawn("scout", RYNEK + Vector2(-20, 30), 2.0)
 	elif _step == 2:
-		_note("%d of them" % _foes())
-		if _t > 12.0 and (_foes() == 0 or _t > 300.0):
+		var ours := _posts_done(_dt)                    # three flags round the Rynek (asked: positions)
+		if str(view["note"]) == "":
+			_note("%d of them" % _foes())
+		if _t > 12.0 and ((ours and _foes() == 0) or _t > 420.0):
 			_step = 50
 			_t = 0.0
 	elif _step == 50:

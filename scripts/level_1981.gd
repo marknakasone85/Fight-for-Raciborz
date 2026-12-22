@@ -57,6 +57,7 @@ func _fill() -> void:
 				{"do": "wait", "secs": 22.0, "goal": "They'll come for the gate. Benches and dustbin lids are at the canteen", "mark": Vector2(214, -118), "say": [[GRZEGORZ, "Nobody throws anything first. Nobody hits a man who's down. And nobody opens this gate."]]},
 				{"do": "hold", "at": WORKS, "r": 32.0, "secs": 95.0, "goal": "Hold the gate of the works", "waves": [[3.0, {"zomo": 5}, Vector2(262, -148)], [34.0, {"zomo": 6}, Vector2(170, -165)], [66.0, {"zomo": 6}, Vector2(262, -148)]], "horn": "shout",
 					"pay": [20, "The gate held"]},
+				{"do": "points", "max": 420.0, "goal": "Push their road blocks away", "points": [[Vector2(262, -148), "The road block", {"zomo": 4}], [Vector2(170, -165), "The side gate", {"zomo": 4}]], "horn": "shout"},
 				{"do": "boss", "kind": "hydrant", "at": Vector2(268, -146), "with": {"zomo": 4}, "max": 200.0, "goal": "The water cannon! Get in close and pull its hoses off", "say": [[GRZEGORZ, "Water, at minus ten! Get under it, it can't aim down. Go for the hoses!"]], "pay": [20, "It won't be watering anybody"], "horn": "shout"},
 				{"do": "wait", "secs": 11.0, "goal": "They've gone. Somebody's singing", "say": [["The man with the accordion", "Right. This is the fourth song I know."]]}]},
 		{"name": "The shields", "sub": "Christmas Eve", "season": "winter", "hour": "night", "home": Vector2(12, 150), "arms": ["fists"],

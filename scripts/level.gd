@@ -456,6 +456,7 @@ func _physics_process(dt: float) -> void:
 	_queue_up()
 	_tick_traps(dt)
 	_carry()
+	_send_more(dt)
 	for id: int in fighters.keys():
 		if fighters.has(id):               # (somebody may have fallen a moment ago)
 			fighters[id].think(dt)
@@ -1664,21 +1665,216 @@ func _make(id: int, k: String, at: Vector3, puppet: bool) -> Fighter:
 
 
 ## Some of each kind, from one side; more of them when there are more of you
+var _sides_told := 0
+var ONE_SIDE: Array = []           # stages where they only come from where they come from
+var _reserve: Array = []           # [kind, where, spread]: they come as the others fall, so that more of them is longer and not hopeless
+var _reserve_t := 0.0
+
+func _at_once() -> int:
+	return mini(26, roundi(8.0 * float(_hard()["many"])) + 4 * (standing().size() - 1))
+
+
+func _fighting() -> int:
+	return fighters.values().filter(func(f: Fighter) -> bool: return not f.down and f.d["side"] == 1 and f.hunt).size()
+
+
+func _send_more(dt: float) -> void:
+	_reserve_t -= dt
+	if _reserve_t > 0.0 or _reserve.is_empty() or _fighting() >= _at_once():
+		return
+	_reserve_t = 1.6
+	var q: Array = _reserve.pop_front()
+	var at: Vector2 = q[1]
+	if standing().any(func(k: int) -> bool: return Vector2(place_of(k).x, place_of(k).z).distance_to(at) < 22.0):          # (not out of thin air beside you)
+		var side := _other_side(at)
+		if side == Vector2.INF:
+			_reserve.append(q)
+			_reserve_t = 0.5
+			_waited += 1
+			if _waited < 24:
+				return
+			_reserve.erase(q)          # (you're standing where they'd come from: they've thought better of it)
+			_waited = 0
+			return
+		at = side
+	_waited = 0
+	_spawn(q[0], at, float(q[2]))
+
+
+var _waited := 0
 func _wave(who: Dictionary, at: Vector2, spread := 7.0) -> void:
-	var more := float(_hard()["many"]) + 0.55 * (standing().size() + _downs.keys().filter(func(k: int) -> bool: return k > 0 and (k == 1 or town.together._here.has(k))).size() - 1)
+	var more := 1.3 * float(_hard()["many"]) + 0.55 * (standing().size() + _downs.keys().filter(func(k: int) -> bool: return k > 0 and (k == 1 or town.together._here.has(k))).size() - 1)
+	var all: Array[String] = []
 	for k: String in who:
 		for i in maxi(1, int(roundf(int(who[k]) * more))):
-			_spawn(k, at, spread)
+			all.append(k)
+	var side := _other_side(at) if all.size() >= 5 and not int(view["stage"]) in ONE_SIDE else Vector2.INF
+	for i in all.size():
+		var from := side if side != Vector2.INF and i % 3 == 2 and not all[i] in Fighter.MACHINES else at
+		if _reserve.is_empty() and _fighting() < _at_once():
+			_spawn(all[i], from, spread)
+		else:
+			_reserve.append([all[i], from, spread])
+	if side != Vector2.INF and _sides_told != int(view["stage"]):
+		_sides_told = int(view["stage"])
+		get_tree().create_timer(5.0, false).timeout.connect(func() -> void: _everyone(HELPER, "Watch the sides! Some of them are coming round."))
+
+
+## Another way in for a third of them (asked: tactics): as far off, but well round to one side; on the same bank of the river, out of your sight. INF: there isn't one
+func _other_side(at: Vector2) -> Vector2:
+	var up := standing()
+	if up.is_empty():
+		return Vector2.INF
+	var me := place_of(up[0])
+	var c := Vector2(me.x, me.z)
+	if at.distance_to(c) < 30.0 or at.distance_to(c) > 170.0:
+		return Vector2.INF
+	var from := Vector3(at.x, 0, at.y)
+	var turns: Array = [1.1, -1.1, 0.8, -0.8, 1.5, -1.5, 0.55, -0.55]
+	if randf() < 0.5:
+		turns = turns.map(func(a: float) -> float: return -a)
+	for a: float in turns:
+		var q := c + (at - c).rotated(a)
+		var p := Vector3(q.x, 0, q.y)
+		if not paths.knows(p):
+			continue
+		var g := paths.place(paths.nearest(p))
+		if Vector2(g.x - q.x, g.z - q.y).length() > 8.0 or not paths.open(g) or not paths.joined(g, from) or inside(g) != inside(from) or wet(from, g):
+			continue
+		if up.any(func(k: int) -> bool: return place_of(k).distance_to(g) < 30.0 or (place_of(k).distance_to(g) < 80.0 and sees(place_of(k) + Vector3.UP * 1.6, g + Vector3.UP * 1.4))):
+			continue
+		return Vector2(g.x, g.z)
+	return Vector2.INF
+
+
+## Is there a river between two places?
+func wet(a: Vector3, b: Vector3) -> bool:
+	var n := int(Vector2(a.x - b.x, a.z - b.z).length() / 6.0) + 1
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		if town.height(p.x, p.z) < town.river:
+			return true
+	return false
+
+
+# ------------------------------------------------------------------ positions to take (asked): drive them off, stand there, and the flag goes up
+var _posts: Array = []             # [where, what it's called, how far up the flag is, [who guards it]]
+var _poles: Array[Node3D] = []
+var POST_FLAG := "pl"
+const POST_SECS := 9.0
+
+## [[where, name, {kind: how many}], ...]
+func _posts_begin(list: Array) -> void:
+	_posts.clear()
+	for q: Array in list:
+		var ids: Array[int] = []
+		for k: String in q[2]:
+			for i in maxi(1, int(roundf(int(q[2][k]) * (float(_hard()["many"]) + 0.4 * (standing().size() - 1))))):
+				var f := _spawn(k, q[0], 5.0)
+				f.post = f.global_position
+				f.hunt = false
+				ids.append(f.id)
+		_posts.append([q[0], q[1], 0.0, ids])
+	_posts_tell()
+
+
+func _posts_tell() -> void:
+	var to := {"posts": _posts.map(func(q: Array) -> Array: return [q[0].x, q[0].y, snappedf(q[2], 0.1), q[1]])}
+	var near := 1e9
+	for q: Array in _posts:
+		for k in standing():
+			var d := Vector2(place_of(k).x, place_of(k).z).distance_to(q[0])
+			if q[2] < 1.0 and d < near:
+				near = d
+				to["mark"] = [q[0].x, q[0].y]
+	_show(to)
+
+
+## True once every one of them is yours
+func _posts_done(dt: float, r := 12.0) -> bool:
+	var all := true
+	var said := ""
+	var told := false
+	for q: Array in _posts:
+		if q[2] >= 1.0:
+			continue
+		all = false
+		var up: int = q[3].filter(func(id: int) -> bool: return fighters.has(id) and not fighters[id].down).size()
+		var here := standing().any(func(k: int) -> bool: return _near(k, q[0], r))
+		var was: float = q[2]
+		q[2] = clampf(was + (dt / POST_SECS if here and up == 0 else (0.0 if here else -dt / 30.0)), 0.0, 1.0)
+		if here:
+			said = "%d of them left" % up if up > 0 else "Stay by the flag: %d" % int(ceilf((1.0 - q[2]) * POST_SECS))
+		told = told or snappedf(was, 0.1) != snappedf(q[2], 0.1)
+		if q[2] >= 1.0:
+			_hear("bell", Vector3(q[0].x, 12, q[0].y))
+			_purse(10, "Taken: %s" % q[1])
+			_leave_food(Vector3(q[0].x + 1.5, 0, q[0].y + 1.0))          # (what they left behind: eat, and on)
+			_leave_food(Vector3(q[0].x - 1.5, 0, q[0].y + 1.0))
+			said = ""
+	_note(said)
+	if told or Engine.get_physics_frames() % 90 == 0:
+		_posts_tell()
+	return all
+
+
+## The flagpoles, on every computer
+func _raise_poles() -> void:
+	var l: Array = view.get("posts", [])
+	while _poles.size() > l.size():
+		_poles.pop_back().queue_free()
+	while _poles.size() < l.size():
+		_poles.append(pole(POST_FLAG))
+		add_child(_poles[-1])
+	for i in l.size():
+		_poles[i].position = Vector3(l[i][0], town.floor_at(l[i][0], l[i][1]), l[i][1])
+		for k in 8:                                          # (the flag flies where there's no wall)
+			var way := Vector3.RIGHT.rotated(Vector3.UP, 0.6 + TAU * k / 8.0)
+			if sees(_poles[i].position + Vector3.UP * 5.8, _poles[i].position + Vector3.UP * 5.8 + way * 2.6):
+				_poles[i].rotation.y = 0.6 + TAU * k / 8.0
+				break
+		var f: Node3D = _poles[i].get_child(1)
+		f.visible = l[i][2] > 0.0
+		create_tween().tween_property(f, "position:y", 1.2 + 5.0 * float(l[i][2]), 0.8)
+
+
+static func pole(country: String) -> Node3D:
+	var n := Node3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.045
+	c.bottom_radius = 0.07
+	c.height = 7.0
+	c.radial_segments = 8
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.80, 0.80, 0.78)
+	c.material = m
+	var p := MeshInstance3D.new()
+	p.mesh = c
+	p.position.y = 3.5
+	n.add_child(p)
+	var b := BoxMesh.new()
+	b.size = Vector3(1.9, 1.2, 0.03)
+	var fm := StandardMaterial3D.new()
+	fm.albedo_texture = Tag.flag(country)
+	fm.uv1_scale = Vector3(3, 2, 1)                      # (a box's front is a third of the picture across and half of it down)
+	b.material = fm
+	var f := MeshInstance3D.new()
+	f.mesh = b
+	f.position = Vector3(1.0, 1.2, 0)
+	n.add_child(f)
+	n.rotation.y = 0.6
+	return n
 
 
 func _foes() -> int:
 	var n := 0
 	for id: int in fighters:
 		n += int(fighters[id].d["side"] == 1 and fighters[id].kind != "chief" and fighters[id].kind != "ram" and fighters[id].hunt)
-	return n
+	return n + _reserve.size()
 
 
 func _clear(all: bool) -> void:
+	_reserve.clear()
 	for id: int in fighters.keys():
 		if all or fighters[id].d["side"] == 1:
 			fighters[id].queue_free()
@@ -1750,6 +1946,8 @@ func _seen(was: Dictionary) -> void:
 		_loyal(5)
 	if view["party"] and not was["party"]:
 		_loyal(15)
+	if view.get("posts", []) != was.get("posts", []):
+		_raise_poles()
 	if view["stage"] != was["stage"] or (view["party"] and not was["party"]):
 		_bring_cast("end" if view["party"] else int(view["stage"]))
 	if view["stage"] != was["stage"]:

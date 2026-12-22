@@ -100,6 +100,8 @@ const HORSEMEN := ["rider", "sipahi", "hussar"]                               # 
 const QUIET := ["janissary", "soldier", "scout", "wehr", "soviet", "freikorps", "bolshevik", "zomo", "armcar", "tank", "hydrant", "fieldgun", "grenadier", "prussian", "french", "upa"]
 const FLIES := 14.0                # how high a drone keeps
 
+const WILD := ["utopek", "strzyga", "poludnica", "deer", "goat"]                  # these just come at you
+
 var level: Node
 var id := 0                       # below zero, so it can't be mistaken for a player
 var kind := ""
@@ -136,6 +138,12 @@ var _last := Vector3.ZERO
 var _apart := Vector3.ZERO
 var _side := 1.0                  # which way to circle
 var _held := 0.0                  # a hit holds them still for a moment
+var _round := Vector3.INF         # tactics (asked): on the way round to your side
+var _round_t := 0.0
+var _round_for := 0
+var _cover := Vector3.INF         # behind a corner between shots
+var _cover_t := 0.0
+var _fired := 0
 var slow := 0.0                   # caught in iron garlic: slower for a while
 
 
@@ -380,6 +388,8 @@ func think(dt: float) -> void:
 	var shoots: bool = d["how"] in ["bow", "gun", "mg"]
 	if far > 9.0:
 		_backed = maxf(0.0, _backed - dt)
+	if d["side"] == 1 and _clever(to, far, shoots, dt):
+		return
 	if shoots and (_backed < 2.5 or kind in WHEELS) and far < (6.0 if not kind in WHEELS else (0.0 if kind == "hydrant" else 22.0)) and d["side"] == 1 and level.paths.open(global_position + (global_position - to).normalized() * 1.5):
 		_go(global_position + (global_position - to).normalized() * 4.0, d["speed"], dt)          # archers back off, a few steps; then they stand and fight (one ran the whole length of the town in front of an axe)
 		_backed += dt
@@ -419,6 +429,74 @@ func think(dt: float) -> void:
 		_turn(to - global_position, dt, 6.0)
 		return
 	_go(to, d["speed"], dt)
+
+
+## They don't all come straight at you (asked): two in five go round to your left or your right, and whoever shoots gets behind a corner after a few shots, or when hit
+func _clever(to: Vector3, far: float, shoots: bool, dt: float) -> bool:
+	if kind in MACHINES or kind in HORSEMEN or kind in WILD or folk.riding or has_meta("hold") or has_meta("calm"):
+		return false
+	_cover_t -= dt
+	if _cover != Vector3.INF:
+		if _cover_t <= 0.0 or far < 7.0:
+			_cover = Vector3.INF
+			_cover_t = 0.0
+		elif _flat(_cover) > 0.8:
+			_go(_cover, float(d["speed"]) * 1.15, dt)
+			return true
+		else:
+			_turn(to - global_position, dt, 5.0)
+			return true
+	elif shoots and _fired >= 2 + absi(id) % 3 and far > 9.0 and _cover_t < -2.0:
+		_fired = 0
+		_cover_t = 0.0
+		_cover = _corner(to)
+		if _cover != Vector3.INF:
+			_cover_t = randf_range(2.2, 3.6)
+			return true
+	if not hunt:
+		return false
+	if _round_for != target:
+		_round_for = target
+		_round = Vector3.INF
+		_round_t = 13.0
+	var way := {2: 1.0, 3: -1.0}.get(absi(id) % 5, 0.0) as float
+	if way == 0.0 or _round_t <= 0.0 or far > 55.0:
+		return false
+	if _round == Vector3.INF:
+		if far < 15.0:
+			return false
+		var out := Vector3(global_position.x - to.x, 0, global_position.z - to.z).normalized().rotated(Vector3.UP, 1.25 * way)
+		var p := to + out * clampf(far * 0.6, 12.0, 24.0)
+		var c: Vector3 = level.paths.place(level.paths.nearest(p))
+		if Vector2(c.x - p.x, c.z - p.z).length() > 6.0 or not level.paths.joined(global_position, c) or level.gate_between(global_position, c) or level.wet(global_position, c):
+			_round_t = 0.0
+			return false
+		_round = c
+	_round_t -= dt
+	if _flat(_round) < 3.0 or far < 7.0:
+		_round_t = 0.0
+		return false
+	_go(_round, float(d["speed"]) * 1.1, dt)
+	return true
+
+
+## The nearest place a few steps off where you can't see them
+func _corner(to: Vector3) -> Vector3:
+	for r: float in [3.5, 6.5]:
+		var best := Vector3.INF
+		var near := 1e9
+		for i in 8:
+			var p := global_position + Vector3(r, 0, 0).rotated(Vector3.UP, TAU * i / 8.0 + id)
+			var off := Vector2(p.x - to.x, p.z - to.z).length()
+			if off < 8.0 or off > near or not level.paths.open(p) or not level.paths.clear(global_position, p):
+				continue
+			p.y = level.town.floor_at(p.x, p.z)
+			if not level.sees(p + Vector3.UP * 1.2, to + Vector3.UP * 1.45):
+				best = p
+				near = off
+		if best != Vector3.INF:
+			return best
+	return Vector3.INF
 
 
 ## The ram only moves while somebody's pushing it
@@ -472,6 +550,7 @@ func _land() -> void:
 	var to: Vector3 = level.place_of(_wind_at)
 	if to == Vector3.INF:
 		return
+	_fired += 1
 	if d["how"] == "bow":
 		level.arrow(self, _wind_at)
 	elif d["how"] in ["gun", "mg"]:
@@ -495,6 +574,7 @@ func stagger(dir: Vector3, k: float) -> void:
 		return
 	var away := Vector3(dir.x, 0, dir.z).normalized()
 	_move(away * 0.55 * k)
+	_fired += 2                        # (hit: time to get behind something)
 	_held = 0.18 * k
 	_wind = 0.0
 	_cool = maxf(_cool, 0.45)

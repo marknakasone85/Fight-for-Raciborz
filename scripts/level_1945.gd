@@ -69,6 +69,7 @@ func _fill() -> void:
 				{"do": "hold", "at": Vector2(8, 30), "r": 36.0, "secs": 100.0, "goal": "Hold the Rynek. From the west the Germans, from the east the Soviets",
 					"waves": [[3.0, {"wehr": 5}, Vector2(-82, -34)], [28.0, {"soviet": 5}, Vector2(104, -4)], [55.0, {"wehr": 5}, Vector2(11, 150)], [78.0, {"soviet": 6}, Vector2(49, -85)]], "call": "_all_out",
 					"say": [[ZOSIA, "Two armies! Which lot do we shoot first?"], [MAJOR, "Work first, pleasure later."]], "pay": [20, "The Rynek held"]},
+				{"do": "points", "max": 420.0, "goal": "Clear the streets round the Rynek", "points": [[Vector2(-128.0, 30.0), "ul. Długa", {"wehr": 4}], [Vector2(14, -34), "St James's", {"wehr": 3}], [Vector2(76, -4), "The east side", {"soviet": 3}]], "pay": [15, "The streets are ours"]},
 				{"do": "boss", "kind": "tank", "at": Vector2(88, -10), "with": {"soviet": 4}, "max": 240.0, "goal": "A tank! The Ur, or a filipinka up close", "say": [[MAJOR, "Now, then. Uruguay."]], "pay": [30, "It stopped at the column of Our Lady"]},
 				{"do": "fight", "left": 1, "min": 3.0, "max": 90.0, "goal": "The last of them", "pay": [40, "The town is free"],
 					"after": [[FATHER, "The roof's gone. So we shall be able to see the stars. Bring candles, it's Candlemas."]]},

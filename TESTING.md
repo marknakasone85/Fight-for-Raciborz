@@ -20,8 +20,10 @@ You can also pick any phase from the list and start it straight away; nothing is
 - **Under the small map:** your loyalty to Poland. A point for each invader you stop, more for each mission; a new rank is 10 more health for good.
 - **Right button or Z:** look down the sights. The hunting rifle has a telescope (the wheel makes it stronger), the Grot a red dot. From the hip, far shots go wide.
 - **Over your weapons:** three meters for the one in your hand: damage, range and speed. In a shop you can compare, and **U** makes yours better, up to three times.
-- **Who's who:** every army has its own colour, bands on both arms and flags (Russian, German and EU in 2027 and 2032). Your side wears white and red. Point at somebody and their name appears: red brackets are an enemy.
+- **Who's who:** every army has its own colour, bands on both arms and flags (Russian, German and EU in 2027 and 2032). Your side wears white and red. **A red arrow over somebody's head is an enemy** (hollow: he hasn't seen you yet). No arrow: leave them be. Settings can switch the arrows off.
 - **Walking around:** a map opens with 24 places in the town and the country east of it. Click one and you're there. **M** brings the map back.
+- **Positions:** a flagpole with a yellow mark. Drive off whoever guards it and stand there until the flag is up. Watch your sides: some of them come round, and those who shoot hide behind corners.
+- **Cut-scenes:** Space is the next picture, Esc skips them all.
 - **Easy, normal, hard:** on the first screen, or in *Settings* while you play alone. On easy you never have to eat.
 - **The first time on a computer** the game gets itself ready for about a minute, with a bar. Only then can you host or join: that's what went wrong between the two Macs.
 - **Pale dots on the small map:** food lying about. **F** takes it, and it costs nothing.

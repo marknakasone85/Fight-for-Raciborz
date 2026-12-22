@@ -49,6 +49,7 @@ func _fill() -> void:
 					"spots": [[Vector2(518, 128), "F   Throw the points", 3.0], [Vector2(468, 246), "F   Throw the points", 3.0], [Vector2(434, 176), "F   Cut the telephone", 3.0]], "pay": [20, "Bruno is stuck"]},
 				{"do": "go", "at": Vector2(382, 190), "r": 12.0, "max": 200.0, "goal": "Back to the others", "say": [[ROZALIA, "Now listen. ... There. That's the bridge at Olza. And that's the next one. Tonight there isn't a railway in Silesia."]], "call": "_bridges_go"},
 				{"do": "fight", "min": 8.0, "max": 110.0, "goal": "Hold the station square", "wave": [[{"freikorps": 5}, Vector2(360, 100)], [{"freikorps": 3}, Vector2(425, 114)]], "pay": [15, "The square is ours"]},
+				{"do": "points", "max": 420.0, "goal": "Two posts are left by the line. Take them", "points": [[Vector2(430, 150), "The signal box", {"freikorps": 3}], [Vector2(396, 262), "The goods yard", {"freikorps": 3}]]},
 				{"do": "wait", "secs": 9.0, "goal": "Eat something. In the morning, the train"}]},
 		{"name": "Bruno", "sub": "3 May, first light", "hour": "dawn", "home": Vector2(382, 190), "arms": ["wz29"], "drums": true,
 			"cut": [{"from": V(420, 30, 250), "to": V(445, 16, 235), "look": V(475, 5, 185), "secs": 8.0, "title": "You can't beat it",
@@ -71,6 +72,7 @@ func _fill() -> void:
 			"steps": [
 				{"do": "wait", "secs": 14.0, "goal": "Dynamite at the lorry. Then over the bridge", "mark": Vector2(101, -176), "give": ["wz28", "grenade"], "say": [[WOJCIECH, "My grandfather dug coal under this town and wasn't allowed to say good morning in his own language. Over the water, lads."]]},
 				{"do": "clear", "tag": "bridge", "max": 220.0, "goal": "Take the bridge", "mark": Vector2(192, -320), "call": "_with_you"},
+				{"do": "points", "max": 420.0, "goal": "Take the far bank, house by house", "points": [[Vector2(150, -386), "The ferry houses", {"freikorps": 3}], [Vector2(214, -392), "ul. Bosacka", {"freikorps": 3}]], "call": "_with_you"},
 				{"do": "clear", "tag": "nests", "max": 260.0, "goal": "Two machine-gun nests in front of the castle. Never by the front door: go round, and use the dynamite", "mark": NESTS[0], "call": "_with_you", "pay": [20, "The nests are quiet"]},
 				{"do": "boss", "kind": "armcar", "at": Vector2(240, -404), "with": {"freikorps": 4}, "max": 200.0, "goal": "Their armoured car, from ul. Bosacka! Dynamite!", "say": [[WOJCIECH, "Listen: an engine. Where's that dynamite?"]], "pay": [20, "It won't be going to Berlin"]},
 				{"do": "use", "goal": "Up on the gatehouse with the flag", "spots": [[Vector2(108, -417), "F   Pull on the rope", 6.0]], "say": [["The Freikorps colonel", "You will find everything in order. There is an inventory. Except the brewery. I am only human."]]},

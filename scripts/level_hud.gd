@@ -541,6 +541,17 @@ func targets() -> Array:
 	var out: Array = []
 	if v["party"] or level.down:
 		return out
+	var post := Vector3.INF
+	for q: Array in v.get("posts", []):
+		if float(q[2]) < 1.0:
+			var p := Vector3(q[0], t.floor_at(q[0], q[1]), q[1])
+			out.append([p, Words.of(str(q[3])), GOLD, false])
+			if post == Vector3.INF or p.distance_to(t.walker.global_position) < post.distance_to(t.walker.global_position):
+				post = p
+	if not out.is_empty():
+		for q: Array in out:
+			q[3] = q[0] == post
+		return out
 	for q: Array in level._marks():
 		out.append([q[0], Words.of(str(q[1])), GOLD, true])
 	if not out.is_empty():

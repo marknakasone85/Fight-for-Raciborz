@@ -12,6 +12,7 @@ extends "res://scripts/level.gd"
 ##   wait  {"secs"}                                                          fight  {"left"}: until that many are left (after "min" seconds, or "max")
 ##   clear {"tag"}: until everybody with that tag is down                    use    {"spots": [[where, "F   words", seconds of work], ...]}
 ##   hold  {"at", "r", "secs", "waves": [[when, {kind: n}, where], ...]}      escort {"tag", "to", "r", "waves"}: they walk while one of you is near
+##   points {"points": [[where, name, {guards}], ...], "r", "counter": [[when, {kind: n}, where], ...], "stand": seconds}: take them all, then hold the last one
 ##   boss  {"kind", "at", "with": {kind: n}, "who", "hp"}: until he's down
 ## "watch" in a stage: {"sight", "after": seconds, "wave": {...}, "at", "say"}: what happens when somebody calm has seen you for that long.
 
@@ -43,6 +44,8 @@ var _boss := 0
 var _set_out := 0                 # how many there were to bring home
 var _worst := 0.0                 # how nearly somebody has noticed you
 var _late_steps: Array = []
+var _second := false               # a second lot has come
+var _taken := false               # every position is ours
 var _home_n := 0                  # brought home
 
 
@@ -162,7 +165,8 @@ func _stage_start(s: int) -> void:
 	view["stage"] = was
 	if _walled() or _gated(s):
 		_shut(_gated(s))
-	_show({"spots": [], "seen": 0})
+	_posts.clear()
+	_show({"spots": [], "seen": 0, "posts": []})
 
 
 func _stage(s: int) -> void:
@@ -272,6 +276,8 @@ func _story(dt: float) -> void:
 		_late_steps.append("%d %s" % [_i, _st["do"]])          # (the tests want to know: nothing should need this but a fight)
 		ended = true
 	if ended:
+		if _st["do"] in ["fight", "hold", "clear"] and _i > 0 and not standing().is_empty():          # something to eat before the next one
+			_leave_food(place_of(standing()[0]) + Vector3(2.0, 0, 1.0))
 		if _st.has("pay"):
 			_purse(int(_st["pay"][0]), str(_st["pay"][1]))
 		_speak(_st.get("after", []))
@@ -292,6 +298,14 @@ func _next_step() -> void:
 		return
 	_st = steps[_i]
 	_t = 0.0
+	_second = false
+	_taken = false
+	if _st["do"] == "hold":                    # longer (asked), with one more lot at the end, from where the last ones came
+		_st = _st.duplicate()
+		var w: Array = _st.get("waves", [])
+		if w.size() > 0:
+			_st["waves"] = w + [[float(_st["secs"]) * 0.9, w[0][1], w[-1][2]]]
+		_st["secs"] = float(_st["secs"]) * 1.3
 	_done_waves.clear()
 	_held_for = 0.0
 	_left.clear()
@@ -326,6 +340,9 @@ func _next_step() -> void:
 		_set_out = _up(_st["tag"]).size()
 		for id: int in _up(_st["tag"]):
 			fighters[id].remove_meta("home")
+	if _st["do"] == "points":
+		_posts_begin(_st["points"])
+		to.erase("mark")
 	if _st["do"] == "boss":
 		var b := _spawn(_st["kind"], _st["at"], 1.0)
 		_boss = b.id
@@ -356,7 +373,39 @@ func _is_done(dt: float) -> bool:
 			return _t > float(_st.get("max", 45.0))
 		"fight":
 			_note("%d of them left" % _foes())
-			return _t > float(_st.get("min", 6.0)) and _foes() <= int(_st.get("left", 0))
+			var over_: bool = _t > float(_st.get("min", 6.0)) and _foes() <= int(_st.get("left", 0))
+			if over_ and not _second and _st.has("wave"):          # and then the rest of them, some another way (asked: longer)
+				_second = true
+				_t = 0.0
+				var q: Array = _st["wave"][-1]
+				var side := _other_side(q[1])
+				var half := {}
+				for k: String in q[0]:
+					half[k] = maxi(1, int(q[0][k]) * 2 / 3)
+				_hear(str(_st.get("horn", "horn")), Vector3(q[1].x, 20, q[1].y))
+				_wave(half, side if side != Vector2.INF else q[1], 7.0)
+				_everyone(HELPER, "Here come the rest of them!")
+				return false
+			return over_
+		"points":
+			if not _taken:
+				if not _posts_done(dt, float(_st.get("r", 12.0))):
+					return false
+				_taken = true
+				_t = 0.0
+				if _st.has("counter"):
+					_show({"goal": "They want it back. Hold it!", "mark": [_st["points"][-1][0].x, _st["points"][-1][0].y]})
+			if not _st.has("counter"):
+				return true
+			for q: Array in _st["counter"]:
+				if not _done_waves.has(q) and _t >= float(q[0]):
+					_done_waves[q] = true
+					_hear(str(_st.get("horn", "horn")), Vector3(q[2].x, 20, q[2].y))
+					_wave(q[1], q[2], 7.0)
+			var there := standing().any(func(k: int) -> bool: return _near(k, _st["points"][-1][0], 30.0))
+			_held_for += dt if there else 0.0
+			_note("Hold on: %d" % maxi(0, int(float(_st.get("stand", 35.0)) - _held_for)) if there else "Get back there!")
+			return _held_for > float(_st.get("stand", 35.0))
 		"clear":
 			var n := _up(_st["tag"]).size()
 			_note("%d of them left" % n)

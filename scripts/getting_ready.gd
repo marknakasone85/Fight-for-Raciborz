@@ -109,6 +109,10 @@ func _go() -> void:
 		_world.add_child(tag)
 		tag.setup("leader", false)
 		tag.position = Vector3(0, 0.6, 0))
+	steps.append(func() -> void:                         # a flag on its pole
+		var pole: Node3D = load("res://scripts/level.gd").pole("pl")
+		_world.add_child(pole)
+		pole.position = Vector3(0, -2.0, 0))
 	var worst := 0
 	for i in steps.size():
 		var t := Time.get_ticks_msec()

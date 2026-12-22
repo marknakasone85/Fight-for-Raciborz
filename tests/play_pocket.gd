@@ -137,7 +137,7 @@ func play(dt: float) -> void:
 	if stage == 2:
 		to = Vector3(115, 0, -417)
 	elif stage == 3:
-		to = Vector3(lv.RYNEK.x, 0, lv.RYNEK.y)
+		to = Vector3(lv.RYNEK.x, 0, lv.RYNEK.y) if v["mark"] == null else Vector3(v["mark"][0], 0, v["mark"][1])
 	if _flat(to) > 4.0:
 		_walk(to, 6.0, dt)
 	else:
