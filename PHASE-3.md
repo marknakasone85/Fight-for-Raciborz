@@ -1,6 +1,6 @@
 # Phase 3: The Relief
 
-> **This phase is moving to its own time: 1683 (asked).** The places, levels, people and celebration below stay. The weapons, vehicles and enemies change to the ones in `ERAS.md`. Not rewritten yet.
+> **This phase is moving to its own time: 1683 (asked).** The places, levels, people and celebration below stay. The weapons, vehicles and enemies change to the ones in `ERAS.md`. **Built as 1683: `LEVELS-1683-1981.md`.** The rest of this page is the older modern-war plan.
 
 From Tuesday 24 August to Sunday 12 September. The wheat is ripe, the nights are getting longer, and somebody is coming through the doors. History's echo is **1683**. King Jan III Sobieski stopped at Racibórz
 castle on 24 August on his way to save Vienna, and wrote to his wife that it was a beautiful, well-fortified town (real). He won on 12 September. **In 2027 both dates fall on the same

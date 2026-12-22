@@ -24,7 +24,7 @@ const LIST := [
 	{"id": "hornbow", "name": "Polish horn bow", "year": 1648, "kind": "bolt", "dmg": 62, "reach": 110.0, "every": 1.0, "info": "Short, of horn, wood and sinew, like the Tatars' own. Quicker than any musket, and quiet."},
 	{"id": "pistol", "name": "Wheel-lock pistol", "year": 1648, "kind": "shot", "dmg": 80, "reach": 45.0, "every": 4.5, "info": "Wound up with a key; a steel wheel spins on a stone and lights the powder. One shot, then a long wait."},
 	{"id": "musket", "name": "Musket", "year": 1648, "kind": "shot", "dmg": 125, "reach": 160.0, "every": 6.5, "pierce": true, "info": "Heavy and slow, and it goes through anything. Aim low, fire, and wait for the smoke to clear."},
-	{"id": "koncerz", "name": "Koncerz", "year": 1683, "kind": "stab", "dmg": 78, "reach": 3.0, "every": 0.8, "pierce": true, "info": "The hussar's long thrusting sword, for when the lance is broken. It goes through mail."},
+	{"id": "koncerz", "name": "Koncerz", "year": 1683, "kind": "stab", "dmg": 78, "reach": 3.2, "every": 0.8, "pierce": true, "info": "The hussar's long thrusting sword, for when the lance is broken. It goes through mail."},
 	{"id": "revolver", "name": "Nagant revolver", "year": 1920, "kind": "shot", "dmg": 40, "reach": 60.0, "every": 0.45, "info": "Seven shots, and it works in the mud. Later they made it in Radom too."},
 	{"id": "wz29", "name": "Mauser rifle", "year": 1920, "kind": "shot", "dmg": 90, "reach": 280.0, "every": 1.35, "pierce": true, "info": "Taken down from over somebody's fireplace. Poland later made its own, the wz. 29, in Radom."},
 	{"id": "wz28", "name": "wz. 28 machine gun", "year": 1930, "kind": "auto", "dmg": 28, "reach": 300.0, "every": 0.12, "info": "The Polish army's light machine gun, made in Warsaw."},

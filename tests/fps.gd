@@ -7,6 +7,9 @@ var low := 999.0
 
 func _process(dt: float) -> void:
 	t += dt
+	if t > 6.0 and Settings.has_arg("pic") and not has_meta("pic"):          # (and a picture of it into shots/)
+		set_meta("pic", true)
+		get_viewport().get_texture().get_image().save_jpg("%s/shots/play_%s_%s.jpg" % [ProjectSettings.globalize_path("res://"), town.level_name, Settings.arg("stage", "1")], 0.86)
 	if t > 10.0:
 		frames += 1
 		low = minf(low, 1.0 / maxf(dt, 0.0001))

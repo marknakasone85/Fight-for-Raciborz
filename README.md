@@ -4,8 +4,8 @@ A first-person game about one real Polish town that wouldn't give in: **Racibór
 hasn't happened yet. You walk its real streets and fight with the weapons of each age, many of them made in Poland: the hussar's lance, the
 war scythe, the Vis, the Błyskawica, the Grot.
 
-Made with [Godot](https://godotengine.org) 4.8. **It's early days:** there are four levels so far, **the Fall** and **Uncle's allotment** (phase 0, today),
-**1241: the Mongols at the gate**, **1648: the Wild Fields**, and **2032: the last Polish pocket**, alone or with friends, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
+Made with [Godot](https://godotengine.org) 4.8. **It's early days:** the whole story can be played from beginning to end, ten phases and thirty-four stages,
+alone or with friends: **today**, **1241**, **1648**, **1683**, **1794**, **1920**, **1921**, **1945**, **1981** and **2032**. Trying it out? See [TESTING.md](TESTING.md). There's a monster hunt, team fights, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
 
 ![Racibórz in January 1241: the town, the river and the bridge to the castle](previews/1241-castle.jpg)
 
@@ -63,6 +63,18 @@ pierogi, kiełbasa and mead. The villages are built where the old village cores 
 | ![Cossacks, a Cossack musketeer, their colonel, a Tatar horse archer, the hajduks, the people of Brzezie](previews/1648-people.jpg) | ![The long bridge over the old river](previews/1648-bridge.jpg) |
 | ![Brzezie on Corpus Christi: the church and an altar with birch boughs](previews/1648-brzezie.jpg) | ![The wagon fort on the hill above Brzezie, and the old mound](previews/1648-wagon-fort.jpg) |
 
+## 1683 to 1981
+
+King Jan III Sobieski and the winged hussars; Kościuszko's scythemen; the man who read the Red Army's codes; the miners and the armoured train; the underground between two armies; and
+Solidarity, where nobody fires a shot. Six phases, eighteen stages, in the town as it was: inside its brick wall, before the war, in ruins, and in the years of the concrete blocks. In full in
+[LEVELS-1683-1981.md](LEVELS-1683-1981.md).
+
+| | |
+|---|---|
+| ![1683: janissaries, raiders, the Pasha and a winged hussar](previews/1683-people.jpg) | ![Racibórz inside its wall](previews/1683-town.jpg) |
+| ![1794: the scythemen before they run at the guns](previews/1794-scythemen.jpg) | ![The Rynek in 1920](previews/1920-rynek.jpg) |
+| ![1945: the prison on ul. Eichendorffa](previews/1945-prison.jpg) | ![Christmas Eve, 1981](previews/1981-christmas-eve.jpg) |
+
 ## Racibórz today
 
 ![The Rynek](previews/town-rynek.jpg)
@@ -109,7 +121,6 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 - More cut-scenes: the key people, the buildings close up
 - More monster hunts (the first is in: the drowned, the strzyga and the noon lady, [LEVEL-HUNT.md](LEVEL-HUNT.md))
 - Team fights are in: the Whites from the castle against the Reds from the Rynek, with friends on the Wi-Fi (on your own, against the computer's soldiers)
-- Shops, food, and the same gold złoty in every century
 - A side quest about the Polish soldiers who changed sides and helped free Haiti
 - More of phase 2, 1648: the arboretum's ravines and hedge maze, the springs of Obora
 - Downloads for Mac, Windows and Linux, so nobody needs Godot

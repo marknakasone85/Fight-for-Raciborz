@@ -1,6 +1,6 @@
 # Phase 6: The Uprising
 
-> **This phase is moving to its own time: 1921 (asked).** The places, levels, people and celebration below stay. The weapons, vehicles and enemies change to the ones in `ERAS.md`. Not rewritten yet.
+> **This phase is moving to its own time: 1921 (asked).** The places, levels, people and celebration below stay. The weapons, vehicles and enemies change to the ones in `ERAS.md`. **Built as 1921: `LEVELS-1683-1981.md`.** The rest of this page is the older modern-war plan.
 
 From the end of October to **11 November**, Poland's Independence Day. The Germans hold the other bank: the station, the factories, Ostróg and the castle. History's echo is **1919 to 1921, the three Silesian Uprisings**. In the third, a real
 Racibórz regiment fought along this river and couldn't take Ostróg. You're going to finish it for them.

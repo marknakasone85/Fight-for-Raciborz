@@ -19,6 +19,10 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   woods, the church and the long bridge kept. town.gd `old_book` ("1241"/"1648"), `solid_picture()`; `ground_1648.gdshader`. Each stage sets its own
   paths up (`_set_area`). Fighters cossack, musketeer, tatar (mounted bow), ataman, hajduk; a fighter with meta "hold" keeps its post (a hilltop).
   `tests/1648.sh` (about 2 minutes, alone); `tests/wifi1648.sh` (60 s): a friend buys, shoots, follows to the wagon fort, shakes hands. `--lineup=1648` lines everybody up.
+- **1683, 1794, 1920, 1921, 1945, 1981** (`LEVELS-1683-1981.md`, phases 3 to 8): `scripts/level_story.gd` tells a level as a list of steps (read its top first); `level_<year>.gd` are the stories.
+  Towns: `tools/later_towns.py` (run by build_map.py, or alone from material/centre_later.pickle) makes `data/1700.bin` (1683, 1794: town.gd `old_book`) and `data/1920.bin` (1920 to 1945: `house_book`,
+  only what differs from centre.bin). `era_1700.gd`, `era_1900.gd` (/root/Town/WarTown); `prop()`. People: folk.gd `UNI`, fighter.gd WHEELS/SOFT/HORSEMEN/QUIET. Story order: level.gd `STORY`, `_go_on()`.
+  `tests/story.sh [years] [--chatty]`, ONLY=2 (all 18 stages in under a minute); `tests/wifistory.sh` (alone). The owner's play-through guide: `TESTING.md`.
 - **2032** (`LEVEL-2032.md`, phase 9): `scripts/level_pocket.gd`; war_town.gd's camp(), ruin()/rebuild() and table_at(). Fighters drone (flies:
   fighter `_hover`), robot, hero (fists, wings), leader, ally (American, British, Japanese by id % 3). Karol Nawrocki (Poland's PM in 2032) and Dominik Tarczyński (the UK's PM in 2032) are named with the owner's OK.
   `town.gd` LEVELS: name -> [year, script] ("fall", "allotment", "1241", "1648", "pocket"); `--level=allotment` (or just `--year=`, for its first level);

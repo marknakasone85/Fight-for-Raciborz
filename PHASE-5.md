@@ -1,6 +1,6 @@
 # Phase 5: The Miracle on the Oder
 
-> **This phase is moving to its own time: 1920 (asked).** The places, levels, people and celebration below stay. The weapons, vehicles and enemies change to the ones in `ERAS.md`. Not rewritten yet.
+> **This phase is moving to its own time: 1920 (asked).** The places, levels, people and celebration below stay. The weapons, vehicles and enemies change to the ones in `ERAS.md`. **Built as 1920: `LEVELS-1683-1981.md`.** The rest of this page is the older modern-war plan.
 
 The second half of October. The deal has broken, and General Voronin comes down from the north to take the lot. History's echo is **1920, the Miracle on the Vistula**, when Poland stopped the Red Army at the gates of Warsaw, with
 Ukrainians fighting on its side, and with a little help from people who were very good at sums.

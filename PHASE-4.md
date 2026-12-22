@@ -1,6 +1,6 @@
 # Phase 4: The Partitions
 
-> **This phase is moving to its own time: 1794 (asked).** The places, levels, people and celebration below stay. The weapons, vehicles and enemies change to the ones in `ERAS.md`. Not rewritten yet.
+> **This phase is moving to its own time: 1794 (asked).** The places, levels, people and celebration below stay. The weapons, vehicles and enemies change to the ones in `ERAS.md`. **Built as 1794: `LEVELS-1683-1981.md`.** The rest of this page is the older modern-war plan.
 
 From the morning after the feast, 13 September, to the middle of October. The four armies have each been beaten alone, so they make a deal. History's echo is **1772 to 1795**, when Poland's
 neighbours divided it between them on paper, three times, until there was nothing left.
