@@ -35,6 +35,54 @@ def best_box(p):
     return (c, hu, hv, d) if hu >= hv else (c, hv, hu, n)
 
 
+def put(L, a, b, cc, n, uv, uv2, col, k):
+    a, b, cc, n = (np.asarray(v, float) for v in (a, b, cc, n))
+    x = np.array([(b - a)[1] * (cc - a)[2] - (b - a)[2] * (cc - a)[1], (b - a)[2] * (cc - a)[0] - (b - a)[0] * (cc - a)[2], (b - a)[0] * (cc - a)[1] - (b - a)[1] * (cc - a)[0]])
+    q = [(a, uv[0]), (b, uv[1]), (cc, uv[2])]
+    if x @ n > 0: q[1], q[2] = q[2], q[1]
+    for v, t in q: L.append((*v, *n, *t, *uv2, *col, k))
+
+
+def slab(L, p, n, uv, uv2, col, k):
+    put(L, p[0], p[1], p[2], n, (uv[0], uv[1], uv[2]), uv2, col, k); put(L, p[0], p[2], p[3], n, (uv[0], uv[2], uv[3]), uv2, col, k)
+
+
+def cottage(ck, r, x, z, w, l, a, y, eave, two, look=None):
+    """A wooden house: log or daub walls, a thatched or shingled roof that hangs over. ck: the chunk's {"wall": [], "roof": []}.
+    look (1648): {"daub": chance, "thatch": chance, "walls": [colours], "rise": (lo, hi)} instead of 1241's"""
+    if look is None:
+        daub = r.random() < (0.75 if two else 0.35)
+        col = r.choice(DAUB if daub else LOGS); j = r.uniform(-0.03, 0.03); col = tuple(v + j for v in col)
+        k = (15 if daub else 14) / 16.0
+        th = r.random() < (0.45 if two else 0.78); rc = r.choice(THATCH if th else SHINGLE); rk = 0.88 if th else 0.12
+        rise = w * 0.5 * r.uniform(1.10, 1.35)
+    else:
+        daub = r.random() < look["daub"]
+        col = r.choice(look.get("walls", DAUB) if daub else LOGS); j = r.uniform(-0.03, 0.03); col = tuple(v + j for v in col)
+        k = (15 if daub else 14) / 16.0
+        th = r.random() < look["thatch"]; rc = r.choice(THATCH if th else SHINGLE); rk = 0.88 if th else 0.12
+        rise = w * 0.5 * r.uniform(*look.get("rise", (1.10, 1.35)))
+    U, V, up = np.array([math.cos(a), 0, -math.sin(a)]), np.array([math.sin(a), 0, math.cos(a)]), np.array([0, 1.0, 0])
+    o = np.array([x, y - 0.05, z])
+    P = lambda u, h, v: o + U * u + up * h + V * v
+    for s in (1, -1):
+        slab(ck["wall"], [P(s * w / 2, -1.4, -l / 2), P(s * w / 2, -1.4, l / 2), P(s * w / 2, eave, l / 2), P(s * w / 2, eave, -l / 2)], U * s, [(0, -1.4), (l, -1.4), (l, eave), (0, eave)], (l, eave), col, k)
+        q = [P(-w / 2, -1.4, s * l / 2), P(w / 2, -1.4, s * l / 2), P(w / 2, eave, s * l / 2), P(-w / 2, eave, s * l / 2)]
+        slab(ck["wall"], q, V * s, [(0, -1.4), (w, -1.4), (w, eave), (0, eave)], (w, eave), col, k)
+        put(ck["wall"], q[3], q[2], P(0, eave + rise, s * l / 2), V * s, [(0, eave), (w, eave), (w / 2, eave + rise)], (w, eave), col, k)
+        # the roof: a thick slab that hangs over
+        sl = math.hypot(w / 2, rise); d = np.array(U * s * (w / 2) - up * rise) / sl; n = np.array(U * s * rise + up * (w / 2)) / sl
+        ov, vg, tk = 0.62, 0.38, 0.30 if th else 0.10
+        e0, e1 = P(0, eave + rise + 0.06, -l / 2 - vg), P(0, eave + rise + 0.06, l / 2 + vg)
+        f0, f1 = e0 + d * (sl + ov), e1 + d * (sl + ov)
+        L = ck["roof"]; ln = l + 2 * vg
+        slab(L, [f0 + n * tk, f1 + n * tk, e1 + n * tk, e0 + n * tk], n, [(0, 0), (ln, 0), (ln, sl + ov), (0, sl + ov)], (0, 0), rc, rk)
+        slab(L, [f0, f1, f1 + n * tk, f0 + n * tk], d, [(0, 0), (ln, 0), (ln, tk), (0, tk)], (0, 0), tuple(v * 0.8 for v in rc), rk)
+        slab(L, [f0, f1, e1, e0], -n, [(0, 0), (ln, 0), (ln, sl), (0, sl)], (0, 0), tuple(v * 0.45 for v in rc), rk)
+        for e, f, vv in ((e0, f0, -V), (e1, f1, V)):
+            slab(L, [f, e, e + n * tk, f + n * tk], vv, [(0, 0), (sl, 0), (sl, tk), (0, tk)], (0, 0), tuple(v * 0.7 for v in rc), rk)
+
+
 def build(c):
     HALF, CHUNK, at, B, chunks, kept = c["HALF"], c["CHUNK"], c["at"], c["B"], c["chunks"], c["kept"]
     r = random.Random(1241)
@@ -215,40 +263,8 @@ def build(c):
             rows = [tuple(v) for v in rows]
         out[ck][kd] += rows
 
-    def put(L, a, b, cc, n, uv, uv2, col, k):
-        a, b, cc, n = (np.asarray(v, float) for v in (a, b, cc, n))
-        x = np.array([(b - a)[1] * (cc - a)[2] - (b - a)[2] * (cc - a)[1], (b - a)[2] * (cc - a)[0] - (b - a)[0] * (cc - a)[2], (b - a)[0] * (cc - a)[1] - (b - a)[1] * (cc - a)[0]])
-        q = [(a, uv[0]), (b, uv[1]), (cc, uv[2])]
-        if x @ n > 0: q[1], q[2] = q[2], q[1]
-        for v, t in q: L.append((*v, *n, *t, *uv2, *col, k))
-
-    def slab(L, p, n, uv, uv2, col, k):
-        put(L, p[0], p[1], p[2], n, (uv[0], uv[1], uv[2]), uv2, col, k); put(L, p[0], p[2], p[3], n, (uv[0], uv[2], uv[3]), uv2, col, k)
     for x, z, w, l, a, y, eave, two in houses:
-        ck = out[(int((x + HALF) // CHUNK), int((z + HALF) // CHUNK))]
-        daub = r.random() < (0.75 if two else 0.35)
-        col = r.choice(DAUB if daub else LOGS); j = r.uniform(-0.03, 0.03); col = tuple(v + j for v in col)
-        k = (15 if daub else 14) / 16.0
-        th = r.random() < (0.45 if two else 0.78); rc = r.choice(THATCH if th else SHINGLE); rk = 0.88 if th else 0.12
-        U, V, up = np.array([math.cos(a), 0, -math.sin(a)]), np.array([math.sin(a), 0, math.cos(a)]), np.array([0, 1.0, 0])
-        o = np.array([x, y - 0.05, z]); rise = w * 0.5 * r.uniform(1.10, 1.35)
-        P = lambda u, h, v: o + U * u + up * h + V * v
-        for s in (1, -1):
-            slab(ck["wall"], [P(s * w / 2, -1.4, -l / 2), P(s * w / 2, -1.4, l / 2), P(s * w / 2, eave, l / 2), P(s * w / 2, eave, -l / 2)], U * s, [(0, -1.4), (l, -1.4), (l, eave), (0, eave)], (l, eave), col, k)
-            q = [P(-w / 2, -1.4, s * l / 2), P(w / 2, -1.4, s * l / 2), P(w / 2, eave, s * l / 2), P(-w / 2, eave, s * l / 2)]
-            slab(ck["wall"], q, V * s, [(0, -1.4), (w, -1.4), (w, eave), (0, eave)], (w, eave), col, k)
-            put(ck["wall"], q[3], q[2], P(0, eave + rise, s * l / 2), V * s, [(0, eave), (w, eave), (w / 2, eave + rise)], (w, eave), col, k)
-            # the roof: a thick slab that hangs over
-            sl = math.hypot(w / 2, rise); d = np.array(U * s * (w / 2) - up * rise) / sl; n = np.array(U * s * rise + up * (w / 2)) / sl
-            ov, vg, tk = 0.62, 0.38, 0.30 if th else 0.10
-            e0, e1 = P(0, eave + rise + 0.06, -l / 2 - vg), P(0, eave + rise + 0.06, l / 2 + vg)
-            f0, f1 = e0 + d * (sl + ov), e1 + d * (sl + ov)
-            L = ck["roof"]; ln = l + 2 * vg
-            slab(L, [f0 + n * tk, f1 + n * tk, e1 + n * tk, e0 + n * tk], n, [(0, 0), (ln, 0), (ln, sl + ov), (0, sl + ov)], (0, 0), rc, rk)
-            slab(L, [f0, f1, f1 + n * tk, f0 + n * tk], d, [(0, 0), (ln, 0), (ln, tk), (0, tk)], (0, 0), tuple(v * 0.8 for v in rc), rk)
-            slab(L, [f0, f1, e1, e0], -n, [(0, 0), (ln, 0), (ln, sl), (0, sl)], (0, 0), tuple(v * 0.45 for v in rc), rk)
-            for e, f, vv in ((e0, f0, -V), (e1, f1, V)):
-                slab(L, [f, e, e + n * tk, f + n * tk], vv, [(0, 0), (sl, 0), (sl, tk), (0, tk)], (0, 0), tuple(v * 0.7 for v in rc), rk)
+        cottage(out[(int((x + HALF) // CHUNK), int((z + HALF) // CHUNK))], r, x, z, w, l, a, y, eave, two)
     # ---- the file
     near = np.asarray(Image.fromarray((np.clip(1.4 - ndimage.distance_transform_edt(np.asarray(solid) == 0) / 7.0, 0, 1) * 255).astype(np.uint8)))
     noise = ndimage.gaussian_filter(np.random.default_rng(7).random((S, S)).astype(np.float32), 3); noise = (noise - noise.mean()) / noise.std()

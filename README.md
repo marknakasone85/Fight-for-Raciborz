@@ -5,7 +5,7 @@ hasn't happened yet. You walk its real streets and fight with the weapons of eac
 war scythe, the Vis, the Błyskawica, the Grot.
 
 Made with [Godot](https://godotengine.org) 4.8. **It's early days:** there are four levels so far, **the Fall** and **Uncle's allotment** (phase 0, today),
-**1241: the Mongols at the gate**, and **2032: the last Polish pocket**, alone or with friends, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
+**1241: the Mongols at the gate**, **1648: the Wild Fields**, and **2032: the last Polish pocket**, alone or with friends, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
 
 ![Racibórz in January 1241: the town, the river and the bridge to the castle](previews/1241-castle.jpg)
 
@@ -52,6 +52,17 @@ Easy, normal or hard. In full in [LEVEL-1241.md](LEVEL-1241.md).
 | ![Mongols, the drowned, the castle guard with the Silesian eagle, the people of the town](previews/1241-people.jpg) | ![The castle gate](previews/1241-gate.jpg) |
 | ![The gate at night](previews/1241-the-gate-at-night.jpg) | ![The feast](previews/1241-feast.jpg) |
 
+## 1648
+
+East of the town, in June. The Tatar lookouts watching the long bridge, Corpus Christi in Brzezie with the Cossacks on the hill waiting for the last
+hymn, and a wagon fort on the hill above the village from noon to dusk. With the sabre, the *nadziak*, the Polish horn bow, the wheel-lock pistol and the musket;
+pierogi, kiełbasa and mead. The villages are built where the old village cores are, from the same map data. In full in [LEVEL-1648.md](LEVEL-1648.md).
+
+| | |
+|---|---|
+| ![Cossacks, a Cossack musketeer, their colonel, a Tatar horse archer, the hajduks, the people of Brzezie](previews/1648-people.jpg) | ![The long bridge over the old river](previews/1648-bridge.jpg) |
+| ![Brzezie on Corpus Christi: the church and an altar with birch boughs](previews/1648-brzezie.jpg) | ![The wagon fort on the hill above Brzezie, and the old mound](previews/1648-wagon-fort.jpg) |
+
 ## Racibórz today
 
 ![The Rynek](previews/town-rynek.jpg)
@@ -96,12 +107,11 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 ## What's coming
 
 - More cut-scenes: the key people, the buildings close up
-- The next phase: 1648, the Cossacks and the Tatars
 - More monster hunts (the first is in: the drowned, the strzyga and the noon lady, [LEVEL-HUNT.md](LEVEL-HUNT.md))
 - Team fights are in: the Whites from the castle against the Reds from the Rynek, with friends on the Wi-Fi (on your own, against the computer's soldiers)
 - Shops, food, and the same gold złoty in every century
 - A side quest about the Polish soldiers who changed sides and helped free Haiti
-- Phase 2, 1648, east of town: the map is ready (Obora, Brzezie, the Ulga canal, the Widok hill: *East of town* on the first screen)
+- More of phase 2, 1648: the arboretum's ravines and hedge maze, the springs of Obora
 - Downloads for Mac, Windows and Linux, so nobody needs Godot
 
 The plans are in [ERAS.md](ERAS.md), [STORY.md](STORY.md) and [DESIGN.md](DESIGN.md).

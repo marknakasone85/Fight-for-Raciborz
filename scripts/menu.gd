@@ -16,6 +16,7 @@ const Words := preload("res://scripts/data/words.gd")
 const LEVELS := [["Phase 0:  The Fall.  Racibórz today", 2027, "fall", ["", "the last train", "the road from the east", "the Zamkowy bridge", "the castle gate"]],
 	["Phase 0:  Uncle's allotment.  Holy Thursday", 2027, "allotment", ["", "across the town", "the huts"]],
 	["Phase 1:  1241.  The Mongols at the gate", 1241, "1241", ["", "the market", "the bridge", "the gate", "the arrow"]],
+	["Phase 2:  1648.  The Wild Fields", 1648, "1648", ["", "the bridge", "Corpus Christi", "the wagon fort"]],
 	["Phase 9:  2032.  The last Polish pocket", 2032, "pocket", ["", "the camp", "the machines", "the counter-attack"]],
 	["Monster hunt:  the drowned, the strzyga and the noon lady", 2027, "hunt", ["", "the drowned", "the strzyga", "the noon lady"]],
 	["Team fight:  the castle against the Rynek", 2027, "teams", ["", "team fight"]]]

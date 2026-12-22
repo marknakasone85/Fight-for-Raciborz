@@ -640,7 +640,7 @@ func choose(f: Fighter) -> int:
 		if d < far:
 			far = d
 			best = id
-	var limit := 400.0 if f.hunt else 26.0
+	var limit := 400.0 if f.hunt else (float(f.d["reach"]) if f.has_meta("hold") else 26.0)
 	if f.d["side"] == 0:
 		limit = 46.0 if f.d["how"] == "bow" else (58.0 if f.d["how"] == "gun" else (90.0 if f.kind == "hero" else 24.0))
 	return best if far < limit else 0
@@ -783,7 +783,7 @@ func shot(f: Fighter, key: int) -> void:
 	if not hit:
 		b += Vector3(randfn(0, 1.4), randfn(0, 0.9), randfn(0, 1.4))
 		b = a + (b - a).normalized() * (far + 25.0)
-	var loud := "mg" if f.d["how"] == "mg" else "rifle"
+	var loud: String = f.d.get("sound", "mg" if f.d["how"] == "mg" else "rifle")
 	_tracer(a, b, loud)
 	for p: int in town.together._here:
 		_s_tracer.rpc_id(p, a, b, loud)
@@ -793,6 +793,8 @@ func shot(f: Fighter, key: int) -> void:
 
 func _tracer(a: Vector3, b: Vector3, loud: String) -> void:
 	sound(loud, a, -3.0)
+	if loud == "musket":                       # black powder: a white cloud where they stand
+		puff(a + (b - a).normalized() * 1.2, Color(0.88, 0.88, 0.86), 14)
 	var on := town.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1, [town.walker.get_rid()]))
 	if not on.is_empty():
 		b = on["position"]
@@ -916,7 +918,7 @@ func _take(id: int, dmg: float, dir: Vector3, who: int) -> void:
 	if f.kind == "chief":
 		_step = 50
 		_t = 0.0
-	if f.kind == "rider" and randf() < 0.75:          # the horse runs a little way, and stands
+	if f.kind in ["rider", "tatar"] and randf() < 0.75:          # the horse runs a little way, and stands
 		var h := _make(_new_id(), "horse", paths.place(paths.nearest(f.global_position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)))), false)
 		h.yaw = f.yaw
 
@@ -1564,7 +1566,7 @@ func _tick_traps(dt: float) -> void:
 					if Vector2(f.global_position.x - at.x, f.global_position.z - at.z).length() < 2.0:
 						q["hit"][fid] = true
 						f.slow = 4.0
-						_take(fid, 75.0 if f.kind == "rider" else 20.0, Vector3.UP, int(q["who"]))
+						_take(fid, 75.0 if f.kind in ["rider", "tatar"] else 20.0, Vector3.UP, int(q["who"]))
 			"fence":
 				var e: Array = _fence_ends(at, q["yaw"])
 				for fid: int in fighters:

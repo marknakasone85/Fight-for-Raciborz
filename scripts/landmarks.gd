@@ -27,6 +27,8 @@ func build() -> void:
 		_well()
 		_finish(true)
 		return
+	if town.old_book != "":              # (1648: nothing of today's town out east)
+		return
 	for p in town.head["parapets"]:
 		_parapet(p)
 	if town.map != "centre":              # another part of the county: only what comes from its own map, no hand-made town

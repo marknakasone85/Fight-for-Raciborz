@@ -14,9 +14,14 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   its long bridge (-504,-1258 to -283,-1221), Brzezie's church (403, 807), Widok (1777, 1689), the canal allotments (-520, 310).
 - **Levels** share one engine, `scripts/level.gd` (fighters, guns and blows, shops, food, traps, riding, downs and getting up, rage, blood, every Wi-Fi
   message); each level extends it with its story and fills in GOODS, FOOD, SHOPS, STAGES and the hooks (`_stage`, `_story`, `_use`, `_offer`, `_home`...).
+- **1648** (`LEVEL-1648.md`, phase 2): `scripts/level_1648.gd`, `scripts/era_1648.gd` (/root/Town/Era1648, extends old_town.gd), on the eastern map. `tools/old_east.py`
+  (run by build_map.py --area=east, or alone from material/east_1648.pickle) makes `data/1648.bin`: cottages where today's village cores are, tracks, fields,
+  woods, the church and the long bridge kept. town.gd `old_book` ("1241"/"1648"), `solid_picture()`; `ground_1648.gdshader`. Each stage sets its own
+  paths up (`_set_area`). Fighters cossack, musketeer, tatar (mounted bow), ataman, hajduk; a fighter with meta "hold" keeps its post (a hilltop).
+  `tests/1648.sh` (about 2 minutes, alone). `--lineup=1648` lines everybody up.
 - **2032** (`LEVEL-2032.md`, phase 9): `scripts/level_pocket.gd`; war_town.gd's camp(), ruin()/rebuild() and table_at(). Fighters drone (flies:
   fighter `_hover`), robot, hero (fists, wings), leader, ally (American, British, Japanese by id % 3). Karol Nawrocki (Poland's PM in 2032) and Dominik Tarczyński (the UK's PM in 2032) are named with the owner's OK.
-  `town.gd` LEVELS: name -> [year, script] ("fall", "allotment", "1241", "pocket"); `--level=allotment` (or just `--year=`, for its first level);
+  `town.gd` LEVELS: name -> [year, script] ("fall", "allotment", "1241", "1648", "pocket"); `--level=allotment` (or just `--year=`, for its first level);
   `net.gd` `_clean_cfg` lets the names and years through.
 - **The Fall, 2027** (`LEVEL-FALL.md`, phase 0): `scripts/level_fall.gd`, and `scripts/war_town.gd` (/root/Town/WarTown, extends old_town.gd) for the town at
   war: the train, sandbags, the castle's barricade, the bridge charges, smoke, sleet, the lights going out, the flag. Paths cover x -80..1160, z -580..300 at 2 m,

@@ -13,6 +13,7 @@ from scipy.interpolate import griddata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import old_town
+import old_east
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 E0, N0, H0 = 444211.0, 247491.0, 180.0
@@ -860,6 +861,11 @@ def main():
     if TOWN:
         old_town.build({"HALF": HALF, "CHUNK": CHUNK, "ROOT": ROOT, "at": lambda x, z: at(ground, x, z), "B": B, "chunks": chunks, "kept": kept, "slices": slices, "squares": squares,
                     "town_roads": [(a, p) for a, p, _ in on if surf(a) not in soft and a.get("klasaDrogi") != "droga wewnętrzna"], "trees": trees, "field": field, "low": low})
+    if AREA == "east":                      # 1648, phase 2: data/1648.bin (tools/old_east.py). What it needs is kept in material/, to run it again alone
+        old_east.save({"HALF": HALF, "CHUNK": CHUNK, "CELL": CELL, "ROOT": ROOT, "ground": ground, "B": B, "kept": kept, "low": low, "decks": decks,
+                       "kept_rows": [(ck, kd, chunks[ck][kd][lo:hi]) for gid, ck, kd, lo, hi in slices],
+                       "roads": [(a, p) for a, p, _ in on], "trees": trees, "field": field, "wood": wood, "garden": garden, "water": sheets})
+        old_east.build()
 
     # --- write it all into one file: a list of contents, then the numbers
     blob, toc = io.BytesIO(), {}

@@ -20,6 +20,10 @@ const LIST := [
 	{"id": "hunting", "name": "Hunting rifle", "year": 2026, "kind": "shot", "dmg": 85, "reach": 300.0, "every": 1.3, "pierce": true, "info": "The hunter's own, with a telescope on it. Slow, and it doesn't miss."},
 	{"id": "fireaxe", "name": "Fire axe", "year": 2026, "kind": "cut", "dmg": 55, "reach": 2.2, "every": 0.75, "info": "From the fire station on ul. Wileńska. For doors, mostly."},
 	{"id": "ukm", "name": "UKM-2000", "year": 2026, "kind": "auto", "dmg": 30, "reach": 450.0, "every": 0.095, "pierce": true, "info": "The Polish army's machine gun, made in Tarnów."},
+	{"id": "nadziak", "name": "Nadziak", "year": 1648, "kind": "cut", "dmg": 58, "reach": 2.1, "every": 0.8, "pierce": true, "info": "The Polish war hammer: a hammer on one side, a spike on the other. It goes through a breastplate."},
+	{"id": "hornbow", "name": "Polish horn bow", "year": 1648, "kind": "bolt", "dmg": 62, "reach": 110.0, "every": 1.0, "info": "Short, of horn, wood and sinew, like the Tatars' own. Quicker than any musket, and quiet."},
+	{"id": "pistol", "name": "Wheel-lock pistol", "year": 1648, "kind": "shot", "dmg": 80, "reach": 45.0, "every": 4.5, "info": "Wound up with a key; a steel wheel spins on a stone and lights the powder. One shot, then a long wait."},
+	{"id": "musket", "name": "Musket", "year": 1648, "kind": "shot", "dmg": 125, "reach": 160.0, "every": 6.5, "pierce": true, "info": "Heavy and slow, and it goes through anything. Aim low, fire, and wait for the smoke to clear."},
 ]
 
 var town: Node3D
@@ -131,7 +135,9 @@ func use() -> void:
 			t.tween_callback(_strike.bind(w))
 		_:
 			if town.level != null:
-				town.level.sound({"bolt": "twang", "shot": "pistol" if w["id"] in ["vis", "vis100"] else "rifle", "auto": "mg" if w["id"] == "ukm" else "rifle"}[w["kind"]], cam.global_position)
+				town.level.sound({"bolt": "twang", "shot": "musket" if w["id"] in ["musket", "pistol"] else ("pistol" if w["id"] in ["vis", "vis100"] else "rifle"), "auto": "mg" if w["id"] == "ukm" else "rifle"}[w["kind"]], cam.global_position)
+				if w["id"] in ["musket", "pistol"]:                # black powder: a cloud you can't see through
+					town.level.puff(cam.global_transform * Vector3(0.25, -0.1, -1.6), Color(0.88, 0.88, 0.86), 16 if w["id"] == "musket" else 9)
 			_shoot(w)
 
 
@@ -294,14 +300,14 @@ func _part(to: Node3D, shape: String, size: Vector3, at: Vector3, turn: Vector3,
 
 
 func _glove(m: Node3D, id: String) -> void:
-	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "spear", "bow", "hunting", "ukm"]
+	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "spear", "bow", "hunting", "ukm", "musket", "hornbow"]
 	for k in (2 if two else 1):
-		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45}[id])
-		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm"] and k == 0:
+		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "hornbow": -0.42}[id])
+		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "pistol"] and k == 0:
 			g = Vector3(0, -0.075, 0.03)
 		# a fist: the palm, four fingers round the handle, a thumb across them
-		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "axe", "mace"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "kosa"] else Vector3(0, 0.98, -0.2))
-		if k == 1 and id != "bow":
+		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "axe", "mace", "nadziak"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "kosa"] else Vector3(0, 0.98, -0.2))
+		if k == 1 and not id in ["bow", "hornbow"]:
 			up = Vector3(0, 0.1, -0.99)
 		var out := up.cross(Vector3.RIGHT).normalized()
 		_part(m, "ball", Vector3(0.036, 0.040, 0.043), g + Vector3(0.012, 0, 0) - out * 0.004, Vector3.ZERO, "skin")
@@ -599,3 +605,64 @@ func _make_grot(m: Node3D) -> void:
 	_part(m, "box", Vector3(0.034, 0.036, 0.070), Vector3(0, 0.095, -0.115), Vector3.ZERO, "dark")
 	_part(m, "cyl", Vector3(0.016, 0.074, 0.016), Vector3(0, 0.098, -0.115), Vector3(PI / 2, 0, 0), "dark")
 	_part(m, "box", Vector3(0.005, 0.004, 0.060), Vector3(0, -0.034, -0.045), Vector3.ZERO, "dark")
+
+
+# ------------------------------------------------------------------ 1648
+## The nadziak: a long haft, a hammer face on one side and a long beak on the other
+func _make_nadziak(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.rotation = Vector3(0.95, 0.12, 0.10)
+	m.add_child(t)
+	_part(t, "cyl", Vector3(0.014, 0.66, 0.013), Vector3(0, 0, -0.22), Vector3(-PI / 2, 0, 0), "wood")
+	_part(t, "cyl", Vector3(0.018, 0.13, 0.018), Vector3(0, 0, 0.04), Vector3(PI / 2, 0, 0), "leather")
+	_part(t, "box", Vector3(0.030, 0.06, 0.06), Vector3(0, 0, -0.56), Vector3.ZERO, "dark")
+	_part(t, "cyl", Vector3(0.022, 0.07, 0.020), Vector3(0, 0.055, -0.56), Vector3.ZERO, "steel")
+	_part(t, "cyl", Vector3(0.016, 0.17, 0.002), Vector3(0, -0.105, -0.575), Vector3(-0.25, 0, 0), "steel")
+	_part(t, "box", Vector3(0.012, 0.03, 0.11), Vector3(0, 0, -0.50), Vector3.ZERO, "brass")
+
+
+## The Polish horn bow: short and deeply curved, the tips bent forward, red leather on the grip
+func _make_hornbow(m: Node3D) -> void:
+	var t := Node3D.new()
+	t.position = Vector3(-0.10, 0.02, -0.42)
+	t.rotation = Vector3(0, 0, -0.35)
+	m.add_child(t)
+	_part(t, "box", Vector3(0.032, 0.15, 0.036), Vector3.ZERO, Vector3.ZERO, "red")
+	for s in [1.0, -1.0]:
+		var p := Vector3(0, 0.065 * s, 0)
+		var a := -0.25
+		for i in 8:
+			var d := Vector3(0, cos(a) * s, sin(a))
+			_part(t, "box", Vector3(0.026 - i * 0.0016, 0.068, 0.020 - i * 0.0012), p + d * 0.032, Vector3(a * s, 0, 0), "tan" if i < 6 else "dark")
+			p += d * 0.064
+			a += 0.16 if i < 6 else -0.55
+		var nock := Vector3(0, 0, 0.34)
+		var c := _part(t, "cyl", Vector3(0.0028, p.distance_to(nock), 0.0028), (p + nock) * 0.5, Vector3.ZERO, "cord")
+		c.basis = Basis(Quaternion(Vector3.UP, (p - nock).normalized()))
+	var b := Node3D.new()
+	b.name = "bolt"
+	m.add_child(b)
+	_part(b, "cyl", Vector3(0.0055, 0.70, 0.0055), Vector3(-0.085, 0.03, -0.40), Vector3(-PI / 2, 0, 0), "ash")
+	_part(b, "cyl", Vector3(0.011, 0.06, 0.001), Vector3(-0.085, 0.03, -0.78), Vector3(-PI / 2, 0, 0), "steel")
+
+
+## A wheel-lock pistol: a ball on the end of the grip, the round lock plate, a long barrel
+func _make_pistol(m: Node3D) -> void:
+	_part(m, "cyl", Vector3(0.011, 0.34, 0.010), Vector3(0, 0.025, -0.19), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "box", Vector3(0.030, 0.034, 0.30), Vector3(0, 0.005, -0.13), Vector3.ZERO, "wood")
+	_part(m, "box", Vector3(0.028, 0.12, 0.045), Vector3(0, -0.05, 0.03), Vector3(0.5, 0, 0), "wood")
+	_part(m, "ball", Vector3(0.034, 0.034, 0.034), Vector3(0, -0.105, 0.065), Vector3.ZERO, "brass")
+	_part(m, "cyl", Vector3(0.026, 0.008, 0.026), Vector3(0.018, 0.008, 0.0), Vector3(0, 0, PI / 2), "steel")
+	_part(m, "box", Vector3(0.006, 0.006, 0.03), Vector3(0, -0.018, -0.02), Vector3.ZERO, "steel")
+
+
+## A matchlock musket: a long octagonal barrel on a full wooden stock, the lock and its pan
+func _make_musket(m: Node3D) -> void:
+	_part(m, "box", Vector3(0.042, 0.050, 0.72), Vector3(0, -0.005, -0.30), Vector3.ZERO, "wood")
+	_part(m, "box", Vector3(0.040, 0.12, 0.26), Vector3(0, -0.055, 0.17), Vector3(0.18, 0, 0), "wood")
+	_part(m, "cyl", Vector3(0.012, 1.02, 0.010), Vector3(0, 0.026, -0.42), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "cyl", Vector3(0.006, 0.6, 0.006), Vector3(0, -0.028, -0.40), Vector3(PI / 2, 0, 0), "ash")
+	_part(m, "box", Vector3(0.008, 0.04, 0.10), Vector3(0.024, 0.0, 0.0), Vector3.ZERO, "steel")
+	_part(m, "box", Vector3(0.006, 0.05, 0.012), Vector3(0.026, 0.035, 0.03), Vector3(-0.6, 0, 0), "brass")
+	for z: float in [-0.66, -0.36, -0.08]:
+		_part(m, "cyl", Vector3(0.024, 0.012, 0.024), Vector3(0, 0.005, z), Vector3(PI / 2, 0, 0), "brass")

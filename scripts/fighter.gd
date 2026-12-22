@@ -33,9 +33,15 @@ const KINDS := {
 	# ---- the monster hunt: Polish monsters out of the old stories
 	"strzyga": {"side": 1, "hp": 400, "speed": 6.2, "dmg": 13, "reach": 2.2, "every": 1.15, "how": "claw", "gold": 40, "wind": 0.35},
 	"poludnica": {"side": 1, "hp": 700, "speed": 5.2, "dmg": 30, "reach": 3.3, "every": 1.4, "how": "cut", "gold": 80, "wind": 0.5},
+	# ---- 1648 (phase 2): Khmelnytsky's Cossacks, their musketeers, the Tatar horse archers who rode with them, their colonel; Polish hajduks
+	"cossack": {"side": 1, "hp": 85, "speed": 3.9, "dmg": 13, "reach": 2.1, "every": 1.2, "how": "cut", "gold": 3, "wind": 0.5},
+	"musketeer": {"side": 1, "hp": 60, "speed": 3.5, "dmg": 24, "reach": 60.0, "every": 7.0, "how": "gun", "gold": 3, "sound": "musket"},
+	"tatar": {"side": 1, "hp": 80, "speed": 7.6, "dmg": 9, "reach": 36.0, "every": 2.6, "how": "bow", "gold": 4},
+	"ataman": {"side": 1, "hp": 700, "speed": 4.2, "dmg": 24, "reach": 2.4, "every": 1.3, "how": "cut", "gold": 40, "armour": 0.3, "wind": 0.5},
+	"hajduk": {"side": 0, "hp": 200, "speed": 3.6, "dmg": 30, "reach": 70.0, "every": 5.0, "how": "gun", "gold": 0, "sound": "musket"},
 }
 const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest",
-	"drone", "robot", "hero", "leader", "ally", "strzyga", "poludnica"]
+	"drone", "robot", "hero", "leader", "ally", "strzyga", "poludnica", "cossack", "musketeer", "tatar", "ataman", "hajduk"]
 const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot"]          # not people
 const FLIES := 14.0                # how high a drone keeps
 
@@ -284,6 +290,11 @@ func think(dt: float) -> void:
 			_turn(to - global_position, dt, 7.0)
 			if _cool <= 0.0:
 				_begin(0.75 if d["how"] == "bow" else 0.3)
+		elif has_meta("hold") and post != Vector3.INF:          # told to hold a place (a hilltop): they don't come down for anybody
+			if _flat(post) > 1.5:
+				_go(post, d["speed"], dt)
+			else:
+				_turn(to - global_position, dt, 4.0)
 		elif far > reach * 0.55 or not level.sees(heart(), to + Vector3.UP * 1.2):
 			if post == Vector3.INF or d["side"] == 1:
 				_go(to, d["speed"], dt)
@@ -380,7 +391,7 @@ func _burst(key: int, n: int) -> void:
 
 ## Knocked back a little by a blow, and put off their stroke
 func stagger(dir: Vector3, k: float) -> void:
-	if kind in ["heavy", "ram", "chief", "scout", "robot", "drone", "hero", "leader"] or folk.riding:
+	if kind in ["heavy", "ram", "chief", "scout", "robot", "drone", "hero", "leader", "ataman"] or folk.riding:
 		return
 	var away := Vector3(dir.x, 0, dir.z).normalized()
 	_move(away * 0.55 * k)

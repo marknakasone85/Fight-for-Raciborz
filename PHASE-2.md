@@ -1,6 +1,8 @@
 # Phase 2: The Wild Fields
 
-> **This phase is moving to its own time: 1648 (asked).** The places, levels, people and celebration below stay. The weapons, vehicles and enemies change to the ones in `ERAS.md`. Not rewritten yet.
+> **This phase is moving to its own time: 1648 (asked).** The places, levels, people and celebration below stay. The weapons, vehicles and enemies change to the ones in `ERAS.md`.
+> **The first 1648 level is built (22 December 2026): `LEVEL-1648.md`.** The bridge with Tatar lookouts instead of drones, Corpus Christi in Brzezie, the wagon
+> fort on the hill above Brzezie, and St John's Night. The rest of this page is the older modern-war plan, still to be turned into 1648.
 
 > **The map has to grow first (asked: many strategic places are outside the city limits).** *(filled in, 22 December 2026)* The county's buildings and
 > topographic data are already in `material/`; only the ground heights stop about 2 km east of the Rynek. Where things are, in game metres (x east, z south of

@@ -48,6 +48,13 @@ func _grow(k: Vector2i) -> MultiMeshInstance3D:
 		var jx := x + rng.randf_range(-0.55, 0.55)
 		var jz := z + rng.randf_range(-0.55, 0.55)
 		var a: Color = town.pixel(0, jx, jz)
+		if town.old_book != "":                       # 1648: none on the tracks, little by the houses and in the corn
+			if a.r > 0.25 or a.g > 0.55 or (a.b > 0.5 and rng.randf() > 0.15):
+				continue
+			var yo: float = town.height(x, z)
+			var so := rng.randf_range(0.45, 0.85)
+			spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(so, so * rng.randf_range(0.6, 1.0), so)), Vector3(x, yo - 0.03, z)))
+			continue
 		var b: Color = town.pixel(1, jx, jz)
 		var c: Color = town.pixel(2, x, z)
 		if a.r + a.g + a.b * 0.8 + b.r + b.g + c.g * 0.9 + c.b > 0.3 or town.pixel(3, x, z).r > 0.02 or (c.r > 0.5 and rng.randf() > 0.3) or (b.b > 0.5 and rng.randf() > 0.45):

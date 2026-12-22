@@ -22,6 +22,9 @@ var _job := -1
 ## area and cell: the part of the town, and the size of a square, when it isn't 1241's; then the houses are today's
 func setup(t: Node3D, blocks: Array, area := Rect2(), cell_ := 0.0) -> void:
 	town = t
+	finish()
+	grid = AStarGrid2D.new()                # (a level may set up again for each stage's own piece of the map)
+	_part = PackedInt32Array()
 	today = area.size != Vector2.ZERO
 	if today:
 		CELL = cell_
@@ -37,7 +40,7 @@ func setup(t: Node3D, blocks: Array, area := Rect2(), cell_ := 0.0) -> void:
 	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	grid.jumping_enabled = true
 	grid.update()
-	var im: Image = town.picture("solid", "1241") if not today else town.picture("pic3", town.map)          # (today: the houses' footprints)
+	var im: Image = town.picture("solid", "1241") if not today else (town.picture("pic3", town.map) if town.old_book == "" else town.solid_picture())          # (today: the houses' footprints)
 	im.convert(Image.FORMAT_L8)
 	var px := im.get_data()
 	var s := im.get_width()

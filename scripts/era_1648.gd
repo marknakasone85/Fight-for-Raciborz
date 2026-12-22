@@ -1,0 +1,223 @@
+extends "res://scripts/old_town.gd"
+## June 1648, east of Racibórz (phase 2). The cottages, tracks, fields and woods come from data/1648.bin (tools/old_east.py); this adds
+## what the level stands among: the sutler's wagon by the bridge, the altars for Corpus Christi round Brzezie's church, the wagon fort on
+## the hill above Brzezie, cooking fires, chimney smoke, summer light and thistledown in the air. Lives at /root/Town/Era1648.
+
+const BRIDGE_W := Vector2(-548.0, -1262.0)       # the town's end of the long bridge over the old river (today the Ulga canal)
+const BRIDGE_E := Vector2(-262.0, -1218.0)
+const CARTS := Vector2(-150.0, -1268.0)          # where the milk carts were taken, at the edge of Obora
+const SUTLER := Vector2(-578.0, -1282.0)         # the sutler's wagon and the farmer's wife with her basket
+const CHURCH := Vector2(402.8, 806.9)            # Sts Matthew and Matthias
+const DOOR := Vector2(378.0, 800.0)              # in front of it, where the procession sets out
+const INN := Vector2(352.0, 790.0)               # the inn's table by the road
+const ALTARS := [Vector2(339.0, 772.0), Vector2(452.0, 752.0), Vector2(392.0, 860.0)]
+const FORT := Vector2(1288.0, 978.0)             # the wagon fort, on the hill above Brzezie
+const FORT_R := 15.0
+const BARROW := Vector2(1333.0, 976.0)           # the old mound beside it: whoever stands on top sees into the ring
+const GAPS := [0.0, PI]                          # the two ways into the ring: east, towards the mound, and west
+const STORE := Vector2(1281.0, 984.0)            # the quartermaster's wagon, inside
+
+## Summer: a high sun, a long gold evening, a short bright night (St John's is the shortest)
+const SUMMER := {
+	"day": {"zenith": Color(0.30, 0.50, 0.80), "horizon": Color(0.78, 0.85, 0.93), "haze": Color(0.80, 0.85, 0.90), "sky": 1.1, "ambient": 0.9, "sun": 2.4, "sun_col": Color(1.0, 0.96, 0.88), "elev": 52.0, "az": 150.0, "fog": 0.0004, "night": 0.0, "fire": 0.5},
+	"dusk": {"zenith": Color(0.22, 0.28, 0.50), "horizon": Color(0.95, 0.62, 0.40), "haze": Color(0.72, 0.56, 0.50), "sky": 0.75, "ambient": 0.85, "sun": 1.4, "sun_col": Color(1.0, 0.62, 0.36), "elev": 6.0, "az": 62.0, "fog": 0.0008, "night": 0.5, "fire": 1.4},
+	"night": {"zenith": Color(0.04, 0.06, 0.14), "horizon": Color(0.12, 0.14, 0.24), "haze": Color(0.10, 0.12, 0.20), "sky": 0.4, "ambient": 1.9, "sun": 0.6, "sun_col": Color(0.60, 0.72, 1.0), "elev": 40.0, "az": 200.0, "fog": 0.0012, "night": 1.0, "fire": 2.4},
+	"dawn": {"zenith": Color(0.26, 0.40, 0.66), "horizon": Color(1.0, 0.74, 0.50), "haze": Color(0.88, 0.72, 0.60), "sky": 0.9, "ambient": 0.85, "sun": 1.9, "sun_col": Color(1.0, 0.76, 0.50), "elev": 9.0, "az": -62.0, "fog": 0.0007, "night": 0.2, "fire": 1.0},
+}
+
+
+func build() -> void:
+	_begin()
+	_cart(SUTLER + Vector2(-2.6, 2.0), 0.4, Color(0.42, 0.36, 0.26))
+	_stall(SUTLER, 0.15, Color(0.55, 0.12, 0.10), [[Color(0.33, 0.19, 0.10), 0.7, 0.06, 0.12], [Color(0.50, 0.52, 0.55), 0.55, 0.05, 0.18], [Color(0.62, 0.40, 0.20), 0.30, 0.14, 0.20]])
+	_stall(INN, -1.2, Color(0.25, 0.36, 0.20), [[Color(0.62, 0.40, 0.20), 0.30, 0.14, 0.20], [Color(0.86, 0.76, 0.48), 0.24, 0.12, 0.24], [Color(0.42, 0.24, 0.15), 0.18, 0.24, 0.18]])
+	for a: Vector2 in ALTARS:
+		_altar(a)
+	_cart(CARTS + Vector2(3.0, 2.5), 1.3, Color(0.86, 0.86, 0.82))          # the milk carts, their horses gone
+	_cart(CARTS + Vector2(-2.5, 4.5), 2.2, Color(0.86, 0.86, 0.82))
+	_fort()
+	_finish()
+	banner(ground(FORT.x - 2.0, FORT.y - 3.0), 7.0)
+	for f: Array in [[SUTLER.x + 5.0, SUTLER.y - 3.0, 0], [INN.x - 6.0, INN.y + 5.0, 0], [FORT.x - 4.0, FORT.y + 3.0, 0]]:
+		_fire(Vector3(f[0], town.floor_at(f[0], f[1]), f[1]), f[2] == 0, 0.8)
+	_smoke()
+	_snowfall()
+	set_hour(Settings.arg("hour", "day"))
+
+
+## A Corpus Christi altar by the road: a table with a white cloth, a cross, candles, and birch boughs either side (as they still do)
+func _altar(at: Vector2) -> void:
+	var o := ground(at.x, at.y)
+	var turn := (CHURCH - at).angle()
+	var x := Vector3(cos(turn), 0, sin(turn)).cross(Vector3.UP)
+	var z := Vector3(cos(turn), 0, sin(turn))
+	blocks.append([at.x, at.y, 1.4])
+	box(o, x, z, Vector3(2.2, 0.95, 0.9), Color(0.92, 0.92, 0.88))
+	box(o + Vector3.UP * 0.95 + z * 0.2, x, z, Vector3(1.0, 0.18, 0.35), Color(0.80, 0.62, 0.24))
+	beam(o + Vector3.UP * 1.1 + z * 0.25, o + Vector3.UP * 1.95 + z * 0.25, 0.025, Color(0.78, 0.60, 0.22))
+	beam(o + Vector3.UP * 1.72 + z * 0.25 - x * 0.18, o + Vector3.UP * 1.72 + z * 0.25 + x * 0.18, 0.022, Color(0.78, 0.60, 0.22))
+	for s: float in [-1.0, 1.0]:
+		beam(o + Vector3.UP * 0.95 + x * 0.7 * s, o + Vector3.UP * 1.3 + x * 0.7 * s, 0.02, Color(0.95, 0.93, 0.85))
+		for i in 3:                                       # a young birch, cut and stood up
+			var b := o + x * (1.5 + 0.35 * i) * s + z * (0.25 * float(i - 1))
+			beam(b, b + Vector3.UP * (2.6 + 0.3 * i), 0.04, Color(0.88, 0.87, 0.82))
+			for j in 5:
+				var l := b + Vector3.UP * (1.4 + 0.3 * j)
+				box(l + Vector3(0, -0.25, 0), x.rotated(Vector3.UP, j), z.rotated(Vector3.UP, j), Vector3(0.7 - 0.08 * j, 0.5, 0.7 - 0.08 * j), Color(0.22, 0.38, 0.10).darkened(0.05 * float(j % 3)))
+
+
+## The wagon fort, the tabor: farm wagons in a ring, wheels chained, boards up on the outside, straw bales in between, two ways in
+func _fort() -> void:
+	var n := 16
+	for i in n:
+		var a := TAU * i / n
+		if GAPS.any(func(g: float) -> bool: return absf(angle_difference(a, g)) < 0.1):
+			continue
+		var c := FORT + Vector2(cos(a), sin(a)) * FORT_R
+		_wagon(c, a + PI / 2)
+		var b := a + TAU / n * 0.5                          # a straw bale between this one and the next
+		if not GAPS.any(func(g: float) -> bool: return absf(angle_difference(a + TAU / n, g)) < 0.1):
+			var q := FORT + Vector2(cos(b), sin(b)) * (FORT_R + 0.3)
+			var o := ground(q.x, q.y)
+			box(o, Vector3(cos(b), 0, sin(b)), Vector3(-sin(b), 0, cos(b)), Vector3(1.1, 1.1, 1.7), Color(0.72, 0.62, 0.36))
+			box(o + Vector3.UP * 1.1, Vector3(cos(b), 0, sin(b)), Vector3(-sin(b), 0, cos(b)), Vector3(1.0, 0.7, 1.5), Color(0.68, 0.58, 0.33))
+			blocks.append([q.x, q.y, 1.0])
+	_cart(STORE, 0.9, Color(0.50, 0.40, 0.26))
+	for i in 4:
+		_barrel(ground(STORE.x + 2.2 + 0.8 * i, STORE.y - 1.8), 0.34, 0.9)
+
+
+## A farm wagon on its side of the ring: the bed, four wheels, ladder sides, and planks stood up against the outside
+func _wagon(at: Vector2, turn: float) -> void:
+	var o := ground(at.x, at.y)
+	var x := Vector3(cos(turn), 0, sin(turn))                  # along the wagon
+	var out := x.cross(Vector3.UP).normalized()
+	if out.dot(Vector3(at.x - FORT.x, 0, at.y - FORT.y)) < 0.0:
+		out = -out
+	box(o + Vector3.UP * 0.80, x, out, Vector3(4.4, 0.12, 1.4), PLANK)
+	for s: float in [-1.0, 1.0]:
+		beam(o + out * 0.7 * s + x * -2.2 + Vector3.UP * 1.45, o + out * 0.7 * s + x * 2.2 + Vector3.UP * 1.45, 0.045, LOG)
+		for i in 7:
+			beam(o + out * 0.7 * s + x * (-2.1 + 0.7 * i) + Vector3.UP * 0.86, o + out * 0.75 * s + x * (-2.1 + 0.7 * i) + Vector3.UP * 1.45, 0.025, LOG.lightened(0.05))
+		for e: float in [-1.6, 1.6]:
+			var hub := o + out * 0.82 * s + x * e + Vector3.UP * 0.55
+			for k in 12:
+				var p0 := hub + (x * cos(TAU * k / 12.0) + Vector3.UP * sin(TAU * k / 12.0)) * 0.55
+				var p1 := hub + (x * cos(TAU * (k + 1) / 12.0) + Vector3.UP * sin(TAU * (k + 1) / 12.0)) * 0.55
+				beam(p0, p1, 0.05, LOG.darkened(0.3))
+				if k % 2 == 0:
+					beam(hub, p0, 0.025, LOG)
+	for i in 9:                                            # the boards, outside, to stand behind
+		var p := o + out * 1.0 + x * (-2.2 + 0.55 * i) + Vector3.UP * -0.2
+		box(p, x, out, Vector3(0.5, 2.05 + 0.1 * float(i % 3), 0.07), PLANK.darkened(0.05 * float(i % 4)))
+	beam(o + x * 2.2 + Vector3.UP * 0.7, o + x * 3.8 + Vector3.UP * 0.3, 0.05, LOG)
+	for i in 4:
+		blocks.append([at.x + x.x * (-1.65 + 1.1 * i), at.y + x.z * (-1.65 + 1.1 * i), 1.3])
+
+
+## The two ways into the ring, as [where, which way is out]
+func gaps() -> Array:
+	return GAPS.map(func(g: float) -> Array: return [FORT + Vector2(cos(g), sin(g)) * FORT_R, Vector2(cos(g), sin(g))])
+
+
+## Inside the ring
+func in_fort(p: Vector3) -> bool:
+	return Vector2(p.x, p.z).distance_to(FORT) < FORT_R - 0.8
+
+
+## Chimney smoke from the cottages near where the level is played
+func _smoke() -> void:
+	var k := 0
+	for h in town.old["houses"]:
+		var p := Vector2(h[0], h[1])
+		if absi(hash(h[0])) % 4 != 0 or k >= 36 or (p.distance_to(CHURCH) > 260.0 and p.distance_to(CARTS) > 220.0):
+			continue
+		k += 1
+		var q := CPUParticles3D.new()
+		q.amount = 12
+		q.lifetime = 9.0
+		q.preprocess = 9.0
+		q.direction = Vector3(0.35, 1, 0.1)
+		q.spread = 7.0
+		q.gravity = Vector3(0.10, 0.03, 0.03)
+		q.initial_velocity_min = 0.7
+		q.initial_velocity_max = 1.1
+		q.scale_amount_min = 0.7
+		q.scale_amount_max = 1.4
+		var c := Curve.new()
+		c.add_point(Vector2(0, 0.25))
+		c.add_point(Vector2(1, 1.0))
+		q.scale_amount_curve = c
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(0.60, 0.60, 0.62, 0.0), Color(0.60, 0.60, 0.62, 0.22), Color(0.70, 0.71, 0.74, 0.0)])
+		g.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
+		q.color_ramp = g
+		q.mesh = _puff(2.4, false)
+		q.position = Vector3(h[0], float(h[5]) + float(h[6]) + float(h[2]) * 0.62, h[1])
+		q.visibility_range_end = 420.0
+		add_child(q)
+
+
+## No snow in June: thistledown and seeds drifting in the warm air
+func _snowfall() -> void:
+	super._snowfall()
+	_snow.amount = 90
+	_snow.lifetime = 9.0
+	_snow.preprocess = 9.0
+	_snow.direction = Vector3(0.6, -0.15, 0.2)
+	_snow.spread = 40.0
+	_snow.gravity = Vector3(0.15, -0.03, 0.05)
+	_snow.initial_velocity_min = 0.3
+	_snow.initial_velocity_max = 0.9
+	_snow.scale_amount_min = 0.25
+	_snow.scale_amount_max = 0.55
+	_snow.color = Color(0.95, 0.95, 0.90, 0.55)
+
+
+func set_hour(h: String, seconds := 0.0) -> void:
+	var to: Dictionary = SUMMER.get(h, SUMMER["day"])
+	if _glide:
+		_glide.kill()
+	if seconds <= 0.0 or _now.is_empty():
+		_paint_sky(to)
+		return
+	var from := _now.duplicate()
+	_glide = create_tween()
+	_glide.tween_method(func(k: float) -> void:
+		var m := {}
+		for key: String in to:
+			m[key] = lerp(from[key], to[key], k)
+		_paint_sky(m), 0.0, 1.0, seconds)
+
+
+## No gate out here
+func shut_gate(_shut: bool, _at_once := false) -> void:
+	pass
+
+
+func shake_gate() -> void:
+	pass
+
+
+func break_gate() -> void:
+	pass
+
+
+## St John's Night in the ring: a great bonfire, a long table, pierogi and new honey, and the banner
+func feast() -> void:
+	var o := ground(FORT.x + 4.0, FORT.y - 5.0)
+	box(o + Vector3.UP * 0.74, Vector3.RIGHT, Vector3.BACK, Vector3(12.0, 0.08, 1.1), PLANK)
+	for i in 5:
+		for s: float in [-0.4, 0.4]:
+			beam(o + Vector3(-5.6 + i * 2.8, 0, s), o + Vector3(-5.6 + i * 2.8, 0.74, s), 0.05, LOG)
+	for s: float in [-1.15, 1.15]:
+		box(o + Vector3(0, 0.40, s), Vector3.RIGHT, Vector3.BACK, Vector3(12.0, 0.07, 0.34), PLANK.darkened(0.1))
+	for i in 28:
+		var h := absi(hash([i, 1648]))
+		var p := o + Vector3(-5.6 + i * 0.41, 0.82, -0.35 + 0.1 * float(h % 8))
+		var q: Array = [[Color(0.62, 0.40, 0.20), Vector3(0.32, 0.15, 0.22)], [Color(0.92, 0.86, 0.66), Vector3(0.16, 0.06, 0.10)], [Color(0.42, 0.24, 0.15), Vector3(0.13, 0.20, 0.13)], [Color(0.80, 0.50, 0.10), Vector3(0.14, 0.14, 0.14)], [Color(0.30, 0.18, 0.40), Vector3(0.12, 0.05, 0.12)]][h % 5]
+		box(p, Vector3.RIGHT.rotated(Vector3.UP, h % 6), Vector3.BACK.rotated(Vector3.UP, h % 6), q[1], (q[0] as Color).darkened(0.03 * float(h % 4)))
+	_finish()
+	for d: Vector2 in [Vector2(-3.0, 4.0), Vector2(-4.2, 4.6), Vector2(-2.4, 5.4)]:
+		_fire(Vector3(FORT.x + d.x, town.floor_at(FORT.x + d.x, FORT.y + d.y), FORT.y + d.y), true, 1.6)
+	banner(ground(FORT.x + 6.0, FORT.y + 4.0), 6.5)

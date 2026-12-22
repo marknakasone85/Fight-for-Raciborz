@@ -76,8 +76,10 @@ func setup(k: String, n: int) -> void:
 	_hand.position = Vector3(0, -0.56, -0.13)
 	_arm[0].add_child(_hand)
 	match k:
-		"raider": hold("szabla")
-		"archer", "bowman": hold("bow")
+		"raider", "cossack": hold("szabla")
+		"archer", "bowman", "tatar": hold("bow")
+		"musketeer", "hajduk": hold("musket")
+		"ataman": hold("mace")
 		"heavy", "chief": hold("mace")
 		"rider": hold("spear" if _n % 2 == 0 else "szabla")
 		"guard": hold("spear")
@@ -98,9 +100,9 @@ func setup(k: String, n: int) -> void:
 			_held.add_child(l)
 	if k in ["heavy", "guard"] or (k == "raider" and _n % 3 == 0):
 		shield(k == "guard")
-	if k in ["rider", "chief"]:
+	if k in ["rider", "chief", "tatar"]:
 		mount()
-	scale = Vector3.ONE * (0.95 + 0.012 * float(_n % 9)) * (1.06 if k in ["heavy", "chief"] else 1.0)
+	scale = Vector3.ONE * (0.95 + 0.012 * float(_n % 9)) * (1.06 if k in ["heavy", "chief", "ataman"] else 1.0)
 
 
 func _put(to: Node3D, mesh: Mesh, at: Vector3) -> MeshInstance3D:
@@ -212,7 +214,8 @@ static func parts(k: String, n: int) -> Dictionary:
 	var key := "%s%d" % [k, v]
 	if _made.has(key):
 		return _made[key]
-	var mongol := k in ["raider", "archer", "heavy", "rider", "chief"]
+	var mongol := k in ["raider", "archer", "heavy", "rider", "chief", "tatar"]
+	var cossack := k in ["cossack", "musketeer", "ataman"]
 	var dead := k in ["utopek", "strzyga"]
 	var skin: Color = TAN if mongol else SKIN
 	if dead:
@@ -225,6 +228,15 @@ static func parts(k: String, n: int) -> Dictionary:
 	if now_:                                              # people of today: jackets and coats, jeans
 		coat = [Color(0.10, 0.12, 0.18), Color(0.55, 0.12, 0.10), Color(0.30, 0.31, 0.33), Color(0.62, 0.52, 0.38), Color(0.14, 0.26, 0.22), Color(0.07, 0.07, 0.08), Color(0.48, 0.20, 0.32)][(n / 5) % 7]
 		legs = [Color(0.20, 0.26, 0.40), Color(0.13, 0.13, 0.15), Color(0.32, 0.30, 0.27)][(n / 3) % 3]
+	if cossack:                                           # a żupan of red, blue, green or brown; wide trousers
+		coat = [Color(0.55, 0.11, 0.10), Color(0.20, 0.26, 0.50), Color(0.28, 0.34, 0.20), Color(0.50, 0.32, 0.15), Color(0.42, 0.13, 0.22)][(v + n / 5) % 5]
+		legs = [Color(0.18, 0.24, 0.48), Color(0.58, 0.14, 0.12), Color(0.22, 0.20, 0.18)][n % 3]
+		if k == "ataman":
+			coat = Color(0.58, 0.08, 0.09)
+			legs = Color(0.16, 0.20, 0.42)
+	elif k == "hajduk":                                   # the Polish foot soldier's blue
+		coat = Color(0.22, 0.30, 0.54).darkened(0.03 * v)
+		legs = Color(0.25, 0.30, 0.46)
 	var out := {}
 	if k == "shield":
 		var s := _new()
@@ -272,8 +284,10 @@ static func parts(k: String, n: int) -> Dictionary:
 	# ---- the body
 	var t := _new()
 	var belt := Color(0.22, 0.13, 0.08)
+	if cossack or k == "hajduk":                          # a sash of coloured silk
+		belt = [Color(0.78, 0.60, 0.20), Color(0.28, 0.46, 0.30), Color(0.70, 0.12, 0.12)][v % 3]
 	var hem: float = {"woman": 0.10, "monk": 0.12, "priest": 0.08, "poludnica": 0.04, "strzyga": 0.30, "guard": 0.52, "captain": 0.48, "heavy": 0.42, "today": 0.84, "today_w": 0.50, "soldier": 0.82, "trooper": 0.82,
-		"ally": 0.82, "hero": 0.80, "leader": 0.80}.get(k, 0.50 if mongol else 0.60)
+		"ally": 0.82, "hero": 0.80, "leader": 0.80, "hajduk": 0.55, "ataman": 0.40}.get(k, 0.50 if mongol else 0.60)
 	var flare := 0.30 if k in ["woman", "monk"] else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader"] else (0.24 if k == "priest" else 0.225))
 	var chest: Color = coat
 	var skirt: Color = coat.darkened(0.08)
@@ -297,13 +311,13 @@ static func parts(k: String, n: int) -> Dictionary:
 			var y := 0.46 + i * 0.105
 			var w := 0.232 - 0.06 * smoothstep(0.45, 1.0, y) + 0.045 * smoothstep(1.02, 1.25, y)
 			_loft(t, [_y(y, w, w * 0.74, IRON.darkened(0.25)), _y(y + 0.085, w - 0.014, w * 0.70, IRON)], 14, false)
-	if k in ["captain", "chief"]:                         # a cloak
-		var cl := Color(0.16, 0.27, 0.52) if k == "captain" else Color(0.45, 0.10, 0.08)
-		_loft(t, [_y(0.30, 0.30, 0.10, cl.darkened(0.1), 0, 0.20), _y(0.9, 0.25, 0.07, cl, 0, 0.17), _y(1.36, 0.22, 0.07, cl, 0, 0.09), _y(1.46, 0.12, 0.06, FUR if k == "chief" else cl, 0, 0.03)], 12)
+	if k in ["captain", "chief", "ataman"]:               # a cloak
+		var cl := Color(0.16, 0.27, 0.52) if k == "captain" else (Color(0.45, 0.10, 0.08) if k == "chief" else Color(0.20, 0.10, 0.30))
+		_loft(t, [_y(0.30, 0.30, 0.10, cl.darkened(0.1), 0, 0.20), _y(0.9, 0.25, 0.07, cl, 0, 0.17), _y(1.36, 0.22, 0.07, cl, 0, 0.09), _y(1.46, 0.12, 0.06, FUR if k != "captain" else cl, 0, 0.03)], 12)
 	if mongol and k != "heavy":                           # the coat folds over to one side; a fur edge below
 		_loft(t, [_y(hem - 0.01, flare + 0.012, flare * 0.86 + 0.012, FUR), _y(hem + 0.045, flare + 0.004, flare * 0.86 + 0.004, FUR)], 14, false)
 		_loft(t, [[Vector3(0.10, 1.40, -0.105), Vector3(0.028, 0, 0), Vector3(0, 0, -0.02), belt.lightened(0.25)], [Vector3(-0.09, 1.10, -0.132), Vector3(0.028, 0, 0), Vector3(0, 0, -0.02), belt.lightened(0.25)]], 6)
-	if k in ["archer", "bowman", "rider"]:                # a quiver
+	if k in ["archer", "bowman", "rider", "tatar"]:       # a quiver
 		_loft(t, [[Vector3(-0.14, 0.86, 0.15), Vector3(0.05, 0.02, 0), Vector3(0, 0, 0.04), belt], [Vector3(0.06, 1.34, 0.16), Vector3(0.06, 0.02, 0), Vector3(0, 0, 0.05), belt.lightened(0.1)]], 8)
 		for i in 5:
 			_loft(t, [[Vector3(0.03 + 0.015 * i, 1.34, 0.14 + 0.01 * i), Vector3(0.012, 0, 0), Vector3(0, 0, 0.012), Color(0.8, 0.78, 0.7)], [Vector3(0.07 + 0.018 * i, 1.47, 0.15 + 0.01 * i), Vector3(0.016, 0, 0), Vector3(0, 0, 0.016), Color(0.62, 0.16, 0.12)]], 5)
@@ -349,14 +363,22 @@ static func parts(k: String, n: int) -> Dictionary:
 		hair = Color(0.07, 0.06, 0.06)
 	if dead:
 		hair = Color(0.12, 0.13, 0.09, 0.25)
-	if mongol:                                            # moustache; the plait behind the ear
+	if cossack or k == "hajduk":                          # the long moustache, hanging down past the chin
+		var mc: Color = hair if k != "ataman" else Color(0.52, 0.50, 0.47)
+		for s: float in [-1.0, 1.0]:
+			_loft(h, [[Vector3(0.004 * s, 0.104, -0.108), Vector3(0, 0.007, 0), Vector3(0, 0, -0.006), mc], [Vector3(0.046 * s, 0.086, -0.094), Vector3(0, 0.006, 0), Vector3(0, 0, -0.005), mc],
+				[Vector3(0.056 * s, 0.030, -0.084), Vector3(0, 0.003, 0), Vector3(0, 0, -0.003), mc]], 5)
+	if cossack:                                           # the head shaved but for the topknot, curled down over the left ear
+		_loft(h, [[Vector3(0, 0.272, 0.0), Vector3(0.017, 0, 0), Vector3(0, 0, 0.017), hair], [Vector3(0.05, 0.266, 0.0), Vector3(0, 0.014, 0), Vector3(0, 0, 0.014), hair],
+			[Vector3(0.092, 0.20, 0.012), Vector3(0.012, 0, 0), Vector3(0, 0, 0.012), hair], [Vector3(0.098, 0.115, 0.02), Vector3(0.006, 0, 0), Vector3(0, 0, 0.006), hair]], 6)
+	elif mongol:                                          # moustache; the plait behind the ear
 		for s: float in [-1.0, 1.0]:
 			_loft(h, [[Vector3(0.004 * s, 0.104, -0.106), Vector3(0, 0.006, 0), Vector3(0, 0, -0.005), hair], [Vector3(0.042 * s, 0.080, -0.090), Vector3(0, 0.004, 0), Vector3(0, 0, -0.004), hair]], 5)
 			_loft(h, [[Vector3(0.080 * s, 0.13, 0.03), Vector3(0.014, 0, 0), Vector3(0, 0, 0.014), hair], [Vector3(0.105 * s, -0.10, 0.02), Vector3(0.010, 0, 0), Vector3(0, 0, 0.010), hair]], 6)
 	elif k == "today_w":                                 # long hair
 		_loft(h, [_y(0.10, 0.082, 0.070, hair, 0, 0.040), _y(0.17, 0.094, 0.094, hair, 0, 0.022), _y(0.235, 0.088, 0.098, hair, 0, 0.010), _y(0.282, 0.050, 0.060, hair, 0, 0.006), _y(0.292, 0.010, 0.012, hair)], 12)
 		_loft(h, [_y(0.20, 0.090, 0.050, hair, 0, 0.060), _y(0.02, 0.095, 0.050, hair, 0, 0.075), _y(-0.14, 0.080, 0.040, hair, 0, 0.070)], 10)
-	elif not (k in ["woman", "guard", "soldier"]):
+	elif not (k in ["woman", "guard", "soldier"]) and not cossack:
 		_loft(h, [_y(0.10, 0.082, 0.070, hair, 0, 0.040), _y(0.17, 0.092, 0.092, hair, 0, 0.024), _y(0.235, 0.086, 0.096, hair, 0, 0.010), _y(0.278, 0.050, 0.060, hair, 0, 0.006), _y(0.290, 0.010, 0.012, hair)], 12)
 		if k == "today" and v % 3 == 0:                  # a woolly hat
 			var c := coat.lightened(0.25)
@@ -365,7 +387,7 @@ static func parts(k: String, n: int) -> Dictionary:
 			var bc: Color = Color(0.55, 0.53, 0.50) if k == "captain" else hair
 			_loft(h, [_y(0.100, 0.074, 0.050, bc, 0, -0.050), _y(0.055, 0.066, 0.052, bc, 0, -0.048), _y(0.005, 0.040, 0.032, bc, 0, -0.062), _y(-0.030, 0.012, 0.012, bc, 0, -0.066)], 10)
 	match k:
-		"raider", "archer", "rider":                      # a felt hat with a fur brim
+		"raider", "archer", "rider", "tatar":             # a felt hat with a fur brim
 			var c := coat.lerp(Color(0.50, 0.16, 0.12), 0.45)
 			_loft(h, [_y(0.185, 0.118, 0.128, FUR), _y(0.215, 0.128, 0.138, FUR.lightened(0.08)), _y(0.250, 0.112, 0.122, FUR)], 14)
 			_loft(h, [_y(0.24, 0.096, 0.106, c), _y(0.31, 0.066, 0.074, c), _y(0.40, 0.014, 0.014, c.lightened(0.1)), _y(0.43, 0.010, 0.010, Color(0.7, 0.1, 0.08))], 12)
@@ -377,6 +399,17 @@ static func parts(k: String, n: int) -> Dictionary:
 			_loft(h, [_y(0.190, 0.108, 0.108, IRON.darkened(0.3), 0, 0.022), _y(0.06, 0.128, 0.118, IRON.darkened(0.2), 0, 0.034), _y(-0.03, 0.150, 0.130, IRON.darkened(0.3), 0, 0.036)], 14, false)
 			if k == "chief":
 				_loft(h, [_y(0.42, 0.012, 0.012, Color(0.75, 0.1, 0.08)), _y(0.55, 0.035, 0.035, Color(0.75, 0.1, 0.08), 0, 0.03), _y(0.52, 0.02, 0.02, Color(0.6, 0.07, 0.06), 0, 0.12)], 8)
+		"cossack", "musketeer", "ataman":                 # a fur kołpak with a cloth top falling to one side (not every Cossack wears one)
+			if k != "cossack" or v % 3 != 0:
+				var top: Color = coat.lightened(0.12) if k != "ataman" else Color(0.62, 0.06, 0.08)
+				var fur: Color = Color(0.12, 0.10, 0.09) if (v % 2 == 0 or k == "ataman") else FUR
+				_loft(h, [_y(0.17, 0.106, 0.116, fur), _y(0.22, 0.114, 0.124, fur.lightened(0.05)), _y(0.30, 0.106, 0.116, fur), _y(0.335, 0.098, 0.108, fur.darkened(0.1))], 14)
+				_loft(h, [_y(0.33, 0.092, 0.102, top), _y(0.37, 0.060, 0.064, top, 0.03, 0.01), _y(0.35, 0.034, 0.034, top, 0.11, 0.02), _y(0.26, 0.018, 0.018, top.darkened(0.1), 0.15, 0.03)], 8)
+				if k == "ataman":                            # a heron's plume, pinned with a brooch
+					_loft(h, [_y(0.30, 0.012, 0.012, Color(0.80, 0.62, 0.20), 0, -0.10), _y(0.52, 0.022, 0.010, Color(0.95, 0.95, 0.92), 0, -0.06), _y(0.62, 0.006, 0.006, Color(0.95, 0.95, 0.92), 0, 0.02)], 6)
+		"hajduk":                                         # a tall red felt cap with a dark brim
+			var cap := Color(0.62, 0.10, 0.10)
+			_loft(h, [_y(0.17, 0.110, 0.120, Color(0.10, 0.09, 0.08)), _y(0.225, 0.116, 0.126, Color(0.12, 0.10, 0.09)), _y(0.25, 0.100, 0.110, cap), _y(0.36, 0.080, 0.088, cap, 0, 0.012), _y(0.40, 0.030, 0.034, cap, 0, 0.02)], 14)
 		"guard", "bowman":                                # the kettle hat, over mail
 			_loft(h, [_y(-0.05, 0.110, 0.108, MAIL, 0, 0.008), _y(0.06, 0.088, 0.086, MAIL, 0, 0.022), _y(0.20, 0.098, 0.098, MAIL, 0, 0.018)], 12, false)
 			_loft(h, [_y(0.185, 0.172, 0.182, IRON.darkened(0.1)), _y(0.205, 0.108, 0.118, IRON), _y(0.260, 0.092, 0.102, IRON), _y(0.300, 0.044, 0.050, IRON), _y(0.312, 0.006, 0.006, IRON)], 16)
@@ -780,9 +813,9 @@ func _process(dt: float) -> void:
 		_head.rotation = Vector3(aim, sin(_t * 0.8) * 0.12, 0)
 	else:
 		_head.rotation = Vector3(aim, sin(_t * 0.5) * 0.18 * (1.0 - k), 0)
-	if kind in ["archer", "bowman"]:
+	if kind in ["archer", "bowman", "tatar"]:
 		right = Vector3(0.5 - sin(_step) * 0.2 * k, 0, 0.1)
-	elif kind in ["soldier", "trooper", "ally", "leader"]:          # the rifle across the body, both hands on it
+	elif kind in ["soldier", "trooper", "ally", "leader", "musketeer", "hajduk"]:          # the rifle across the body, both hands on it
 		right = Vector3(0.95 - sin(_step) * 0.08 * k, 0.15, 0.12)
 		left = Vector3(1.10, 0.75, 0.42)
 	elif kind == "priest":                                # the lantern held out
@@ -821,7 +854,7 @@ func _process(dt: float) -> void:
 	var w := minf(1.0, dt * (22.0 if _swing > 0.0 else 11.0))
 	_arm[0].rotation = _arm[0].rotation.lerp(right, w)
 	_arm[1].rotation = _arm[1].rotation.lerp(left, w)
-	if _held and kind in ["soldier", "trooper", "ally", "leader"]:          # a rifle points where they look, whatever the arm's doing
+	if _held and kind in ["soldier", "trooper", "ally", "leader", "musketeer", "hajduk"]:          # a rifle points where they look, whatever the arm's doing
 		_held.rotation = Vector3(-_arm[0].rotation.x + aim + (0.55 if _swing > 0.0 else -0.12), -_arm[0].rotation.y, -_arm[0].rotation.z)
 
 

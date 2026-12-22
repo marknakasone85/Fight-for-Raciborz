@@ -11,10 +11,13 @@ const Together := preload("res://scripts/together.gd")
 const Landmarks := preload("res://scripts/landmarks.gd")
 const Street := preload("res://scripts/street.gd")
 const OldTown := preload("res://scripts/old_town.gd")
+const Era1648 := preload("res://scripts/era_1648.gd")
+## The ages with their own book of old houses (tools/old_town.py, tools/old_east.py): today's houses, streets and lamps are left out
+const OLD_BOOKS := {1241: "1241", 1648: "1648"}
 const WarTown := preload("res://scripts/war_town.gd")
 ## The levels: name -> [the year it's played in, its script]. (Year 0 is today's town, to walk round.)
 const LEVELS := {"fall": [2027, "res://scripts/level_fall.gd"], "allotment": [2027, "res://scripts/level_allotment.gd"], "1241": [1241, "res://scripts/level_1241.gd"],
-	"pocket": [2032, "res://scripts/level_pocket.gd"], "hunt": [2027, "res://scripts/level_hunt.gd"],
+	"1648": [1648, "res://scripts/level_1648.gd"], "pocket": [2032, "res://scripts/level_pocket.gd"], "hunt": [2027, "res://scripts/level_hunt.gd"],
 	"teams": [2027, "res://scripts/level_teams.gd"]}
 const Grass := preload("res://scripts/grass.gd")
 
@@ -35,7 +38,8 @@ const EAST_PLACES := [
 	["The Ulga canal, south", -1100.0, 1300.0, 0.0],
 ]
 var head := {}
-var old := {}                    # what data/1241.bin says
+var old := {}                    # what data/1241.bin (or 1648.bin) says
+var old_book := ""               # "1241" or "1648", in those ages
 var era: Node3D                  # in a level: scripts/old_town.gd in 1241, scripts/war_town.gd in 2027
 var level: Node                  # the level being played, if any
 var hgt := PackedFloat32Array()
@@ -77,6 +81,9 @@ func _ready() -> void:
 	map = str(Settings.arg("map", Net.cfg.get("map", "centre")))
 	if not map in ["centre", "east"] or year == 1241:
 		map = "centre"
+	if year == 1648:                    # (phase 2 is played east of the town)
+		map = "east"
+	old_book = OLD_BOOKS.get(year, "")
 	_read()
 	_tick("_read()")
 	_start_ground()
@@ -92,7 +99,7 @@ func _ready() -> void:
 	_tick("_bridges()")
 	_plants()
 	_tick("_plants()")
-	if year != 1241:
+	if old_book == "":
 		_rails()
 		_huts()
 		if map == "centre":
@@ -102,7 +109,7 @@ func _ready() -> void:
 	add_child(marks)
 	marks.build()
 	_tick("marks.build()")
-	if year != 1241:
+	if old_book == "":
 		var street := Street.new()
 		street.name = "Street"
 		street.town = self
@@ -118,6 +125,13 @@ func _ready() -> void:
 	elif year == 1241:
 		era = OldTown.new()
 		era.name = "OldTown"
+		era.town = self
+		add_child(era)
+		era.build()
+		_tick("era.build()")
+	elif year == 1648:
+		era = Era1648.new()
+		era.name = "Era1648"
 		era.town = self
 		add_child(era)
 		era.build()
@@ -196,21 +210,22 @@ func go_to(i: int) -> void:
 # ------------------------------------------------------------------ the map file
 func _read() -> void:
 	head = _open(map)
-	if year == 1241:
-		old = _open("1241")
-	if head.is_empty() or (year == 1241 and old.is_empty()):
+	if old_book != "":
+		old = _open(old_book)
+	if head.is_empty() or (old_book != "" and old.is_empty()):
 		get_tree().quit(1)
 		return
 	n = int(head["n"])
 	cell = head["cell"]
 	half = head["half"]
+	_walk_decks()
 	hgt = _part("ground").to_float32_array()
-	if year == 1241:                     # (today's pictures of the streets aren't needed; the 1241 one is read meanwhile)
+	if old_book != "":                   # (today's pictures of the streets aren't needed; the old one is read meanwhile)
 		_old_pic = WorkerThreadPool.add_task(func() -> void:
-			var im := picture("pic0", "1241")
+			var im := picture("pic0", old_book)
 			im.generate_mipmaps()
-			_old_tex = im, false, "1241 ground")
-	for i in 4 if year != 1241 else 0:
+			_old_tex = im, false, "old ground")
+	for i in 4 if old_book == "" else 0:
 		var im := Image.new()
 		im.load_png_from_buffer(_part("pic%d" % i))
 		_pics.append(im)
@@ -234,9 +249,19 @@ func _open(book: String) -> Dictionary:
 func _part(key: String, book := "") -> PackedByteArray:
 	if book == "":
 		book = map
-	var t: Array = (old if book == "1241" else head)["toc"][key]
+	var t: Array = (old if book == old_book else head)["toc"][key]
 	var from: int = _books[book][1] + int(t[0])
 	return (_books[book][0] as PackedByteArray).slice(from, from + int(t[1]))
+
+
+var _solid: Image
+## The old book's picture of what's solid (houses, walls, the church), kept after the file's bytes are let go: a level may set its paths up
+## again for each stage (level_1648.gd)
+func solid_picture() -> Image:
+	if _solid == null:
+		_solid = picture("solid", old_book)
+		_solid.convert(Image.FORMAT_L8)
+	return _solid
 
 
 func picture(key: String, book: String) -> Image:
@@ -304,15 +329,37 @@ func driven(w: CharacterBody3D, _dt: float) -> void:
 ## Where your feet are: the ground, or the planks of the bridge to the castle
 func floor_at(x: float, z: float) -> float:
 	var y := height(x, z)
-	if map == "centre" and x > 170.0 and x < 220.0 and z > -360.0 and z < -255.0:          # (the town's bridge to the castle)
-		var pts: Array = head["decks"][0]["pts"]
+	for f: Array in _floors:                # (bridges people walk over: the town's to the castle; out east, the long one over the canal)
+		if not (f[1] as Rect2).has_point(Vector2(x, z)):
+			continue
+		var pts: Array = f[0]["pts"]
 		for i in pts.size() - 1:
 			var a := Vector2(pts[i][0], pts[i][2])
 			var b := Vector2(pts[i + 1][0], pts[i + 1][2])
 			var q := Geometry2D.get_closest_point_to_segment(Vector2(x, z), a, b)
-			if q.distance_to(Vector2(x, z)) < float(head["decks"][0]["w"]) * 0.5:
+			if q.distance_to(Vector2(x, z)) < float(f[0]["w"]) * 0.5:
 				y = maxf(y, lerpf(pts[i][1], pts[i + 1][1], clampf(a.distance_to(q) / maxf(a.distance_to(b), 0.01), 0.0, 1.0)))
 	return y
+
+
+var _floors: Array = []
+## The bridges floor_at() knows: [the deck, a box round it]
+func _walk_decks() -> void:
+	if map == "centre":
+		_floors = [[head["decks"][0], Rect2(170.0, -360.0, 50.0, 105.0)]]
+		return
+	var best := -1
+	for i in (head["decks"] as Array).size():               # the long bridge over the Ulga canal (its west end)
+		var p: Array = head["decks"][i]["pts"][0]
+		if Vector2(p[0], p[2]).distance_to(Vector2(-504.0, -1258.0)) < 6.0:
+			best = i
+	if best >= 0:
+		var r := Rect2()
+		var pts: Array = head["decks"][best]["pts"]
+		r.position = Vector2(pts[0][0], pts[0][2])
+		for q: Array in pts:
+			r = r.expand(Vector2(q[0], q[2]))
+		_floors = [[head["decks"][best], r.grow(float(head["decks"][best]["w"]))]]
 
 
 ## How much of picture p, channel c lies at a spot (0..1): 0 = asphalt, cobbles, dirt; 1 = pavement, fields, wood; 2 = allotments, yards, railway; 3 = houses
@@ -349,11 +396,13 @@ var _ground_mat: ShaderMaterial
 func _ground() -> void:
 	var mat := ShaderMaterial.new()
 	_ground_mat = mat
-	mat.shader = preload("res://shaders/ground.gdshader") if year != 1241 else preload("res://shaders/ground_1241.gdshader")
-	if year == 1241:
+	mat.shader = {"": preload("res://shaders/ground.gdshader"), "1241": preload("res://shaders/ground_1241.gdshader"), "1648": preload("res://shaders/ground_1648.gdshader")}[old_book]
+	if old_book != "":
 		WorkerThreadPool.wait_for_task_completion(_old_pic)
 		mat.set_shader_parameter("pic", ImageTexture.create_from_image(_old_tex))
-	for i in 3 if year != 1241 else 0:
+		if year == 1648:
+			_pics = [_old_tex]               # (the grass reads it: tracks, by the houses, fields, woods)
+	for i in 3 if old_book == "" else 0:
 		var im: Image = _pics[i].duplicate()
 		im.generate_mipmaps()
 		mat.set_shader_parameter("pic%d" % i, ImageTexture.create_from_image(im))
@@ -436,9 +485,9 @@ func _houses() -> void:
 	roofs.set_shader_parameter("noise_tex", _noise)
 	for m in [walls, roofs]:
 		m.set_shader_parameter("snow", 1.0 if year == 1241 else 0.0)
-	var book := map if year != 1241 else "1241"
+	var book := map if old_book == "" else old_book
 	var body := StaticBody3D.new()
-	for key: String in (head if year != 1241 else old)["toc"]:
+	for key: String in (head if old_book == "" else old)["toc"]:
 		if not (key.begins_with("wall_") or key.begins_with("roof_")):
 			continue
 		var b := _part(key, book)
@@ -492,7 +541,10 @@ func _bridges() -> void:
 	road.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var iron := SurfaceTool.new()
 	iron.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for d in head["decks"] if year != 1241 else head["decks"].slice(0, 1):           # (in 1241 only the bridge to the castle)
+	var decks: Array = head["decks"]
+	if old_book != "":                   # (in 1241 only the bridge to the castle; in 1648 the long bridge over the old river)
+		decks = head["decks"].slice(0, 1) if year == 1241 else (old["decks"] as Array).map(func(i: float) -> Dictionary: return head["decks"][int(i)])
+	for d in decks:
 		var pts: Array[Vector3] = []
 		for p in d["pts"]:
 			pts.append(Vector3(p[0], p[1], p[2]))
@@ -516,14 +568,14 @@ func _bridges() -> void:
 				var p0: Vector3 = a + sa * s * 0.98
 				var p1: Vector3 = b + sb * s * 0.98
 				for h in [0.35, 0.7, 1.08]:
-					_bar(iron, p0 + Vector3.UP * h, p1 + Vector3.UP * h, (0.045 if h > 1.0 else 0.025) * (1.0 if year != 1241 else 1.9))
+					_bar(iron, p0 + Vector3.UP * h, p1 + Vector3.UP * h, (0.045 if h > 1.0 else 0.025) * (1.0 if old_book == "" else 1.9))
 				var k := maxi(1, int(p0.distance_to(p1) / 2.0))
 				for j in k + 1:
 					var q := p0.lerp(p1, float(j) / k)
-					_bar(iron, q, q + Vector3.UP * 1.1, 0.035 if year != 1241 else 0.075)
+					_bar(iron, q, q + Vector3.UP * 1.1, 0.035 if old_book == "" else 0.075)
 	road.generate_normals()
 	iron.generate_normals()
-	var m1 := _paintbox(Color(0.42, 0.41, 0.39) if year != 1241 else Color(0.36, 0.27, 0.19))
+	var m1 := _paintbox(Color(0.42, 0.41, 0.39) if old_book == "" else Color(0.36, 0.27, 0.19))
 	m1.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var a1 := road.commit()
 	a1.surface_set_material(0, m1)
@@ -532,7 +584,7 @@ func _bridges() -> void:
 	add_child(mi)
 	mi.create_trimesh_collision()
 	var a2 := iron.commit()
-	var m2 := _paintbox(Color(0.13, 0.20, 0.17), 0.5, 0.3) if year != 1241 else _paintbox(Color(0.30, 0.21, 0.14), 0.95)
+	var m2 := _paintbox(Color(0.13, 0.20, 0.17), 0.5, 0.3) if old_book == "" else _paintbox(Color(0.30, 0.21, 0.14), 0.95)
 	m2.cull_mode = BaseMaterial3D.CULL_DISABLED
 	a2.surface_set_material(0, m2)
 	var mi2 := MeshInstance3D.new()
@@ -648,7 +700,7 @@ func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colou
 # ------------------------------------------------------------------ trees and allotment huts
 func _plants() -> void:
 	var by := [[], [], []]
-	for t in (head if year != 1241 else old)["trees"]:
+	for t in (head if old_book == "" else old)["trees"]:
 		by[int(t[3]) % 3].append(t)
 	for k in 3:
 		var spots: Array[Transform3D] = []
@@ -657,7 +709,7 @@ func _plants() -> void:
 			var s: float = t[2]
 			spots.append(Transform3D(Basis(Vector3.UP, float(h % 628) / 100.0).scaled(Vector3(s, s * (0.9 + float(h % 23) / 100.0), s)), Vector3(t[0], height(t[0], t[1]) - 0.05, t[1])))
 		var groups := {}
-		for q: Array in _many(Trees.tree_mesh(biome(), k), spots, 200.0, 1100.0 if year != 1241 else 620.0):
+		for q: Array in _many(Trees.tree_mesh(biome(), k), spots, 200.0, {1241: 620.0, 1648: 800.0}.get(year, 1100.0)):
 			groups[q[0]] = true
 		_tree_groups.append(groups.keys())
 
@@ -669,7 +721,7 @@ var season := "summer"
 var _tree_groups: Array = []
 var seasonal: Array = []          # single trees that change with the season too: [MeshInstance3D, which kind]
 func set_season(s: String) -> void:
-	if year == 1241 or s == season or not s in ["summer", "bare", "winter", "autumn"]:
+	if old_book != "" or s == season or not s in ["summer", "bare", "winter", "autumn"]:
 		return
 	season = s
 	var kinds: Array = Trees.species("temperate")
@@ -1026,7 +1078,8 @@ func _shots(folder: String) -> void:
 	]
 	if map == "east":                      # the eastern map: its own places
 		list = [["e_bridge", -545, -1265, 1.7, 99, 1], ["e_canal", -470, -1150, 25.0, 200, -18], ["e_allotments", -500, 280, 1.7, -135, 2], ["e_pits", -330, 470, 6.0, -100, -4],
-			["e_brzezie", 388, 778, 1.7, 153, 12], ["e_widok", 1700, 1600, 1.8, 120, -1], ["e_from_widok", 1765, 1674, 12.0, -60, -6], ["e_air", 600, -400, 220.0, 225, -32], ["e_obora", -220, -1200, 1.7, 100, 2]]
+			["e_brzezie", 388, 778, 1.7, 153, 12], ["e_widok", 1700, 1600, 1.8, 120, -1], ["e_from_widok", 1765, 1674, 12.0, -60, -6], ["e_air", 600, -400, 220.0, 225, -32], ["e_obora", -220, -1200, 1.7, 100, 2],
+			["e_fort", 1258, 996, 1.8, 58, 3], ["e_bridge2", -455, -1312, 12.0, 132, -9], ["e_fort_air", 1225, 1040, 45.0, 45, -32], ["e_altar", 318, 760, 1.7, 122, 4], ["e_village", -40, -1340, 1.7, -20, 1], ["e_sutler", -590, -1300, 1.7, 146, 0]]
 	if Settings.has_arg("audit"):          # random spots on real streets, looking along them: --audit=24 --seed=1
 		list = []
 		var r := RandomNumberGenerator.new()
@@ -1047,11 +1100,13 @@ func _shots(folder: String) -> void:
 		var who: Array = ["raider", "archer", "heavy", "utopek", "utopek", "guard", "bowman", "captain", "man", "woman", "smith", "monk", "player", "rider", "chief"]
 		if Settings.arg("lineup") == "today":
 			who = ["soldier", "trooper", "priest", "ally", "ally", "ally", "leader", "hero", "strzyga", "poludnica", "today", "today_w"]
+		elif Settings.arg("lineup") == "1648":
+			who = ["cossack", "cossack", "cossack", "musketeer", "ataman", "tatar", "hajduk", "hajduk", "man", "woman", "priest"]
 		for k in who:
 			var f: Node3D = load("res://scripts/folk.gd").new()
 			f.setup(k, int(x * 3.0) + 1)
 			add_child(f)
-			x += 1.9 if k in ["rider", "chief", "player", "hero", "poludnica"] else 1.15
+			x += 1.9 if k in ["rider", "chief", "player", "hero", "poludnica", "tatar", "ataman"] else 1.15
 			f.position = Vector3(-14.0 + x, height(-14.0 + x, 30.0), 30.0)
 			f.rotation.y = PI + 0.35
 		list = [["line1", -11.0, 34.4, 1.55, -2, -4], ["line2", -6.3, 34.4, 1.55, 0, -4], ["line3", 0.6, 34.8, 1.65, 4, -2], ["line4", 4.6, 35.6, 1.8, 6, -2]]
