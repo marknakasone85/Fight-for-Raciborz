@@ -22,6 +22,7 @@ var _prompt_text := ""
 var panel := Rect2()                 # where the list of keys is
 var _fact_t := 0.0
 var _menu := Control.new()
+var _dot: Label                    # the dot in the middle: not while you look down the sights
 var _page: Control               # what's open on the right of it
 var _map: Control = preload("res://scripts/minimap.gd").new()
 
@@ -70,6 +71,11 @@ func _ready() -> void:
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(mid)
 	mid.add_child(dot)
+	_dot = dot
+	var glass: Control = preload("res://scripts/sights.gd").new()
+	glass.arms = town.walker.arms
+	add_child(glass)
+	move_child(glass, 0)                                    # (under everything that's written)
 	_map.town = town
 	add_child(_map)
 	_map.visible = not Settings.has_arg("shots") or Settings.has_arg("hud")
@@ -89,7 +95,9 @@ func _pause_menu() -> void:
 	box.custom_minimum_size = Vector2(330, 0)
 	box.add_theme_constant_override("separation", 12)
 	_menu.add_child(box)
-	for q in [["Back to the game", func() -> void: pause(false)], ["Your mission", _open.bind("mission")], ["How to play", _open.bind("how")], ["Settings", _open.bind("settings")],
+	for q in [["Back to the game", func() -> void: pause(false)], ["Your mission", _open.bind("mission")], ["I'm stuck: get me out", func() -> void:
+				pause(false)
+				town.walker.get_out()], ["How to play", _open.bind("how")], ["Settings", _open.bind("settings")],
 			["Leave, back to the first screen", func() -> void:
 				get_tree().paused = false
 				Net.leave()], ["Quit", func() -> void: get_tree().quit()]]:
@@ -121,7 +129,7 @@ func _open(what: String) -> void:
 		_page.queue_free()
 	_page = Pages.panel()
 	_menu.add_child(_page)
-	_page.position = Vector2(450, 90)
+	_page.position = Vector2(450, 34)
 	var inside: Control = {"mission": Pages.mission.bind(town), "how": Pages.how, "settings": Pages.settings}[what].call()
 	_page.get_child(0).add_child(inside)
 
@@ -167,12 +175,15 @@ func rows() -> Array:
 	if town.walker.ride in ["car", "cart"]:
 		return [[["W", "S"], "faster, slower"], [["A", "D"], "steer"], [["Shift"], "floor it"], [["F"], "get out"], [["M"], "bigger map"], [["H"], "hide the keys"], [["Esc"], "menu and help"]]
 	var out := [[["W", "A", "S", "D"], "walk (or the arrows)"], [["Shift"], "run"], [["Space"], "jump"], [["left"], "hit, shoot"]]
+	var gun: bool = town.walker.arms.SIGHTS.has(town.walker.arms.LIST[town.walker.arms.now]["id"]) and town.walker.arms.visible
 	if town.level != null:
-		out += [[["right"], "keep them off"], [["wheel", "1–9"], "choose a weapon"], [["F"], "talk, buy, use, ride"], [["R"], "eat"]]
+		out += [[["right"], "keep them off"] if not gun else [["right", "Z"], "look down the sights"], [["wheel", "1–9"], "choose a weapon"], [["F"], "talk, buy, use, ride"], [["R"], "eat"]]
 		if not town.level.TRAPS.is_empty():
 			out += [[["G"], "set or throw a trap"], [["T"], "another trap"]]
 		out += [[["M"], "bigger map"], [["Tab"], "your mission"]]
 	else:
+		if gun:
+			out += [[["right", "Z"], "look down the sights"]]
 		out += [[["wheel"], "choose a weapon"], [["F"], "fly, go in, use"], [["M"], "bigger map"]]
 	out += [[["H"], "hide the keys"], [["Esc"], "menu and help"]]
 	if town.level == null:
@@ -258,6 +269,8 @@ func _process(dt: float) -> void:
 	_fact.modulate.a = clampf(_fact_t, 0.0, 1.0)
 	_fact.visible = town.walker.arms.visible or not _fact_arm
 	_arm.visible = town.walker.arms.visible and not (town.level != null and town.level.view["party"])          # (empty hands have no name)
+	var s: Dictionary = town.walker.arms.SIGHTS.get(town.walker.arms.LIST[town.walker.arms.now]["id"], {})
+	_dot.visible = town.walker.arms.aim < 0.6 or not s.has("y")
 	_next -= dt
 	if _next > 0.0:
 		return
@@ -278,6 +291,8 @@ func _process(dt: float) -> void:
 			here = "F  get into the car"
 		elif town.rooms and town.rooms.hint() != "":
 			here = town.rooms.hint()
+		if town.walker.boxed > 1.0:
+			here = "F  Get out of here"
 		if here.begins_with("F "):
 			prompt(here)
 		else:

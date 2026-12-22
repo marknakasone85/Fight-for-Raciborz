@@ -80,6 +80,7 @@ func _init() -> void:
 	CARRY_STAGES = []
 	WELL = Vector2(47.0, -431.0)
 	GOODS = {
+		"pierogi": ["Pierogi", 6, "+45 food, +40 health"],
 		"vis100": ["VIS 100", 30, "the army's pistol"], "fireaxe": ["Fire axe", 10, "for doors, and close up"], "hunting": ["Hunting rifle", 35, "slow, far, through a vest"],
 		"ukm": ["UKM-2000", 60, "the machine gun"],
 		"hat": ["Helmet", 20, "14% less harm"], "mail": ["Plate vest", 40, "38% less harm"], "shield": ["Police riot shield", 25, "hold the right button behind it"],
@@ -88,7 +89,7 @@ func _init() -> void:
 		"garlic": ["Tyre spikes", 6, "spikes to scatter (G): hurt and slow whoever walks on them"], "fence": ["Barbed wire", 12, "3 m of wire on stakes (G): nobody walks through"],
 		"pitch": ["Petrol bottle", 10, "throw it (G): fire on the ground for ten seconds"],
 	}
-	FOOD = {"bread": [40.0, 22.0], "soup": [45.0, 30.0], "kabanosy": [30.0, 30.0], "tea": [8.0, 10.0], "aid": [0.0, 80.0]}
+	FOOD = {"pierogi": [45.0, 40.0], "bread": [40.0, 22.0], "soup": [45.0, 30.0], "kabanosy": [30.0, 30.0], "tea": [8.0, 10.0], "aid": [0.0, 80.0]}
 	TRAPS = ["garlic", "fence", "pitch"]
 	SHOPS = {
 		"church": {"name": "Soup at the church door", "at": Vector2(19.5, 116.5), "who": ["woman", 18.0, 118.5, 300.0], "say": "Eat. You're soaked. Everybody's soaked.", "goods": ["soup", "bread", "tea"], "from": 1, "to": 1},

@@ -23,8 +23,10 @@ func _fill() -> void:
 	NAME = "maze"
 	FOOD_HINT = "the forester's wife has bread and berries"
 	START_GOLD = 45
+	FINDS = 8
 	START_KIT = {"arms": [2], "hat": false, "shield": false, "mail": false, "food": {"bread": 2, "berries": 1}, "traps": {}}
 	GOODS = {
+		"pierogi": ["Pierogi", 6, "+45 food, +40 health"],
 		"nadziak": ["Nadziak", 45, "the war hammer: through armour"], "hornbow": ["Polish horn bow", 40, "far, quick and quiet"],
 		"pistol": ["Wheel-lock pistol", 60, "one heavy shot, then a long wait"], "musket": ["Musket", 70, "the farthest and hardest; very slow"],
 		"hat": ["Szyszak", 30, "the Polish lobster-tail helmet: 14% less harm"], "mail": ["Breastplate", 90, "38% less harm"],
@@ -32,7 +34,7 @@ func _fill() -> void:
 		"herbs": ["Healer's herbs", 10, "+80 health, no food"],
 		"garlic": ["Iron garlic", 6, "spikes to scatter (G): hurt, slow, throw riders"], "fence": ["Stake fence", 12, "sharp stakes, 3 m (G): go round or hack through"], "pitch": ["Pot of burning pitch", 10, "throw it (G): fire on the ground for ten seconds"],
 	}
-	FOOD = {"bread": [40.0, 22.0], "berries": [20.0, 35.0], "honey": [15.0, 60.0], "herbs": [0.0, 80.0]}
+	FOOD = {"pierogi": [45.0, 40.0], "bread": [40.0, 22.0], "berries": [20.0, 35.0], "honey": [15.0, 60.0], "herbs": [0.0, 80.0]}
 	GOODS["hive"] = ["Hive", 8, "throw it (G), then walk away: thirteen seconds of very cross bees"]
 	TRAPS = ["garlic", "fence", "pitch", "hive"]
 	SHOPS = {

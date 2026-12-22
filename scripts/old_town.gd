@@ -407,8 +407,7 @@ func banner(at: Vector3, tall: float) -> void:
 	q.subdivide_depth = 12
 	q.orientation = PlaneMesh.FACE_Z
 	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = "shader_type spatial; render_mode cull_disabled; uniform sampler2D t : source_color, filter_linear_mipmap_anisotropic; void vertex(){ float k = UV.y; VERTEX.z += sin(k*5.0 - TIME*2.6 + UV.x*2.0)*0.13*k; } void fragment(){ ALBEDO = texture(t, UV).rgb; ROUGHNESS = 0.95; BACKLIGHT = ALBEDO*0.3; }"
+	m.shader = preload("res://scripts/data/made.gd").shader("banner")
 	m.set_shader_parameter("t", ImageTexture.create_from_image(preload("res://scripts/folk.gd").eagle_picture()))
 	q.material = m
 	var mi := MeshInstance3D.new()

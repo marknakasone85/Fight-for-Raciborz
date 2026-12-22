@@ -550,8 +550,7 @@ func raise_flag() -> void:
 	q.subdivide_width = 14
 	q.orientation = PlaneMesh.FACE_Z
 	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = "shader_type spatial; render_mode cull_disabled; void vertex(){ float k = UV.x; VERTEX.z += sin(k*6.0 - TIME*3.0)*0.16*k; } void fragment(){ ALBEDO = UV.y < 0.5 ? vec3(0.86, 0.86, 0.84) : vec3(0.70, 0.04, 0.08); ROUGHNESS = 0.95; BACKLIGHT = ALBEDO*0.3; }"
+	m.shader = preload("res://scripts/data/made.gd").shader("flag1900")
 	q.material = m
 	var mi := MeshInstance3D.new()
 	mi.mesh = q

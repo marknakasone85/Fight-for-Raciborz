@@ -1,6 +1,7 @@
 extends RefCounted
 ## The pages of the menus, the same on the first screen and in the game (Esc): your mission, how to play, settings.
 
+const GD := preload("res://scripts/data/game_data.gd")
 const Words := preload("res://scripts/data/words.gd")
 const Keys := preload("res://scripts/keys.gd")
 const Briefs := preload("res://scripts/data/briefs.gd")
@@ -103,35 +104,41 @@ static func how() -> Control:
 	var v := _column(10)
 	v.add_child(text("How to play", 34))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 40)
+	row.add_theme_constant_override("separation", 30)
 	v.add_child(row)
-	var W := (WIDE - 40.0) * 0.5
-	var l := _column(6)
-	var r := _column(6)
-	row.add_child(l)
-	row.add_child(r)
+	var W := (WIDE - 60.0) / 3.0
+	var l := _column(5)
+	var r := _column(5)
+	var g := _column(7)
+	for c: Control in [l, r, g]:                             # (three columns: it has to fit on one screen)
+		row.add_child(c)
+	_room = 96.0
 	_part(l, "WALKING", W)
 	_key(l, ["W", "A", "S", "D"], "walk (or the arrows)", W)
 	_key(l, ["Shift"], "run", W)
 	_key(l, ["Space"], "jump", W)
 	_part(l, "FIGHTING", W)
 	_key(l, ["left"], "hit or shoot. Aim with the dot in the middle", W)
-	_key(l, ["right"], "keep them off: blows hurt you much less", W)
+	_key(l, ["right"], "with a sword or an axe: keep them off", W)
+	_key(l, ["right", "Z"], "with a gun or a bow: look down the sights (from the hip, far shots go wide)", W)
+	_key(l, ["wheel"], "through a telescope: nearer or further", W)
 	_key(l, ["wheel", "Q", "E"], "the next weapon", W)
-	_key(l, ["1–9"], "the weapon with that number at the bottom of the screen", W)
+	_key(l, ["1–9"], "the weapon with that number", W)
 	_key(l, ["G"], "set a trap or throw a grenade", W)
 	_key(l, ["T"], "another kind of trap", W)
-	_part(l, "LOOKING AFTER YOURSELF", W)
-	_key(l, ["R"], "eat: it heals you and you're not hungry any more", W)
-	_key(l, ["F"], "talk, buy, open, help somebody, ride a horse", W)
-	_key(l, ["1–9"], "in a shop: buy the thing with that number", W)
-	_part(l, "THE SCREEN", W)
-	_key(l, ["Tab"], "your mission, and what people said", W)
-	_key(l, ["M"], "a bigger map", W)
-	_key(l, ["H"], "hide the keys, or show them again", W)
-	_key(l, ["Esc"], "the menu. On your own, the game stops", W)
-	_part(r, "WHERE TO GO", W)
-	_dot(r, "diamond", GOLD, "Your mission is written at the top of the screen. The gold diamond and the pillar of light show where, and how many metres it is.", W)
+	_room = 42.0
+	_part(r, "LOOKING AFTER YOURSELF", W)
+	_key(r, ["R"], "eat: it heals you and you're not hungry any more", W)
+	_key(r, ["F"], "talk, buy, open, help somebody, ride a horse", W)
+	_key(r, ["1–9"], "in a shop: buy the thing with that number", W)
+	_key(r, ["U"], "in a weapon shop: improve the one in your hand", W)
+	_part(r, "THE SCREEN", W)
+	_key(r, ["Tab"], "your mission, and what people said", W)
+	_key(r, ["M"], "a bigger map", W)
+	_key(r, ["H"], "hide the keys, or show them again", W)
+	_key(r, ["Esc"], "the menu. On your own, the game stops", W)
+	_part(l, "WHERE TO GO", W)
+	_dot(l, "diamond", GOLD, "Your mission is written at the top of the screen. The gold diamond and the pillar of light show where, and how many metres it is.", W)
 	_part(r, "THE SMALL MAP", W)
 	_dot(r, "arrow", Color.WHITE, "you. The way you're looking is up", W)
 	_dot(r, "diamond", GOLD, "where to go", W)
@@ -140,11 +147,16 @@ static func how() -> Control:
 	_dot(r, "dot", Color(0.35, 0.65, 1.0), "somebody on your side", W)
 	_dot(r, "dot", Color(1.0, 0.95, 0.25), "a friend who's playing with you", W)
 	_dot(r, "dot", Color(1.0, 0.80, 0.25), "a shop", W)
-	_part(r, "GOOD TO KNOW", W)
-	r.add_child(text("Every enemy you stop pays gold złoty. Spend it in the shops: weapons, armour, food and traps.", 17, Color.WHITE, W))
-	r.add_child(text("Down isn't out: somebody pulls you up again. If everybody's down too often, only this stage starts again.", 17, Color.WHITE, W))
-	r.add_child(text("The more you're hurt, the angrier you get: the red bar is your rage, and it makes you hit harder.", 17, Color.WHITE, W))
-	r.add_child(text("Very hungry people can't run. Eat before a fight, not in the middle of it.", 17, Color.WHITE, W))
+	_dot(r, "dot", Color(1.0, 0.93, 0.72), "free food: F takes it", W)
+	_part(g, "GOOD TO KNOW", W)
+	g.add_child(text("Every enemy you stop pays gold złoty. Spend it in the shops: weapons, armour, food and traps.", 15, Color.WHITE, W))
+	g.add_child(text("The three meters over your weapons are its damage, its range and its speed. In a shop the white line is the weapon you're holding, so you can compare.", 15, Color.WHITE, W))
+	g.add_child(text("Armour is the row of pictures over your health: a helmet, a coat, a shield. Buy each, then buy the stronger one. It says how much less a blow hurts.", 15, Color.WHITE, W))
+	g.add_child(text("Every invader you stop, and every mission, is loyalty to Poland. A new rank makes you tougher: 10 more health, for good.", 15, Color.WHITE, W))
+	g.add_child(text("Caught somewhere you can't get out of? Press Esc: there's a button that gets you out.", 15, Color.WHITE, W))
+	g.add_child(text("Down isn't out: somebody pulls you up again. If everybody's down too often, only this stage starts again.", 15, Color.WHITE, W))
+	g.add_child(text("The more you're hurt, the angrier you get: the red bar is your rage, and it makes you hit harder.", 15, Color.WHITE, W))
+	g.add_child(text("Very hungry people can't run. Eat before a fight, not in the middle of it. On easy you never have to eat: food only heals you.", 15, Color.WHITE, W))
 	return v
 
 
@@ -153,16 +165,17 @@ static func _part(to: Control, s: String, wide: float) -> void:
 	to.add_child(text(s, 15, GOLD, wide))
 
 
+static var _room := 96.0          # how much room the keys get before the words
 static func _key(to: Control, keys: Array, s: String, wide: float) -> void:
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
+	h.add_theme_constant_override("separation", 10)
 	var box := Control.new()
-	box.custom_minimum_size = Vector2(112, 25)
-	var k := Keys.new(keys, 23.0)
-	k.size = Vector2(112, 25)
+	box.custom_minimum_size = Vector2(_room, 22)
+	var k := Keys.new(keys, 20.0)
+	k.size = Vector2(_room, 22)
 	box.add_child(k)
 	h.add_child(box)
-	h.add_child(text(s, 17, Color.WHITE, wide - 124.0))
+	h.add_child(text(s, 15, Color.WHITE, wide - _room - 10.0))
 	to.add_child(h)
 
 
@@ -180,12 +193,12 @@ static func _mark(c: Control, what: String, col: Color) -> void:
 
 static func _dot(to: Control, what: String, col: Color, s: String, wide: float) -> void:
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
+	h.add_theme_constant_override("separation", 10)
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(28, 25)
 	c.draw.connect(_mark.bind(c, what, col))
 	h.add_child(c)
-	h.add_child(text(s, 17, Color.WHITE, wide - 40.0))
+	h.add_child(text(s, 15, Color.WHITE, wide - 40.0))
 	to.add_child(h)
 
 
@@ -212,6 +225,30 @@ static func settings() -> Control:
 			on.add_child(settings()))
 		langs.add_child(b)
 	v.add_child(langs)
+	if not Net.is_online():                                # (with friends it's the host's choice, on the first screen)
+		var says := text("", 16, Color(1, 1, 1, 0.8), 700)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		for q: Array in GD.DIFFICULTY_SAYS:
+			var b := Button.new()
+			b.text = q[1]
+			b.custom_minimum_size = Vector2(150, 46)
+			b.add_theme_font_size_override("font_size", 20)
+			b.toggle_mode = true
+			b.button_pressed = str(Profile.data["difficulty"]) == q[0]
+			if b.button_pressed:
+				says.text = q[2]
+			b.pressed.connect(func() -> void:
+				Profile.data["difficulty"] = q[0]
+				Profile.save()
+				Net.cfg["difficulty"] = q[0]
+				says.text = q[2]
+				for o: Button in row.get_children():
+					o.set_pressed_no_signal(o == b))
+			row.add_child(b)
+		v.add_child(text("How hard it is", 20))
+		v.add_child(row)
+		v.add_child(says)
 	v.add_child(_slider("How quickly the mouse turns you", "mouse", 0.3, 2.5))
 	v.add_child(_slider("How loud everything is", "volume", 0.0, 1.0))
 	v.add_child(_tick("Music", "music"))

@@ -34,10 +34,11 @@ func _init() -> void:
 	CARRY_STAGES = []
 	START_KIT = {"arms": [], "hat": false, "shield": false, "mail": false, "food": {"bread": 2}, "traps": {}}
 	GOODS = {
+		"pierogi": ["Pierogi", 6, "+45 food, +40 health"],
 		"bread": ["Bread", 3, "+40 food, +22 health"], "aid": ["First-aid kit", 10, "+80 health, no food"], "garlic": ["Iron garlic", 6, "spikes to scatter (G): hurt and slow them"],
 		"pitch": ["Petrol bottle", 10, "throw it (G): fire on the ground for ten seconds"], "hat": ["Helmet", 20, "14% less harm"], "mail": ["Plate vest", 40, "38% less harm"],
 	}
-	FOOD = {"bread": [40.0, 22.0], "aid": [0.0, 80.0]}
+	FOOD = {"pierogi": [45.0, 40.0], "bread": [40.0, 22.0], "aid": [0.0, 80.0]}
 	TRAPS = ["garlic", "pitch"]
 	SHOPS = {
 		"granny": {"name": "The old woman on the bridge", "at": Vector2(197.5, -306.0), "who": ["woman", 197.5, -309.0, 20.0], "say": "My mother sold bread to the hunters on this bridge. So do I.", "goods": ["bread", "aid", "garlic", "pitch", "hat", "mail"], "from": 1, "to": 3},

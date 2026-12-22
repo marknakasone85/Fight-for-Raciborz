@@ -80,6 +80,10 @@ var _noise: Texture2D
 
 func _ready() -> void:
 	get_tree().paused = false
+	if Settings.has_arg("freeze"):          # (tests/badwifi.sh: a computer that stands still while it loads its first town)
+		var secs := float(Settings.arg("freeze"))
+		Settings.args.erase("freeze")
+		OS.delay_msec(int(secs * 1000.0))
 	var t0 := Time.get_ticks_msec()
 	_tick_at = t0
 	year = int(Net.cfg.get("year", 0))
@@ -264,6 +268,11 @@ func set_gold(n_: int) -> void:
 	hud.gold(gold)
 
 
+func start_place() -> Vector3:
+	var p: Array = places()[0]
+	return Vector3(p[1], height(p[1], p[2]) + 0.3, p[2])
+
+
 func places() -> Array:
 	return PLACES if map == "centre" else EAST_PLACES
 
@@ -398,7 +407,7 @@ func car_door() -> void:
 	if walker.ride == "car":
 		var t := Transform3D(walker.global_basis, walker.global_position)
 		walker.get_off()
-		walker.global_position += walker.global_basis.x * -1.6          # out of the driver's door
+		walker.step_down(1.6, 2.8)          # out of the driver's door
 		s.leave(_car, t)
 		together.car(_car, t, false)
 		_car = -1
@@ -1072,8 +1081,7 @@ func _flag(at: Vector3, tall: float) -> void:
 		q.subdivide_width = 16
 		q.orientation = PlaneMesh.FACE_Z
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = "shader_type spatial; render_mode cull_disabled; uniform vec3 c; void vertex(){ float k = UV.x; VERTEX.z += sin(k*7.0 - TIME*5.0)*0.28*k; VERTEX.y -= k*k*0.25; } void fragment(){ ALBEDO = c; ROUGHNESS = 0.9; BACKLIGHT = c*0.4; }"
+		m.shader = preload("res://scripts/data/made.gd").shader("flag")
 		m.set_shader_parameter("c", Vector3(0.93, 0.93, 0.92) if i == 0 else Vector3(0.78, 0.05, 0.12))
 		q.material = m
 		var mi := MeshInstance3D.new()

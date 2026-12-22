@@ -37,6 +37,7 @@ func _init() -> void:
 	GATE_HP = 1500.0
 	START_GOLD = 40
 	GOODS = {
+		"pierogi": ["St Hyacinth's pierogi", 6, "+45 food, +40 health"],
 		"spear": ["Spear", 15, "long reach"], "bow": ["Hunting bow", 25, "from far away"], "mace": ["Mace", 35, "goes through armour"], "sword": ["Knight's sword", 40, "quick"],
 		"hat": ["Kettle hat", 25, "14% less harm"], "shield": ["Shield with the Silesian eagle", 30, "hold the right button behind it"], "mail": ["Mail shirt", 80, "38% less harm"],
 		"bread": ["Bread", 3, "fills you up (+40 food, +22 health)"], "cheese": ["Smoked cheese", 5, "+30 food, +35 health"], "honey": ["Honey", 8, "+15 food, +60 health"],
@@ -44,7 +45,7 @@ func _init() -> void:
 		"garlic": ["Iron garlic", 6, "spikes to scatter (G): hurt, slow, throw riders"], "fence": ["Stake fence", 12, "sharp stakes, 3 m (G): go round or hack through"],
 		"pitch": ["Pot of burning pitch", 10, "throw it (G): fire on the ground for ten seconds"],
 	}
-	FOOD = {"bread": [40.0, 22.0], "cheese": [30.0, 35.0], "honey": [15.0, 60.0], "beer": [10.0, 12.0], "herbs": [0.0, 80.0]}
+	FOOD = {"pierogi": [45.0, 40.0], "bread": [40.0, 22.0], "cheese": [30.0, 35.0], "honey": [15.0, 60.0], "beer": [10.0, 12.0], "herbs": [0.0, 80.0]}
 	TRAPS = ["garlic", "fence", "pitch"]
 	SHOPS = {
 		"smith": {"name": "Bolko the smith, ul. Długa", "at": Vector2(-24.6, 28), "who": ["smith", -28.6, 28.0, 90.0], "say": "Iron first, talking after.", "goods": ["spear", "hat", "shield", "mace", "sword", "mail", "garlic", "fence"], "from": 1, "to": 1},

@@ -22,6 +22,7 @@ var downs := 0
 var was_down := false
 var way := 1.0
 var no_t := 0.0
+var found := 0
 var walked := 0.0
 var foe_was: Node3D = null
 var foe_hp := 0.0
@@ -143,7 +144,7 @@ func _enemy(far: float) -> Node3D:
 		if not is_instance_valid(f) or f.down or f.d["side"] != 1:
 			continue
 		var d: float = f.global_position.distance_to(w.global_position)
-		if d < far and not f.has_meta("calm") and (d < 3.0 or lv.sees(w.cam.global_position, f.global_position + Vector3.UP * 1.3)):
+		if d < far and not f.has_meta("calm") and f.kind != "fieldgun" and (d < 3.0 or lv.sees(w.cam.global_position, f.global_position + Vector3.UP * 1.3)):
 			far = d
 			best = f
 	return best
@@ -162,6 +163,7 @@ func _physics_process(dt: float) -> void:
 		say("     at %.0f, %.0f, hp %d, %s %s, targets %s, prompt %s" % [w.global_position.x, w.global_position.z, lv.hp, w.arms.LIST[w.arms.now]["id"], w.ride, str(lv.screen.targets()).left(90), town.hud._prompt_text])
 	if t > float(Settings.arg("secs", "900")):
 		print("ENOUGH: %s, stage %d, down %d times, at \"%s\"" % [lv.NAME, stage, downs, goal])
+		print("     found %d things to eat, %d gold, loyalty %d" % [found, town.gold, int(Profile.data["loyalty"])])
 		get_tree().quit()
 		return
 	if get_tree().paused:
@@ -184,7 +186,7 @@ func _physics_process(dt: float) -> void:
 		say("goal: %s   | %s" % [goal, v["note"]])
 	if v["party"]:
 		say("WON %s, down %d times" % [lv.NAME, downs])
-		print("FINISHED ", lv.NAME)
+		print("FINISHED ", lv.NAME, ", found ", found, " things to eat, ", town.gold, " gold, loyalty ", Profile.data["loyalty"])
 		get_tree().quit()
 		return
 	if lv.down and not was_down:
@@ -192,6 +194,11 @@ func _physics_process(dt: float) -> void:
 		say("down")
 	was_down = lv.down
 	if lv.down:
+		return
+	if w.boxed > 1.0 and f_t < 0.0:                         # shut in: F, as the screen says
+		say("SHUT IN at %.1f, %.1f" % [w.global_position.x, w.global_position.z])
+		f_t = 1.5
+		tap(KEY_F)
 		return
 	tab_t -= dt
 	f_t -= dt
@@ -241,6 +248,7 @@ func _physics_process(dt: float) -> void:
 	leave -= dt
 	if leave > 0.0:
 		foe = null
+	arms.aim_wish = foe != null and gun and foe.global_position.distance_to(w.global_position) > 9.0 and lv.can_fight()          # (far off: down the sights)
 	if foe and lv.can_fight():
 		lost = 0.0
 		_look(foe.heart() if foe.has_method("heart") else foe.global_position + Vector3.UP)
@@ -260,11 +268,17 @@ func _physics_process(dt: float) -> void:
 	var wants: bool = "horse" in goal.to_lower() or "ride" in goal.to_lower() or "drive" in goal.to_lower() or "mount" in goal.to_lower() or "wagon" in goal.to_lower() or "saddle" in goal.to_lower()
 	if o.size() > 0 and f_t <= 0.0 and not (str(o[0]) == "getoff" and wants) and not (str(o[0]).begins_with("mount:") and not wants) and not (str(o[0]).begins_with("shop:") and shopped.has(str(o[0]).substr(5))):
 		f_t = 1.2
+		if str(o[0]).begins_with("find:"):
+			found += 1
 		tap(KEY_F)
 	var best: Array = []
 	for m: Array in lv.screen.targets():
 		if best.is_empty() or w.global_position.distance_to(m[0]) < w.global_position.distance_to(best[0]):
 			best = m
+	for q: Array in lv.view.get("found", []):              # something to eat close by (the pale dots on the small map)
+		var at := Vector3(q[2], w.global_position.y, q[3])
+		if at.distance_to(w.global_position) < 16.0 and int(lv.kit["food"].get(q[1], 0)) < 3 and lv.paths.joined(at, w.global_position):
+			best = [Vector3(q[2], town.floor_at(q[2], q[3]), q[3]), "", Color.WHITE, true]
 	if best.is_empty():
 		key(KEY_W, false)
 		lost += dt

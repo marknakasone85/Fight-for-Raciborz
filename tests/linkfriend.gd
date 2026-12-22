@@ -15,6 +15,9 @@ func _ready() -> void:
 		return
 	say(await until(func() -> bool: return get_tree().current_scene and get_tree().current_scene.get("together") and get_tree().current_scene.together._welcomed, 25), "the host let me in")
 	match c:
+		"frozen":                                # one of the two computers stood still for 40 s loading its first town
+			await get_tree().create_timer(8.0).timeout
+			say(Net.is_online() and t.people.has(1), "and 8 s later I'm still in, with the host")
 		"stall":
 			say(await until(func() -> bool: return Net.silence() > 3.2, 25), "the Wi-Fi died")
 			await get_tree().create_timer(0.4).timeout

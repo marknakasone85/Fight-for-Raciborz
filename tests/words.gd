@@ -36,6 +36,9 @@ func _ready() -> void:
 	for b: Array in preload("res://scripts/data/briefs.gd").OF.values():
 		for t: String in b:
 			lines[t] = "briefs"
+	for q: Array in preload("res://scripts/data/game_data.gd").DIFFICULTY_SAYS:
+		lines[q[1]] = "difficulty"
+		lines[q[2]] = "difficulty"
 	for q: Array in preload("res://scripts/menu.gd").LEVELS:
 		lines[q[0]] = "menu"
 		for t: String in q[3]:
@@ -51,7 +54,7 @@ func _ready() -> void:
 		for t: String in lv.STAGES:
 			lines[t] = id
 		lv.free()
-	var re := RegEx.create_from_string("(?:text\\(|_part\\([lr], |_key\\([lr], \\[.*?\\], |_dot\\([lr], \"\\w+\", .*?, |_tick\\(|_slider\\(|\\]\\], |\\[)\"([^\"]*)\"")
+	var re := RegEx.create_from_string("(?:text\\(|_part\\([lrg], |_key\\([lrg], \\[.*?\\], |_dot\\([lrg], \"\\w+\", .*?, |_tick\\(|_slider\\(|\\]\\], |\\[)\"([^\"]*)\"")
 	for f: String in ["pages", "hud"]:
 		for m in re.search_all(FileAccess.get_file_as_string("res://scripts/%s.gd" % f)):
 			if " " in m.get_string(1):

@@ -55,6 +55,30 @@ func _ready() -> void:
 		say(await until(func() -> bool: return town.gold >= 27, 6), "the host paid me for it (%d)" % town.gold)
 	say(await until(func() -> bool: return lv.down, 15), "a hard blow put me down")
 	say(await until(func() -> bool: return not lv.down and lv.hp > 0.0, 20), "somebody helped me up (%d health)" % int(lv.hp))
+	if town.gold < 60:
+		await until(func() -> bool: return town.gold >= 60, 8)          # (the host has been generous: host41.gd)
+	town.walker.place(Vector3(shop.x + 0.5, town.height(shop.x + 0.5, shop.y) + 0.3, shop.y), 0.0)
+	await get_tree().create_timer(0.8).timeout
+	town.walker.arms.take(9)
+	lv.shop = "smith"
+	var purse: int = town.gold
+	lv.improve()
+	say(await until(func() -> bool: return lv.made(9, lv.kit) == 1 and town.gold == purse - 30, 8), "the smith made my spear better for 30 (%d left)" % town.gold)
+	lv.shop = ""
+	say(await until(func() -> bool: return (lv.view["found"] as Array).size() >= 5 and lv._find_nodes.size() == (lv.view["found"] as Array).size(), 8), "there's food lying about on my screen too (%d)" % (lv.view["found"] as Array).size())
+	for i in 6:                                                 # (somebody else, or a horse, may be in the way of one)
+		if (lv.view["found"] as Array).size() <= i:
+			break
+		var q: Array = lv.view["found"][i]
+		var had := int(lv.kit["food"].get(q[1], 0))
+		town.walker.place(Vector3(q[2], town.floor_at(q[2], q[3]) + 0.2, q[3]), 0.0)
+		await get_tree().create_timer(0.6).timeout
+		var o: Array = lv.offer()
+		if o.size() == 0 or not str(o[0]).begins_with("find:"):
+			continue
+		lv.interact()
+		say(await until(func() -> bool: return int(lv.kit["food"].get(q[1], 0)) == had + 1 and not lv._find_nodes.has(int(q[0])), 6), "I took the %s, the host agrees, and it's gone" % q[1])
+		break
 	var horse: Array[Node3D] = []
 	for f: Node3D in lv.fighters.values():
 		if f.kind == "horse":

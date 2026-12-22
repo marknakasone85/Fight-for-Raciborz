@@ -113,6 +113,11 @@ func _draw() -> void:
 			if int(lv.view["stage"]) >= h["from"] and int(lv.view["stage"]) <= h["to"] and _in(q):
 				draw_circle(q, 5.5 * k, Color(0.1, 0.08, 0.02))
 				draw_circle(q, 4.2 * k, Color(1.0, 0.80, 0.25))
+		for q: Array in lv.view.get("found", []):             # food for whoever finds it
+			var at := _to(Vector3(q[2], 0, q[3]))
+			if _in(at):
+				draw_circle(at, 3.4 * k, Color(0.1, 0.08, 0.02))
+				draw_circle(at, 2.4 * k, Color(1.0, 0.93, 0.72))
 		for id: int in lv.fighters:
 			var f: Node3D = lv.fighters[id]
 			if not is_instance_valid(f) or f.down:

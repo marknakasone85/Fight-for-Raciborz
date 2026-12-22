@@ -63,6 +63,7 @@ func _exit_tree() -> void:
 
 func place(p: Vector3, yaw: float) -> void:
 	global_position = p
+	_was = Vector3.INF
 	velocity = Vector3.ZERO
 	rotation.y = yaw
 	_pitch = 0.0
@@ -82,8 +83,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		_pitch = clampf(_pitch - e.relative.y * Settings.mouse, -1.2, 1.0)
 		cam.rotation.x = _pitch
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotation.y -= e.relative.x * Settings.mouse
-		_pitch = clampf(_pitch - e.relative.y * Settings.mouse, -1.5, 1.5)
+		rotation.y -= e.relative.x * Settings.mouse * arms.slow()          # (through a telescope a hand's breadth is a street)
+		_pitch = clampf(_pitch - e.relative.y * Settings.mouse * arms.slow(), -1.5, 1.5)
 		cam.rotation.x = _pitch
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not town.hud.paused():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -94,7 +95,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_TAB:
 				town.hud.pause(not town.hud.paused())
 			KEY_F:
-				if town.level != null:
+				if boxed > 1.0:
+					get_out()
+				elif town.level != null:
 					town.level.interact()
 				elif town.rooms and town.rooms.offer() != "":
 					town.rooms.use()
@@ -111,6 +114,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_R:
 				if town.level != null:
 					town.level.eat()
+			KEY_U:
+				if town.level != null:
+					town.level.improve()
 			KEY_H:
 				town.hud.toggle_help()
 			_:
@@ -118,6 +124,130 @@ func _unhandled_input(e: InputEvent) -> void:
 					town.level.number(e.physical_keycode - KEY_0)
 				elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9:
 					town.go_to(e.physical_keycode - KEY_1)
+
+
+# ------------------------------------------------------------------ walls: never through one, and always a way out
+## (Asked, and the worst kind of bug: somebody was shut up inside a building. Houses are shells, so whoever gets past the wall can't get back.)
+var _was := Vector3.INF           # where your middle was a moment ago
+var _good := Vector3.INF          # the last place you stood out in the open (the free walk's way out)
+var boxed := 0.0                  # for how long you've been shut in
+var _look_t := 0.0
+
+
+func _wall_between(a: Vector3, b: Vector3) -> bool:
+	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1, [get_rid()]))
+	return not r.is_empty() and r["collider"] is StaticBody3D and absf(r["normal"].y) < 0.7
+
+
+## Whatever pushed you (a car, a wagon, a horse's own bulk in a narrow lane), if your middle has gone through a wall you're back where you were
+func _keep_out() -> void:
+	var mid := global_position + Vector3.UP * 0.9
+	if _was != Vector3.INF and _was.distance_to(mid) < 6.0 and not _was.is_equal_approx(mid) and _wall_between(_was, mid):
+		global_position = _was - Vector3.UP * 0.9
+		velocity = Vector3.ZERO
+		speed = 0.0
+	_was = global_position + Vector3.UP * 0.9
+
+
+## Is there room to stand here?
+func fits(p: Vector3) -> bool:
+	var c := CapsuleShape3D.new()
+	c.radius = 0.32
+	c.height = 1.3
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = c
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	q.transform = Transform3D(Basis(), p + Vector3.UP * 1.12)
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Out of the saddle or the driver's door: to the left, or wherever there's room and no wall in between. wide, long: how far you have to go
+func step_down(wide: float, long: float) -> void:
+	var from := global_position
+	for v: Vector3 in [Vector3(-wide, 0, 0), Vector3(wide, 0, 0), Vector3(0, 0, long), Vector3(0, 0, -long), Vector3(-wide, 0, long), Vector3(wide, 0, long)]:
+		var to := from + global_basis * v
+		to.y = maxf(from.y, town.floor_at(to.x, to.z)) + 0.05
+		if fits(to) and not _wall_between(from + Vector3.UP * 0.9, to + Vector3.UP * 0.9):
+			place(to, rotation.y)
+			return
+	place(from + Vector3.UP * (1.5 if long > 2.0 else 0.1), rotation.y)          # (nowhere: on the roof of the car)
+
+
+## Shut in: walls all the way round, and not anywhere people walk
+func shut_in() -> bool:
+	if town.rooms and town.rooms.inside(global_position) != "":
+		return false
+	var lv: Node = town.level
+	if lv != null and lv.paths.knows(global_position):          # (somewhere people walk, here or a step away with nothing in between)
+		var p: RefCounted = lv.paths
+		var c: Vector2i = p.cell(global_position)
+		var home: Vector3 = lv._home()
+		for i in range(-2, 3):
+			for j in range(-2, 3):
+				var q := c + Vector2i(i, j)
+				if q.x >= 0 and q.y >= 0 and q.x < p.W and q.y < p.H and not p.grid.is_point_solid(q):
+					var at: Vector3 = p.place(q)
+					if p.joined(at, home) and absf(at.y - global_position.y) < 1.6 and not _wall_between(global_position + Vector3.UP * 1.1, at + Vector3.UP * 1.1):
+						return false
+	var s := get_world_3d().direct_space_state
+	var eye := global_position + Vector3.UP * 1.1
+	if s.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + Vector3.UP * 60.0, 1, [get_rid()])).is_empty() and (lv == null or not lv.paths.knows(global_position)):
+		return false                      # (the sky: a yard, not a room)
+	for i in 16:
+		var d := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0)
+		if s.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + d * 40.0, 1, [get_rid()])).is_empty():
+			return false
+	return true
+
+
+func _feel_walls(dt: float) -> void:
+	_look_t -= dt
+	if _look_t > 0.0:
+		return
+	_look_t = 0.5
+	if ride != "" or flying or lying or frozen:
+		boxed = 0.0
+	elif shut_in():
+		boxed += 0.5
+	else:
+		boxed = 0.0
+		if is_on_floor():
+			_good = global_position
+
+
+## Out of there: the nearest place people walk that you can get everywhere from. F when you're shut in, or the button in the menu (Esc)
+func get_out() -> void:
+	if lying:
+		return
+	if ride != "" and town.level != null:
+		return                            # (get down first)
+	place(way_out(), rotation.y)
+	boxed = 0.0
+
+
+func way_out() -> Vector3:
+	var lv: Node = town.level
+	if lv == null:
+		return (_good if _good != Vector3.INF and _good.distance_to(global_position) > 0.5 else town.start_place()) + Vector3.UP * 0.2
+	var home: Vector3 = lv._home()
+	var p: RefCounted = lv.paths
+	var c: Vector2i = p.cell(global_position)
+	for r in range(0, 40):
+		var best := Vector3.INF
+		for i in range(-r, r + 1):
+			for j in range(-r, r + 1):
+				if maxi(absi(i), absi(j)) != r:
+					continue
+				var q := c + Vector2i(i, j)
+				if q.x < 0 or q.y < 0 or q.x >= p.W or q.y >= p.H or p.grid.is_point_solid(q):
+					continue
+				var at: Vector3 = p.place(q)
+				if (best == Vector3.INF or at.distance_to(global_position) < best.distance_to(global_position)) and p.joined(at, home) and (not p.shut or p._in(at) == p._in(home)) and fits(at):
+					best = at
+		if best != Vector3.INF:
+			return best + Vector3.UP * 0.2
+	return home + Vector3.UP * 0.2
 
 
 ## A blow: the view jerks to one side
@@ -156,6 +286,7 @@ func pace() -> float:
 ## Up onto a horse, a wagon's seat, or into a car. model: what you'll see of it
 func mount_up(kind: String, which: int, model: Node3D) -> void:
 	get_off()
+	_was = Vector3.INF
 	ride = kind
 	look = which
 	seat = model
@@ -267,13 +398,15 @@ func _physics_process(dt: float) -> void:
 	var fast: bool = Input.is_physical_key_pressed(KEY_SHIFT) and (town.level == null or not town.level.weary())
 	if ride != "":
 		_ride(dt, move, fast, still)
+		_keep_out()
 		return
 	if flying:
 		var dir: Vector3 = cam.global_basis * move + Vector3.UP * k.call(KEY_C, KEY_SPACE)
 		global_position += dir.limit_length() * dt * (90.0 if fast else 22.0)
 		velocity = Vector3.ZERO
+		_was = Vector3.INF
 		return
-	var want: Vector3 = (global_basis * move).limit_length() * ((6.4 if fast else 2.9) if town.level == null or not town.level.blocking else 1.9)
+	var want: Vector3 = (global_basis * move).limit_length() * ((6.4 if fast else 2.9) if arms.aim < 0.3 and (town.level == null or not town.level.blocking) else 1.9)
 	if drive != Vector3.INF:
 		want = drive
 	var grip := 12.0 if is_on_floor() else 2.5
@@ -285,6 +418,8 @@ func _physics_process(dt: float) -> void:
 	elif is_on_floor() and want.length() > 0.3:
 		_step_up(want.normalized())
 	move_and_slide()
+	_keep_out()
+	_feel_walls(dt)
 	var edge: float = town.half - 25.0
 	global_position.x = clampf(global_position.x, -edge, edge)
 	global_position.z = clampf(global_position.z, -edge, edge)

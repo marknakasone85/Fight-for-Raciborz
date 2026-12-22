@@ -51,11 +51,12 @@ func _init() -> void:
 	CARRY_STAGES = []
 	START_KIT = {"arms": [], "hat": false, "shield": false, "mail": false, "food": {"bread": 1, "kabanosy": 1}, "traps": {}}
 	GOODS = {
+		"pierogi": ["Pierogi", 6, "+45 food, +40 health"],
 		"bread": ["Bread", 3, "+40 food, +22 health"], "kabanosy": ["Kabanosy", 5, "thin dry sausages: +30 food, +30 health"], "tea": ["Tea with lemon", 2, "+8 food, +10 health, warm hands"],
 		"honey": ["Honey", 8, "last year's, from the gardens: +15 food, +60 health"], "kluski": ["Kluski", 4, "plain dumplings: +50 food, +30 health"], "aid": ["First-aid kit", 10, "+80 health, no food"],
 		"hat": ["Helmet", 20, "14% less harm"], "mail": ["Plate vest", 40, "38% less harm"],
 	}
-	FOOD = {"bread": [40.0, 22.0], "kabanosy": [30.0, 30.0], "tea": [8.0, 10.0], "honey": [15.0, 60.0], "kluski": [50.0, 30.0], "aid": [0.0, 80.0]}
+	FOOD = {"pierogi": [45.0, 40.0], "bread": [40.0, 22.0], "kabanosy": [30.0, 30.0], "tea": [8.0, 10.0], "honey": [15.0, 60.0], "kluski": [50.0, 30.0], "aid": [0.0, 80.0]}
 	TRAPS = []
 	SHOPS = {
 		"rynek": {"name": "A shop on the Rynek, door open", "at": Vector2(-18.0, 30.0), "who": ["man", -21.0, 31.5, 100.0], "say": "Nobody's here. There's a jar by the till: people are paying what they can.", "goods": ["bread", "kabanosy", "tea", "aid"], "from": 1, "to": 1},

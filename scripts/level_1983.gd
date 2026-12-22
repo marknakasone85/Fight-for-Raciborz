@@ -18,6 +18,7 @@ func _fill() -> void:
 	AREA = Rect2(-200, -240, 560, 460)
 	FOOD_HINT = "somebody's grandmother is selling buns on the Rynek"
 	START_GOLD = 35
+	FINDS = 6
 	START_KIT = {"arms": [], "hat": false, "shield": false, "mail": false, "food": {"bread": 1}, "traps": {}}
 	GOODS = {
 		"hat": ["Motorbike helmet", 15, "14% less harm"], "mail": ["Leather jacket, and a cookery book under it", 30, "38% less harm"], "shield": ["Dustbin lid", 8, "hold the right button behind it"],

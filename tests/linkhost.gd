@@ -29,8 +29,10 @@ func _ready() -> void:
 		say(Net.players.size() == 1, "and nobody got in")
 		_end()
 		return
-	say(await until(func() -> bool: return t.people.size() == 1, 45), "a friend arrived")
+	say(await until(func() -> bool: return t.people.size() == 1, 60), "a friend arrived")
 	match c:
+		"frozen":
+			await until(func() -> bool: return t.people.is_empty(), 30)
 		"stall":
 			await until(func() -> bool: return t.people.is_empty(), 45)
 		"bye":

@@ -241,6 +241,7 @@ func _c_hello() -> void:
 	for m in town.men:
 		men.append([m.hp, m.down])
 	_s_welcome.rpc_id(id, int(_gold.get(Net.player_pid(id), _purse())), men)
+	Net.settled(id)
 	var s: Node = town.get_node_or_null("Street")
 	if s:                              # cars somebody has moved, or is driving
 		for i in s.parked.size():
@@ -332,6 +333,7 @@ func _s_welcome(gold: int, men: Array) -> void:
 	if not is_inside_tree():
 		return
 	_welcomed = true
+	Net.settled(1)
 	town.set_gold(gold)
 	for i in mini(men.size(), town.men.size()):
 		town.men[i].hp = float(men[i][0])

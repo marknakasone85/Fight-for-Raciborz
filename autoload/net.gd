@@ -55,12 +55,16 @@ const LOG_MOST := 1000000
 const KEEP := 6 * 3600     # how long (s) "Join again" and the host's join code stay good
 ## Joining keeps trying for JOIN_SECS, with a NEW connection every RETRY_MS (learnt in Goat War Front). One connection
 ## alone sends its "let me in" at 0, 0.5, 1.5, 3.5, 7.5 and 15.5 s: a few lost ones and the time was up.
-const JOIN_SECS := 24.0
+const JOIN_SECS := 75.0          # (was 24: a host's computer can stand still for longer than that, the first time it loads a town)
 const RETRY_MS := 4000
 var _try_ip := ""
 var _try_port := 0
 var _try_n := 0
 var _try_t := 0
+var loading := false       # this computer is loading a town: it says nothing meanwhile, and everybody should wait
+var _load_frames := 0
+var _in_since := 0         # a friend: since when they've been in this town (ms)
+var _back_t := -1.0        # a friend whose connection broke: seconds until it goes back in by itself
 
 
 func _ready() -> void:
@@ -210,11 +214,21 @@ func _watch_link() -> void:
 ## ENet also "throttles": when answers come back late it throws away our quick messages (moves, changes) before they
 ## are sent, and takes seconds to stop. One busy moment (a friend's computer loading the world) and they saw 2.6 s of
 ## nothing. On home Wi-Fi there is no crowd to be kind to: the 0 switches it off.
-func _patience(id: int) -> void:
+func _patience(id: int, longer := false) -> void:
 	var p := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if p and (multiplayer.is_server() or id == 1) and p.get_peer(id):          # (friends are only connected to the host)
-		p.get_peer(id).set_timeout(32, 20000, 60000)
+		if longer:                                    # (one of us is loading a town, and may stand still for a minute or more)
+			p.get_peer(id).set_timeout(64, 100000, 150000)
+		else:
+			p.get_peer(id).set_timeout(32, 20000, 60000)
 		p.get_peer(id).throttle_configure(5000, 2, 0)
+
+
+## Both of us are in the town: in a few seconds (what was sent before the wait is answered by then) back to the usual patience
+func settled(id: int) -> void:
+	get_tree().create_timer(6.0, true, false, true).timeout.connect(func() -> void:
+		if is_online() and not loading and (multiplayer.get_peers().has(id)):
+			_patience(id))
 
 
 ## Tests: --code=1234 on the host makes it ask for that code; on a friend it's the code they give.
@@ -297,6 +311,7 @@ func host_game() -> String:
 	# (more connections than seats: somebody whose joining keeps failing can't use up the seats while they try again,
 	# and a fifth player is told "full" instead of getting no answer; _register keeps it to MAX_PLAYERS)
 	if peer.create_server(game_port(), 16) != OK:
+		note("Couldn't open my town: something on this computer is using the game's port (the game open twice?).")
 		return "Couldn't host. Is the game already open in another window?"
 	multiplayer.multiplayer_peer = peer
 	_session = str(randi())
@@ -426,8 +441,9 @@ func leave(go_to_menu := true) -> void:
 # ---------------------------------------------------------------- connection events
 func _on_connected() -> void:
 	_connecting = 0.0
+	heard(1)
 	status.emit("Connected%s. Joining..." % ("" if _try_n <= 1 else " on try %d" % _try_n))
-	_patience(1)
+	_patience(1, true)
 	_register.rpc_id(1, Profile.player_name(), TAG, GD.NET_VERSION, Profile.player_id(), _my_code())
 
 
@@ -440,7 +456,8 @@ func _on_connection_failed() -> void:
 	var tries := _try_n
 	leave(false)
 	# (the host is on the list, so it's the same Wi-Fi: one of the two computers is keeping the game off it)
-	status.emit(lan_help() if lan_blocked else "No answer from that game (%d tries). %s" % [tries, what_to_check()])
+	note("No answer after %d tries." % tries)
+	status.emit(lan_help() if lan_blocked else "No answer from that game (%d tries). If their computer is still loading the town, wait until they're walking about and try again. %s" % [tries, what_to_check()])
 
 
 ## A VPN on this computer (Tailscale and the like give it an address from 100.64 to 100.127): it can send the game's
@@ -477,7 +494,13 @@ func _on_server_disconnected() -> void:
 		Profile.save()
 	if was:
 		note("Dropped out of a game that was going.")
+	# the connection broke, and nobody closed the game: back in by itself, once (and again only after half a minute in the town)
+	var again := was and reason.begins_with("Lost the connection") and not rejoin_info().is_empty() and (_in_since == 0 or Time.get_ticks_msec() - _in_since > 30000)
 	leave(false)
+	if again:
+		reason = "Lost the connection to the host. Going back in by itself..."
+		_back_t = 2.0
+		_in_since = Time.get_ticks_msec()
 	status.emit(reason)
 	if was:
 		go_to("res://scenes/menu.tscn")
@@ -535,6 +558,7 @@ func _register(nm: String, tag: String, version: String, pid: String, code: Stri
 	note("%s joined%s (%d here now)." % [players[id]["name"], " a game that's going" if in_game else "", players.size()])
 	_send_roster()
 	if in_game:
+		_patience(id, true)
 		_load_game.rpc_id(id, cfg)          # late joiners drop straight in
 
 
@@ -621,6 +645,10 @@ func start_game(c: Dictionary) -> void:
 func _load_game(c: Dictionary) -> void:
 	cfg = _clean_cfg(c)
 	in_game = true
+	for id: int in multiplayer.get_peers():
+		_patience(id, true)
+	if not multiplayer.is_server():
+		_in_since = Time.get_ticks_msec()
 	note("The game starts (%s, %d players, I'm %s)." % [cfg["difficulty"], players.size(), "the host" if multiplayer.is_server() else "a friend"])
 	go_to("res://scenes/town.tscn")
 
@@ -651,6 +679,7 @@ func start_listening() -> bool:
 	_listener = PacketPeerUDP.new()
 	if _listener.bind(disc_port()) != OK:
 		_listener = null
+		note("Can't look for games: something on this computer is using that port (the game open twice?).")
 		return false
 	_ask = PacketPeerUDP.new()
 	_ask.set_broadcast_enabled(true)
@@ -676,7 +705,23 @@ func _process(delta: float) -> void:
 	if _next_scene != "":
 		var s := _next_scene
 		_next_scene = ""
+		loading = s.ends_with("town.tscn")
+		_load_frames = 0
+		if loading and _sender and is_host() and not Settings.has_arg("no-bcast"):          # "a moment, I'm loading": several times, one of them gets through; then nothing until the town stands
+			for i in 5:
+				_shout(_sender, _game_info(false))
+				_sender.set_dest_address("127.0.0.1", disc_port())
+				_sender.put_packet(_game_info(false))
 		get_tree().change_scene_to_file(s)
+	elif loading and get_tree().current_scene and get_tree().current_scene.name == "Town":
+		_load_frames += 1
+		if _load_frames > 8:
+			loading = false
+	if _back_t > 0.0:
+		_back_t -= delta
+		if _back_t <= 0.0 and not is_online() and get_tree().current_scene and get_tree().current_scene.name == "Menu":
+			note("Going back in by itself.")
+			rejoin()
 	_watch_link()
 	for id: int in _kick_after.keys():
 		_kick_after[id] -= delta
@@ -727,7 +772,7 @@ func _process(delta: float) -> void:
 ## asked it straight (direct = true).
 func _game_info(direct: bool) -> PackedByteArray:
 	return JSON.stringify({"tag": TAG, "u": direct, "v": GD.NET_VERSION, "s": _session, "host": player_name(1), "port": game_port(),
-		"players": players.size(), "in_game": in_game, "code": join_code != ""}).to_utf8_buffer()
+		"players": players.size(), "in_game": in_game, "code": join_code != "", "busy": loading}).to_utf8_buffer()
 
 
 ## The host: answers "any games here?" straight back to whoever asked.
@@ -848,7 +893,7 @@ func _listen() -> void:
 		var now := {"ip": ip, "host": _plain(str(d.get("host", "?")), 16), "players": clampi(_int(d.get("players"), 1), 1, 8),
 			"in_game": _yes(d.get("in_game")), "same": str(d.get("v", "")) == GD.NET_VERSION, "seen": ms,
 			"port": clampi(int(d.get("port", GAME_PORT)), 1024, 65535) if typeof(d.get("port")) == TYPE_FLOAT else GAME_PORT,
-			"code": _yes(d.get("code")),
+			"code": _yes(d.get("code")), "busy": _yes(d.get("busy")),
 			# "direct": this host has answered a question this computer sent STRAIGHT to it (an older host can't say:
 			# no warning for those). A game that is only heard can't be joined.
 			"direct": old.get("direct", false) or _yes(d.get("u")) or not d.has("u"),
@@ -857,18 +902,18 @@ func _listen() -> void:
 			note("Found a game: %s's town%s." % [now["host"], "" if now["same"] else ", a different version"])
 		elif now["direct"] and not old["direct"] and old["warned"]:
 			note("%s's town answers this computer now." % now["host"])
-		for f: String in ["players", "in_game", "direct", "code", "ip"]:
+		for f: String in ["players", "in_game", "direct", "code", "ip", "busy"]:
 			changed = changed or old.is_empty() or old[f] != now[f]
 		found_hosts[key] = now
 	for k: String in found_hosts.keys():
 		var h: Dictionary = found_hosts[k]
-		if not h["direct"] and not h["warned"] and h["same"] and Time.get_ticks_msec() - int(h["first"]) > 6000:
+		if not h["direct"] and not h["warned"] and h["same"] and not h["busy"] and Time.get_ticks_msec() - int(h["seen"]) < 2000 and Time.get_ticks_msec() - int(h["first"]) > 6000:          # (one that's loading, or has gone quiet altogether, isn't out of reach)
 			h["warned"] = true
 			changed = true
 			note("Can hear %s's town, but it doesn't answer questions sent straight to it: joining won't work like this." % h["host"])
 			if Settings.has_arg("probe"):
 				print("NET can hear %s's town but can't reach it" % h["host"])
-		if Time.get_ticks_msec() - int(h["seen"]) > 8000:          # (was 4 s: a few lost shouts and the game blinked out of the list)
+		if Time.get_ticks_msec() - int(h["seen"]) > (100000 if h["busy"] else 8000):          # (was 4 s: a few lost shouts and the game blinked out of the list)
 			found_hosts.erase(k)
 			changed = true
 	if changed:

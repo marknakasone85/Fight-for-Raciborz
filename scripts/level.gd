@@ -11,6 +11,8 @@ const Pierogi := preload("res://scripts/pierogi.gd")
 const Arms := preload("res://scripts/arms.gd")
 const Screen := preload("res://scripts/level_hud.gd")
 const Shot := preload("res://scripts/shot.gd")
+const Ranks := preload("res://scripts/data/ranks.gd")
+const Finds := preload("res://scripts/finds.gd")
 
 # ---- what a level fills in (in its _init)
 var NAME := ""                    # for the save: how far you've got
@@ -36,6 +38,8 @@ var GATE_SOUND := Vector3(121, 9, -419)
 var GATE_GONE := ["The captain", "The gate's gone! Hold them in the yard!"]
 var START_KIT := {"arms": [8], "hat": false, "shield": false, "mail": false, "food": {"bread": 2}, "traps": {}}
 var FOOD_HINT := "the market women sell bread"
+var LOYAL := true                 # does stopping somebody count as loyalty? (not in Volhynia: there it's only who you bring out)
+var FINDS := 12                   # how much food lies about in a stage, for whoever finds it
 var TRAP_HINT := "No traps. The smith sells iron garlic and stake fences; the castle armoury has pitch."
 var HELPER := "The captain"        # who pulls you up when everybody's down
 var AMMO_HINT := "No bolts left. Lasota has more by the well."
@@ -52,6 +56,10 @@ var _hid := false                 # the screen is hidden for a cut-scene
 var fighters := {}                # id -> Fighter
 var view := {"stage": 0, "goal": "", "mark": null, "note": "", "gate": -1.0, "bell": false, "well": false, "party": false, "hour": "day", "end": {}, "downs": []}
 var hp := 100.0
+## Your health when you're whole: 100, and 10 more for each rank (data/ranks.gd)
+var full: float:
+	get:
+		return Ranks.health(int(Profile.data["loyalty"]))
 var down := false
 var blocking := false
 var courage := 0.0
@@ -107,6 +115,7 @@ const TRAMPLE := -2
 
 func _ready() -> void:
 	kit = START_KIT.duplicate(true)
+	hp = full
 	blood = bool(Profile.data.get("blood", true))
 	var c0 := Time.get_ticks_msec()
 	_paths()
@@ -360,10 +369,11 @@ func _process(dt: float) -> void:
 		Sfx.near("heart", -4.0 + (35.0 - hp) * 0.15)
 	_calm += dt
 	if not down and hunger > 25.0 and _calm > 6.0:          # you heal when you're fed: more when you're full
-		var cap := 70.0 if hunger > 70.0 else 50.0          # (healing stops there; it never takes health away)
+		var by := float(_hard()["heal"])
+		var cap := full * (by if hunger > 70.0 else by * 0.7)          # (healing stops there; it never takes health away)
 		if hp < cap:
-			hp = minf(cap, hp + dt * 2.2)
-	blocking = bot_block or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not down
+			hp = minf(cap, hp + dt * (2.2 if by < 1.0 else 4.5))
+	blocking = bot_block or not town.walker.arms.can_aim() and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not down
 	var me: Vector3 = town.walker.global_position
 	if shop != "" and (down or Vector2(me.x, me.z).distance_to(SHOPS[shop]["at"]) > 4.5):
 		shop = ""
@@ -429,14 +439,91 @@ func _send_fighters(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ you: health, food, shops, the well, the bell
+## Armour (asked: it should be clear, and get better): none, the first you buy, and a stronger one. How much of a blow gets through each.
+const ARMOUR := {"hat": [1.0, 0.86, 0.78], "mail": [1.0, 0.62, 0.50]}
+const PAY := 2.5                          # what an invader's worth, against what's written in fighter.gd (asked: more gold for each)
+
+func less(what: String) -> float:
+	return float(ARMOUR[what][clampi(int(kit[what]), 0, 2)])
+
+
+## One line of a shop: [name, price, what it does, have you got the best of it]
+func ware(item: String, mine: Dictionary) -> Array:
+	var g: Array = GOODS[item]
+	if ARMOUR.has(item) and int(mine[item]) == 1:
+		return ["%s, a stronger one" % g[0], int(roundf(int(g[1]) * 1.6)), "%d%% less harm instead of %d%%" % [roundi((1.0 - float(ARMOUR[item][2])) * 100.0), roundi((1.0 - float(ARMOUR[item][1])) * 100.0)], false]
+	return [g[0], int(g[1]), g[2], (ARMOUR.has(item) and int(mine[item]) >= 2) or (item == "shield" and mine["shield"]) or (_index(item) >= 0 and mine["arms"].has(_index(item)))]
+
+
+## Weapons get better too (asked): up to three times each, for gold, wherever somebody sells weapons, armour or traps. kit["up"]: weapon -> how many times
+const BETTER := {"dmg": 1.18, "reach": 1.10, "every": 0.92}
+const BETTER_COST := [30, 55, 90]
+
+func made(arm: int, mine: Dictionary) -> int:
+	return clampi(int((mine.get("up", {}) as Dictionary).get(arm, 0)), 0, BETTER_COST.size())
+
+
+## This weapon as good as it's been made
+func tuned(arm: int, mine: Dictionary, more := 0) -> Dictionary:
+	var w: Dictionary = Arms.LIST[arm].duplicate()
+	w["i"] = arm
+	var n := made(arm, mine) + more
+	for q: String in BETTER:
+		w[q] = float(w[q]) * pow(BETTER[q], n)
+	return w
+
+
+func smithy(k: String) -> bool:
+	return SHOPS.has(k) and (SHOPS[k]["goods"] as Array).any(func(g: String) -> bool: return ARMOUR.has(g) or g in TRAPS or _index(g) >= 0)
+
+
+## U in a shop: the weapon in your hand, made better
+func improve() -> void:
+	var arm: int = town.walker.arms.now
+	if shop == "" or not smithy(shop) or not town.walker.arms.visible:
+		return
+	if _host():
+		_improve(1, shop, arm)
+	else:
+		_c_improve.rpc_id(1, shop, arm)
+
+
+func _improve(who: int, k: String, arm: int) -> void:
+	var mine := _kit_of(who)
+	if not smithy(k) or not (mine["arms"] as Array).has(arm) or arm == 26 or not _near(who, SHOPS[k]["at"], 6.0) or int(view["stage"]) < SHOPS[k]["from"] or int(view["stage"]) > SHOPS[k]["to"]:
+		return
+	var n := made(arm, mine)
+	if n >= BETTER_COST.size():
+		_tell(who, SHOPS[k]["name"], "It doesn't get any better than that.")
+		return
+	if not town.together.pay(who, -int(BETTER_COST[n])):
+		_tell(who, SHOPS[k]["name"], "Come back with %d gold złoty." % int(BETTER_COST[n]))
+		return
+	if not mine.has("up"):
+		mine["up"] = {}
+	mine["up"][arm] = n + 1
+	_give(who, mine, arm)
+
+
+func worth(f: Fighter) -> int:
+	var n := int(f.d["gold"])
+	return int(ceilf(n * (PAY if n < 20 else 1.5) * float(_hard()["pay"])))
+
+
+## Loyalty to Poland: a point for each invader you stop yourself, more for a mission done
+func _loyal(points: int) -> void:
+	var was := full
+	if Profile.loyal(points):
+		hp = minf(full, hp + full - was)
+		screen.title(Ranks.RANKS[Ranks.rank(int(Profile.data["loyalty"]))][1], "Loyalty to Poland: you're tougher now, +10 health")
+		Sfx.near("coin")
+
+
 func hurt_me(dmg: float, from: Vector3, how: String) -> void:
 	if down or god or view["party"]:
 		return
 	var k := 1.0
-	if kit["mail"]:
-		k *= 0.62
-	if kit["hat"]:
-		k *= 0.86
+	k *= less("mail") * less("hat")
 	if courage > 0.0:
 		k *= 0.8
 	var to: Vector3 = from - town.walker.global_position
@@ -472,7 +559,7 @@ func hurt_me(dmg: float, from: Vector3, how: String) -> void:
 func get_up(at: Vector3, health: float) -> void:
 	if down:
 		screen.title("", "")
-	hp = health
+	hp = full if health >= 100.0 else health
 	down = false
 	town.walker.lie_down(false)
 	town.walker.place(at, town.walker.rotation.y)
@@ -483,7 +570,11 @@ func _hunger(dt: float) -> void:
 	if down or view["party"] or int(view["stage"]) == 0:
 		return
 	var w: CharacterBody3D = town.walker
-	var rate := 0.15 * (2.4 if w.ride == "" and w.pace() > 4.0 else (0.6 if w.ride != "" else 1.0))
+	var how := float(_hard()["hunger"])
+	if how <= 0.0:                            # easy: nobody has to eat
+		hunger = 100.0
+		return
+	var rate := 0.15 * how * (2.4 if w.ride == "" and w.pace() > 4.0 else (0.6 if w.ride != "" else 1.0))
 	hunger = maxf(0.0, hunger - rate * dt)
 	if hunger <= 0.0 and hp > 15.0:
 		hp -= dt * 0.35                      # starving: slowly, never all the way
@@ -519,18 +610,18 @@ func eat() -> void:
 		if int(kit["food"][f]) <= 0:
 			continue
 		var q: Array = FOOD[f]
-		var good := minf(q[0], 100.0 - hunger) + minf(q[1], 100.0 - hp) * 1.3 - maxf(0.0, q[0] - (100.0 - hunger)) * 0.2
+		var good := minf(q[0], 100.0 - hunger) + minf(q[1], full - hp) * 1.3 - maxf(0.0, q[0] - (100.0 - hunger)) * 0.2
 		if f == "beer" and courage <= 0.0:
 			good += 4.0
 		if good > score:
 			score = good
 			best = f
 	if best == "":
-		screen.say("", "Nothing to eat: %s." % FOOD_HINT if not _has_food() else "You're not hungry.")
+		screen.say("", "Nothing to eat: %s." % FOOD_HINT if not _has_food() else ("You're not hungry." if float(_hard()["hunger"]) > 0.0 else "You're not hurt."))
 		return
 	kit["food"][best] = int(kit["food"][best]) - 1
 	hunger = minf(100.0, hunger + float(FOOD[best][0]))
-	hp = minf(100.0, hp + float(FOOD[best][1]))
+	hp = minf(full, hp + float(FOOD[best][1]))
 	if best == "beer":
 		courage = 60.0
 	if best == "pierogi":
@@ -561,6 +652,9 @@ func offer() -> Array:
 	for k: String in SHOPS:
 		if s >= SHOPS[k]["from"] and s <= SHOPS[k]["to"] and p.distance_to(SHOPS[k]["at"]) < 3.2 and town.walker.global_position.y < town.height(p.x, p.y) + 2.0:
 			return ["shop:" + k, "F   " + SHOPS[k]["name"]]
+	for q: Array in view.get("found", []):
+		if p.distance_to(Vector2(q[2], q[3])) < 1.9:
+			return ["find:%d" % q[0], "F   Take it: %s" % food_name(q[1])]
 	if view["well"] and p.distance_to(WELL) < 4.2:
 		return ["well", "F   Go down the well on the rope"]
 	if view["bell"] and p.distance_to(BELL) < 3.4:
@@ -580,7 +674,7 @@ func interact() -> void:
 		var at := w.global_position
 		var yaw := w.rotation.y
 		w.get_off()
-		w.global_position += w.global_basis.x * -1.4
+		w.step_down(1.4, 1.8)
 		if _host():
 			_getoff(1, at, yaw)
 		else:
@@ -601,7 +695,7 @@ func interact() -> void:
 			_said = shop
 			screen.say(SHOPS[shop]["name"], SHOPS[shop]["say"])
 	elif _host():
-		_use(1, o[0])
+		_thing(1, o[0])
 	else:
 		_c_use_thing.rpc_id(1, o[0])
 
@@ -970,13 +1064,16 @@ func _strike(who: int, id: int, arm: int, from: Vector3, head: bool) -> void:
 		return
 	var f: Fighter = fighters[id]
 	if f.kind == "fieldgun":              # (bronze: it's the crew you want)
+		if _tip_t <= 0.0:
+			_tip_t = 12.0
+			_tell(who, "", "That's solid bronze. It's the men round it you want!")
 		return
 	if arm == TRAMPLE:                    # ridden down by a horse or a wagon
 		if f.kind in ["chief", "ram"]:
 			return
 		_take(id, 55.0 if _riders.get(who, "") == "cart" else 38.0, from, who)
 		return
-	var w: Dictionary = Arms.LIST[arm]
+	var w: Dictionary = tuned(arm, _kit_of(who)) if who > 0 else Arms.LIST[arm]
 	var dmg := float(w["dmg"])
 	if w["id"] == "kopia" and _riders.get(who, "") == "horse":          # the hussar's lance, at the gallop: what it was made for
 		dmg *= 2.5
@@ -1023,8 +1120,10 @@ func _take(id: int, dmg: float, dir: Vector3, who: int) -> void:
 		_s_fell.rpc_id(p, id, dir)
 	if f.d["side"] == 1:
 		_killed += 1
+		if who > 0 and randf() < 0.22 and FINDS > 0 and not f.kind in Fighter.MACHINES and not f.kind in Fighter.BEASTS and not f.kind in Fighter.WHEELS and not f.kind in ["utopek", "strzyga", "poludnica"]:
+			_leave_food(f.global_position)                  # (what he had in his bag)
 		if who > 0 and int(f.d["gold"]) > 0:
-			town.together.pay(who, int(f.d["gold"]))
+			town.together.pay(who, worth(f))
 	else:
 		if f.d["how"] == "":
 			_alive -= 1
@@ -1268,7 +1367,9 @@ func _fell(id: int, dir: Vector3) -> void:
 		if f.kind == "utopek":
 			sound("splash", f.global_position)
 		if Time.get_ticks_msec() - int(_struck.get(id, -99999)) < 1500 and f.d["side"] == 1:          # it was me
-			screen.hit(true, int(f.d["gold"]))
+			screen.hit(true, worth(f), 0 if not LOYAL else (5 if int(f.d["gold"]) >= 20 else 1))
+			if LOYAL:
+				_loyal(5 if int(f.d["gold"]) >= 20 else 1)
 			Sfx.near("kill")
 		fighters[id].fall(dir)
 		fighters.erase(id)
@@ -1338,9 +1439,22 @@ func _fallen(dt: float) -> void:
 			_show({"downs": _downs.keys()})
 
 
+## Somewhere near, but never through a wall (people used to be stood up again inside the house next door)
+func _beside(at: Vector3, far: float) -> Vector3:
+	var w: CharacterBody3D = town.walker
+	if not w.fits(at):
+		at = paths.place(paths.nearest(at))
+	for i in 12:
+		var to := at + Vector3(randf_range(-far, far), 0.0, randf_range(-far, far))
+		to.y = maxf(at.y, town.floor_at(to.x, to.z))
+		if paths.open(to) and w.fits(to) and not w._wall_between(at + Vector3.UP * 0.9, to + Vector3.UP * 0.9):
+			return to + Vector3.UP * 0.3
+	return at + Vector3.UP * 0.3
+
+
 func _raise(id: int, health: float) -> void:
 	_raised[id] = Time.get_ticks_msec()
-	var at := _home() + Vector3(randf_range(-1.5, 1.5), 0.3, randf_range(-1.5, 1.5))
+	var at := _beside(_home(), 1.5)
 	if id == 1:
 		get_up(at, health)
 	elif town.together._here.has(id):
@@ -1374,11 +1488,12 @@ func _buy(who: int, k: String, item: String) -> void:
 		return
 	var mine := _kit_of(who)
 	var arm := _index(item)
-	if (arm >= 0 and mine["arms"].has(arm)) or (item in ["hat", "shield", "mail"] and mine[item]):
+	var w := ware(item, mine)
+	if w[3]:
 		_tell(who, SHOPS[k]["name"], "You've already got one.")
 		return
-	if not town.together.pay(who, -int(GOODS[item][1])):
-		_tell(who, SHOPS[k]["name"], "Come back with %d gold złoty." % int(GOODS[item][1]))
+	if not town.together.pay(who, -int(w[1])):
+		_tell(who, SHOPS[k]["name"], "Come back with %d gold złoty." % int(w[1]))
 		return
 	if arm >= 0:
 		mine["arms"].append(arm)
@@ -1388,6 +1503,8 @@ func _buy(who: int, k: String, item: String) -> void:
 		mine["traps"][item] = int(mine["traps"].get(item, 0)) + 1
 	elif FOOD.has(item):
 		mine["food"][item] = int(mine["food"].get(item, 0)) + 1
+	elif ARMOUR.has(item):
+		mine[item] = int(mine[item]) + 1
 	else:
 		mine[item] = true
 	_give(who, mine, arm)
@@ -1498,10 +1615,14 @@ func _begin(s: int) -> void:
 	_gate = GATE_HP
 	_stage_start(s)
 	Profile.reached(NAME, s)
-	_show({"stage": s, "goal": "", "mark": null, "note": "", "gate": _gate / GATE_HP if _gated(s) else -1.0, "bell": false, "well": false, "party": false, "hour": HOURS[s], "downs": [], "end": {},
+	_show({"stage": s, "goal": "", "mark": null, "note": "", "gate": _gate / GATE_HP if _gated(s) else -1.0, "bell": false, "well": false, "party": false, "hour": HOURS[s], "downs": [], "end": {}, "found": [],
 		"season": SEASONS[s] if s < SEASONS.size() else "summer"})
 	_stable(s)
 	_stage(s)
+	var go := _tries
+	get_tree().create_timer(2.0, false, true).timeout.connect(func() -> void:          # (once the stage has said where to go)
+		if _tries == go and not view["party"]:
+			_scatter())
 	if s > 1 or _t == 0.0:
 		for k in [1] + town.together._here.keys():
 			_raise(k, 100.0)
@@ -1534,6 +1655,12 @@ func _seen(was: Dictionary) -> void:
 		town.era.set_hour(view["hour"], 0.0 if int(was["stage"]) == 0 else (20.0 if view["hour"] != "dawn" else 11.0))
 	if not _host() and int(view.get("tries", 0)) != int(was.get("tries", 0)):
 		_sweep()
+	if view.get("found", []) != was.get("found", []):
+		_show_finds()
+	if int(view["stage"]) > int(was["stage"]) and int(was["stage"]) > 0:
+		_loyal(5)
+	if view["party"] and not was["party"]:
+		_loyal(15)
 	if view["stage"] != was["stage"]:
 		var s: int = view["stage"]
 		if _cuts() and CUTS.has(s):
@@ -1572,6 +1699,114 @@ func gone(id: int) -> void:
 	if _riders.has(id):
 		_getoff(id, place_of(id), 0.0)
 	_met.erase(id)
+
+
+# ------------------------------------------------------------------ food for whoever finds it (asked: a town at war, you don't always have to pay)
+var _find_nodes := {}
+var _find_id := 0
+
+func food_name(f: String) -> String:
+	return str(GOODS[f][0]) if GOODS.has(f) else f.capitalize()
+
+
+## What might be lying about here: pierogi more than anything, if this age has them
+func _find_kind() -> String:
+	var l: Array = FOOD.keys().filter(func(f: String) -> bool: return GOODS.has(f) or f == "pierogi")
+	if l.is_empty():
+		return ""
+	return "pierogi" if FOOD.has("pierogi") and randf() < 0.45 else str(l[randi() % l.size()])
+
+
+## The host, as a stage begins: by the walls and doorsteps near where you start, near the shops, and along the way to where you're going
+func _scatter() -> void:
+	if FINDS <= 0:
+		return
+	var near: Array[Vector3] = [_home(), _home()]
+	for k: String in SHOPS:
+		if int(view["stage"]) >= int(SHOPS[k]["from"]) and int(view["stage"]) <= int(SHOPS[k]["to"]):
+			var by := Vector3(SHOPS[k]["at"].x, 0, SHOPS[k]["at"].y)
+			if Vector2(by.x - _home().x, by.z - _home().z).length() < 220.0 or (view["mark"] != null and Vector2(by.x - view["mark"][0], by.z - view["mark"][1]).length() < 120.0):
+				near.append(by)
+	if view["mark"] != null:
+		var way := paths.find(_home(), Vector3(view["mark"][0], 0, view["mark"][1]))
+		for i in 6:
+			if way.size() > 8:
+				near.append(way[int(way.size() * (i + 1) / 7.0)])
+	var out: Array = []
+	for i in 900:
+		if out.size() >= FINDS:
+			break
+		var o: Vector3 = near[randi() % near.size()]
+		var a := Vector2.from_angle(randf() * TAU) * randf_range(6.0, 48.0)
+		var c := paths.cell(Vector3(o.x + a.x, 0, o.z + a.y))
+		if c.x < 2 or c.y < 2 or c.x > paths.W - 3 or c.y > paths.H - 3 or paths.grid.is_point_solid(c):
+			continue
+		var wall := false
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			wall = wall or paths.grid.is_point_solid(c + d)
+		var at := paths.place(c)
+		if (not wall and i < 600) or not paths.joined(at, _home()) or at.y < town.river + 0.4 or not town.walker.fits(at):
+			continue
+		var free := true
+		for q: Array in out:
+			free = free and Vector2(q[2], q[3]).distance_to(Vector2(at.x, at.z)) > 7.0
+		for k: String in SHOPS:
+			free = free and SHOPS[k]["at"].distance_to(Vector2(at.x, at.z)) > 5.0
+		if free:
+			out.append(_find_at(at))
+	_show({"found": out})
+
+
+func _find_at(at: Vector3) -> Array:
+	_find_id += 1
+	return [_find_id, _find_kind(), snappedf(at.x, 0.01), snappedf(at.z, 0.01)]
+
+
+func _leave_food(at: Vector3) -> void:
+	var l: Array = (view.get("found", []) as Array).duplicate()
+	at = paths.place(paths.nearest(at))
+	if l.size() < FINDS + 8 and paths.joined(at, _home()):
+		l.append(_find_at(at))
+		_show({"found": l})
+
+
+## The host: F on something. Food that's lying about, or whatever this level has
+func _thing(who: int, what: String) -> void:
+	if not what.begins_with("find:"):
+		_use(who, what)
+		return
+	var l: Array = (view.get("found", []) as Array).duplicate()
+	for q: Array in l:
+		if int(q[0]) == int(what.substr(5)) and FOOD.has(q[1]) and _near(who, Vector2(q[2], q[3]), 4.0):
+			l.erase(q)
+			var mine := _kit_of(who)
+			mine["food"][q[1]] = int(mine["food"].get(q[1], 0)) + 1
+			_give(who, mine, -1)
+			_tell(who, "", "You found: %s" % food_name(q[1]))
+			_show({"found": l})
+			return
+
+
+## On every computer: what's there now
+func _show_finds() -> void:
+	var here := {}
+	for q: Variant in view.get("found", []):
+		if typeof(q) != TYPE_ARRAY or q.size() != 4 or not FOOD.has(str(q[1])) or here.size() > 40:
+			continue
+		var at := Vector2(float(q[2]), float(q[3]))
+		if not at.is_finite():
+			continue
+		here[int(q[0])] = true
+		if not _find_nodes.has(int(q[0])):
+			var n := Finds.node(str(q[1]), town)
+			add_child(n)
+			n.position = Vector3(at.x, town.floor_at(at.x, at.y), at.y)
+			n.rotation.y = float(int(q[0]) * 37 % 100) * 0.0628
+			_find_nodes[int(q[0])] = n
+	for id: int in _find_nodes.keys():
+		if not here.has(id):
+			_find_nodes[id].queue_free()
+			_find_nodes.erase(id)
 
 
 # ------------------------------------------------------------------ horses and the wagon
@@ -2000,7 +2235,7 @@ func _c_strike(id: int, arm: int, from: Vector3, head: bool) -> void:
 	if arm == TRAMPLE:
 		if not _riders.has(who) or place_of(who).distance_to(fighters[id].global_position) > 7.0:
 			return
-	elif arm < 0 or not _kit_of(who)["arms"].has(arm) or place_of(who).distance_to(fighters[id].global_position) > float(Arms.LIST[arm]["reach"]) + 4.0:
+	elif arm < 0 or not _kit_of(who)["arms"].has(arm) or place_of(who).distance_to(fighters[id].global_position) > float(tuned(arm, _kit_of(who))["reach"]) + 4.0:
 		return
 	_strike(who, id, arm, from.limit_length(1.0), head)
 
@@ -2012,6 +2247,15 @@ func _c_buy(k: String, item: String) -> void:
 	var who := multiplayer.get_remote_sender_id()
 	if _ok(who):
 		_buy(who, k, item)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _c_improve(k: String, arm: int) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
+	var who := multiplayer.get_remote_sender_id()
+	if _ok(who) and arm >= 0 and arm < Arms.LIST.size():
+		_improve(who, k, arm)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -2030,7 +2274,7 @@ func _c_use_thing(what: String) -> void:
 		return
 	var who := multiplayer.get_remote_sender_id()
 	if _ok(who):
-		_use(who, what)
+		_thing(who, what)
 
 
 @rpc("any_peer", "call_remote", "reliable")

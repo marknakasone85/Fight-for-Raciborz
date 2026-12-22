@@ -8,10 +8,13 @@ var _status := Label.new()
 var _again := Button.new()
 var _from := OptionButton.new()
 var _hard := OptionButton.new()
+var _hard_says := Label.new()
 var _which := OptionButton.new()
 var _won := Label.new()
 var _langs: HBoxContainer
 static var _told := false             # what kind of game this is: said once each time it's opened
+const GD := preload("res://scripts/data/game_data.gd")
+const Getting := preload("res://scripts/getting_ready.gd")
 const Words := preload("res://scripts/data/words.gd")
 const Pages := preload("res://scripts/pages.gd")
 const Briefs := preload("res://scripts/data/briefs.gd")
@@ -49,6 +52,12 @@ func _ready() -> void:
 			Net.start_offline({})
 			return
 	_build()
+	if Getting.needed():                      # (once on every computer: before anybody can host or join, or the first town stands still for a minute, and the Wi-Fi with it)
+		var g := Getting.new()
+		add_child(g)
+		await g.done
+		if not is_inside_tree():
+			return
 	Net.hosts_changed.connect(_show_hosts)
 	Net.status.connect(func(t: String) -> void: _say(t))
 	if Net.last_status != "":
@@ -78,7 +87,8 @@ func _ready() -> void:
 		print("PRESSING ", b.text)
 		b.pressed.emit()
 	else:
-		Net.start_listening()
+		if not Net.start_listening():
+			_say("The game is already open on this computer, so friends' towns can't show here. Close the other one.")
 		if not _told and not Settings.has_arg("no-note"):
 			_note()
 	if Settings.has_arg("menu-shot"):
@@ -120,9 +130,9 @@ func _build() -> void:
 	add_child(s)
 
 	var left := VBoxContainer.new()
-	left.position = Vector2(112, 250)
+	left.position = Vector2(112, 236)
 	left.custom_minimum_size = Vector2(480, 0)
-	left.add_theme_constant_override("separation", 10)
+	left.add_theme_constant_override("separation", 8)
 	add_child(left)
 	var langs := HBoxContainer.new()          # Polish first; English if you like
 	langs.add_theme_constant_override("separation", 8)
@@ -161,15 +171,22 @@ func _build() -> void:
 	left.add_child(_button("Play with friends on this Wi-Fi", func() -> void: _host(_level())))
 	_from.add_theme_font_size_override("font_size", 17)
 	left.add_child(_from)
-	for q: Array in [["Easy: for younger players", "easy"], ["Normal", "normal"], ["Hard", "hard"]]:
-		_hard.add_item(q[0])
-		_hard.set_item_metadata(_hard.item_count - 1, q[1])
+	for q: Array in GD.DIFFICULTY_SAYS:
+		_hard.add_item(q[1])
+		_hard.set_item_metadata(_hard.item_count - 1, q[0])
 	_hard.select(["easy", "normal", "hard"].find(str(Profile.data.get("difficulty", "normal"))))
 	_hard.item_selected.connect(func(i: int) -> void:
 		Profile.data["difficulty"] = _hard.get_item_metadata(i)
-		Profile.save())
+		Profile.save()
+		_hard_says.text = GD.DIFFICULTY_SAYS[i][2])
 	_hard.add_theme_font_size_override("font_size", 17)
 	left.add_child(_hard)
+	_hard_says.text = GD.DIFFICULTY_SAYS[maxi(0, _hard.selected)][2]          # (what it means, in a line or two)
+	_hard_says.add_theme_font_size_override("font_size", 14)
+	_hard_says.modulate = Color(1, 1, 1, 0.8)
+	_hard_says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hard_says.custom_minimum_size = Vector2(480, 0)
+	left.add_child(_hard_says)
 	_won.add_theme_font_size_override("font_size", 16)
 	_won.modulate = Color(1, 0.86, 0.5)
 	left.add_child(_won)
@@ -195,7 +212,9 @@ func _build() -> void:
 	ticks.add_child(ask)
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 8)
-	left.add_child(foot)
+	foot.position = Vector2(760, 812)                    # (on the right: the left side needs its room when there are stages to choose from)
+	foot.custom_minimum_size = Vector2(700, 0)
+	add_child(foot)
 	for q: Array in [["How to play", _open.bind("how")], ["Settings", _open.bind("settings")], ["Quit", func() -> void: get_tree().quit()]]:
 		var b := _button(q[0], q[1])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -397,6 +416,8 @@ func _show_hosts() -> void:
 		var b := _button("Join %s's town   (%d here)" % [h["host"], h["players"]], _join.bind(h["ip"], h["port"]))
 		b.disabled = not h["same"]
 		_list.add_child(b)
+		if h["busy"]:
+			_list.add_child(_text("Their computer is loading the town. You can press it now: it lets you in as soon as they're there.", 16))
 		if not h["same"]:
 			_list.add_child(_text("A different version of the game: put the newest one on both computers.", 16))
 		elif h["warned"] and not h["direct"]:

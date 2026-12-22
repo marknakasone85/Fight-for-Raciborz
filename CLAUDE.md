@@ -85,6 +85,16 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   failed: it lists where it was LOST, STUCK or SLOW. It found goals without a mark (a level's `_marks()` gives several at once), banks you couldn't climb (`floor_max_angle` is 66 degrees now) and stages too hard to win
   (`_beaten` in level.gd: each time a stage is lost, blows hurt less and fewer come; not on hard). `tests/ramps.gd`: up and down the castle's platforms.
 - The year is always on the screen (`level_hud.gd` `_where()`): a player in 2027 thought it was 1241, because the first weapon in your hands was labelled "Knight's sword, 1241". Never put a weapon's year on the screen in a level.
+- **Never shut in a building** (asked): `walker.gd` `_keep_out()` puts you back if your middle has gone through a wall, `step_down()` gets you off a horse or out of a car where there's room, `shut_in()` / `get_out()`: F (or the menu's button) brings you
+  out to the nearest place people walk. `level.gd` `_beside()`: where somebody gets up again (it used to be 1.5 m to any side, inside the house next door 19 times in 50 at the allotment). `tests/trapped.sh` (2 minutes): all of it, every stage.
+- **Looking down the sights** (asked): `arms.gd` SIGHTS (height, zoom, how wide from the hip) and IRON (post and notch); the right button or Z; with swords the right button still keeps them off. `sights.gd` draws the telescope (the wheel: 4 to 10 times) and
+  the red dot. A test's own player shoots straight unless `--loose`. `tests/game.pl 60 --headless --path . -- --test=aim` measures it; in a window it takes a picture of each gun.
+- **Easy, normal, hard** (asked: on easy nobody has to eat): `GD.DIFFICULTY` (hurt, many, hunger, heal, pay) and DIFFICULTY_SAYS (what the menu and the settings say). Alone you can change it in the middle of a game.
+- **What a weapon can do** (asked): `Arms.meters()` (damage, range, speed), drawn by `level_hud.gd` `_meter()` in the shop and by weapon_bar.gd over your weapons. U in a shop makes the one in your hand better, three times: `level.gd` BETTER, `tuned(arm, kit)`:
+  use that and never Arms.LIST for what a weapon does in a level. kit["up"] says how often.
+- **Armour, gold, loyalty, food to find** (asked): `level.gd` ARMOUR (kit["hat"], kit["mail"]: 0, 1, or 2 for the stronger one), `ware()` one line of a shop, PAY (what an invader's worth, 2.5 times fighter.gd's), `_loyal()` with `data/ranks.gd` (each rank
+  10 more health, kept in the profile; `full` is your health when whole: never write 100 for it), `view["found"]` with `_scatter()`, `_leave_food()`, `finds.gd`. In Volhynia nobody gets loyalty for killing (LOYAL = false). `tests/finds.sh`; `tests/look2.gd` (`--hud`) six pictures.
+  A new function or variable in level.gd must not have a name that a level already uses: load them all (`--test=words` does).
 - **Escorts** (level_story.gd `_escort`): people follow within 26 m of a player, or 90 m once somebody's being led; those left further behind wait, are counted on the screen, and the marker goes to the nearest of them.
 
 ## Playing together
@@ -95,6 +105,11 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   trouble between two real computers.
 - **`tests/badwifi.sh` (80 s): everything that goes wrong on home Wi-Fi**: 6% lost and 90 ms late (`tests/badwifi.py` sits in between), 7 s of nothing, the host leaving, a friend's computer dying and *Join again*,
   a late host, a game heard but not reached, the menu's own buttons, the ending together. Add a case for every new Wi-Fi bug.
+- **The first start on a computer** (found from the owner's own connection.log, on two real Macs): the graphics card's compiler builds every kind of material the first time, about 2 s each. The first town stood still for 38 to 100 s, and the
+  Wi-Fi with it, so the host couldn't be joined. Now `scripts/getting_ready.gd` draws each kind once on the first screen, with a bar (56 s here, once per computer and version: Profile.data["ready"]; `--warm` does it again).
+  A new shader or a new kind of StandardMaterial goes in its lists (`--test=kinds` prints what a level needs; shaders written in code live in `scripts/data/made.gd`). To measure it you need an app this Mac has never run: a copy of a build with another
+  CFBundleIdentifier and its own HOME. Don't copy Godot itself for that: macOS asks the owner about it. Godot's shader baker makes files it can't read back (4.8).
+  In net.gd: `loading` (told to everybody as "busy"), 100 s of patience while either side loads and the usual 20 s after (`settled()`), joining tries for 75 s, and a broken connection goes back in once by itself (`_back_t`). `--freeze=40` in badwifi.sh.
 - **Safety on the Wi-Fi** (reviewed 22 December 2026): the last four cases of badwifi.sh are somebody trying to spoil it (`tests/badwifi.sh rude`, 22 s; `tests/liar.py`). Rules for new messages: the host checks who, where they stand, that numbers
   are finite, and how often (`together.often()`); a player's own number (`pid`) never goes to other friends; text from others goes through `Net._plain()`; nothing from a message or the save folder is ever opened with `load()`.
 - Learnt here: a friend asks to come into the level again when the answer's slow, so the host must only put them at the start once (`_met`), or they're snatched back. At most 40 fighters in one message (`_send_fighters`).

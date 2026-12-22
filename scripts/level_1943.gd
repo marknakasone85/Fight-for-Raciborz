@@ -20,6 +20,8 @@ func _fill() -> void:
 	NAME = "1943"
 	FOOD_HINT = "Hanka's kitchen has bread and milk"
 	START_GOLD = 45
+	LOYAL = false
+	FINDS = 6
 	START_KIT = {"arms": [], "hat": false, "shield": false, "mail": false, "food": {"bread": 1}, "traps": {}}
 	GOODS = {
 		"vis": ["Vis wz. 35", 45, "the best pistol of the war, made in Radom"], "blyskawica": ["Submachine gun from a parachute drop", 80, "quick, loud, close up"],

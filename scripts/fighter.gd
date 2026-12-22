@@ -109,6 +109,7 @@ var folk: Folk
 var post := Vector3.INF           # where a guard belongs; where a townsperson is going
 var hunt := true                  # goes looking for somebody, however far
 var fleeing := false
+var _backed := 0.0                # how long an archer has been backing away from you
 var target := 0
 var seen := 0.0                   # a friend's computer: when the host last spoke of them
 var yaw := 0.0
@@ -344,8 +345,11 @@ func think(dt: float) -> void:
 	var far := _flat(to)
 	var reach: float = d["reach"]
 	var shoots: bool = d["how"] in ["bow", "gun", "mg"]
-	if shoots and far < (6.0 if not kind in WHEELS else (0.0 if kind == "hydrant" else 22.0)) and d["side"] == 1 and level.paths.open(global_position + (global_position - to).normalized() * 1.5):
-		_go(global_position + (global_position - to).normalized() * 4.0, d["speed"], dt)          # archers back off
+	if far > 9.0:
+		_backed = maxf(0.0, _backed - dt)
+	if shoots and (_backed < 2.5 or kind in WHEELS) and far < (6.0 if not kind in WHEELS else (0.0 if kind == "hydrant" else 22.0)) and d["side"] == 1 and level.paths.open(global_position + (global_position - to).normalized() * 1.5):
+		_go(global_position + (global_position - to).normalized() * 4.0, d["speed"], dt)          # archers back off, a few steps; then they stand and fight (one ran the whole length of the town in front of an axe)
+		_backed += dt
 		_turn(to - global_position, dt, 6.0)
 		return
 	if shoots:

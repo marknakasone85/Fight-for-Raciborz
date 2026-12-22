@@ -230,6 +230,11 @@ func place(c: Vector2i) -> Vector3:
 	return Vector3(x, town.floor_at(x, z), z)
 
 
+## Is it on this level's piece of the map at all?
+func knows(p: Vector3) -> bool:
+	return p.x > X0 and p.z > Z0 and p.x < X0 + W * CELL and p.z < Z0 + H * CELL
+
+
 func open(p: Vector3) -> bool:
 	return not grid.is_point_solid(cell(p))
 

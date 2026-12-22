@@ -144,7 +144,7 @@ The Windows and Linux versions haven't been tried on a real computer yet: if one
 | **W A S D** or the arrows | walk | **Mouse** | look |
 | **Shift** | run | **Click** | use your weapon |
 | **Space** | jump | **Mouse wheel**, **Q E** | change it |
-| **Right button** | hold them off (better with a shield) | **R** | eat |
+| **Right button** (or **Z**) | with a gun or a bow: look down the sights; with a sword: hold them off (better with a shield) | **R** | eat |
 | **F** | talk, buy, ride, drive; fly (today) | **1 to 9** | choose a weapon; buy (in a shop); go to a place (today) |
 | **G** | set a trap | **T** | another trap |
 | **M** | a bigger map | **H** | hide the list of keys, or show it |

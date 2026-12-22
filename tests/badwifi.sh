@@ -41,6 +41,8 @@ wait
 (ghost $((B+12))) &
 (find_ find $((B+14))) & (find_ ask $((B+18)) --no-bcast) & (find_ deaf $((B+22)) "" --no-ask) &
 (late $((B+26))) &
+(pair hostfroze $((B+36)) "--freeze=40 --test=linkhost --case=frozen" "--test=linkfriend --case=frozen") &          # (what happened on two real Macs, 22 December 2026)
+(pair friendfroze $((B+38)) "--test=linkhost --case=frozen" "--freeze=40 --test=linkfriend --case=frozen") &
 wait
 fi
 # somebody who wants to spoil it: made-up messages, made-up games, knocking all night
@@ -66,6 +68,8 @@ say "found in the list, joined with its own button" "$(in2 find)"
 say "  ... and found by asking, when the router eats the shouts" "$(in2 ask)"
 say "a game that's heard but can't be reached: the list says so" "$(grep -q "can hear Boss.s town but can.t reach it" "$OUT/x_deaf.friend.log" && echo ok || echo FAILED)"
 say "the host opens 10 s late: joining keeps trying, and gets in" "$(grep -q 'Connected on try [2-9]' "$OUT/x_late.friend.log" && in2 late || echo FAILED)"
+say "the host's computer stands still for 40 s loading: the friend still gets in" "$(fine hostfroze)"
+say "the friend's stands still for 40 s: nobody throws them out" "$(fine friendfroze)"
 fi
 say "somebody throws cars about: they stay where they are, and mine is free again" "$(fine rude)"
 say "somebody asks for grenades sixty times: three" "$(fine rudelevel)"

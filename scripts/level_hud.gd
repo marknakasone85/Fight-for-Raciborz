@@ -7,6 +7,8 @@ const Words := preload("res://scripts/data/words.gd")
 var level: Node
 const Keys := preload("res://scripts/keys.gd")
 const Briefs := preload("res://scripts/data/briefs.gd")
+const Ranks := preload("res://scripts/data/ranks.gd")
+const Arms := preload("res://scripts/arms.gd")
 var _head := Label.new()          # which mission, which stage
 var log_: Array = []               # what people said, for the mission page
 var _bars := Control.new()
@@ -99,6 +101,8 @@ func _ready() -> void:
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bars.draw.connect(_draw_bars)
 	_place(_bars, Control.PRESET_BOTTOM_LEFT, Vector2(36, -150), Vector2(800, 140))
+	_rank.draw.connect(_draw_rank)
+	_place(_rank, Control.PRESET_TOP_RIGHT, Vector2(-266, 306), Vector2(230, 44))
 	_gate_back.color = Color(0, 0, 0, 0.55)
 	_place(_gate_back, Control.PRESET_CENTER_TOP, Vector2(-162, 98), Vector2(324, 12))
 	_gate.color = Color(0.72, 0.52, 0.26)
@@ -164,12 +168,12 @@ func flash(k: float, side := "") -> void:
 
 
 ## You landed one: four little ticks round the middle (red when they go down), and the gold it's worth
-func hit(kill: bool, gold := 0) -> void:
+func hit(kill: bool, gold := 0, loyal := 0) -> void:
 	_mark_k = 1.0
 	_mark_red = kill
 	_marks.queue_redraw()
 	if kill and gold > 0:
-		_gain.text = "+%d złoty" % gold
+		_gain.text = "+%d złoty" % gold + ("\n" + Words.of("loyalty +%d" % loyal) if loyal > 0 else "")
 		_gain_k = 1.6
 
 
@@ -207,7 +211,7 @@ func _process(dt: float) -> void:
 	_note.text = Words.of(v["note"]) if Net.silence() < 3.0 else Words.of("NO WORD FROM THE HOST for %d s" % int(Net.silence()))
 	_title_t -= dt
 	for l: Label in [_title, _under]:
-		l.modulate.a = clampf(_title_t, 0.0, 1.0) if not level.down else 1.0
+		l.modulate.a = (clampf(_title_t, 0.0, 1.0) if level.town.walker.arms.glass() == "" else 0.0) if not level.down else 1.0          # (not in the telescope)
 	_say_t -= dt
 	if _say_t <= 0.0:
 		if _queue.size() > 0:
@@ -224,6 +228,7 @@ func _process(dt: float) -> void:
 	_who.offset_left = -600.0 if level.shop == "" else -440.0
 	_look_round(dt)
 	_bars.queue_redraw()
+	_rank.queue_redraw()
 	var g: float = v["gate"]
 	for c: Control in [_gate, _gate_back, _gate_name]:
 		c.visible = g >= 0.0
@@ -272,21 +277,42 @@ func _draw_bars() -> void:
 		return
 	var font := _bars.get_theme_default_font()
 	var y := 118.0
-	var line := func(at_y: float, name_: String, k: float, col: Color, extra := "") -> void:          # (a lambda keeps the numbers it was made with)
+	var line := func(at_y: float, name_: String, k: float, col: Color, extra := "", much := "") -> void:          # (a lambda keeps the numbers it was made with)
 		_bars.draw_rect(Rect2(0, at_y, 304, 20), Color(0, 0, 0, 0.58))
 		_bars.draw_rect(Rect2(2, at_y + 2, 300.0 * clampf(k, 0.0, 1.0), 16), col)
-		var s := "%s  %d" % [Words.of(name_), roundi(clampf(k, 0.0, 1.0) * 100.0)] + ("   " + Words.of(extra) if extra != "" else "")
+		var s := "%s  %s" % [Words.of(name_), much if much != "" else str(roundi(clampf(k, 0.0, 1.0) * 100.0))] + ("   " + Words.of(extra) if extra != "" else "")
 		_bars.draw_string_outline(font, Vector2(8, at_y + 15), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.75))
 		_bars.draw_string(font, Vector2(8, at_y + 15), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1))
 	var low := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
-	line.call(y, "Food", level.hunger / 100.0, Color(0.70, 0.50, 0.14) if level.hunger > 25.0 else Color(0.90, 0.30, 0.12).lerp(Color(0.70, 0.50, 0.14), low), "" if level.hunger >= 25.0 else ("hungry: eat (R)" if level.hunger > 0.0 else "starving: you can't run"))
-	y -= 24.0
-	line.call(y, "Health", level.hp / 100.0, Color(0.80, 0.56, 0.12) if level.courage > 0.0 else (Color(0.72, 0.10, 0.10) if level.hp > 30.0 else Color(0.95, 0.15, 0.12).lerp(Color(0.60, 0.06, 0.06), low)))
+	if float(level._hard()["hunger"]) > 0.0:               # (on easy nobody has to eat)
+		line.call(y, "Food", level.hunger / 100.0, Color(0.70, 0.50, 0.14) if level.hunger > 25.0 else Color(0.90, 0.30, 0.12).lerp(Color(0.70, 0.50, 0.14), low), "" if level.hunger >= 25.0 else ("hungry: eat (R)" if level.hunger > 0.0 else "starving: you can't run"))
+		y -= 24.0
+	line.call(y, "Health", level.hp / level.full, Color(0.80, 0.56, 0.12) if level.courage > 0.0 else (Color(0.72, 0.10, 0.10) if level.hp > 30.0 else Color(0.95, 0.15, 0.12).lerp(Color(0.60, 0.06, 0.06), low)), "", "%d / %d" % [ceili(level.hp), int(level.full)])
 	if level.rage > 0.5:
 		y -= 24.0
 		line.call(y, "Rage", level.rage / 100.0, Color(0.95, 0.32, 0.05), "you hit harder")
-	y -= 32.0
+	# what you're wearing: a helmet, a coat and a shield, filled in when you've got them, with a plus when it's the stronger one, and what it all does
+	y -= 50.0
+	var k: Dictionary = level.kit
 	var x := 0.0
+	for what: String in ["hat", "mail", "shield"]:
+		if what == "shield" and not k["shield"] and not level.GOODS.has("shield"):
+			continue
+		var n := int(k[what])
+		_bars.draw_rect(Rect2(x, y, 44, 42), Color(0, 0, 0, 0.58))
+		_bars.draw_rect(Rect2(x, y, 44, 42), GOLD if n > 0 else Color(1, 1, 1, 0.25), false, 2.0 if n > 0 else 1.0)
+		_wear(what, Vector2(x + 22, y + 21), Color(0.92, 0.90, 0.84) if n > 0 else Color(1, 1, 1, 0.22))
+		if n > 1:
+			_bars.draw_string_outline(font, Vector2(x + 30, y + 15), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.9))
+			_bars.draw_string(font, Vector2(x + 30, y + 15), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GOLD)
+		x += 50.0
+	var less := roundi((1.0 - level.less("hat") * level.less("mail")) * 100.0)
+	var says := [Words.of("Armour: blows hurt %d%% less" % less) if less > 0 else Words.of("No armour yet: the shops sell it"), Words.of("Hold the right button behind the shield") if k["shield"] and not level.town.walker.arms.can_aim() else ""]
+	for i in 2:
+		_bars.draw_string_outline(font, Vector2(x + 6, y + 18 + 19 * i), says[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0, 0, 0, 0.75))
+		_bars.draw_string(font, Vector2(x + 6, y + 18 + 19 * i), says[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1))
+	y -= 32.0
+	x = 0.0
 	for q: Array in _carry:                                # [keys, words]
 		if not (q[0] as Array).is_empty():
 			x += Keys.paint(_bars, font, Vector2(x, y), q[0], 22.0) + 8.0
@@ -296,6 +322,46 @@ func _draw_bars() -> void:
 		if x > 520.0:                                      # (a long bag: the rest a line higher)
 			x = 0.0
 			y -= 28.0
+
+
+## One meter: how full, in gold how full it would be, and a white line for the one you're comparing it with
+static func _meter(on: CanvasItem, r: Rect2, k: float, more := -1.0, other := -1.0, dim := 1.0) -> void:
+	on.draw_rect(r, Color(0, 0, 0, 0.65))
+	on.draw_rect(r, Color(1, 1, 1, 0.22 * dim), false, 1.0)
+	if more > k:
+		on.draw_rect(Rect2(r.position + Vector2(1, 1), Vector2((r.size.x - 2) * more, r.size.y - 2)), Color(1.0, 0.80, 0.22))
+	on.draw_rect(Rect2(r.position + Vector2(1, 1), Vector2((r.size.x - 2) * k, r.size.y - 2)), Color(0.86, 0.88, 0.90, dim) if more >= 0.0 else Color(0.95, 0.62, 0.20, dim))
+	if other >= 0.0:
+		on.draw_rect(Rect2(r.position + Vector2(r.size.x * other - 1.0, -2), Vector2(2, r.size.y + 4)), Color(1, 1, 1, 0.9))
+
+
+## How many times it's been made better, out of three
+static func _stars(on: CanvasItem, at: Vector2, n: int, r := 6.0) -> void:
+	for i in 3:
+		var c := at + Vector2(i * r * 2.6, 0)
+		var p := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
+		on.draw_colored_polygon(p, Color(1.0, 0.80, 0.22) if i < n else Color(0, 0, 0, 0.6))
+		p.append(p[0])
+		on.draw_polyline(p, Color(1.0, 0.80, 0.22, 1.0 if i < n else 0.5), 1.2, true)
+
+
+## A helmet, a breastplate, a shield: drawn small
+func _wear(what: String, m: Vector2, c: Color) -> void:
+	var p := PackedVector2Array()
+	match what:
+		"hat":
+			for i in 13:
+				p.append(m + Vector2(-cos(PI * i / 12.0) * 12.0, 4.0 - sin(PI * i / 12.0) * 15.0))
+			_bars.draw_colored_polygon(p, c)
+			_bars.draw_rect(Rect2(m + Vector2(-15, 5), Vector2(30, 4)), c)
+		"mail":
+			for v: Vector2 in [Vector2(-7, -14), Vector2(-3, -9), Vector2(3, -9), Vector2(7, -14), Vector2(14, -10), Vector2(11, -2), Vector2(10, 14), Vector2(-10, 14), Vector2(-11, -2), Vector2(-14, -10)]:
+				p.append(m + v)
+			_bars.draw_colored_polygon(p, c)
+		_:
+			for v: Vector2 in [Vector2(-12, -14), Vector2(12, -14), Vector2(12, 0), Vector2(7, 9), Vector2(0, 16), Vector2(-7, 9), Vector2(-12, 0)]:
+				p.append(m + v)
+			_bars.draw_colored_polygon(p, c)
 
 
 ## The shop: a number to press, what it is, what it costs (red: not enough gold yet), what it does
@@ -309,27 +375,72 @@ func _draw_shop() -> void:
 	b.border_color = GOLD
 	b.border_width_top = 3
 	b.set_corner_radius_all(6)
-	_shop.draw_style_box(b, Rect2(0, 0, 600, 126 + d["goods"].size() * 50))
+	var k: Dictionary = level.kit
+	var now: int = level.town.walker.arms.now
+	var better: bool = level.smithy(level.shop) and (k["arms"] as Array).has(now) and level.town.walker.arms.visible and Arms.LIST[now]["id"] != "fists"
+	var tall: float = 126.0 + d["goods"].size() * 50 + (92.0 if better else 0.0)
+	_shop.offset_top = minf(-250.0, -tall * 0.5 - 40.0)
+	_shop.draw_style_box(b, Rect2(0, 0, 600, tall))
+	if (d["goods"] as Array).any(func(g: String) -> bool: return level._index(g) >= 0):          # the three meters have their names once, at the top
+		for i in 3:
+			_shop.draw_string(font, Vector2(268 + 62 * i, 80), Words.of(["damage", "range", "speed"][i]), HORIZONTAL_ALIGNMENT_LEFT, 60, 12, Color(1, 1, 1, 0.75))
 	_shop.draw_string(font, Vector2(24, 38), Words.of(d["name"]), HORIZONTAL_ALIGNMENT_LEFT, 552, 23, Color(1, 1, 1))
 	_shop.draw_string(font, Vector2(24, 64), Words.of("You have %d gold złoty" % level.town.gold), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, GOLD)
-	var k: Dictionary = level.kit
 	for i in d["goods"].size():
 		var id: String = d["goods"][i]
-		var item: Array = level.GOODS[id]
-		var mine: bool = (id in ["hat", "shield", "mail"] and k[id]) or k["arms"].has(level._index(id))
+		var item: Array = level.ware(id, k)          # (a helmet you've got: the stronger one)
+		var mine: bool = item[3]
 		var can: bool = level.town.gold >= int(item[1])
 		var y: float = 82.0 + i * 50
 		var dim := 0.5 if mine or not can else 1.0
 		Keys.paint(_shop, font, Vector2(24, y + 3), [str(i + 1)], 28.0, dim)
 		_shop.draw_string(font, Vector2(66, y + 17), Words.of(item[0]), HORIZONTAL_ALIGNMENT_LEFT, 390, 19, Color(1, 1, 1, dim))
+		if level._index(id) >= 0:                          # a weapon: what it can do, and (the white line) what the one in your hand can
+			var ms: Array = Arms.meters(level.tuned(level._index(id), k))
+			var held: Array = Arms.meters(level.tuned(now, k)) if better else []
+			for j in 3:
+				_meter(_shop, Rect2(268 + 62 * j, y + 6, 54, 10), ms[j][1], -1.0, held[j][1] if better else -1.0, dim)
 		_shop.draw_string(font, Vector2(66, y + 37), Words.of(item[2]), HORIZONTAL_ALIGNMENT_LEFT, 510, 14, Color(1, 1, 1, 0.7 * dim))
 		_shop.draw_string(font, Vector2(440, y + 17), Words.of("yours" if mine else "%d gold" % item[1]), HORIZONTAL_ALIGNMENT_RIGHT, 136, 19, Color(0.6, 0.9, 0.6) if mine else (GOLD if can else Color(1.0, 0.45, 0.38)))
-	var end: float = 94.0 + d["goods"].size() * 50
+	if better:                                             # the weapon in your hand, made better: what it is now, and in gold what it would be
+		var y: float = 86.0 + d["goods"].size() * 50
+		var n: int = level.made(now, k)
+		var most: bool = n >= level.BETTER_COST.size()
+		_shop.draw_rect(Rect2(14, y - 2, 572, 88), Color(1.0, 0.8, 0.22, 0.10))
+		Keys.paint(_shop, font, Vector2(24, y + 6), ["U"], 28.0, 0.5 if most else 1.0)
+		_shop.draw_string(font, Vector2(66, y + 22), Words.of("Make yours better: %s" % Arms.LIST[now]["name"]), HORIZONTAL_ALIGNMENT_LEFT, 360, 18, Color(1, 1, 1))
+		_stars(_shop, Vector2(76, y + 38), n)
+		_shop.draw_string(font, Vector2(440, y + 22), Words.of("as good as it gets") if most else Words.of("%d gold" % level.BETTER_COST[n]), HORIZONTAL_ALIGNMENT_RIGHT, 136, 19 if not most else 14, Color(0.6, 0.9, 0.6) if most else (GOLD if level.town.gold >= level.BETTER_COST[n] else Color(1.0, 0.45, 0.38)))
+		var a: Array = Arms.meters(level.tuned(now, k))
+		var z: Array = Arms.meters(level.tuned(now, k, 0 if most else 1))
+		for j in 3:
+			var x0 := 150.0 + 146.0 * j
+			_shop.draw_string(font, Vector2(x0, y + 48), Words.of(a[j][0]) + "  " + (a[j][2] if most else str(a[j][2]).trim_suffix("/min").trim_suffix(" m") + " → " + z[j][2]), HORIZONTAL_ALIGNMENT_LEFT, 142, 13, Color(1, 1, 1, 0.9))
+			_meter(_shop, Rect2(x0, y + 56, 130, 12), a[j][1], z[j][1])
+	var end: float = 94.0 + d["goods"].size() * 50 + (92.0 if better else 0.0)
 	var x := 24.0 + Keys.paint(_shop, font, Vector2(24, end), ["1–%d" % d["goods"].size()], 22.0) + 8.0
 	_shop.draw_string(font, Vector2(x, end + 17), Words.of("buy"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1))
 	x += font.get_string_size(Words.of("buy"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 26.0
 	x += Keys.paint(_shop, font, Vector2(x, end), ["F"], 22.0) + 8.0
 	_shop.draw_string(font, Vector2(x, end + 17), Words.of("close the shop"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1))
+
+
+## Loyalty to Poland, under the small map: your rank, and how far it is to the next
+var _rank := Control.new()
+func _draw_rank() -> void:
+	if level.view["party"] or level.shop != "" or level.town.hud._map.big:
+		return
+	var font := _rank.get_theme_default_font()
+	var points := int(Profile.data["loyalty"])
+	var n: int = Ranks.rank(points)
+	var s := "%s   %s" % [Words.of(Ranks.RANKS[n][1]), str(points) if n + 1 >= Ranks.RANKS.size() else "%d / %d" % [points, Ranks.RANKS[n + 1][0]]]
+	_rank.draw_string_outline(font, Vector2(0, 14), Words.of("Loyalty to Poland"), HORIZONTAL_ALIGNMENT_RIGHT, 230, 13, 4, Color(0, 0, 0, 0.75))
+	_rank.draw_string(font, Vector2(0, 14), Words.of("Loyalty to Poland"), HORIZONTAL_ALIGNMENT_RIGHT, 230, 13, GOLD)
+	_rank.draw_string_outline(font, Vector2(0, 32), s, HORIZONTAL_ALIGNMENT_RIGHT, 230, 15, 5, Color(0, 0, 0, 0.75))
+	_rank.draw_string(font, Vector2(0, 32), s, HORIZONTAL_ALIGNMENT_RIGHT, 230, 15, Color(1, 1, 1))
+	_rank.draw_rect(Rect2(90, 38, 140, 5), Color(0, 0, 0, 0.6))
+	_rank.draw_rect(Rect2(90, 38, 70.0 * Ranks.way(points), 5), Color(0.95, 0.95, 0.95))          # (white and red)
+	_rank.draw_rect(Rect2(90 + 70.0 * Ranks.way(points), 38, 70.0 * Ranks.way(points), 5), Color(0.86, 0.10, 0.18))
 
 
 var _carry: Array = []
@@ -354,16 +465,10 @@ func _words() -> void:
 		_carry.append([["G"], trap])
 		if kinds > 1:
 			_carry.append([["T"], Words.of("another trap")])
-	var worn := PackedStringArray()
-	for q: String in ["mail", "hat", "shield"]:
-		if k[q]:
-			worn.append(named.call(q))
-	if worn.size() > 0:
-		_carry.append([["right"] if k["shield"] else [], ", ".join(worn)])
 	if k["arms"].has(1):
 		_carry.append([[], Words.of("%d bolts" % level.bolts)])
 	var o: Array = level.offer()
-	level.town.hud.prompt(o[1] if o.size() > 0 and level.shop == "" else "")
+	level.town.hud.prompt("F   Get out of here" if level.town.walker.boxed > 1.0 else (o[1] if o.size() > 0 and level.shop == "" else ""))
 	_shop.visible = level.shop != ""
 	_shop.queue_redraw()
 	if not level.view["end"].is_empty() and not _end.visible and _title_t < 0.0:
@@ -400,7 +505,17 @@ func targets() -> Array:
 		var is_main: bool = main != null and Vector2(main[0], main[1]).distance_to(Vector2(q[1], q[2])) < 0.5
 		out.append([Vector3(q[1], t.floor_at(q[1], q[2]), q[2]), Words.of(str(q[3])).trim_prefix("F   "), GOLD, is_main or main == null])
 	if main != null and not out.any(func(q: Array) -> bool: return q[3]):
-		out.append([Vector3(main[0], t.floor_at(main[0], main[1]), main[1]), "", GOLD, true])
+		var here := Vector3(main[0], t.floor_at(main[0], main[1]), main[1])
+		out.append([here, "", GOLD, true])
+		if here.distance_to(t.walker.global_position) < 14.0:          # you're there: and who's still in the way?
+			var by: Node3D = null
+			for id: int in level.fighters:
+				var f: Node3D = level.fighters[id]
+				if is_instance_valid(f) and not f.down and f.d["side"] == 1 and not f.has_meta("calm") and f.kind != "fieldgun" and f.global_position.distance_to(t.walker.global_position) < 60.0:
+					if by == null or f.global_position.distance_to(t.walker.global_position) < by.global_position.distance_to(t.walker.global_position):
+						by = f
+			if by != null and by.global_position.distance_to(t.walker.global_position) > 6.0:
+				out.append([by.global_position, "", Color(1.0, 0.30, 0.22), true])
 	if out.is_empty() and str(v["goal"]) != "":
 		var far := 1e9
 		var at := Vector3.INF
@@ -517,8 +632,7 @@ func _stand_pillars() -> void:
 		c.cap_bottom = false
 		c.radial_segments = 20
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = "shader_type spatial; render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled; uniform float near = 1.0; void fragment(){ float up = 1.0 - UV.y * 2.0; float h = clamp(UV.y * 2.0, 0.0, 1.0); ALBEDO = vec3(1.0, 0.72, 0.18); ALPHA = pow(h, 1.6) * (0.30 + 0.06 * sin(TIME * 3.0)) * near; }"
+		m.shader = preload("res://scripts/data/made.gd").shader("pillar")
 		c.material = m
 		var mi := MeshInstance3D.new()
 		mi.mesh = c

@@ -865,9 +865,7 @@ func _finish(nm: String) -> void:
 
 func build() -> void:
 	# coloured glass lit from behind: the colours are the corners', the light is the day's
-	var sh := Shader.new()
-	sh.code = "shader_type spatial;\nrender_mode cull_disabled;\nuniform float day = 1.0;\nvoid fragment() { vec3 c = pow(COLOR.rgb, vec3(2.2)); ALBEDO = c * 0.25; EMISSION = c * day * 1.7; ROUGHNESS = 0.25; }"
-	_glass_mat.shader = sh
+	_glass_mat.shader = preload("res://scripts/data/made.gd").shader("glass")
 	for k: String in CHURCHES:
 		_begin()
 		_church(k)

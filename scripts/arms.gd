@@ -38,6 +38,32 @@ const LIST := [
 	{"id": "lanca", "name": "Lancer's lance", "year": 1803, "kind": "stab", "dmg": 90, "reach": 4.0, "every": 1.1, "info": "Ash wood, a steel point and a white and red pennant. The Polish lancers made it so feared that every army in Europe copied it. Best from a horse."},
 ]
 
+## Looking down the sights (asked): the right button, or Z to keep it up. y: how high the line of sight is above the grip; z: how far from your eye; zoom; glass: "scope" (the wheel
+## makes it stronger, up to "most") or "dot". loose: how far a shot from the hip can go wide, in thousandths of the distance; down the sights it goes where you look.
+const SIGHTS := {
+	"crossbow": {"y": 0.075, "z": -0.30, "zoom": 1.5, "loose": 9.0}, "bow": {"zoom": 1.4, "loose": 9.0}, "hornbow": {"zoom": 1.4, "loose": 9.0},
+	"vis": {"y": 0.057, "z": -0.44, "zoom": 1.35, "loose": 12.0}, "vis100": {"y": 0.057, "z": -0.44, "zoom": 1.35, "loose": 11.0}, "revolver": {"y": 0.054, "z": -0.44, "zoom": 1.35, "loose": 13.0},
+	"pistol": {"y": 0.048, "z": -0.42, "zoom": 1.3, "loose": 17.0}, "blyskawica": {"y": 0.066, "z": -0.30, "zoom": 1.45, "loose": 15.0},
+	"grot": {"y": 0.10, "z": -0.30, "zoom": 2.5, "loose": 11.0, "glass": "dot"}, "hunting": {"y": 0.072, "z": -0.30, "zoom": 4.0, "loose": 14.0, "glass": "scope", "most": 10.0},
+	"ukm": {"y": 0.100, "z": -0.30, "zoom": 1.7, "loose": 16.0}, "wz28": {"y": 0.066, "z": -0.30, "zoom": 1.6, "loose": 16.0}, "wz29": {"y": 0.054, "z": -0.26, "zoom": 1.8, "loose": 13.0},
+	"ur": {"y": 0.056, "z": -0.26, "zoom": 1.9, "loose": 15.0}, "musket": {"y": 0.047, "z": -0.26, "zoom": 1.5, "loose": 18.0}, "charleville": {"y": 0.047, "z": -0.26, "zoom": 1.5, "loose": 17.0},
+}
+const IRON := {                   # the post at the front and the notch at the back of each: [where the post is, where the notch is, how high they stand on]
+	"vis100": [-0.165, 0.005, 0.046], "revolver": [-0.21, 0.01, 0.043], "pistol": [-0.34, 0.0, 0.034], "blyskawica": [-0.49, 0.05, 0.040], "ukm": [-0.84, -0.08, 0.045],
+	"wz28": [-0.88, 0.02, 0.026], "wz29": [-0.84, -0.12, 0.034], "ur": [-1.30, -0.10, 0.036], "musket": [-0.90, -0.10, 0.036], "charleville": [-0.84, -0.10, 0.036], "vis": [-0.170, 0.005, 0.046], "crossbow": [-0.62, 0.10, 0.030]}
+## What a weapon can do, for the meters (asked): [name, 0 to 1, in figures] for damage, range and speed
+static func meters(w: Dictionary) -> Array:
+	var each := 60.0 / float(w["every"])
+	return [["damage", clampf(sqrt(float(w["dmg"]) / 300.0), 0.03, 1.0), str(roundi(w["dmg"]))],
+		["range", clampf(sqrt(float(w["reach"]) / 480.0), 0.03, 1.0), ("%.1f m" if float(w["reach"]) < 10.0 else "%.0f m") % float(w["reach"])],
+		["speed", clampf(sqrt(each / 800.0), 0.03, 1.0), "%d/min" % roundi(each)]]
+
+
+var aim := 0.0                    # 0 from the hip, 1 looking down the sights
+var aim_wish := false             # a test's own player aims with this
+var _aim_on := false              # Z: keeps it up without holding the button
+var _strong := 1.0                # the wheel, on a telescope
+
 var town: Node3D
 var cam: Camera3D
 var now := 0
@@ -59,6 +85,7 @@ func _ready() -> void:
 	for w in LIST:
 		var m := Node3D.new()
 		call("_make_" + w["id"], m)
+		_iron(m, w["id"])
 		_glove(m, w["id"])
 		m.visible = false
 		_hand.add_child(m)
@@ -122,6 +149,8 @@ func change(by: int) -> void:
 
 func take(i: int) -> void:
 	now = posmod(i, LIST.size())
+	_aim_on = false
+	_strong = 1.0
 	for k in _models.size():
 		_models[k].visible = k == now
 	busy = 0.25
@@ -137,18 +166,89 @@ func _unhandled_input(e: InputEvent) -> void:
 			if e.pressed:
 				use()
 		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP:
-			change(-1)
+			if not _stronger(1.0):
+				change(-1)
 		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			change(1)
+			if not _stronger(-1.0):
+				change(1)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if e.physical_keycode == KEY_Q:
 			change(-1)
 		elif e.physical_keycode == KEY_E:
 			change(1)
+		elif e.physical_keycode == KEY_Z:
+			_aim_on = can_aim() and not _aim_on
+
+
+# ------------------------------------------------------------------ looking down the sights
+func can_aim() -> bool:
+	return visible and SIGHTS.has(LIST[now]["id"]) and not town.walker.lying and town.walker.ride in ["", "horse"] and not town.hud.paused() and (town.level == null or (town.level.shop == "" and not town.level.down and not town.level.carrying()))
+
+
+## On a telescope the wheel brings things nearer; it says whether it did
+func _stronger(by: float) -> bool:
+	var s: Dictionary = SIGHTS.get(LIST[now]["id"], {})
+	if aim < 0.5 or not s.has("most"):
+		return false
+	_strong = clampf(_strong * (1.25 if by > 0.0 else 0.8), 1.0, float(s["most"]) / float(s["zoom"]))
+	return true
+
+
+func power() -> float:
+	return float(SIGHTS.get(LIST[now]["id"], {}).get("zoom", 1.0)) * _strong
+
+
+## What's drawn over the screen (sights.gd)
+func glass() -> String:
+	return str(SIGHTS.get(LIST[now]["id"], {}).get("glass", "")) if aim > 0.8 and visible else ""
+
+
+## How much slower the mouse turns you
+func slow() -> float:
+	return tan(deg_to_rad(cam.fov * 0.5)) / tan(deg_to_rad(Settings.fov * 0.5)) if cam else 1.0
+
+
+func _aiming(dt: float) -> void:
+	if not can_aim():
+		_aim_on = false
+	var want := can_aim() and (aim_wish or _aim_on or (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED))
+	aim = move_toward(aim, 1.0 if want else 0.0, dt * 6.0)
+	var k := smoothstep(0.0, 1.0, aim)
+	cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(Settings.fov * 0.5)) / lerpf(1.0, power(), k)))
+	if _models.size() > now and _snack_t < 0.0:
+		_hand.visible = glass() == ""
+
+
+## How far this shot goes wide. A test's own player shoots straight, so that what it measures is the level and not its luck
+func _wide(w: Dictionary) -> Vector3:
+	var fwd := -cam.global_basis.z
+	if Settings.has_arg("test") and not aim_wish and not Settings.has_arg("loose"):
+		return fwd
+	var s: Dictionary = SIGHTS.get(w["id"], {})
+	var loose := float(s.get("loose", 0.0)) * 0.001 * (1.5 if town.walker.pace() > 4.0 else 1.0)
+	loose = lerpf(loose, 0.0015 if w["kind"] == "auto" else 0.0, smoothstep(0.5, 1.0, aim))
+	var o := Vector2.from_angle(randf() * TAU) * sqrt(randf()) * loose
+	return (fwd + cam.global_basis.x * o.x + cam.global_basis.y * o.y).normalized()
+
+
+## A post at the front and a notch at the back, their tops in one line
+func _iron(m: Node3D, id: String) -> void:
+	if not IRON.has(id):
+		return
+	var q: Array = IRON[id]
+	var y: float = SIGHTS[id]["y"]
+	var foot: float = q[2]
+	var wide := 0.0068 * absf(float(q[0]) + float(SIGHTS[id]["z"]))                    # (as wide to the eye on a long barrel as on a short one)
+	_part(m, "box", Vector3(wide, y - foot, 0.004), Vector3(0, (y + foot) * 0.5, q[0]), Vector3.ZERO, "dark")
+	_part(m, "box", Vector3(wide * 0.8, 0.0035 * absf(float(q[0]) + float(SIGHTS[id]["z"])), 0.002), Vector3(0, y - 0.0018 * absf(float(q[0]) + float(SIGHTS[id]["z"])), float(q[0]) + 0.003), Vector3.ZERO, "white")
+	for s: float in [-1.0, 1.0]:
+		_part(m, "box", Vector3(0.0055, y - foot, 0.005), Vector3(0.0072 * s, (y + foot) * 0.5, q[1]), Vector3.ZERO, "dark")
+	_part(m, "box", Vector3(0.0199, maxf(0.002, y - foot - 0.007), 0.005), Vector3(0, foot + (y - foot - 0.007) * 0.5, q[1]), Vector3.ZERO, "dark")
 
 
 func _process(dt: float) -> void:
 	_eating(dt)
+	_aiming(dt)
 	busy = maxf(0.0, busy - dt)
 	if firing and LIST[now]["kind"] == "auto":
 		use()
@@ -157,7 +257,11 @@ func _process(dt: float) -> void:
 	var sway := Vector3(sin(town.walker.steps()) * 0.012, absf(cos(town.walker.steps())) * 0.010, 0.0) * minf(1.0, town.walker.pace() / 3.0)
 	if town.level != null:                 # held across you to keep them off
 		_hand.rotation.z = lerpf(_hand.rotation.z, 1.0 if town.level.blocking else 0.0, minf(1.0, dt * 12.0))
-	_hand.position = _hand.position.lerp(_rest + (Vector3(-0.2, 0.12, 0.05) if town.level != null and town.level.blocking else Vector3.ZERO) + sway + Vector3(0, _kick * 0.02, _kick * 0.07), minf(1.0, dt * 12.0))
+	var s: Dictionary = SIGHTS.get(LIST[now]["id"], {})
+	var at := _rest + (Vector3(-0.2, 0.12, 0.05) if town.level != null and town.level.blocking else Vector3.ZERO) + sway
+	if aim > 0.0:
+		at = at.lerp(Vector3(0, -float(s["y"]), s["z"]) if s.has("y") else _rest + Vector3(-0.10, 0.04, 0.0), smoothstep(0.0, 1.0, aim))
+	_hand.position = _hand.position.lerp(at + Vector3(0, _kick * lerpf(0.02, 0.004, aim), _kick * lerpf(0.07, 0.035, aim)), minf(1.0, dt * lerpf(12.0, 26.0, aim)))
 
 
 func use() -> void:
@@ -165,7 +269,7 @@ func use() -> void:
 		town.level.shop = ""
 	if busy > 0.0 or not visible or (town.level != null and not town.level.can_fight()):
 		return
-	var w: Dictionary = LIST[now]
+	var w: Dictionary = town.level.tuned(now, town.level.kit) if town.level != null else LIST[now]          # (as good as you've had it made)
 	if town.level != null and not town.level.has_shot(now):
 		busy = 0.6
 		return
@@ -195,9 +299,9 @@ func use() -> void:
 			_shoot(w)
 
 
-func _ray(reach: float) -> Dictionary:
+func _ray(reach: float, way: Vector3) -> Dictionary:
 	var a := cam.global_position
-	var q := PhysicsRayQueryParameters3D.create(a, a - cam.global_basis.z * reach)
+	var q := PhysicsRayQueryParameters3D.create(a, a + way * reach)
 	q.exclude = [town.walker.get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
@@ -219,7 +323,7 @@ func _strike(w: Dictionary) -> void:
 			found.append([fwd.dot(to.normalized()) * 2.0 - flat * 0.25, d])
 	found.sort_custom(func(p: Array, q: Array) -> bool: return p[0] > q[0])
 	for i in mini(found.size(), 1 if w["kind"] == "stab" else 3):
-		found[i][1].hit(LIST.find(w), fwd)
+		found[i][1].hit(int(w.get("i", LIST.find(w))), fwd)
 	if found.size() > 0 and town.level != null:
 		var t := create_tween()                   # the blade stops in them for a moment
 		t.tween_property(_hand, "position", _hand.position, 0.06)
@@ -228,9 +332,10 @@ func _strike(w: Dictionary) -> void:
 
 func _shoot(w: Dictionary) -> void:
 	_kick = 1.0
-	var r := _ray(w["reach"])
-	var muzzle := cam.global_transform * Vector3(0.2, -0.16, -1.0)
-	var end: Vector3 = r["position"] if r else cam.global_position - cam.global_basis.z * float(w["reach"])
+	var way := _wide(w)
+	var r := _ray(w["reach"], way)
+	var muzzle := cam.global_transform * Vector3(0.2, -0.16, -1.0).lerp(Vector3(0, -0.10, -1.0), aim)
+	var end: Vector3 = r["position"] if r else cam.global_position + way * float(w["reach"])
 	if w["kind"] == "bolt":
 		var b := _part(null, "cyl", Vector3(0.012, 0.42, 0.012), Vector3.ZERO, Vector3.ZERO, "wood")
 		town.add_child(b)
@@ -248,7 +353,7 @@ func _shoot(w: Dictionary) -> void:
 	else:
 		_flash.light_energy = 2.2
 		var o: Object = r["collider"] if r else null
-		var tip := cam.global_transform * Vector3(0.14, -0.10, {"pistol": -0.75, "vis": -0.7, "vis100": -0.7, "revolver": -0.7}.get(w["id"], -1.25))
+		var tip := cam.global_transform * Vector3(lerpf(0.14, 0.0, aim), lerpf(-0.10, -0.07, aim), {"pistol": -0.75, "vis": -0.7, "vis100": -0.7, "revolver": -0.7}.get(w["id"], -1.25))
 		Shot.fire(town, tip, end, {"hit": not r.is_empty(), "normal": r.get("normal", Vector3.UP), "body": is_instance_valid(o) and o.has_method("hit"), "flash": 0.42 if w["kind"] == "auto" else 0.6})
 		_land(r, w)
 
@@ -262,7 +367,7 @@ func _land(r: Dictionary, w: Dictionary) -> void:
 		return
 	var o: Object = r["collider"]
 	if is_instance_valid(o) and o.has_method("hit"):
-		o.hit(LIST.find(w), -cam.global_basis.z, r["position"])
+		o.hit(int(w.get("i", LIST.find(w))), -cam.global_basis.z, r["position"])
 		if w["kind"] == "bolt" and o.get("folk") != null and _last_bolt != null and is_instance_valid(_last_bolt):
 			_last_bolt.reparent(o.folk)                   # it stays in them
 	elif w["kind"] == "bolt" and town.level != null:

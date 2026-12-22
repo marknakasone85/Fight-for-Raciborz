@@ -16,7 +16,14 @@ You can also pick any phase from the list and start it straight away; nothing is
 - **Top right:** your gold and the **small map** (**M** makes it bigger).
 - **Left:** which key does what. **H** hides it and brings it back, and the game remembers.
 - **Bottom right:** your weapons. The one in your hand has the gold frame; **1 to 9** or the mouse wheel changes it.
-- **Bottom left:** health, food and rage, and what you're carrying, each with its key.
+- **Bottom left:** health, food and rage, and what you're carrying, each with its key. Over your health: your armour, a picture for each piece (gold when you've got it, a plus for the stronger one) and how much less blows hurt.
+- **Under the small map:** your loyalty to Poland. A point for each invader you stop, more for each mission; a new rank is 10 more health for good.
+- **Right button or Z:** look down the sights. The hunting rifle has a telescope (the wheel makes it stronger), the Grot a red dot. From the hip, far shots go wide.
+- **Over your weapons:** three meters for the one in your hand: damage, range and speed. In a shop you can compare, and **U** makes yours better, up to three times.
+- **Easy, normal, hard:** on the first screen, or in *Settings* while you play alone. On easy you never have to eat.
+- **The first time on a computer** the game gets itself ready for about a minute, with a bar. Only then can you host or join: that's what went wrong between the two Macs.
+- **Pale dots on the small map:** food lying about. **F** takes it, and it costs nothing.
+- **Caught somewhere?** F if it says so, or **Esc**, *I'm stuck: get me out*.
 - **Tab** (or **Esc**): the mission in full, what people said, *How to play* and *Settings* (language, mouse, loudness, music, blood). On your own the game stops while you read.
 
 *How to play* and *Settings* are on the first screen too, and it tells you what each phase is about before you press Play.

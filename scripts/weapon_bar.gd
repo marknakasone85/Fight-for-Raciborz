@@ -5,6 +5,7 @@ extends Control
 const Words := preload("res://scripts/data/words.gd")
 const Keys := preload("res://scripts/keys.gd")
 const Arms := preload("res://scripts/arms.gd")
+const Hud := preload("res://scripts/level_hud.gd")
 const SLOT := Vector2(98, 60)
 const MOST := 7
 
@@ -85,6 +86,16 @@ func _draw() -> void:
 	if not arms.visible or have.is_empty() or (town.level != null and town.level.view["party"]):
 		return
 	var font := get_theme_default_font()
+	var held: Dictionary = town.level.tuned(arms.now, town.level.kit) if town.level != null else Arms.LIST[arms.now]
+	if arms.glass() == "" and (town.level == null or town.level.shop == ""):          # what the one in your hand can do
+		var ms: Array = Arms.meters(held)
+		for i in 3:
+			var y := -132.0 + 18.0 * i
+			draw_string_outline(font, Vector2(size.x - 250, y + 11), Words.of(ms[i][0]), HORIZONTAL_ALIGNMENT_RIGHT, 70, 14, 5, Color(0, 0, 0, 0.75))
+			draw_string(font, Vector2(size.x - 250, y + 11), Words.of(ms[i][0]), HORIZONTAL_ALIGNMENT_RIGHT, 70, 14, Color(1, 1, 1))
+			Hud._meter(self, Rect2(size.x - 172, y, 104, 12), ms[i][1])
+			draw_string_outline(font, Vector2(size.x - 62, y + 11), ms[i][2], HORIZONTAL_ALIGNMENT_RIGHT, 62, 14, 5, Color(0, 0, 0, 0.75))
+			draw_string(font, Vector2(size.x - 62, y + 11), ms[i][2], HORIZONTAL_ALIGNMENT_RIGHT, 62, 14, Color(1, 1, 1))
 	var at: int = maxi(0, have.find(arms.now))
 	var n := mini(MOST, have.size())
 	var first := clampi(at - n / 2, 0, have.size() - n)
@@ -99,13 +110,15 @@ func _draw() -> void:
 		b.set_border_width_all(3 if mine else 1)
 		b.set_corner_radius_all(5)
 		draw_style_box(b, r)
-		if mine and arms.busy > 0.25 and float(w["every"]) > 1.0:          # loading
-			var left := clampf(arms.busy / float(w["every"]), 0.0, 1.0)
+		if mine and arms.busy > 0.25 and float(held["every"]) > 1.0:          # loading
+			var left := clampf(arms.busy / float(held["every"]), 0.0, 1.0)
 			draw_rect(Rect2(r.position + Vector2(4, r.size.y - 9), Vector2((r.size.x - 8) * (1.0 - left), 5)), Keys.GOLD)
 		var t := _icon(w["id"])
 		if t:
 			draw_texture_rect(t, Rect2(r.position + Vector2(6, 10), Vector2(86, 43)), false, Color(1, 1, 1, 1.0 if mine else 0.72))
 		else:
 			draw_string(font, r.position + Vector2(4, 38), Words.of(w["name"]), HORIZONTAL_ALIGNMENT_CENTER, SLOT.x - 8, 13, Color(1, 1, 1, 0.9))
+		if town.level != null and town.level.made(k, town.level.kit) > 0:          # how many times it's been made better
+			Hud._stars(self, r.position + Vector2(r.size.x - 40, 11), town.level.made(k, town.level.kit), 4.5)
 		if town.level != null and first + i < 9:
 			Keys.paint(self, font, r.position + Vector2(4, 4), [str(first + i + 1)], 17.0, 1.0 if mine else 0.7)

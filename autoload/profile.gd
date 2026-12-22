@@ -3,7 +3,7 @@ extends Node
 
 var path := "user://profile.json"
 ## "rejoin": the game this computer was last in; "host_code": the join code it last gave out; "ask_code": it asks friends for one
-var data := {"name": "", "id": "", "rejoin": {}, "host_code": {}, "ask_code": false, "levels": {}, "bank": 0.0, "difficulty": "normal", "blood": true, "music": true, "lang": "pl", "keys": true, "mouse": 1.0, "volume": 1.0, "fall_cart": [], "1648_fair": 0.0}
+var data := {"name": "", "id": "", "rejoin": {}, "host_code": {}, "ask_code": false, "levels": {}, "bank": 0.0, "difficulty": "normal", "blood": true, "music": true, "lang": "pl", "keys": true, "mouse": 1.0, "volume": 1.0, "fall_cart": [], "1648_fair": 0.0, "loyalty": 0, "ready": ""}
 
 
 func _ready() -> void:
@@ -52,6 +52,19 @@ func won(level: String, gold: int) -> void:
 	data["levels"][level] = l
 	data["bank"] = maxf(float(data["bank"]), float(gold))
 	save()
+
+
+## Points for loyalty to Poland (data/ranks.gd); it says whether that's a new rank
+func loyal(points: int) -> bool:
+	var Ranks := preload("res://scripts/data/ranks.gd")
+	var was: int = Ranks.rank(int(data["loyalty"]))
+	data["loyalty"] = clampi(int(data["loyalty"]) + points, 0, 99999)
+	if not (Settings.has_arg("test") and not Settings.has_arg("profile")) and points > 1:          # (kept at the end of a stage or a new rank, not at every shot)
+		save()
+	var up: bool = Ranks.rank(int(data["loyalty"])) > was
+	if up and not (Settings.has_arg("test") and not Settings.has_arg("profile")):
+		save()
+	return up
 
 
 func player_id() -> String:

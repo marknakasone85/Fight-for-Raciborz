@@ -23,6 +23,7 @@ func _init() -> void:
 	SPAWN_STAGE = 1
 	START_GOLD = 0
 	FOOD_HINT = "there's no food in a team fight; you'll get up again"
+	FINDS = 6
 	START_KIT = {"arms": [], "hat": false, "shield": false, "mail": false, "food": {"pierogi": 3}, "traps": {}}
 	GOODS = {"pierogi": ["Pierogi", 4, "+45 food, +35 health"]}
 	FOOD = {"pierogi": [45.0, 35.0]}
@@ -180,7 +181,7 @@ func pvp(peer: int, arm: int, _dir: Vector3, at: Vector3) -> void:
 func _pvp(who: int, target: int, arm: int, head: bool) -> void:
 	if arm < 0 or arm >= Arms.LIST.size() or team(who) == team(target) or _downs.has(target) or view["party"]:
 		return
-	var dmg := float(Arms.LIST[arm]["dmg"]) * (1.7 if head else 1.0) * 0.6          # (people are tougher than straw)
+	var dmg := float(tuned(arm, _kit_of(who))["dmg"]) * (1.7 if head else 1.0) * 0.6          # (people are tougher than straw)
 	_last_hit[target] = who
 	var from := place_of(who)
 	if target == 1:
@@ -196,7 +197,7 @@ func _c_pvp(target: int, arm: int, head: bool) -> void:
 	var who := multiplayer.get_remote_sender_id()
 	if not _ok(who) or not (target == 1 or town.together._here.has(target)) or arm < 0 or arm >= Arms.LIST.size() or _downs.has(who):
 		return
-	if not _kit_of(who)["arms"].has(arm) or place_of(who) == Vector3.INF or place_of(target) == Vector3.INF or place_of(who).distance_to(place_of(target)) > float(Arms.LIST[arm]["reach"]) + 5.0:
+	if not _kit_of(who)["arms"].has(arm) or place_of(who) == Vector3.INF or place_of(target) == Vector3.INF or place_of(who).distance_to(place_of(target)) > float(tuned(arm, _kit_of(who))["reach"]) + 5.0:
 		return
 	if town.together.often(who, "hit", 60.0, 20.0):
 		_pvp(who, target, arm, head)

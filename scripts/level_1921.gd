@@ -17,11 +17,12 @@ func _fill() -> void:
 	START_GOLD = 45
 	START_KIT = {"arms": [], "hat": false, "shield": false, "mail": false, "food": {"bread": 2, "kielbasa": 1}, "traps": {}}
 	GOODS = {
+		"pierogi": ["Pierogi", 6, "+45 food, +40 health"],
 		"revolver": ["Nagant revolver", 45, "seven quick shots"], "axe": ["Miner's axe", 10, "doors, coal, helmets"], "hat": ["Miner's helmet", 15, "14% less harm"], "mail": ["Boiler plate under a coat", 60, "38% less harm"],
 		"bread": ["Bread and dripping", 3, "+40 food, +22 health"], "kielbasa": ["Silesian sausage", 5, "+35 food, +30 health"], "kluski": ["Kluski śląskie", 6, "Silesian dumplings with a dimple for the gravy: +50 food, +40 health"], "beer": ["Racibórz beer", 4, "+10 food, and courage for a minute"], "aid": ["Field dressing", 10, "+80 health, no food"],
 		"grenade": ["Dynamite from the mine", 8, "throw it (G), then get down: stops wheels too"], "fence": ["Barbed wire", 12, "3 m of wire on stakes (G): nobody walks through"],
 	}
-	FOOD = {"bread": [40.0, 22.0], "kielbasa": [35.0, 30.0], "kluski": [50.0, 40.0], "beer": [10.0, 12.0], "aid": [0.0, 80.0]}
+	FOOD = {"pierogi": [45.0, 40.0], "bread": [40.0, 22.0], "kielbasa": [35.0, 30.0], "kluski": [50.0, 40.0], "beer": [10.0, 12.0], "aid": [0.0, 80.0]}
 	TRAPS = ["grenade", "fence"]
 	trap_pick = "grenade"
 	SHOPS = {
