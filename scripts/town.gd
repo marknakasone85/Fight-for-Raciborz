@@ -10,6 +10,7 @@ const Dummy := preload("res://scripts/dummy.gd")
 const Together := preload("res://scripts/together.gd")
 const Station := preload("res://scripts/station.gd")
 const Prison := preload("res://scripts/prison.gd")
+const Atlas := preload("res://scripts/atlas.gd")
 const Landmarks := preload("res://scripts/landmarks.gd")
 const Ambience := preload("res://scripts/ambience.gd")
 const Rynek := preload("res://scripts/rynek.gd")
@@ -54,6 +55,7 @@ var old := {}                    # what data/1241.bin (or 1648.bin) says
 var house_book := ""             # "1920", in those years: `old` is then only what differs from today
 var old_book := ""               # "1241" or "1648", in those ages
 var era: Node3D                  # in a level: scripts/old_town.gd in 1241, scripts/war_town.gd in 2027
+var atlas: Control               # the map you click on, on a free walk (atlas.gd)
 var arboretum: Node3D            # on the eastern map (scripts/arboretum.gd)
 var level: Node                  # the level being played, if any
 var hgt := PackedFloat32Array()
@@ -220,6 +222,18 @@ func _ready() -> void:
 		d.position = Vector3(p[0], height(p[0], p[1]), p[1])
 		add_child(d)
 	go_to(int(Settings.args.get("place", "0")))
+	if year == 0 and level_name == "" and not Ages.on() and map in ["centre", "east"]:
+		atlas = Atlas.new()
+		atlas.town = self
+		hud.add_child(atlas)
+		if not Settings.has_arg("arm") and not Settings.has_arg("test"):
+			walker.arms.visible = false                # (a walk, not a fight: the wheel or Q and E take something in your hand)
+		if Atlas.arrive >= 0:
+			var to := Atlas.arrive
+			Atlas.arrive = -1
+			atlas.go(to)
+		elif not Settings.has_arg("test") and not Settings.has_arg("shots") and not Settings.has_arg("probe"):
+			atlas.toggle(true)
 	if level_name != "" and not Settings.has_arg("nolevel") and not Ages.on():
 		level = load(LEVELS[level_name][1]).new()
 		level.name = "Level"
@@ -273,6 +287,13 @@ func start_place() -> Vector3:
 	return Vector3(p[1], height(p[1], p[2]) + 0.3, p[2])
 
 
+## On the edge of the round square, near the pond but not in it, its face to the middle
+func _shell_place() -> Array:
+	var q: Array = head["park"]["square"]
+	var a: float = q[2] + 1.05
+	return [snappedf(q[0] + sin(a) * 13.4, 0.1), snappedf(q[1] + cos(a) * 13.4, 0.1), a + PI]
+
+
 func places() -> Array:
 	return PLACES if map == "centre" else EAST_PLACES
 
@@ -290,6 +311,8 @@ func _read() -> void:
 		old = head
 	elif old_book != "":
 		old = _open(old_book)
+	if map == "centre" and head.has("park"):          # the concert shell stands on the round square (the map file has the old guess)
+		head["park"]["shell"] = _shell_place()
 	if head.is_empty() or (old_book != "" and old.is_empty()):
 		get_tree().quit(1)
 		return
@@ -900,6 +923,8 @@ func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colou
 func _plants() -> void:
 	var by := [[], [], []]
 	for t in (head if old_book == "" else old)["trees"]:
+		if map == "centre" and old_book == "" and (Vector2(t[0], t[1]).distance_to(Vector2(head["park"]["shell"][0], head["park"]["shell"][1])) < 6.5 or Vector2(t[0], t[1]).distance_to(Vector2(-29.6, -356.6)) < 8.0):
+			continue
 		if map == "centre" and old_book == "" and Prison.yard(t[0], t[1], 1.5):
 			continue
 		by[int(t[3]) % 3].append(t)

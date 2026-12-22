@@ -16,8 +16,8 @@ ending about what Poles gave the world. `scripts/level_pocket.gd`, in today's to
   soldiers and doctors.
 - **The leaders' names (asked):** Karol Nawrocki as Poland's Prime Minister and Dominik Tarczyński as the UK's Prime Minister, both real public figures,
   named with the owner's OK. In 2032 the titles are the owner's: today Karol Nawrocki is
-  Poland's President and Dominik Tarczyński a member of the European Parliament. Hakeem Al-Marylandi and Yoshi Nakasone are made up. The British Prime
-  Minister speaks on the radio in stage 3.
+  Poland's President and Dominik Tarczyński a member of the European Parliament. Hakeem Al-Marylandi and Yoshi Nakasone are made up. All four stand in the castle
+  yard in stage 3 with their names, titles and flags over their heads (asked), and fight beside you.
 - **The enemy:** EU, German and Russian soldiers with orders, each in their own colours (asked), walking robots with the EU's stars on a big chest plate (asked) (armoured: the UKM and the hunting rifle do best), drones (one hit brings them down) and the armoured
   car. They don't shoot at people walking away; the machines don't care.
 - **Rage and blood (asked)** as everywhere: one of ours falling near you makes you hit harder.
@@ -25,7 +25,7 @@ ending about what Poles gave the world. `scripts/level_pocket.gd`, in today's to
   in the castle kitchen.
 
 ## Not done yet
-- Old Friends and the Ukrainian battalion (STORY.md, phase 9 stage 2), walking robots that look like more than boxes, the allies' helicopters.
+- Old Friends and the Ukrainian battalion (STORY.md, phase 9 stage 2), the allies' helicopters.
 - The camp's prisoners don't yet go on to the villages; nobody is carried.
 - After the feast F goes on to the end of the whole story: the Rynek from 1241 to today (`scripts/ages.gd`, asked).
 - The ending shows the people as captions over the town; there are no portraits.

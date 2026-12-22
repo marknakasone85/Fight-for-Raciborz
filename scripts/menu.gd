@@ -194,7 +194,7 @@ func _build() -> void:
 	left.add_child(_text("Racibórz today", 18))
 	var walks := HBoxContainer.new()                 # the town, or the country to the east, side by side
 	walks.add_theme_constant_override("separation", 8)
-	for q: Array in [["Walk around on my own", func() -> void: Net.start_offline({})], ["East of town", func() -> void: Net.start_offline({"map": "east"})]]:
+	for q: Array in [["Walk around: choose a place on the map", func() -> void: Net.start_offline({})]]:
 		var b := _button(q[0], q[1])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.tooltip_text = Words.of("Obora, Brzezie, the Widok hill") if q[0] == "East of town" else ""

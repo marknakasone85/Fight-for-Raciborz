@@ -510,6 +510,8 @@ const Marks := preload("res://scripts/marks.gd")
 func who_is(f: Fighter) -> Array:
 	var foe := int(f.d["side"]) == 1
 	var k: String = f.kind if f.kind != "soldier" else "soldier/" + f.folk.army
+	if not foe and preload("res://scripts/nametag.gd").TAGS.has(k):          # (his name's over his head)
+		return [str(preload("res://scripts/nametag.gd").TAGS[k][0]), false]
 	if foe:
 		return [str(Marks.NAMES.get(k, "Enemy")), true]
 	return ["" if f.kind in ["horse", "cart", "deer", "goat"] else ("On your side" if f.d["how"] != "" else "One of ours: don't shoot"), false]
@@ -993,11 +995,24 @@ func blow(f: Fighter, key: int, dmg: float) -> void:
 		if f.kind == "hero":                           # his fists: machines too, and they go flying
 			if fighters[key].kind in Fighter.MACHINES:
 				dmg *= 3.0
-			sound("boom", fighters[key].heart(), -6.0)
-			puff(fighters[key].heart(), Color(0.3, 0.3, 0.3), 12)
+			var big: bool = fighters[key].kind in Fighter.MACHINES
+			_pow(fighters[key].heart(), dir, big)
+			for p: int in town.together._here:
+				_s_pow.rpc_id(p, fighters[key].heart(), dir, big)
+			dir *= 2.0                                 # (longer than one: they're sent flying, fighter.gd fall())
 		_take(key, dmg, dir, 0)
 		if fighters.has(key):
-			fighters[key].stagger(dir, 0.6 if f.kind != "hero" else 3.0)
+			fighters[key].stagger(dir.normalized(), 0.6 if f.kind != "hero" else 3.0)
+
+
+## The leader's fists: seen and heard on every computer
+func _pow(at: Vector3, dir: Vector3, big: bool) -> void:
+	sound("boom", at, -4.0 if big else -8.0)
+	sound("clang" if big else "thunk", at)
+	preload("res://scripts/punch.gd").burst(town, at, dir, big)
+	var d: float = town.walker.global_position.distance_to(at)
+	if d < 25.0:
+		town.walker.shake((0.45 if big else 0.2) * (1.0 - d / 25.0))
 
 
 func arrow(f: Fighter, key: int) -> void:
@@ -2371,9 +2386,15 @@ func _s_flinch(id: int) -> void:
 		fighters[id].folk.flinch()
 
 
+@rpc("authority", "call_remote", "unreliable")
+func _s_pow(at: Vector3, dir: Vector3, big: bool) -> void:
+	if is_inside_tree() and at.is_finite() and dir.is_finite():
+		_pow(at, dir.limit_length(1.0), big)
+
+
 @rpc("authority", "call_remote", "reliable")
 func _s_fell(id: int, dir: Vector3) -> void:
-	if is_inside_tree():
+	if is_inside_tree() and dir.is_finite():
 		_fell(id, dir)
 
 

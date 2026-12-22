@@ -41,7 +41,7 @@ func setup(kind: String, foe_: bool) -> void:
 		_flat(s)
 
 
-func _flat(s: SpriteBase3D) -> void:
+func _flat(s: GeometryInstance3D) -> void:
 	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	s.no_depth_test = true
 	s.shaded = false

@@ -93,7 +93,13 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE:
 				town.hud.pause(not town.hud.paused())
 			KEY_TAB:
-				town.hud.pause(not town.hud.paused())
+				if town.atlas:
+					town.atlas.toggle()
+				else:
+					town.hud.pause(not town.hud.paused())
+			KEY_M:
+				if town.atlas:
+					town.atlas.toggle()
 			KEY_F:
 				if boxed > 1.0:
 					get_out()

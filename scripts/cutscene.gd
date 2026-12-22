@@ -99,8 +99,24 @@ func _shot(s: Dictionary) -> void:
 	fade.tween_property(_title, "modulate:a", 1.0, 0.8)
 	fade.parallel().tween_property(_text, "modulate:a", 1.0, 1.2)
 	var t := 0.0
+	var them: Node3D = null                                 # "who": a close look at somebody in the level, wherever they stand (they may still be on their way over the Wi-Fi)
+	while s.has("who") and them == null and t < 2.5 and not _stop:
+		for f: Node3D in town.level.fighters.values():
+			if is_instance_valid(f) and f.kind == s["who"]:
+				them = f
+		if them == null:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+	t = 0.0
 	while t < secs and not _stop:
 		var k := smoothstep(0.0, 1.0, t / secs)
+		if is_instance_valid(them):                         # from the side, round to the front, and a little nearer
+			var fwd := -Basis(Vector3.UP, them.yaw).z
+			var side := fwd.cross(Vector3.UP)
+			a = them.global_position + fwd * 3.3 + side * 1.7 + Vector3.UP * 1.35
+			b = them.global_position + fwd * 2.3 - side * 0.55 + Vector3.UP * 1.72
+			la = them.global_position + Vector3.UP * 1.55
+			lb = la
 		_cam.global_position = a.lerp(b, k)
 		var l := la.lerp(lb, k)
 		if _cam.global_position.distance_to(l) > 0.5:

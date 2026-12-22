@@ -14,7 +14,7 @@ var _font: Font
 const PAINT := "shader_type canvas_item;
 uniform sampler2D p0 : filter_linear; uniform sampler2D p1 : filter_linear; uniform sampler2D p2 : filter_linear;
 uniform sampler2D solid : filter_linear; uniform sampler2D water : filter_linear;
-uniform bool old = false; uniform bool woods = false; uniform vec2 at; uniform float turn; uniform float reach; uniform float half_size; uniform float snow = 0.0;
+uniform bool old = false; uniform bool woods = false; uniform vec2 at; uniform float turn; uniform float reach; uniform float half_size; uniform float snow = 0.0; uniform bool flat_ = false;
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0; float r = length(q);
 	vec2 d = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * q * reach;
@@ -33,7 +33,7 @@ void fragment() {
 	c = mix(c, vec3(0.36, 0.20, 0.16), smoothstep(0.3, 0.6, texture(solid, uv).r));
 	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) c = vec3(0.12);
 	float ring = smoothstep(0.955, 0.965, r);
-	COLOR = vec4(mix(c, vec3(0.93, 0.90, 0.82), ring), (1.0 - smoothstep(0.985, 1.0, r)) * 0.93);
+	COLOR = flat_ ? vec4(c, 1.0) : vec4(mix(c, vec3(0.93, 0.90, 0.82), ring), (1.0 - smoothstep(0.985, 1.0, r)) * 0.93);          // (flat: the whole map, square, for atlas.gd)
 }"
 
 
@@ -68,7 +68,7 @@ func _size() -> void:
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_M:
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_M and town.atlas == null:          # (on a free walk M is the map you can click on)
 		big = not big
 		_size()
 

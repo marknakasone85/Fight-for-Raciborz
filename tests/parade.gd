@@ -1,7 +1,8 @@
 extends Node
 ## Everybody side by side, against a plain wall (--test=parade --who=today|now|war|old, a window): are they easy to tell apart? shots/parade_<who>_near.jpg, _back, _far (45 m away) and _night.
 var town: Node3D
-const SETS := {"machines": [["robot", ""], ["scout", "ru"], ["scout", "eu"], ["tank", ""], ["armcar", ""]],
+const SETS := {"leaders": [["hero", ""], ["leader", ""], ["pmuk", ""], ["pmjp", ""], ["ally", ""], ["ally", ""], ["ally", ""]],
+	"machines": [["robot", ""], ["scout", "ru"], ["scout", "eu"], ["tank", ""], ["armcar", ""]],
 	"now": [["soldier", "ru"], ["soldier", "de"], ["soldier", "eu"], ["trooper", ""], ["ally", ""], ["zomo", ""], ["striker", ""]],
 	"war": [["bolshevik", ""], ["legion", ""], ["freikorps", ""], ["insurgent", ""], ["wehr", ""], ["soviet", ""], ["partisan", ""], ["upa", ""]],
 	"old": [["raider", ""], ["guard", ""], ["cossack", ""], ["hajduk", ""], ["janissary", ""], ["grenadier", ""], ["prussian", ""], ["kosynier", ""], ["french", ""], ["polonais", ""], ["indigene", ""]]}
@@ -25,7 +26,7 @@ func _ready() -> void:
 		var F: GDScript = load("res://scripts/folk.gd")
 		var f: Node3D = (F.robot() if q[0] == "robot" else (F.scout_car(q[1]) if q[0] == "scout" else F.machine(q[0]))) if who == "machines" else F.new()
 		if who != "machines":
-			f.setup(q[0], 1 + all.size() * 3, q[1])
+			f.setup(q[0], (1 + all.size() * 3) if q[0] != "ally" else 12 + all.size(), q[1])
 		add_child(f)
 		f.position = o + Vector3((all.size() - (l.size() - 1) * 0.5) * (4.2 if who == "machines" else 0.92), 0, 0)
 		f.rotation.y = PI + 0.30

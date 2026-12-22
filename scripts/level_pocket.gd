@@ -56,16 +56,20 @@ func _init() -> void:
 			"text": "Poland has been divided again. A treaty, a temporary administration, and one morning the lights, the phones and the money were switched off from far away. Racibórz is one of the last pockets still Polish."},
 			{"from": V.call(420, 60, -520), "to": V.call(360, 35, -560), "look": V.call(300, 2, -600), "secs": 8.0, "title": "The camp",
 			"text": "On the north bank, past ul. Bosacka, they've put up wire. The people they took from the villages are in there. The castle can see it from its windows."}],
-		2: [{"from": V.call(180, 90, -300), "to": V.call(140, 40, -380), "look": V.call(100, 12, -420), "secs": 8.0, "title": "Karol Nawrocki, Prime Minister of Poland",
+		2: [{"who": "hero", "from": V.call(180, 90, -300), "to": V.call(140, 40, -380), "look": V.call(100, 12, -420), "secs": 8.0, "title": "Karol Nawrocki, Prime Minister of Poland",
 			"text": "He came down out of the sky over the castle, on white wings, in a dark suit and the white and red sash. He doesn't carry a gun. He doesn't need one."},
 			{"from": V.call(500, 40, -330), "to": V.call(400, 25, -380), "look": V.call(250, 5, -400), "secs": 7.0, "title": "The machines",
 			"text": "Drones by the hundred, and things that walk. Very few soldiers. What beats them is what doesn't need a network: stone walls, bells, bread, and the old weapons on the castle wall."}],
 		3: [{"from": V.call(-200, 120, 200), "to": V.call(-60, 70, 80), "look": V.call(10, 15, 20), "secs": 9.0, "title": "Summer",
 			"text": "All winter the town burned. In the summer the counter-attack comes, and this time Racibórz isn't alone."},
-			{"from": V.call(120, 40, -330), "to": V.call(100, 22, -380), "look": V.call(70, 8, -410), "secs": 9.0, "title": "The Americans",
+			{"from": V.call(120, 40, -330), "to": V.call(100, 22, -380), "look": V.call(70, 8, -410), "secs": 9.0, "who": "leader", "title": "The Americans",
 			"text": "The President of the United States, Hakeem Al-Marylandi, leads his soldiers himself. He's a devout Muslim, and his wife Halina is Polish: he learnt the anthem from her and the pierogi from her mother. About nine million Americans have Polish roots, and Chicago is one of the biggest Polish cities in the world."},
-			{"from": V.call(40, 30, -370), "to": V.call(55, 18, -390), "look": V.call(70, 8, -412), "secs": 9.0, "title": "The British and the Japanese",
-			"text": "The British Prime Minister, Dominik Tarczyński, sends his soldiers: in England Polish is the most spoken language after English, and Britain remembers the Polish pilots of 303 Squadron. Japan's Prime Minister, Yoshi Nakasone, sends weapons, soldiers and doctors."}],
+			{"who": "pmuk", "from": V.call(40, 30, -370), "to": V.call(55, 18, -390), "look": V.call(70, 8, -412), "secs": 8.0, "title": "The British",
+			"text": "The British Prime Minister, Dominik Tarczyński, has come with his soldiers. In England Polish is the most spoken language after English, and Britain remembers the Polish pilots of 303 Squadron."},
+			{"who": "pmjp", "from": V.call(40, 30, -370), "to": V.call(55, 18, -390), "look": V.call(70, 8, -412), "secs": 7.0, "title": "The Japanese",
+			"text": "Japan's Prime Minister, Yoshi Nakasone, brings weapons, soldiers and doctors."},
+			{"who": "hero", "from": V.call(40, 30, -370), "to": V.call(55, 18, -390), "look": V.call(70, 8, -412), "secs": 6.0, "title": "And our own",
+			"text": "Karol Nawrocki has rolled his sleeves up. Their robots have a big plate on the chest. It makes a good target."}],
 		"end": [{"from": V.call(-120, 70, -60), "to": V.call(-40, 40, 10), "look": V.call(0, 12, 35), "secs": 8.0, "title": "15 August",
 			"text": "The Assumption, and the day of the 1920 miracle. The houses that burned are going up again, as they always have here. The young ones set the long table themselves."},
 			{"from": V.call(40, 150, 250), "to": V.call(10, 120, 120), "look": V.call(0, 20, 0), "secs": 9.0, "title": "Poles in the world",
@@ -194,16 +198,21 @@ func _stage(s: int) -> void:
 			_everyone("Prime Minister Karol Nawrocki", "I'm told this is the last castle. Then this is where we stop running.")
 		3:
 			_show({"ruins": true})
-			var h := _spawn("hero", YARD + Vector2(20, -8), 0.5)
-			_hero = h.id
-			var l := _spawn("leader", YARD + Vector2(14, -2), 0.5)
-			l.hunt = true
+			var i_ := 0                                    # the four of them in a row, so that you can see who's come (asked)
+			for k: String in ["leader", "hero", "pmuk", "pmjp"]:
+				var l := _spawn(k, YARD + Vector2(13.0, -6.0 + i_ * 3.4), 0.05)
+				l.yaw = PI * 0.5
+				l.post = l.global_position
+				l.hunt = k != "hero"
+				if k == "hero":
+					_hero = l.id
+				i_ += 1
 			for i in 12:
-				_spawn("ally", YARD + Vector2(randf_range(-12, 12), randf_range(-10, 10)), 1.0)
+				_spawn("ally", YARD + Vector2(randf_range(17, 26), randf_range(-11, 11)), 1.0).yaw = PI * 0.5
 			_everyone("The President of the United States", "Mr Prime Minister. We'd have been here sooner, but the pierogi line at O'Hare was very long.")
 			_everyone("The President of the United States", "My wife's family is from Tarnów. She told me: go and help them, or sleep in the Oval Office. I would have come anyway. I love this country.")
 			_everyone("A letter, in with the American flour", "From Cazale, in Haiti. \"Our great-great-grandfather was one of yours. He did what was right when it was hard. We hear it's your turn. Here is some flour. Save us some soup.\"")
-			_everyone("Prime Minister Dominik Tarczyński, on the radio", "London is with Racibórz. Our lads are on the bridge, and half of them have a Polish grandmother.")
+			_everyone("Prime Minister Dominik Tarczyński", "London is with Racibórz. Our lads are on the bridge, and half of them have a Polish grandmother.")
 
 
 func _home() -> Vector3:
@@ -407,7 +416,7 @@ func _counter(_dt: float) -> void:
 
 ## The allies, the leader and the hero keep up with you
 func _follow() -> void:
-	if Engine.get_physics_frames() % 40 != 0 or _step >= 50:
+	if Engine.get_physics_frames() % 40 != 0 or _step >= 50 or cut.playing or (_step <= 1 and _t < 7.0):          # (first they stand there for a moment, to be looked at)
 		return
 	var who := standing()
 	if who.is_empty():
@@ -416,7 +425,7 @@ func _follow() -> void:
 	var n := 0
 	for id: int in fighters:
 		var f: Fighter = fighters[id]
-		if f.kind in ["ally", "leader", "hero"] and f.target == 0:
+		if f.kind in ["ally", "leader", "hero", "pmuk", "pmjp"] and f.target == 0:
 			n += 1
 			f.post = paths.place(paths.nearest(lead + Vector3(cos(n * 1.3) * (4.0 + n * 0.6), 0, sin(n * 1.3) * (4.0 + n * 0.6))))
 

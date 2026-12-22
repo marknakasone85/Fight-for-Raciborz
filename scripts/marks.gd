@@ -12,11 +12,12 @@ const GOLD := Color(0.96, 0.74, 0.10, 0.75)
 const NAVY := Color(0.05, 0.13, 0.52, 0.75)
 ## From the top down
 const COLOURS := {"pl": [WHITE, RED], "ru": [WHITE, BLUE, RED], "de": [BLACK, RED, GOLD], "eu": [NAVY], "red": [RED], "cross": [WHITE], "kaiser": [BLACK, WHITE, RED], "fr": [BLUE, WHITE, RED], "pr": [WHITE, BLACK],
-	"turk": [RED], "sky": [Color(0.20, 0.52, 0.86, 0.75)], "mongol": [GOLD], "haiti": [BLUE, RED], "zomo": [WHITE, NAVY, WHITE], "black": [BLACK]}
+	"turk": [RED], "sky": [Color(0.20, 0.52, 0.86, 0.75)], "mongol": [GOLD], "haiti": [BLUE, RED], "zomo": [WHITE, NAVY, WHITE], "black": [BLACK],
+	"us": [NAVY, NAVY, NAVY, RED, WHITE, RED], "gb": [NAVY], "jp": [WHITE]}
 const WHO := {"soldier": "", "bolshevik": "red", "soviet": "red", "wehr": "cross", "freikorps": "kaiser", "french": "fr", "frofficer": "fr", "grenadier": "ru", "prussian": "pr", "janissary": "turk", "akinji": "turk",
 	"sipahi": "turk", "pasha": "turk", "cossack": "sky", "musketeer": "sky", "ataman": "sky", "raider": "mongol", "archer": "mongol", "heavy": "mongol", "rider": "mongol", "chief": "mongol", "tatar": "mongol",
 	"zomo": "zomo", "colonel": "zomo", "upa": "black", "kruk": "black",
-	"trooper": "pl", "ally": "pl", "guard": "pl", "bowman": "pl", "captain": "pl", "hajduk": "pl", "hussar": "pl", "kosynier": "pl", "polonais": "pl", "legion": "pl", "insurgent": "pl", "partisan": "pl", "striker": "pl",
+	"trooper": "pl", "ally": "pl", "guard": "pl", "bowman": "pl", "captain": "pl", "hajduk": "pl", "hussar": "pl", "kosynier": "pl", "polonais": "pl", "legion": "pl", "insurgent": "pl", "partisan": "pl", "striker": "pl", "hero": "pl", "leader": "us", "pmuk": "gb", "pmjp": "jp",
 	"indigene": "haiti", "maroon": "haiti", "capois": "haiti", "player": "pl"}
 ## The three armies of 2027 and 2032: [coat, helmet, the flag's name]
 const ARMY := {"ru": [Color(0.24, 0.29, 0.17), Color(0.20, 0.25, 0.14)], "de": [Color(0.42, 0.43, 0.40), Color(0.33, 0.34, 0.32)], "eu": [Color(0.20, 0.29, 0.47), Color(0.13, 0.24, 0.58)]}
@@ -53,11 +54,32 @@ static func star(st: SurfaceTool, o: Vector3, u: Vector3, v: Vector3, r: float, 
 ## A flag: middle, across, up, and out of the cloth (all of length 1), how wide and how high
 static func flag(st: SurfaceTool, what: String, o: Vector3, u: Vector3, v: Vector3, n: Vector3, w: float, h: float) -> void:
 	var l: Array = COLOURS[what]
-	quad(st, o, u * (w * 0.5 + 0.007), v * (h * 0.5 + 0.007), Color(0.10, 0.10, 0.10))          # a dark edge, so it stands out
+	quad(st, o, u * (w * 0.5 + minf(0.007, w * 0.06)), v * (h * 0.5 + minf(0.007, w * 0.06)), Color(0.10, 0.10, 0.10))          # a dark edge, so it stands out
+	if what == "us":                                      # thirteen stripes and the blue corner
+		l = []
+		for i in 13:
+			l.append(RED if i % 2 == 0 else WHITE)
 	for i in l.size():
 		quad(st, o + v * h * (0.5 - (i + 0.5) / l.size()) + n * 0.003, u * w * 0.5, v * h * 0.5 / l.size(), l[i])
 	var m := o + n * 0.006
 	match what:
+		"us":
+			quad(st, m - u * w * 0.29 + v * h * 0.23, u * w * 0.21, v * h * 0.27, NAVY)
+			for i in 12:
+				quad(st, m + n * 0.002 + u * w * (-0.44 + 0.10 * (i % 4)) + v * h * (0.40 - 0.16 * (i / 4)), u * h * 0.028, v * h * 0.028, WHITE)
+		"gb":                                            # the crosses: white slanting, red upright with a white edge
+			for s: float in [-1.0, 1.0]:
+				var d := (u * w * 0.5 + v * h * 0.5 * s)
+				var e := (u * h * 0.5 - v * w * 0.5 * s).normalized()
+				quad(st, m, d, e * h * 0.075, WHITE)
+				quad(st, m + n * 0.001, d, e * h * 0.026, RED)
+			quad(st, m + n * 0.002, u * w * 0.5, v * h * 0.17, WHITE)
+			quad(st, m + n * 0.002, u * h * 0.17, v * h * 0.5, WHITE)
+			quad(st, m + n * 0.003, u * w * 0.5, v * h * 0.10, RED)
+			quad(st, m + n * 0.003, u * h * 0.10, v * h * 0.5, RED)
+		"jp":
+			for i in 12:
+				quad(st, m, (u * cos(PI * i / 12.0) + v * sin(PI * i / 12.0)) * h * 0.30, (v * cos(PI * i / 12.0) - u * sin(PI * i / 12.0)) * h * 0.09, RED)
 		"eu":                                            # a ring of gold stars
 			for i in 12:
 				var a := TAU * i / 12.0
@@ -107,6 +129,17 @@ static func band(st: SurfaceTool, what: String, wide := 1.0) -> void:
 				for j in 6:
 					var a := TAU * j / 6.0
 					star(st, o + (u * cos(a) + Vector3.UP * sin(a)) * 0.036, u, Vector3.UP, 0.014, GOLD)
+			"us":
+				for j in 3:
+					star(st, o + Vector3(0, 0.040, 0) + u * 0.030 * (j - 1), u, Vector3.UP, 0.015, WHITE)
+			"gb":
+				quad(st, o, u * 0.050, Vector3.UP * 0.020, WHITE)
+				quad(st, o, u * 0.020, Vector3.UP * 0.062, WHITE)
+				quad(st, o + n * 0.001, u * 0.050, Vector3.UP * 0.011, RED)
+				quad(st, o + n * 0.001, u * 0.011, Vector3.UP * 0.062, RED)
+			"jp":
+				for j in 8:
+					quad(st, o, (u * cos(PI * j / 8.0) + Vector3.UP * sin(PI * j / 8.0)) * 0.040, (Vector3.UP * cos(PI * j / 8.0) - u * sin(PI * j / 8.0)) * 0.016, RED)
 			"cross":
 				quad(st, o, u * 0.044, Vector3.UP * 0.013, BLACK)
 				quad(st, o + n * 0.001, u * 0.013, Vector3.UP * 0.044, BLACK)

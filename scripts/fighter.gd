@@ -29,6 +29,8 @@ const KINDS := {
 	"robot": {"side": 1, "hp": 520, "speed": 2.2, "dmg": 8, "reach": 60.0, "every": 2.4, "how": "mg", "gold": 20, "armour": 0.35},
 	"hero": {"side": 0, "hp": 6000, "speed": 7.0, "dmg": 140, "reach": 2.6, "every": 0.75, "how": "punch", "gold": 0, "wind": 0.2},
 	"leader": {"side": 0, "hp": 4000, "speed": 4.0, "dmg": 26, "reach": 60.0, "every": 1.1, "how": "gun", "gold": 0},
+	"pmuk": {"side": 0, "hp": 3000, "speed": 4.2, "dmg": 30, "reach": 45.0, "every": 0.8, "how": "gun", "gold": 0, "sound": "pistol"},
+	"pmjp": {"side": 0, "hp": 3000, "speed": 4.0, "dmg": 30, "reach": 45.0, "every": 0.85, "how": "gun", "gold": 0, "sound": "pistol"},
 	"ally": {"side": 0, "hp": 220, "speed": 3.9, "dmg": 16, "reach": 60.0, "every": 1.4, "how": "gun", "gold": 0},
 	# ---- the monster hunt: Polish monsters out of the old stories
 	"strzyga": {"side": 1, "hp": 400, "speed": 6.2, "dmg": 13, "reach": 2.2, "every": 1.15, "how": "claw", "gold": 40, "wind": 0.35},
@@ -88,7 +90,7 @@ const KINDS := {
 }
 const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest",
 	"drone", "robot", "hero", "leader", "ally", "strzyga", "poludnica", "cossack", "musketeer", "tatar", "ataman", "hajduk",
-	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w", "deer", "goat", "french", "frofficer", "polonais", "indigene", "maroon", "capois", "hman", "hwoman", "francais", "upa", "kruk", "colonel", "pope"]
+	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w", "deer", "goat", "french", "frofficer", "polonais", "indigene", "maroon", "capois", "hman", "hwoman", "francais", "upa", "kruk", "colonel", "pope", "pmuk", "pmjp"]
 const BEASTS := ["deer", "goat"]                                              # nobody's enemy
 const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot", "armcar", "tank", "armcar", "tank", "hydrant", "fieldgun", "deer", "goat"]
 
@@ -109,6 +111,9 @@ var folk: Folk
 var post := Vector3.INF           # where a guard belongs; where a townsperson is going
 var hunt := true                  # goes looking for somebody, however far
 var fleeing := false
+const Tag := preload("res://scripts/nametag.gd")
+var tag: Node3D
+var _lift := 0.0                  # the leader with the wings: how high he's gliding
 var _backed := 0.0                # how long an archer has been backing away from you
 var target := 0
 var seen := 0.0                   # a friend's computer: when the host last spoke of them
@@ -146,6 +151,11 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	collision_mask = 0
 	folk = Folk.new()
 	folk.setup(k if not k in MACHINES else "man", absi(i), level.army(i) if k == "soldier" else "")
+	if Tag.TAGS.has(k):                 # somebody with a name: over their head
+		tag = Tag.new()
+		tag.setup(k, int(d["side"]) == 1)
+		add_child(tag)
+		tag.position.y = (2.35 if not folk.riding else 3.0) + (0.35 if k == "hero" else 0.0)
 	if k in ["horse", "cart"]:          # waiting for somebody to get on
 		folk.only_horse()
 		if k == "cart":
@@ -219,6 +229,12 @@ func fall(dir: Vector3) -> void:
 	remove_from_group("target")
 	if kind in WHEELS or kind in ["robot", "fieldgun"]:        # it burns where it stops
 		level.wreck(self)
+		if kind == "robot" and dir.length() > 1.5:          # knocked clean over on its back
+			var way := Vector3(dir.x, 0, dir.z).normalized()
+			var t := create_tween().set_parallel()
+			t.tween_property(self, "global_position", global_position + way * 2.6, 0.5).set_ease(Tween.EASE_OUT)
+			t.tween_property(self, "rotation", Vector3(0, atan2(way.x, way.z), 0), 0.12)
+			t.tween_property(self, "rotation:x", PI * 0.46, 0.55).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		return
 	if kind == "drone":                   # it falls out of the sky
 		level.sound("blast", heart(), -6.0)
@@ -226,7 +242,20 @@ func fall(dir: Vector3) -> void:
 		fall.tween_property(self, "global_position:y", level.town.floor_at(global_position.x, global_position.z), 0.9).set_ease(Tween.EASE_IN)
 		fall.tween_callback(queue_free)
 		return
+	if is_instance_valid(tag):
+		tag.queue_free()
 	folk.fall(dir)
+	if dir.length() > 1.5:                # sent flying by those fists: up, over and down again, as far as the next wall
+		var way := Vector3(dir.x, 0, dir.z).normalized()
+		var far := 7.5
+		while far > 1.0 and not level.sees(global_position + Vector3.UP, global_position + Vector3.UP + way * (far + 0.6)):
+			far -= 1.3
+		var from := global_position
+		var to := from + way * far
+		to.y = level.town.floor_at(to.x, to.z)
+		var fly := create_tween().set_parallel()
+		fly.tween_method(func(q: float) -> void: global_position = from.lerp(to, q) + Vector3.UP * sin(PI * q) * 2.6, 0.0, 1.0, 0.75)
+		fly.tween_property(folk, "rotation", folk.rotation + Vector3(way.z, 0, -way.x) * TAU * 0.0 + Vector3(0, TAU * 1.25, 0), 0.75)
 	level.sound("groan" if kind == "utopek" else "hurt", heart())
 	var t := create_tween()
 	t.tween_interval(9.0)
@@ -258,6 +287,10 @@ func _process(dt: float) -> void:
 		var s := Time.get_ticks_msec() * 0.001
 		b.position.y = absf(sin(s * 8.0)) * 0.28 * run
 		b.rotation.x = sin(s * 8.0) * 0.16 * run + (1.0 - run) * 0.05 * sin(s * 0.7 + id)
+	if kind == "hero":                                     # he doesn't run at them, he glides, and comes down with the blow
+		_lift = lerpf(_lift, 1.15 if speed_now > 3.0 and folk._swing <= 0.0 else 0.0, minf(1.0, dt * 5.0))
+		folk.position.y = _lift
+		folk.rotation.x = -0.30 * _lift
 	if kind == "robot" and folk.get_child_count() > 0:     # it rocks from foot to foot as it walks
 		var r: Node3D = folk.get_child(folk.get_child_count() - 1)
 		r.rotation.z = sin(Time.get_ticks_msec() * 0.006) * 0.06 * clampf(speed_now / 2.0, 0.0, 1.0)
@@ -458,7 +491,7 @@ func _burst(key: int, n: int) -> void:
 
 ## Knocked back a little by a blow, and put off their stroke
 func stagger(dir: Vector3, k: float) -> void:
-	if kind in MACHINES or kind in ["heavy", "chief", "hero", "leader", "ataman", "pasha"] or folk.riding:
+	if kind in MACHINES or kind in ["heavy", "chief", "hero", "leader", "pmuk", "pmjp", "ataman", "pasha"] or folk.riding:
 		return
 	var away := Vector3(dir.x, 0, dir.z).normalized()
 	_move(away * 0.55 * k)

@@ -93,6 +93,13 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   screen gives when you point at somebody (`level_hud.gd` `_point_at()`, `level.who_is()`). Everybody on your side wears white and red. Soldiers of 2027 and 2032 are Russian, German or EU: a level's ARMIES by stage, `level.army(id)`.
   The walking robots have the EU's stars on a big chest plate (asked). In 1943 the enemy stays a band and not a nation (plain black); no Nazi signs anywhere. Alpha 0.75 in a person's colours shines a little (folk.gdshader).
   Look: `--test=parade --who=now|war|old|machines` (a window: near, back, far, night) and `--test=faceoff --hud --level=X --foes=... --ours=...` (in a level, at 9, 22 and 45 m).
+- **The leaders of 2032** (asked: names over their heads, show them, the Polish leader punching robots and people): `scripts/nametag.gd` (TAGS by kind, with a painted flag; seen through walls), kinds hero (Karol Nawrocki), leader (the US President),
+  pmuk (Dominik Tarczyński), pmjp: `folk.gd` SUITS. They stand in a row as stage 3 begins, and each has a close look in the cut-scene (a shot with "who": cutscene.gd). His fists: `scripts/punch.gd`, `level.gd` `_pow()`, `fighter.gd` fall() with a
+  direction longer than 1 (sent flying). `--test=fists --hud --level=pocket --stage=3`.
+- **The map you click on** (asked, for the free walks): `scripts/atlas.gd` (`town.atlas`, M or Tab, open when a walk begins): 24 SPOTS on both map files; its pictures come from `--test=atlas_pictures` (again after a map file changes, then --import);
+  `--test=atlas` (and `--map=east`) clicks every place and checks that you can stand there. On a walk your hands are empty until the wheel.
+- **Park Roth's concert shell** (2010, from the town's own news and plan): on the edge of the round square with the twin towns' coats of arms, `landmarks.gd` `_concert_shell()`, placed by `town.gd` `_shell_place()` (the map file still has the old wrong guess).
+  Guesses: its colours, the seats, which way round the square, which coat of arms lies where. The disused amphitheatre by the Oder is from the government's map; its look is a guess.
 - **Easy, normal, hard** (asked: on easy nobody has to eat): `GD.DIFFICULTY` (hurt, many, hunger, heal, pay) and DIFFICULTY_SAYS (what the menu and the settings say). Alone you can change it in the middle of a game.
 - **What a weapon can do** (asked): `Arms.meters()` (damage, range, speed), drawn by `level_hud.gd` `_meter()` in the shop and by weapon_bar.gd over your weapons. U in a shop makes the one in your hand better, three times: `level.gd` BETTER, `tuned(arm, kit)`:
   use that and never Arms.LIST for what a weapon does in a level. kit["up"] says how often.
@@ -152,7 +159,7 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 ## Known gaps
 - Buildings were measured in 2017. Done by hand from photos: the Rynek, ul. Długa's colours, the castle, the prison tower and town wall, the Holy Spirit church, the station square, the Strzecha,
   the old hospital, the court, the post office, the prison, the water tower on ul. 1 Maja. The station's sizes are read off photographs. Guesses: which colour belongs to which house in ul. Długa beyond the Rynek end,
-  where Halinka and the concert shell stand, Park Roth's islet. The line of the prison's wall, the parked cars and the trees on the lawns are made up. The prison's gatehouse is from photographs; behind it is guessed. The town looks modern in every era so far.
+  where Halinka stands, Park Roth's islet. The line of the prison's wall, the parked cars and the trees on the lawns are made up. The prison's gatehouse is from photographs; behind it is guessed. The town looks modern in every era so far.
 - Check positions against the map files before building something by hand (`OIOR_L` has the historic walls; Commons photos have coordinates): the prison tower was first put 450 m away from where it stands.
 - Credit when released: GUGiK (Polish national mapping agency) data, and OpenStreetMap if any of it is used.
 

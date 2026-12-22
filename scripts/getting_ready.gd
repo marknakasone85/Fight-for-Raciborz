@@ -16,7 +16,7 @@ const KINDS := [
 	{"cull_mode": FRONT, "emission_enabled": true}, {"cull_mode": FRONT, "vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true, "clearcoat_enabled": true}, {"cull_mode": FRONT, "transparency": 1},
 	{"transparency": 1, "shading_mode": 2, "vertex_color_use_as_albedo": true, "billboard_mode": 3, "tex": true}, {"transparency": 1, "blend_mode": 1, "shading_mode": 0, "vertex_color_use_as_albedo": true, "billboard_mode": 3, "tex": true},
 	{"cull_mode": FRONT, "shading_mode": 0, "vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true}, {"cull_mode": FRONT, "transparency": 1, "vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true},
-	{"shading_mode": 0}, {"transparency": 1, "shading_mode": 0},
+	{"shading_mode": 0}, {"transparency": 1, "shading_mode": 0}, {"shading_mode": 0, "vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true, "billboard_mode": 1, "billboard_keep_scale": true, "cull_mode": FRONT},
 ]
 var _k := 0.0
 var _bar := Control.new()
@@ -104,6 +104,11 @@ func _go() -> void:
 			_put(m, true))
 	for n: String in Made.CODES:
 		steps.append(func() -> void: _put(mat_of.call(Made.shader(n))))
+	steps.append(func() -> void:                         # a name over somebody's head
+		var tag := preload("res://scripts/nametag.gd").new()
+		_world.add_child(tag)
+		tag.setup("leader", false)
+		tag.position = Vector3(0, 0.6, 0))
 	var worst := 0
 	for i in steps.size():
 		var t := Time.get_ticks_msec()

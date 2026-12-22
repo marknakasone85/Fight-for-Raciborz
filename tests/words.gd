@@ -39,6 +39,9 @@ func _ready() -> void:
 	for q: Array in preload("res://scripts/data/game_data.gd").DIFFICULTY_SAYS:
 		lines[q[1]] = "difficulty"
 		lines[q[2]] = "difficulty"
+	for q: Array in preload("res://scripts/atlas.gd").SPOTS:
+		lines[q[1]] = "atlas"
+		lines[q[5]] = "atlas"
 	for t: String in preload("res://scripts/marks.gd").NAMES.values() + ["Enemy", "On your side", "One of ours: don't shoot"]:
 		lines[t] = "marks"
 	for q: Array in preload("res://scripts/menu.gd").LEVELS:
@@ -62,7 +65,7 @@ func _ready() -> void:
 			if " " in m.get_string(1):
 				lines[m.get_string(1)] = f
 	for t: String in lines:
-		if t.length() > 2 and not Words.PL.has(t) and Words.of(t) == t:
+		if t.length() > 2 and not t.begins_with("ul. ") and not Words.PL.has(t) and Words.of(t) == t:
 			print("BAD  no Polish (%s): %s" % [lines[t], t.left(90)])
 			bad += 1
 	print("ok   %d lines of goods, shops, stages, briefings and menus" % lines.size())

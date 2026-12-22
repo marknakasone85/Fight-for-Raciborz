@@ -141,6 +141,9 @@ func _eating(dt: float) -> void:
 
 ## The next one you own, going up or down the list
 func change(by: int) -> void:
+	if town.level == null and not visible:          # (on a walk your hands are empty until you want something in them)
+		take(now)
+		return
 	if owned.is_empty():
 		take(now + by)
 	elif town.level == null or town.level.can_fight():
@@ -151,6 +154,8 @@ func take(i: int) -> void:
 	now = posmod(i, LIST.size())
 	_aim_on = false
 	_strong = 1.0
+	if town.level == null and town.hud and town.walker and town.walker.arms == self:
+		visible = true
 	for k in _models.size():
 		_models[k].visible = k == now
 	busy = 0.25

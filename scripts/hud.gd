@@ -135,7 +135,7 @@ func _open(what: String) -> void:
 
 
 func paused() -> bool:
-	return _menu.visible
+	return _menu.visible or (town.atlas != null and town.atlas.visible)
 
 
 func pause(on: bool, page := "mission") -> void:
@@ -184,7 +184,7 @@ func rows() -> Array:
 	else:
 		if gun:
 			out += [[["right", "Z"], "look down the sights"]]
-		out += [[["wheel"], "choose a weapon"], [["F"], "fly, go in, use"], [["M"], "bigger map"]]
+		out += [[["wheel"], "choose a weapon"], [["F"], "fly, go in, use"], [["M"], "the map: click a place and go"]]
 	out += [[["H"], "hide the keys"], [["Esc"], "menu and help"]]
 	if town.level == null:
 		var list: Array = town.places()

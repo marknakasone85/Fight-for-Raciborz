@@ -54,6 +54,7 @@ func build() -> void:
 	town.add_child(jail)
 	jail.build()
 	_park()
+	_old_theatre()
 	_halinka()
 	var solid := _finish(true)
 	solid.name = "Handmade"
@@ -643,16 +644,134 @@ func _park() -> void:
 		t.position = c + Vector3(q[0], 0.45, q[1])
 		t.scale = Vector3.ONE * q[2]
 		add_child(t)
-	var h := ground(k["shell"][0], k["shell"][1])               # a white shell over a low stage, looking at the water
-	var f := Vector3(sin(k["shell"][2]), 0, cos(k["shell"][2]))
+	_twin_towns(o)
+	_concert_shell(k["shell"], o)
+
+
+## The coats of arms of Racibórz's twin towns let into the round square (that's what the town's own plan of the park says it is; which ones lie where is a guess): plain shields in their colours
+func _twin_towns(o: Vector3) -> void:
+	var arms := [[Color(0.82, 0.10, 0.12), Color(0.95, 0.94, 0.90)], [Color(0.10, 0.24, 0.58), Color(0.95, 0.76, 0.16)], [Color(0.95, 0.76, 0.16), Color(0.07, 0.07, 0.08)], [Color(0.95, 0.94, 0.90), Color(0.10, 0.42, 0.22)],
+		[Color(0.10, 0.24, 0.58), Color(0.82, 0.10, 0.12)], [Color(0.07, 0.07, 0.08), Color(0.95, 0.76, 0.16)], [Color(0.82, 0.10, 0.12), Color(0.10, 0.24, 0.58)]]
+	for i in arms.size():
+		var a := TAU * (i + 0.5) / arms.size()
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-out.z, 0, out.x)
+		var c := o + out * 8.3 + Vector3.UP * 0.012
+		st.set_color(Color(0.36, 0.35, 0.34))
+		for q in 20:
+			tri(c, c + (out * cos(TAU * q / 20.0) + side * sin(TAU * q / 20.0)) * 1.45, c + (out * cos(TAU * (q + 1) / 20.0) + side * sin(TAU * (q + 1) / 20.0)) * 1.45)
+		var u := Vector3.UP * 0.010
+		for half: float in [-1.0, 1.0]:                       # a shield, parted down the middle
+			st.set_color(arms[i][0 if half < 0.0 else 1])
+			quad(c + u + out * 0.95, c + u + out * 0.95 + side * 0.80 * half, c + u - out * 0.20 + side * 0.80 * half, c + u - out * 0.20)
+			tri(c + u - out * 0.20, c + u - out * 0.20 + side * 0.80 * half, c + u - out * 1.10)
+
+
+## The concert shell of 2010, on the edge of the round square: a front wall like a gate that follows the square's circle, a half-round wall behind it, a wooden stage with steps, and a light glass roof
+## (from the town's description; 25 m2). Its colours, and the rows of seats facing it, are guesses.
+func _concert_shell(k: Array, o: Vector3) -> void:
+	var c := Vector3(k[0], o.y, k[1])
+	var f := Vector3(sin(k[2]), 0, cos(k[2]))                   # towards the middle of the square
 	var s := Vector3(f.z, 0, -f.x)
-	box(h - Vector3.UP * 0.3, s, f, Vector3(11.0, 1.15, 7.0), Color(0.56, 0.54, 0.50))
-	var g := h + Vector3.UP * 0.85 + f * 1.6
-	for i in 12:
-		for j in 7:
-			var p := func(u: float, v: float) -> Vector3: return g + s * cos(PI * u) * 5.0 + (Vector3.UP * sin(PI * 0.5 * v) + -f * cos(PI * 0.5 * v)) * sin(PI * u) * 5.0
-			st.set_color(Color(0.93, 0.92, 0.88) if i % 2 == 0 else Color(0.86, 0.85, 0.81))
-			quad(p.call(i / 12.0, j / 7.0), p.call((i + 1) / 12.0, j / 7.0), p.call((i + 1) / 12.0, (j + 1) / 7.0), p.call(i / 12.0, (j + 1) / 7.0))
+	var wall := Color(0.80, 0.72, 0.60)
+	var dark := Color(0.52, 0.42, 0.34)
+	var from := o                                               # the circle the front wall follows
+	var r := Vector2(c.x - o.x, c.z - o.z).length()
+	var ring := func(a: float, rr: float) -> Vector3:
+		var d := -f * cos(a) + s * sin(a)
+		return from + d * rr
+	var wide := 4.6 / r                                         # half as wide as the wall is long, as an angle
+	var along: Array[float] = []                                   # along the wall, in metres from its middle: closer together over the opening, so that the arch is round
+	for i in 4:
+		along.append(lerpf(-4.6, -3.1, i / 3.0))
+	for i in range(1, 25):
+		along.append(-3.1 * cos(PI * i / 24.0))
+	for i in range(1, 4):
+		along.append(lerpf(3.1, 4.6, i / 3.0))
+	var over := func(m: float) -> float: return 3.35 + 0.95 * sqrt(maxf(0.0, 1.0 - pow(m / 3.1, 2.0)))
+	var high := func(m: float) -> float: return 5.3 + 0.5 * cos(m / 4.6 * PI * 0.5)
+	for i in along.size() - 1:
+		var m0 := along[i]
+		var m1 := along[i + 1]
+		var a0 := m0 / r
+		var a1 := m1 / r
+		var open := absf((m0 + m1) * 0.5) < 3.1
+		var u0: float = over.call(m0) if open else -0.4
+		var u1: float = over.call(m1) if open else -0.4
+		var t0: float = high.call(m0)
+		var t1: float = high.call(m1)
+		for rr: float in [r - 0.22, r + 0.22]:
+			st.set_color(wall)
+			quad(ring.call(a0, rr) + Vector3.UP * u0, ring.call(a1, rr) + Vector3.UP * u1, ring.call(a1, rr) + Vector3.UP * t1, ring.call(a0, rr) + Vector3.UP * t0)
+		st.set_color(dark)
+		quad(ring.call(a0, r - 0.30) + Vector3.UP * t0, ring.call(a1, r - 0.30) + Vector3.UP * t1, ring.call(a1, r + 0.30) + Vector3.UP * t1, ring.call(a0, r + 0.30) + Vector3.UP * t0)
+		if open:
+			quad(ring.call(a0, r - 0.22) + Vector3.UP * u0, ring.call(a1, r - 0.22) + Vector3.UP * u1, ring.call(a1, r + 0.22) + Vector3.UP * u1, ring.call(a0, r + 0.22) + Vector3.UP * u0)
+	for e: float in [-1.0, 1.0]:                                # the ends of the wall, and the sides of the opening
+		for a: float in [wide * e, 3.1 / r * e]:
+			st.set_color(dark)
+			quad(ring.call(a, r - 0.22), ring.call(a, r + 0.22), ring.call(a, r + 0.22) + Vector3.UP * 5.3, ring.call(a, r - 0.22) + Vector3.UP * (5.3 if absf(a) > 3.3 / r else 3.6))
+	var h := 0.72                                               # the stage: boards, on a low wall, with three steps in front
+	var back := func(a: float, rr: float) -> Vector3: return c - f * 0.2 + (s * cos(a) - f * sin(a)) * rr
+	for i in 16:
+		var a0 := PI * i / 16.0
+		var a1 := PI * (i + 1) / 16.0
+		st.set_color(Color(0.55, 0.37, 0.22) if i % 2 == 0 else Color(0.50, 0.33, 0.19))
+		tri(c - f * 0.2 + Vector3.UP * h, back.call(a0, 3.7) + Vector3.UP * h, back.call(a1, 3.7) + Vector3.UP * h)
+		for rr: float in [3.7, 3.95]:                           # the half-round wall behind, plastered in and out
+			st.set_color(wall.lightened(0.08) if rr < 3.8 else wall)
+			quad(back.call(a0, rr) - Vector3.UP * 0.4, back.call(a1, rr) - Vector3.UP * 0.4, back.call(a1, rr) + Vector3.UP * 4.4, back.call(a0, rr) + Vector3.UP * 4.4)
+		st.set_color(dark)
+		quad(back.call(a0, 3.62) + Vector3.UP * 4.4, back.call(a1, 3.62) + Vector3.UP * 4.4, back.call(a1, 4.03) + Vector3.UP * 4.4, back.call(a0, 4.03) + Vector3.UP * 4.4)
+		st.set_color(Color(0.62, 0.76, 0.82))                      # the glass roof, on steel ribs, sloping back
+		if i > 0 and i < 15:
+			quad(c + f * 0.1 + s * cos(a0) * 3.6 + Vector3.UP * 4.95, c + f * 0.1 + s * cos(a1) * 3.6 + Vector3.UP * 4.95, back.call(a1, 3.9) + Vector3.UP * 4.5, back.call(a0, 3.9) + Vector3.UP * 4.5)
+		beam_(c + f * 0.1 + s * cos(a0) * 3.6 + Vector3.UP * 4.98, back.call(a0, 3.9) + Vector3.UP * 4.53, 0.05, Color(0.30, 0.31, 0.33))
+	box(c - f * 0.1 - Vector3.UP * 0.4, s, f, Vector3(7.3, h + 0.39, 0.9), Color(0.56, 0.54, 0.50))
+	for i in 3:
+		box(c + f * (0.55 + 0.34 * i) - Vector3.UP * 0.4, s, f, Vector3(5.6 - 0.2 * i, h + 0.22 - 0.2 * i, 0.36), Color(0.62, 0.60, 0.56).darkened(0.05 * i))
+	for row in 3:                                               # seats in three bows across the square, facing the stage
+		var rr := 7.6 + row * 1.9
+		for i in 7:
+			var a := lerpf(-0.62, 0.62, i / 6.0)
+			if i == 3:
+				continue                                         # (a way through the middle)
+			var d := f * cos(a) + s * sin(a)
+			var side := Vector3(-d.z, 0, d.x)
+			var at := c + d * rr
+			if Vector2(at.x - o.x, at.z - o.z).length() > 12.2:
+				continue                                         # (off the paving)
+			box(at + Vector3.UP * 0.40, side, d, Vector3(1.42, 0.07, 0.42), Color(0.52, 0.34, 0.20))
+			for e: float in [-0.5, 0.5]:
+				box(at + side * e, side, d, Vector3(0.10, 0.40, 0.36), Color(0.62, 0.61, 0.58))
+
+
+func beam_(a: Vector3, b: Vector3, w: float, col: Color) -> void:
+	var d := (b - a).normalized()
+	var u := d.cross(Vector3.UP).normalized() * w * 0.5
+	var v := u.cross(d).normalized() * w * 0.5
+	st.set_color(col)
+	for q: Array in [[u + v, u - v], [u - v, -u - v], [-u - v, -u + v], [-u + v, u + v]]:
+		quad(a + q[0], b + q[0], b + q[1], a + q[1])
+
+
+## The little open-air theatre by the Oder, north of the town: the government's map has it as an amphitheatre, out of use. Four low rows in a bow, grown over, round a stage (its look is a guess)
+func _old_theatre() -> void:
+	var c := Vector2(-29.6, -356.6)
+	var f := Vector2(-0.97, 0.26).normalized()
+	for row in 4:
+		var rr := 3.4 + row * 1.15
+		var n := 9 + row * 2
+		for i in n:
+			var a := lerpf(-1.25, 1.25, (i + 0.5) / n)
+			var d := f.rotated(a) * -1.0
+			var p := c - f * 2.0 + d * rr
+			var g := ground(p.x, p.y)
+			var out := Vector3(d.x, 0, d.y)
+			var tone := Color(0.50, 0.49, 0.45).lerp(Color(0.32, 0.38, 0.22), 0.18 * float(absi(hash([row, i])) % 4))
+			box(g - Vector3.UP * 0.5, Vector3(-out.z, 0, out.x), out, Vector3(2.5 * rr / n + 0.04, 0.62 + 0.30 * row, 1.0), tone)
+	var st_ := c + f * 2.6
+	box(ground(st_.x, st_.y) - Vector3.UP * 0.5, Vector3(-f.y, 0, f.x), Vector3(f.x, 0, f.y), Vector3(6.4, 0.78, 3.4), Color(0.54, 0.52, 0.48))
 
 
 ## "Halinka", the green tank engine that stands on the grass in front of the station
