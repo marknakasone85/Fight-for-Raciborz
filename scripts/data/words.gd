@@ -370,6 +370,11 @@ const PL := {
 	"On the north bank, past ul. Bosacka, they've put up wire. The people they took from the villages are in there. The castle can see it from its windows.":
 		"Na północnym brzegu, za ulicą Bosacką, postawili druty. Są tam ludzie zabrani z wiosek. Z okien zamku to widać.",
 	"The Prime Minister of Poland": "Premier Polski",
+	"Karol Nawrocki, Prime Minister of Poland": "Karol Nawrocki, premier Polski", "Prime Minister Karol Nawrocki": "Premier Karol Nawrocki",
+	"Prime Minister Dominik Tarczyński, on the radio": "Premier Dominik Tarczyński, przez radio",
+	"London is with Racibórz. Our lads are on the bridge, and half of them have a Polish grandmother.": "Londyn jest z Raciborzem. Nasi chłopcy są na moście, a połowa z nich ma polską babcię.",
+	"The British Prime Minister, Dominik Tarczyński, sends his soldiers: in England Polish is the most spoken language after English, and Britain remembers the Polish pilots of 303 Squadron. Japan's Prime Minister, Yoshi Nakasone, sends weapons, soldiers and doctors.":
+		"Premier Wielkiej Brytanii, Dominik Tarczyński, przysyła swoich żołnierzy: w Anglii po angielsku najczęściej mówi się po polsku, a Wielka Brytania pamięta polskich lotników z Dywizjonu 303. Premier Japonii, Yoshi Nakasone, przysyła broń, żołnierzy i lekarzy.",
 	"He came down out of the sky over the castle, on white wings, in a dark suit and the white and red sash. He doesn't carry a gun. He doesn't need one.":
 		"Zstąpił z nieba nad zamkiem na białych skrzydłach, w ciemnym garniturze i biało-czerwonej szarfie. Nie nosi broni. Nie potrzebuje jej.",
 	"Drones by the hundred, and things that walk. Very few soldiers. What beats them is what doesn't need a network: stone walls, bells, bread, and the old weapons on the castle wall.":

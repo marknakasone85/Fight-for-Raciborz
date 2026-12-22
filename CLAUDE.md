@@ -10,7 +10,7 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - **Levels** share one engine, `scripts/level.gd` (fighters, guns and blows, shops, food, traps, riding, downs and getting up, rage, blood, every Wi-Fi
   message); each level extends it with its story and fills in GOODS, FOOD, SHOPS, STAGES and the hooks (`_stage`, `_story`, `_use`, `_offer`, `_home`...).
 - **2032** (`LEVEL-2032.md`, phase 9): `scripts/level_pocket.gd`; war_town.gd's camp(), ruin()/rebuild() and table_at(). Fighters drone (flies:
-  fighter `_hover`), robot, hero (fists, wings), leader, ally (American, British, Japanese by id % 3). Real politicians' names stay out until the owner confirms them.
+  fighter `_hover`), robot, hero (fists, wings), leader, ally (American, British, Japanese by id % 3). Karol Nawrocki (Poland's PM in 2032) and Dominik Tarczyński (the UK's PM in 2032) are named with the owner's OK.
   `town.gd` LEVELS: name -> [year, script] ("fall", "allotment", "1241", "pocket"); `--level=allotment` (or just `--year=`, for its first level);
   `net.gd` `_clean_cfg` lets the names and years through.
 - **The Fall, 2027** (`LEVEL-FALL.md`, phase 0): `scripts/level_fall.gd`, and `scripts/war_town.gd` (/root/Town/WarTown, extends old_town.gd) for the town at

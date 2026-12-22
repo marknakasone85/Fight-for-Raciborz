@@ -137,9 +137,8 @@ Poland has been divided again, and Racibórz is one of the last pockets still Po
 forces in combat (asked).**
 - **The President of the USA, Hakeem Al-Marylandi** (made up) **(asked)**, at the head of the American troops.
 - **The Prime Minister of Japan, Yoshi Nakasone** (made up) **(asked)**.
-- **The Prime Minister of Poland** and **the Prime Minister of the UK**: the owner gave two real people's names for these. *They're kept out of the public
-  repo until the owner confirms them* (one of them is really Poland's President, not its Prime Minister, and the other is a member of the European
-  Parliament). Until then they're called by their titles.
+- **The Prime Minister of Poland, Karol Nawrocki (asked)**, and **the Prime Minister of the UK, Dominik Tarczyński (asked)**: real public figures, named with
+  the owner's OK (22 December 2026). Today one is Poland's President and the other a member of the European Parliament; in 2032 they hold the owner's titles.
 - **Poland's leader fights hand to hand (asked):** strong enough to punch soldiers down, and light armoured vehicles too, to break walls with bare
   hands, and with **wings on his back (asked)**. *(filled in: a hero you fight beside in phase 9, and play for one stage.)*
 
