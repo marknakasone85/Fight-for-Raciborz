@@ -25,11 +25,12 @@ func _ready() -> void:
 	say(await until(func() -> bool: return int(lv.view["stage"]) == 1, 20), "I'm told it's stage 1")
 	say(await until(func() -> bool: return lv.fighters.size() >= 10, 15), "I see the people of the town (%d)" % lv.fighters.size())
 	say(await until(func() -> bool: return town.gold == 40, 10), "I've got my 40 gold złoty")
+	say(await until(func() -> bool: return lv.brought_in > 0, 10), "the host put me at the start")
 	var shop: Vector2 = lv.SHOPS["smith"]["at"]
 	town.walker.place(Vector3(shop.x + 0.5, town.height(shop.x + 0.5, shop.y) + 0.3, shop.y), 0.0)
 	await get_tree().create_timer(0.8).timeout
 	lv.interact()
-	say(lv.shop == "smith", "F at the smith opens his shop")
+	say(lv.shop == "smith" and lv.brought_in == 1, "F at the smith opens his shop, and I wasn't snatched back to the start (%d, %s)" % [lv.brought_in, str(town.walker.global_position)])
 	lv.number(1)
 	say(await until(func() -> bool: return lv.kit["arms"].has(9) and town.gold == 25, 10), "I bought a spear for 15 (%d left)" % town.gold)
 	town.walker.arms.take(9)

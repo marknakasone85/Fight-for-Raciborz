@@ -668,6 +668,7 @@ static func bark_material(style: int, a: Color, b: Color, moss: float, snow: flo
 # ================================================================ the species
 ## Every tree kind a biome uses, in variant order. Each: [builder, params].
 const SPECIES := {
+	"young": ["plane"], "young_bare": ["plane_bare"],          # the Rynek's young plane trees
 	"temperate": ["oak", "oak_wide", "birch", "pine"],
 	"bare": ["oak_bare", "oak_wide_bare", "birch_bare", "pine"],          # (Racibórz: the same trees with no leaves, for late autumn to early spring)
 	"jungle": ["emergent", "jungle_tree", "palm_jungle", "banana"],
@@ -719,6 +720,12 @@ static func tree_mesh(biome: String, variant: int) -> Mesh:
 		"pine": mesh = _broadleaf(rng, {"h": 20.0, "r": 0.32, "fork": 11.0, "crown": Vector3(0, 15.8, 0), "cr": Vector3(4.6, 4.4, 4.6),
 			"limbs": 7, "cards": 126, "size": [2.4, 3.4], "leaf": "pine", "tint": Color(1.05, 1.08, 1.0), "bark": 2,
 			"bark_a": Color(0.40, 0.33, 0.28), "bark_b": Color(0.17, 0.14, 0.12), "moss": 0.2, "leader": 1.0})
+		"plane": mesh = _broadleaf(rng, {"h": 7.4, "r": 0.075, "fork": 2.3, "crown": Vector3(0, 4.9, 0), "cr": Vector3(1.65, 2.4, 1.65),
+			"limbs": 6, "cards": 96, "size": [1.0, 1.5], "leaf": "broad", "tint": Color(1.25, 1.22, 0.95), "bark": 0,
+			"bark_a": Color(0.62, 0.57, 0.46), "bark_b": Color(0.36, 0.33, 0.26), "moss": 0.0, "leader": 0.95})
+		"plane_bare": mesh = _broadleaf(rng, {"h": 7.4, "r": 0.075, "fork": 2.3, "crown": Vector3(0, 4.9, 0), "cr": Vector3(1.65, 2.4, 1.65),
+			"limbs": 6, "cards": 0, "size": [1.0, 1.5], "leaf": "broad", "tint": Color(1.25, 1.22, 0.95), "bark": 0,
+			"bark_a": Color(0.62, 0.57, 0.46), "bark_b": Color(0.36, 0.33, 0.26), "moss": 0.0, "leader": 0.95})
 		"emergent": mesh = _emergent(rng)
 		"jungle_tree": mesh = _broadleaf(rng, {"h": 15.0, "r": 0.4, "fork": 6.0, "crown": Vector3(0, 11.5, 0), "cr": Vector3(5.5, 3.6, 5.5),
 			"limbs": 5, "cards": 126, "size": [2.8, 3.8], "leaf": "tropical", "tint": Color(1, 1, 1), "bark": 4,

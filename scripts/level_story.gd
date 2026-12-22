@@ -334,7 +334,7 @@ func _next_step() -> void:
 		_wave(_st.get("with", {}), _st["at"], 9.0)
 	if _st["do"] == "buy":
 		for k: String in SHOPS:
-			if int(view["stage"]) >= SHOPS[k]["from"] and int(view["stage"]) <= SHOPS[k]["to"]:
+			if int(view["stage"]) >= SHOPS[k]["from"] and int(view["stage"]) <= SHOPS[k]["to"] and not k.begins_with("in_"):
 				to["mark"] = [SHOPS[k]["at"].x, SHOPS[k]["at"].y]
 				break
 	_show(to)
@@ -595,14 +595,20 @@ func _feast() -> void:
 	town.walker.arms.visible = false
 
 
+func _crowd_at() -> Vector2:
+	if NAME in ["1943", "haiti"]:            # (bread that people died for, and the Haitians' own pumpkin soup: not a place for jokes)
+		return Vector2.INF
+	return FEAST["at"]
+
+
 func cheer() -> void:
 	if not view["party"]:
 		return
 	for id: int in fighters:
 		var f: Fighter = fighters[id]
 		if is_instance_valid(f) and f.d["side"] == 0 and f.speed_now < 0.4 and not f.kind in Fighter.MACHINES:
-			f.folk.state = "cheer"
 			f.folk.hold("")
+			_enjoy(f.folk, id)
 	if randf() < 0.35:
 		sound("cheer", Vector3(FEAST["at"].x, town.height(FEAST["at"].x, FEAST["at"].y) + 1.0, FEAST["at"].y))
 

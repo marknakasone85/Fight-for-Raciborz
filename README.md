@@ -40,6 +40,13 @@ Americans, the British and the Japanese, take the burned town back. Then 15 Augu
 
 ![Today's people: the soldiers with no flag, the Polish army, the priest, the allies, the President, the Prime Minister, the strzyga and the noon lady](previews/people-today.jpg)
 
+**And then the ending**, eight hundred years on one square: the camera stays over the Rynek while the ages change round it, from the smoke of 1241 to today's children running across it. What they suffered,
+and what they kept: their faith, their language, their songs, Christmas Eve, and pierogi the size of a cushion.
+
+| | |
+|---|---|
+| ![1945: the first candles](previews/ending-1945.jpg) | ![Today](previews/ending-today.jpg) |
+
 ## 1241
 
 Four stages and a feast: hold the market, get the people over the bridge, hold the castle gate through the night, and take the one shot that matters.
@@ -104,7 +111,13 @@ through the wood, take the bridge. Petro, their Ukrainian neighbour, has four ch
 
 ## Racibórz today
 
-![The Rynek](previews/town-rynek.jpg)
+![The Rynek as rebuilt in 2026: sandstone, young plane trees, the big curved seats and the Column of Our Lady](previews/town-rynek.jpg)
+
+You can **go inside** St James's and the Church of the Assumption, and the shops on the west side of the Rynek: the bakery, the milk bar, the chemist's, the delicatessen, the bookshop and the army shop.
+
+| | |
+|---|---|
+| ![Inside St James's church](previews/inside-church.jpg) | ![The milk bar](previews/inside-milkbar.jpg) |
 
 | | |
 |---|---|
@@ -140,7 +153,7 @@ In today's town the parked cars can be driven (F by the driver's door), people w
 
 3,345 buildings in their real places with their real roofs, 173 streets with their real names, the river, the railway, and the
 biggest trees. The ground is measured to the metre: the castle really does stand ten metres above the river. The Rynek, ul. Długa, the castle, the prison tower, the museum church,
-the station square, the court, the post office, the prison, the water tower, the Strzecha and the old hospital are done by hand from photos.
+the Rynek's new paving, seats and trees of 2026, the station square, the court, the post office, the prison, the water tower, the Strzecha and the old hospital are done by hand from photos.
 The bus stops have their real names and places. Everywhere else the plaster, windows and doors are still made up, and will be done street by street.
 
 ## What's coming
@@ -148,7 +161,7 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 - More cut-scenes: the key people, the buildings close up
 - More monster hunts (the first is in: the drowned, the strzyga and the noon lady, [LEVEL-HUNT.md](LEVEL-HUNT.md))
 - Team fights are in: the Whites from the castle against the Reds from the Rynek, with friends on the Wi-Fi (on your own, against the computer's soldiers)
-- Downloads for Mac, Windows and Linux, so nobody needs Godot
+- Downloads for Mac, Windows and Linux, so nobody needs Godot (`tools/build_apps.sh` makes them already; they aren't on this page yet)
 
 The plans are in [ERAS.md](ERAS.md), [STORY.md](STORY.md) and [DESIGN.md](DESIGN.md).
 

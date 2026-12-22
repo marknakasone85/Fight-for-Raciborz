@@ -27,4 +27,5 @@ ending about what Poles gave the world. `scripts/level_pocket.gd`, in today's to
 ## Not done yet
 - Old Friends and the Ukrainian battalion (STORY.md, phase 9 stage 2), walking robots that look like more than boxes, the allies' helicopters.
 - The camp's prisoners don't yet go on to the villages; nobody is carried.
+- After the feast F goes on to the end of the whole story: the Rynek from 1241 to today (`scripts/ages.gd`, asked).
 - The ending shows the people as captions over the town; there are no portraits.

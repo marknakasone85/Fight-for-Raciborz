@@ -42,6 +42,8 @@ func _ready() -> void:
 		if not lv.paths.joined(from, p) or Vector2(n.x - p.x, n.z - p.z).length() > 4.0:
 			say(false, "there's no way to %s (%d, %d): nearest open %s" % [q[0], p.x, p.z, n.round()])
 	for k: String in lv.SHOPS:
+		if k.begins_with("in_"):
+			continue
 		var h: Dictionary = lv.SHOPS[k]
 		if stage >= h["from"] and stage <= h["to"]:
 			var p := Vector3(h["at"].x, 0, h["at"].y)
@@ -188,6 +190,8 @@ func _shopping(dt: float) -> bool:
 	if lv._i > 1 or lv._raised_:
 		return false
 	for k: String in lv.SHOPS:
+		if k.begins_with("in_"):
+			continue
 		var h: Dictionary = lv.SHOPS[k]
 		if stage < h["from"] or stage > h["to"]:
 			continue

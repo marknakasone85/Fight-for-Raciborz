@@ -9,6 +9,7 @@ uniform float half_size = 1200.0;
 uniform float river = 3.0;
 uniform float snow = 0.0;          // the season (scripts/town.gd set_season): snow lying, and grass gone dry
 uniform float dry = 0.0;
+uniform float rynek = 0.0;         // the market square as rebuilt in 2026 (scripts/rynek.gd): sandstone in the middle, dark bands
 uniform float old_streets = 0.0;   // before asphalt (1920 to 1945): stone setts instead
 varying vec3 wp;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -76,6 +77,22 @@ void fragment() {
 	float cb = smoothstep(0.5 - w, 0.5 + w, a.g);                                   // cobbles
 	vec2 st = setts(wp.xz * mat2(vec2(0.97, 0.24), vec2(-0.24, 0.97)), vec2(0.20, 0.15), 0.006, aa);
 	vec3 cc = mix(vec3(0.110, 0.102, 0.092), vec3(0.235, 0.215, 0.190), st.y) * (0.82 + 0.3 * n1.g);
+	if (rynek > 0.5) {
+		vec2 o = wp.xz - vec2(-1.0, 3.5);
+		vec2 l = vec2(dot(o, vec2(0.971, 0.24)), dot(o, vec2(-0.24, 0.971)));      // across the square, and along it
+		float on = step(abs(l.x), 40.0) * step(abs(l.y - 2.0), 62.0);
+		cc = mix(cc, cc * 1.22 + vec3(0.02, 0.018, 0.014), on);
+		float mid = length(vec2(l.x, l.y + 7.0 - clamp(l.y + 7.0, -25.0, 25.0))) - 6.4;      // the long oval in the middle
+		vec2 sb = setts(l, vec2(1.20, 0.60), 0.005, aa);
+		vec3 sand = mix(vec3(0.44, 0.355, 0.245), vec3(0.53, 0.44, 0.32), sb.y) * (0.90 + 0.18 * n1.g);
+		float inside = smoothstep(aa, -aa, mid);
+		cc = mix(cc, sand, inside * on);
+		st.x = mix(st.x, sb.x * 0.6, inside * on);
+		float band = smoothstep(0.30 + aa, 0.30 - aa, abs(mid - 0.3));
+		vec2 g2 = vec2(abs(abs(l.x) - 8.7), abs(fract(l.y / 10.5 + 0.5) - 0.5) * 10.5);
+		band = max(band, (1.0 - inside) * max(smoothstep(0.34 + aa, 0.34 - aa, g2.x), smoothstep(0.26 + aa, 0.26 - aa, g2.y)));
+		cc = mix(cc, vec3(0.050, 0.049, 0.050) * (0.8 + 0.5 * st.y), band * on);
+	}
 	col = mix(col, mix(cc, vec3(0.030, 0.026, 0.020), st.x * 0.8), cb);
 	rough = mix(rough, 0.72, cb);
 	bump += cb * (1.0 - st.x) * 0.02;

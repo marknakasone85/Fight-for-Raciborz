@@ -59,12 +59,24 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - **The screen** (asked): `scripts/minimap.gd` (M: bigger), `level_hud.gd` `targets()` (where to go: the map, the diamonds and the pillars of light all use it), `scripts/shot.gd` (every bullet you see: `Shot.fire`).
   `tests/keys.gd` presses W A S D and the arrows; `tests/look.gd` (needs `--hud`) takes pictures of what a player sees.
 
+- **The Rynek since autumn 2026** (asked): `scripts/rynek.gd` (/root/Town/Rynek, `town.new_rynek()`: today, 2027, 2032): sandstone oval and dark bands (`ground.gdshader` "rynek"), 18 plane trees ("young" in
+  props_trees.gd), two 11.5 m seats, flower beds, umbrellas. Its `blocks()` go into the paths (war_town.gd). In 2032 the southern seat is gone: the feast's table stands there. No fountain found in any source.
+- **Going inside** (asked): `scripts/rooms.gd` (/root/Town/Rooms, centre map): both main churches, six shops on the west side of the Rynek; `cut()` makes the doorways in the walls' mesh and collision. `tests/rooms.gd`.
+- **Pierogi** (asked: seen in the hand, eaten by crowds, larger than life): `scripts/pierogi.gd`; folk.gd `snack()`, arms.gd `bite()`, level.gd `_crowd()`, `_crowd_at()` (nowhere in 1943 and Haiti, on purpose). `tests/feast.gd` (a window).
+- **Music and sounds**, all made in code: `scripts/audio/tunes.gd` (composed on a thread while you play), `music.gd`, `scripts/ambience.gd` (each age's own); tests `tunes`, `sound` (`--audio-driver Dummy --sound`).
+- **The very end** (asked): `scripts/ages.gd`, "level" `ages`, stage = chapter 1 to 8: every chapter loads the real town of that year behind a picture of the last one, which melts. After "pocket" (`next_level()`), and on the
+  first screen. `--level=ages --stage=N`; `tests/ages.gd` (a picture), `tests/ages_all.gd --quick` (all of it).
+
 ## Playing together
 - `autoload/net.gd` comes from Fog Apocalypse (hosting, finding, joining, codes, rejoining; read that project's CLAUDE.md for what was learnt). There's no lobby: the host goes
   straight in and friends drop in. `scripts/together.gd` (/root/Town/Together) is what happens in the town: friends send `_c_*`, the host decides and answers `_s_*`.
 - Change `NET_VERSION` in `scripts/data/game_data.gd` when messages change. Check everything a friend sends. Ports 24790-24792.
 - `tests/wifi.sh` (15 s): joining from the list, leaving, coming back with your gold, four at once, a wrong code. Must say ALL GOOD. One Mac can't show Local Network
   trouble between two real computers.
+- **`tests/badwifi.sh` (2 minutes): everything that goes wrong on home Wi-Fi**: 6% lost and 90 ms late (`tests/badwifi.py` sits in between), 7 s of nothing, the host leaving, a friend's computer dying and *Join again*,
+  a late host, a game heard but not reached, the menu's own buttons, the ending together. Add a case for every new Wi-Fi bug.
+- Learnt here: a friend asks to come into the level again when the answer's slow, so the host must only put them at the start once (`_met`), or they're snatched back. At most 40 fighters in one message (`_send_fighters`).
+  Every `@rpc` starts with `if not is_inside_tree(): return`. The built Mac app needs its own program ID (`tools/own_uuid.py`, done by build_apps.sh) or macOS keeps it off the Wi-Fi without asking; `tools/check_lan.sh` looks.
 
 ## Checking
 - `tests/level.sh` (about 60 s, needs the computer to itself): a computer player plays the four stages of 1241 at once, faster than real time; each must say ALL GOOD.
@@ -92,6 +104,9 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - Never add collision shapes one at a time to a body that's already in the world: fill it first (4,500 car shapes took 18 s the other way).
 - Colours in the map file are ordinary sRGB: the shaders turn them linear with pow 2.2. Colours written in a shader are already linear.
 - The height map's collision shape must be scaled evenly (Jolt), so heights are divided by the cell size.
+
+- **Apps without Godot:** `tools/build_apps.sh` (macOS, Windows, Linux into builds/, not committed; `export_presets.cfg`: `data/*.bin` has to be in include_filter, tests/ is left out so `--test=` doesn't work in them, `--shots=` does).
+- Pictures' angles (`_shots` in town.gd, [name, x, z, height, turn, tilt]): 0 looks north. Look at a new thing from two sides before deciding it isn't there.
 
 ## Known gaps
 - Buildings were measured in 2017. Done by hand from photos: the Rynek, ul. Długa's colours, the castle, the prison tower and town wall, the Holy Spirit church, the station square, the Strzecha,

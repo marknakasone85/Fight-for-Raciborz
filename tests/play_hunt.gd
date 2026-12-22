@@ -37,6 +37,8 @@ func _ready() -> void:
 	lv.paths.finish()
 	var places := {"the bridge": lv.BRIDGE, "the old hospital": lv.HOSPITAL + Vector2(20, -40), "the field": lv.FIELD}
 	for k: String in lv.SHOPS:
+		if k.begins_with("in_"):
+			continue
 		places[lv.SHOPS[k]["name"]] = lv.SHOPS[k]["at"]
 	for k: String in places:
 		var p := Vector3(places[k].x, 0, places[k].y)

@@ -896,7 +896,7 @@ func _furniture() -> void:
 		box(Vector3(x, 0.44, 0.29), Vector3.RIGHT, Vector3.BACK, Vector3(0.05, 0.46, 0.04), Color(0.10, 0.10, 0.10))
 	var bench := _take_mesh()
 	var spots: Array[Transform3D] = []
-	for q in [[-12, 14, 1.3], [-12, 32, 1.3], [12, 24, -1.3], [13, 40, -1.3], [-10, -22, 1.4], [14, -26, -1.4], [-4, 36, 3.1], [2, -14, 0.0]]:
+	for q in [] if town.new_rynek() else [[-12, 14, 1.3], [-12, 32, 1.3], [12, 24, -1.3], [13, 40, -1.3], [-10, -22, 1.4], [14, -26, -1.4], [-4, 36, 3.1], [2, -14, 0.0]]:
 		spots.append(Transform3D(Basis(Vector3.UP, q[2]), ground(q[0], q[1])))
 	var pond: Dictionary = {}
 	for w in town.head["water"]:
@@ -936,8 +936,9 @@ func _furniture() -> void:
 		var g := ground(q[0], q[1])
 		pots.append(Transform3D(Basis(), g))
 		shrubs.append(Transform3D(Basis(Vector3.UP, q[0]).scaled(Vector3.ONE * 0.62), g + Vector3.UP * 0.6))
-	town._many(pot, pots, 200.0, 220.0)
-	town._many(Trees.bush_mesh("temperate", 0), shrubs, 200.0, 220.0)
+	if town.house_book == "" and not town.new_rynek():    # (1920 to 1945: no planters yet; since 2026: rynek.gd)
+		town._many(pot, pots, 200.0, 220.0)
+		town._many(Trees.bush_mesh("temperate", 0), shrubs, 200.0, 220.0)
 	var firs: Array[Transform3D] = []
 	for q in [[4, -68, 0.55], [11, -72, 0.45], [-3, -74, 0.5]]:
 		firs.append(Transform3D(Basis().scaled(Vector3.ONE * q[2]), ground(q[0], q[1])))

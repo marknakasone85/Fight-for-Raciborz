@@ -190,6 +190,8 @@ func _pvp(who: int, target: int, arm: int, head: bool) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _c_pvp(target: int, arm: int, head: bool) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	var who := multiplayer.get_remote_sender_id()
 	if _ok(who) and (target == 1 or town.together._here.has(target)):
 		_pvp(who, target, arm, head)

@@ -7,6 +7,7 @@ extends Node
 const Fighter := preload("res://scripts/fighter.gd")
 const Paths := preload("res://scripts/paths.gd")
 const Folk := preload("res://scripts/folk.gd")
+const Pierogi := preload("res://scripts/pierogi.gd")
 const Arms := preload("res://scripts/arms.gd")
 const Screen := preload("res://scripts/level_hud.gd")
 const Shot := preload("res://scripts/shot.gd")
@@ -85,6 +86,8 @@ var _helped := 0                  # the host: how often everybody was down and s
 var _keepers := {}
 var _said := ""
 var _ready_ := false
+var brought_in := 0               # a friend: how many times the host has put me somewhere (once when I arrive, then when somebody helps me up)
+var _met := {}                    # the host: friends who have been brought into this level
 var clock := {}                   # (tests: how long each part takes, in ms per 900 frames)
 var _asked := 0.0
 var _beat := 0.0
@@ -122,9 +125,15 @@ func _ready() -> void:
 	town.hud.for_level()
 	Sfx.prepare()
 	Sfx.loop("wind", true)
+	if Sfx.tunes:
+		Sfx.tunes.start(NAME)
 	for f: Node3D in town.era.fire_nodes:
 		Sfx.burn(f)
+	if town.rooms:
+		town.rooms.stock(self)
 	for k: String in SHOPS:
+		if not SHOPS[k].has("who"):              # (the shops you go into have their own people: rooms.gd)
+			continue
 		var w: Array = SHOPS[k]["who"]
 		_keepers[k] = _stand(w[0], Vector2(w[1], w[2]), w[3], hash(k))
 	_level_ready()
@@ -200,6 +209,54 @@ func _use(_who: int, _what: String) -> void:     # F on something the level offe
 	pass
 
 
+## Where the crowd comes to at the end, to eat giant pierogi (pierogi.gd). Vector2.INF: nobody comes
+func _crowd_at() -> Vector2:
+	return Vector2.INF
+
+
+## Somebody at the feast: most of them eat, some of them cheer
+func _enjoy(f: Node3D, id: int) -> void:
+	if _crowd_at() == Vector2.INF or absi(id) % 4 == 0:
+		f.state = "cheer"
+	else:
+		f.snack()
+
+
+## The whole town comes out: every computer makes its own, they're only for looking at
+func _crowd(at: Vector2, n := 44) -> void:
+	var old: bool = town.year < 1950 and town.year > 0
+	var taken: Array = []
+	var ring := 0
+	while taken.size() < n and ring < 9:
+		var r := 7.5 + ring * 1.5
+		for i in int(TAU * r / 1.9):
+			var a := TAU * i / int(TAU * r / 1.9) + ring * 0.7
+			var p := at + Vector2(cos(a), sin(a)) * (r + 0.35 * float(i % 3))
+			var q := Vector3(p.x, 0, p.y)
+			if taken.size() >= n or absi(hash([ring, i])) % 5 == 0 or not paths.open(q):
+				continue
+			taken.append(p)
+			var f := Folk.new()
+			f.setup(("man" if old else "today") if taken.size() % 2 == 0 else ("woman" if old else "today_w"), hash([ring, i]) % 997)
+			f.hold("")
+			f.position = Vector3(p.x, town.floor_at(p.x, p.y), p.y)
+			f.rotation.y = atan2(p.x - at.x, p.y - at.y) + 0.5 * float(i % 3 - 1)
+			add_child(f)
+			_enjoy(f, taken.size())
+		ring += 1
+	for s: Vector2 in [Vector2(0, -5.6), Vector2(0, 5.6), Vector2(-8.5, 0), Vector2(8.5, 0)]:           # two platters, where there's room
+		var g := at + s
+		if paths.open(Vector3(g.x, 0, g.y)):
+			var h := Pierogi.heap()
+			h.position = Vector3(g.x, town.floor_at(g.x, g.y), g.y)
+			add_child(h)
+			_platters += 1
+			if _platters == 2:
+				break
+
+
+var _platters := 0
+var _next_bite := 3.0
 func _feast() -> void:                    # the end
 	pass
 
@@ -260,12 +317,31 @@ func can_fight() -> bool:
 	return not down and not blocking and not (kit["arms"] as Array).is_empty() and not carrying()
 
 
+## The music goes by how many of them are near you, awake
+var _listen_t := 0.0
+func _listen(dt: float) -> void:
+	_listen_t -= dt
+	if _listen_t > 0.0 or Sfx.tunes == null:
+		return
+	_listen_t = 0.5
+	var near := 0.0
+	var me: Vector3 = town.walker.global_position
+	for id: int in fighters:
+		var f: Fighter = fighters[id]
+		if not f.down and int(f.d["side"]) == 1 and not f.has_meta("calm"):
+			var d := f.global_position.distance_to(me)
+			near += 1.0 if d < 28.0 else (0.4 if d < 60.0 else 0.0)
+	Sfx.tunes.heat = 0.0 if view["party"] or cut.playing else near
+	Sfx.tunes.hush(bool(view["party"]))
+
+
 func sound(nm: String, at: Vector3, db := 0.0) -> void:
 	Sfx.at(nm, at, db)
 
 
 func _process(dt: float) -> void:
 	courage = maxf(0.0, courage - dt)
+	_listen(dt)
 	if cut.playing != _hid:               # (nothing of the game on the screen while a cut-scene plays)
 		_hid = cut.playing
 		screen.visible = not _hid and (not Settings.has_arg("shots") or Settings.has_arg("hud"))
@@ -319,6 +395,11 @@ func _physics_process(dt: float) -> void:
 			fighters[id].think(dt)
 	var c1 := Time.get_ticks_usec()
 	_all += dt if not view["party"] else 0.0
+	if view["party"] and not cut.playing and _crowd_at() != Vector2.INF:
+		_next_bite -= dt
+		if _next_bite <= 0.0:
+			_next_bite = 14.0
+			town.walker.arms.bite()
 	_t += dt
 	_story(dt)
 	_fallen(dt)
@@ -337,8 +418,9 @@ func _send_fighters(dt: float) -> void:
 			var f: Fighter = fighters[id]
 			if not f.down:
 				a.append_array([id, Fighter.NAMES.find(f.kind), f.global_position.x, f.global_position.y, f.global_position.z, f.yaw, f.hp])
-		for id: int in town.together._here:
-			_s_fighters.rpc_id(id, a)
+		for from in range(0, a.size(), 7 * 40):          # (forty at a time: more doesn't fit in one packet, and a cut-up one gets lost far more often)
+			for id: int in town.together._here:
+				_s_fighters.rpc_id(id, a.slice(from, from + 7 * 40))
 
 
 # ------------------------------------------------------------------ you: health, food, shops, the well, the bell
@@ -423,6 +505,9 @@ func weary() -> bool:
 func eat() -> void:
 	if down:
 		return
+	if view["party"]:                       # at a feast there's always another pieróg
+		town.walker.arms.bite()
+		return
 	var best := ""
 	var score := 6.0
 	for f: String in kit["food"]:
@@ -443,7 +528,10 @@ func eat() -> void:
 	hp = minf(100.0, hp + float(FOOD[best][1]))
 	if best == "beer":
 		courage = 60.0
-	Sfx.near("eat")
+	if best == "pierogi":
+		town.walker.arms.bite()
+	else:
+		Sfx.near("eat")
 	if _host():
 		_kits[Profile.player_id()] = kit
 	else:
@@ -456,7 +544,7 @@ func offer() -> Array:
 		return []
 	if view["party"]:                     # (only what the level has for the end, and the way on)
 		var last := _offer(Vector2(town.walker.global_position.x, town.walker.global_position.z))
-		return ["next", "F   On to the next phase"] if last.is_empty() and next_level() != "" and _host() and not cut.playing else last
+		return ["next", "F   On to the next phase" if next_level() != "ages" else "F   And so, after eight hundred years..."] if last.is_empty() and next_level() != "" and _host() and not cut.playing else last
 	var p := Vector2(town.walker.global_position.x, town.walker.global_position.z)
 	var s: int = view["stage"]
 	if town.walker.ride != "":
@@ -524,7 +612,7 @@ func next_level() -> String:
 func _go_on() -> void:
 	var c: Dictionary = Net.cfg.duplicate()
 	c["level"] = next_level()
-	c["year"] = town.LEVELS[next_level()][0]
+	c["year"] = town.LEVELS[next_level()][0] if town.LEVELS.has(next_level()) else 0
 	c["stage"] = 1
 	Profile.reached(next_level(), 1)
 	Settings.args.erase("level")               # (started from the command line: the rest of the story isn't)
@@ -1060,6 +1148,8 @@ func _send_rage(k: int, why: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _s_rage(v: float, why: String) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	if is_finite(v):
 		var was := rage
 		rage = clampf(v, 0.0, 100.0)
@@ -1427,7 +1517,7 @@ func _seen(was: Dictionary) -> void:
 			screen.title("%d.  %s" % [s, STAGES[s]], SUBTITLES[s])
 		for k: String in _keepers:
 			_keepers[k].visible = s >= SHOPS[k]["from"] and s <= SHOPS[k]["to"]
-		Sfx.loop("drums", s in DRUM_STAGES)
+		Sfx.loop("drums", s in DRUM_STAGES and not bool(Profile.data.get("music", true)))          # (with music on, the battle piece has its own)
 		if _host() == false:
 			Profile.reached(NAME, s)
 	if view["stage"] != was["stage"] or int(view.get("tries", 0)) != int(was.get("tries", 0)):
@@ -1444,6 +1534,8 @@ func _seen(was: Dictionary) -> void:
 			cut.play(CUTS["end"])
 		else:
 			_feast()
+		if _crowd_at() != Vector2.INF:
+			_crowd(_crowd_at())
 	_view_changed(was)
 	for id: int in town.together.people:
 		town.together.people[id].lie(view["downs"].has(id))
@@ -1840,6 +1932,8 @@ func _ok(id: int) -> bool:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _c_ready() -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	var id := multiplayer.get_remote_sender_id()
 	if not _ok(id):
 		return
@@ -1855,11 +1949,15 @@ func _c_ready() -> void:
 	for t: int in _traps:                   # (traps already down: a late friend must see the wire too)
 		var q: Dictionary = _traps[t]
 		_s_trap.rpc_id(id, t, q["kind"], q["at"], q["yaw"], q["at"])
-	_raise(id, 100.0)
+	if not _met.has(id):                    # (a slow answer, and they ask again: only put them at the start the first time, or they're snatched back from where they've walked to)
+		_met[id] = true
+		_raise(id, 100.0)
 
 
 @rpc("any_peer", "call_remote", "reliable")
 func _c_strike(id: int, arm: int, from: Vector3, head: bool) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	var who := multiplayer.get_remote_sender_id()
 	if not _ok(who) or not fighters.has(id) or arm < TRAMPLE or arm >= Arms.LIST.size() or not from.is_finite() or _downs.has(who):
 		return
@@ -1873,6 +1971,8 @@ func _c_strike(id: int, arm: int, from: Vector3, head: bool) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _c_buy(k: String, item: String) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	var who := multiplayer.get_remote_sender_id()
 	if _ok(who):
 		_buy(who, k, item)
@@ -1880,6 +1980,8 @@ func _c_buy(k: String, item: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _c_ate(f: String) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	var who := multiplayer.get_remote_sender_id()
 	if _ok(who) and FOOD.has(f):
 		var mine := _kit_of(who)
@@ -1888,6 +1990,8 @@ func _c_ate(f: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _c_use_thing(what: String) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	var who := multiplayer.get_remote_sender_id()
 	if _ok(who):
 		_use(who, what)
@@ -1895,6 +1999,8 @@ func _c_use_thing(what: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _c_mount(id: int) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	var who := multiplayer.get_remote_sender_id()
 	if _ok(who):
 		_mount(who, id)
@@ -1902,6 +2008,8 @@ func _c_mount(id: int) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _c_getoff(at: Vector3, yaw: float) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	var who := multiplayer.get_remote_sender_id()
 	if _ok(who) and at.is_finite() and is_finite(yaw) and place_of(who).distance_to(at) < 8.0:
 		_getoff(who, at, yaw)
@@ -1909,6 +2017,8 @@ func _c_getoff(at: Vector3, yaw: float) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _c_trap(kind: String, at: Vector3, yaw: float) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	var who := multiplayer.get_remote_sender_id()
 	if _ok(who) and is_finite(yaw):
 		_trap(who, kind, at, yaw)
@@ -1916,6 +2026,8 @@ func _c_trap(kind: String, at: Vector3, yaw: float) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _c_down() -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	var who := multiplayer.get_remote_sender_id()
 	if _ok(who) and not _downs.has(who) and Time.get_ticks_msec() - int(_raised.get(who, -99999)) > 1500:
 		_down(who)
@@ -1981,6 +2093,7 @@ func _s_hurt(dmg: float, from: Vector3, how: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _s_up(at: Vector3, health: float) -> void:
 	if is_inside_tree():
+		brought_in += 1
 		get_up(at, health)
 
 
@@ -1992,12 +2105,16 @@ func _s_arrow(a: Vector3, b: Vector3, secs: float) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _s_boom(at: Vector3) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	if at.is_finite():
 		_boom(at)
 
 
 @rpc("authority", "call_remote", "unreliable")
 func _s_tracer(a: Vector3, b: Vector3, loud: String) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	if a.is_finite() and b.is_finite():
 		_tracer(a, b, loud)
 
@@ -2043,6 +2160,8 @@ func _s_trap_gone(id: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _s_bolts(n: int) -> void:
+	if not is_inside_tree():                     # (a level that's just been left)
+		return
 	bolts = n
 
 

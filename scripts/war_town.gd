@@ -22,6 +22,8 @@ var _flag: Node3D
 
 
 func build() -> void:
+	blocks.append([-1.0, 3.5, 4.4])
+	blocks.append_array(preload("res://scripts/rynek.gd").blocks(town.year))
 	_begin()
 	_train()
 	_sandbag_line(YARD_LINE[0], YARD_LINE[1], 1.15)

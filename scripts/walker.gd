@@ -94,6 +94,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F:
 				if town.level != null:
 					town.level.interact()
+				elif town.rooms and town.rooms.offer() != "":
+					town.rooms.use()
 				elif ride == "car" or town.street_car() >= 0:
 					town.car_door()
 				else:
@@ -264,6 +266,6 @@ func _physics_process(dt: float) -> void:
 		global_position.y = town.height(global_position.x, global_position.z) + 0.2
 	var was := int(_bob / PI)
 	_bob += pace() * dt * 1.9
-	if town.level != null and int(_bob / PI) != was and is_on_floor():
-		town.level.sound("step", global_position)
+	if int(_bob / PI) != was and is_on_floor():
+		Sfx.at(town.underfoot(), global_position)
 	cam.position.y = 1.66 + sin(_bob * 2.0) * 0.022 * minf(1.0, pace() / 3.0)

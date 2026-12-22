@@ -414,8 +414,8 @@ func cheer() -> void:
 	for id: int in fighters:
 		var f: Fighter = fighters[id]
 		if is_instance_valid(f) and f.d["side"] == 0 and f.speed_now < 0.4:
-			f.folk.state = "cheer"
 			f.folk.hold("")
+			_enjoy(f.folk, id)
 
 
 func end_words(e: Dictionary) -> String:

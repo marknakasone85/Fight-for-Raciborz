@@ -55,16 +55,27 @@ func _people() -> void:
 		add_child(f)
 		var p := _on_square(r)
 		f.position = Vector3(p.x, town.height(p.x, p.y), p.y)
-		_strollers.append([f, _on_square(r), r.randf_range(0.9, 1.35), 0.0])
+		if i % 2 == 0:                     # (every other one with a giant pieróg: pierogi.gd)
+			f.snack()
+		_strollers.append([f, _on_square(r, p), r.randf_range(0.9, 1.35), 0.0])
 
 
 ## Somewhere on the Rynek, not in the column's fence
-func _on_square(r: RandomNumberGenerator) -> Vector2:
-	while true:
+func _on_square(r: RandomNumberGenerator, from := Vector2.INF) -> Vector2:
+	for tries_ in 400:
 		var p := Vector2(r.randf_range(-30, 34), r.randf_range(-12, 52))
-		if p.distance_to(Vector2(-1, 3.5)) > 7.0 and town.pixel(3, p.x, p.y).r < 0.02:
+		if town.Rynek.is_open(p, 0) and town.pixel(3, p.x, p.y).r < 0.02 and (from == Vector2.INF or _clear(from, p)):
 			return p
-	return Vector2.ZERO
+	return Vector2(14, 48) if from == Vector2.INF else from
+
+
+## Nothing in the way between the two (the column, the seats, the trees, the umbrellas)
+func _clear(a: Vector2, b: Vector2) -> bool:
+	var n := int(a.distance_to(b) / 0.8) + 1
+	for i in range(2, n):
+		if not town.Rynek.is_open(a.lerp(b, float(i) / n), 0):
+			return false
+	return true
 
 
 func _length(p: PackedVector2Array) -> float:
@@ -91,7 +102,7 @@ func _process(dt: float) -> void:
 				continue
 			var to: Vector2 = s[1]
 			if at.distance_to(to) < 0.6:
-				s[1] = _on_square(r)
+				s[1] = _on_square(r, at)
 				s[3] = r.randf_range(0.0, 6.0)
 				continue
 			var d := (to - at).normalized()

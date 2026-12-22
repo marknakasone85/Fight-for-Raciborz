@@ -420,6 +420,11 @@ func _follow() -> void:
 			f.post = paths.place(paths.nearest(lead + Vector3(cos(n * 1.3) * (4.0 + n * 0.6), 0, sin(n * 1.3) * (4.0 + n * 0.6))))
 
 
+## The last level: what comes after it is the end of the whole story (ages.gd)
+func next_level() -> String:
+	return "ages"
+
+
 func _feast() -> void:
 	Sfx.loop("feast", true)
 	Sfx.near("cheer")
@@ -430,14 +435,18 @@ func _feast() -> void:
 	town.walker.arms.visible = false
 
 
+func _crowd_at() -> Vector2:
+	return RYNEK
+
+
 func cheer() -> void:
 	if not view["party"]:
 		return
 	for id: int in fighters:
 		var f: Fighter = fighters[id]
 		if is_instance_valid(f) and f.d["side"] == 0 and f.speed_now < 0.4:
-			f.folk.state = "cheer"
 			f.folk.hold("")
+			_enjoy(f.folk, id)
 	if randf() < 0.35:
 		sound("cheer", Vector3(RYNEK.x, 10, RYNEK.y))
 
@@ -446,4 +455,4 @@ func end_words(e: Dictionary) -> String:
 	var W := preload("res://scripts/data/words.gd")
 	return (W.of("%d people came home from the camp.\n%d of their soldiers and machines didn't.\nIt took you %s.\n\n" % [e["saved"], e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0)])
 		+ W.of("WHAT'S TRUE\nNone of this war has happened. The people at the end are real: Copernicus, Skłodowska-Curie, Łukasiewicz, Funk, Modrzejewski, Rejewski, Chopin, Banach, Pilecki, Sendler, John Paul II, Solidarity, and Eichendorff, born at Łubowice near Racibórz. So are the Polish Americans, the Polish British and 303 Squadron.\n\n")
-		+ W.of("Stay at the table as long as you like. Esc to leave."))
+		+ W.of("F: the end of the story. Stay at the table as long as you like. Esc to leave."))

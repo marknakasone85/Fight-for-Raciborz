@@ -29,15 +29,19 @@ const LEVELS := [["Phase 0:  The Fall.  Racibórz today", 2027, "fall", ["", "th
 	["Phase 8:  1981.  Solidarity", 1981, "1981", ["", "the leaflets", "the strike", "the shields"]],
 	["Phase 8:  1983.  Be not afraid", 1983, "1983", ["", "the wheels of the bus", "the gate", "the helicopter"]],
 	["Phase 9:  2032.  The last Polish pocket", 2032, "pocket", ["", "the camp", "the machines", "the counter-attack"]],
+	["The ending:  from 1241 to today", 0, "ages", ["", "eight hundred years on one square"]],
 	["Monster hunt:  the drowned, the strzyga and the noon lady", 2027, "hunt", ["", "the drowned", "the strzyga", "the noon lady"]],
 	["Team fight:  the castle against the Rynek", 2027, "teams", ["", "team fight"]]]
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Sfx.quiet()
+	if Sfx.tunes:
+		Sfx.tunes.start("")
 	# started by a test, for pictures, or straight into a game
 	for a in ["shots", "test", "solo"]:
-		if Settings.has_arg(a) and not Settings.has_arg("host") and not Settings.has_arg("join"):
+		if Settings.has_arg(a) and not Settings.has_arg("host") and not Settings.has_arg("join") and not Settings.has_arg("find"):
 			Net.start_offline({})
 			return
 	_build()
@@ -56,6 +60,19 @@ func _ready() -> void:
 		_join(h["ip"], h["port"])
 	elif Settings.has_arg("join"):
 		_join(Settings.arg("join"), 0)
+	elif Settings.has_arg("find"):                 # a test: wait for a town in the list and press its own button; or press "Join again"
+		Net.start_listening()
+		var b: Button = null
+		while b == null:
+			await get_tree().create_timer(0.3).timeout
+			if Settings.arg("find") == "again":
+				b = _again if _again.visible else null
+			else:
+				for c in _list.get_children():
+					if c is Button and not c.disabled:
+						b = c
+		print("PRESSING ", b.text)
+		b.pressed.emit()
 	else:
 		Net.start_listening()
 		if not _told and not Settings.has_arg("no-note"):
@@ -171,6 +188,14 @@ func _build() -> void:
 		Profile.data["blood"] = on
 		Profile.save())
 	ticks.add_child(gore)
+	var tune := CheckBox.new()
+	tune.text = "Music"
+	tune.button_pressed = bool(Profile.data.get("music", true))
+	tune.add_theme_font_size_override("font_size", 17)
+	tune.toggled.connect(func(on: bool) -> void:
+		Profile.data["music"] = on
+		Profile.save())
+	ticks.add_child(tune)
 	var ask := CheckBox.new()
 	ask.text = "Ask friends for a code"
 	ask.button_pressed = Profile.data["ask_code"]
@@ -265,7 +290,7 @@ func _button(s: String, f: Callable) -> Button:
 
 
 func _say(t: String) -> void:
-	_status.text = t
+	_status.text = Words.of(t)
 	if Net.need_code:
 		_code.visible = true
 
@@ -330,7 +355,7 @@ func _show_hosts() -> void:
 		if not h["same"]:
 			_list.add_child(_text("A different version of the game: put the newest one on both computers.", 16))
 		elif h["warned"] and not h["direct"]:
-			var w := _text(Net.cant_reach(), 16)
+			var w := _text(Words.of(Net.cant_reach()), 16)
 			w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			w.custom_minimum_size = Vector2(700, 0)
 			_list.add_child(w)

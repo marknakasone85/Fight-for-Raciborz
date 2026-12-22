@@ -223,7 +223,7 @@ func _process(dt: float) -> void:
 		g.modulate.a = maxf(0.0, g.modulate.a - dt * 1.4)
 	_red.color.a = maxf(0.0 if level.hp > 25.0 else 0.12, _red.color.a - dt * 0.8)
 	_goal.text = Words.of(v["goal"])
-	_note.text = Words.of(v["note"])
+	_note.text = Words.of(v["note"]) if Net.silence() < 3.0 else Words.of("NO WORD FROM THE HOST for %d s" % int(Net.silence()))
 	_title_t -= dt
 	for l: Label in [_title, _under]:
 		l.modulate.a = clampf(_title_t, 0.0, 1.0) if not level.down else 1.0

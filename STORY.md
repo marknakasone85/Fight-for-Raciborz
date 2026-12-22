@@ -124,6 +124,8 @@ veterans have eaten here. How you treated them in phases 2 and 5 decides how man
 - **Celebration: 15 August**, the feast of the Assumption, when people bring herbs and flowers to church, and the anniversary of the 1920 miracle. The young ones set the long table themselves. There's still one empty chair,
   and this time **you** choose who sits in it. Last picture: a child at the allotments, planting a potato.
 
+**The very end (asked):** the Rynek through eight ages, 1241 to today: they suffer, they keep their faith, language and customs, and they win (`scripts/ages.gd`).
+
 **The ending (asked).** After the last table, the game shows that Polish people made important contributions around the world, not just Marie Curie,
 and that the town belongs to a good country. *(filled in: the people, one picture and one line each, as the bells ring out over Racibórz.)*
 Nicolaus Copernicus (the Sun at the centre) · Maria Skłodowska-Curie (two Nobel prizes) · Ignacy Łukasiewicz (the paraffin lamp and the first oil wells) ·

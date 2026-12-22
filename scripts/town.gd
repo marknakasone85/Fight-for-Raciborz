@@ -9,6 +9,10 @@ const Hud := preload("res://scripts/hud.gd")
 const Dummy := preload("res://scripts/dummy.gd")
 const Together := preload("res://scripts/together.gd")
 const Landmarks := preload("res://scripts/landmarks.gd")
+const Ambience := preload("res://scripts/ambience.gd")
+const Rynek := preload("res://scripts/rynek.gd")
+const Ages := preload("res://scripts/ages.gd")
+const Rooms := preload("res://scripts/rooms.gd")
 const Street := preload("res://scripts/street.gd")
 const OldTown := preload("res://scripts/old_town.gd")
 const Era1648 := preload("res://scripts/era_1648.gd")
@@ -79,6 +83,8 @@ func _ready() -> void:
 	if Settings.has_arg("year"):
 		year = int(Settings.arg("year"))
 	level_name = str(Settings.arg("level", Net.cfg.get("level", "")))
+	if Ages.on():                           # (the end of the story: ages.gd)
+		year = Ages.CHAPTERS[Ages.chapter()]["year"]
 	if not LEVELS.has(level_name):          # (just a year: its first level)
 		level_name = ""
 		for k: String in LEVELS:
@@ -163,6 +169,20 @@ func _ready() -> void:
 		add_child(arboretum)
 		arboretum.build()
 		_tick("arboretum.build()")
+	if new_rynek():
+		rynek = Rynek.new()
+		rynek.name = "Rynek"
+		rynek.town = self
+		add_child(rynek)
+		rynek.build()
+		_tick("rynek.build()")
+	if map == "centre":
+		rooms = Rooms.new()
+		rooms.name = "Rooms"
+		rooms.town = self
+		add_child(rooms)
+		rooms.build()
+		_tick("rooms.build()")
 	together.name = "Together"
 	together.town = self
 	add_child(together)
@@ -179,7 +199,7 @@ func _ready() -> void:
 	add_child(hud)
 	_tick("add_child(hud)")
 	walker.arms.take(walker.arms.now)
-	for p in [[-9, 24], [-6, 22.5], [-3, 24], [-20, 14], [10, 26]] if year == 0 else []:        # straw men on the Rynek to practise on
+	for p in [[-13, 30], [-9, 31], [-5, 32], [-14, 24], [10, 28]] if year == 0 and not Ages.on() else []:        # straw men on the Rynek to practise on
 		var d := Dummy.new()
 		d.town = self
 		d.n = men.size()
@@ -187,7 +207,7 @@ func _ready() -> void:
 		d.position = Vector3(p[0], height(p[0], p[1]), p[1])
 		add_child(d)
 	go_to(int(Settings.args.get("place", "0")))
-	if level_name != "" and not Settings.has_arg("nolevel"):
+	if level_name != "" and not Settings.has_arg("nolevel") and not Ages.on():
 		level = load(LEVELS[level_name][1]).new()
 		level.name = "Level"
 		level.town = self
@@ -196,6 +216,17 @@ func _ready() -> void:
 		walker.global_position += Vector3(together.seat(multiplayer.get_unique_id()) * 1.4 - 2.1, 0, 1.5)
 	if Settings.has_arg("season"):              # (for pictures: --season=winter)
 		set_season(Settings.arg("season"))
+	if Ages.on():
+		var ages := Ages.new()
+		ages.name = "Ages"
+		ages.town = self
+		add_child(ages)
+	elif level == null and Sfx.tunes:           # (a level starts its own)
+		Sfx.tunes.start("")
+	var amb := Ambience.new()
+	amb.name = "Ambience"
+	amb.town = self
+	add_child(amb)
 	print("TOWN ready in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	_books.clear()
 	if Settings.args.has("test") and Settings.args["test"] != "":
@@ -433,6 +464,24 @@ func pixel(p: int, x: float, z: float) -> Color:
 	return _pics[p].get_pixel(clampi(int((x + half) / (2 * half) * s), 0, s - 1), clampi(int((z + half) / (2 * half) * s), 0, s - 1))
 
 
+## What your footsteps sound like here
+var rooms: Node3D                   # the buildings you can go into (rooms.gd), or null
+func underfoot() -> String:
+	var p: Vector3 = walker.global_position
+	var room: String = rooms.inside(p) if rooms != null else ""
+	if room != "":
+		return "step_hall" if room.begins_with("church") else "step_wood"
+	if p.y > height(p.x, p.z) + 0.5:          # a bridge, a platform
+		return "step_wood" if year in [1241, 1648, 1683, 1794, 1803, 1943] else "step"
+	if season == "winter" or year == 1241:
+		return "step_snow"
+	var a := pixel(0, p.x, p.z)
+	if old_book != "":
+		return "step" if a.r > 0.35 else "step_grass"
+	var b := pixel(1, p.x, p.z)
+	return "step" if a.r + a.g + a.b * 0.8 + b.r > 0.4 else "step_grass"
+
+
 # ------------------------------------------------------------------ light and sky
 func _light() -> void:
 	Look.sky_override = {"sun_elev": float(Settings.args.get("sun", "34")), "sun_az": 128.0, "clouds": 0.40, "fog": 0.00022, "vol": 0.00025, "haze": 0.35, "saturation": 1.02, "contrast": 1.05, "ambient": 0.85}
@@ -469,6 +518,7 @@ func _ground() -> void:
 		im.generate_mipmaps()
 		_map_pics.append(ImageTexture.create_from_image(im))
 		mat.set_shader_parameter("pic%d" % i, _map_pics[i])
+	mat.set_shader_parameter("rynek", 1.0 if new_rynek() else 0.0)
 	mat.set_shader_parameter("noise_tex", _noise)
 	mat.set_shader_parameter("half_size", half)
 	mat.set_shader_parameter("tropic", 1.0 if map == "haiti" else 0.0)
@@ -553,6 +603,7 @@ func _houses() -> void:
 		m.set_shader_parameter("snow", 1.0 if year == 1241 else 0.0)
 	var book := map if old_book == "" else old_book
 	var body := StaticBody3D.new()
+	var doorways := Rooms.holes(year)
 	var keys: Array = []
 	for key: String in (head if old_book == "" else old)["toc"]:
 		keys.append([key, book])
@@ -568,6 +619,8 @@ func _houses() -> void:
 			b = _without(b, old["skip"][key])
 			if b.is_empty():
 				continue
+		if map == "centre" and key.begins_with("wall_"):          # doorways, where you can go in (rooms.gd)
+			b = Rooms.cut(b, key, doorways, self)
 		var c := b.size() / 56                                      # 14 numbers for each corner
 		var v := b.slice(0, c * 12).to_vector3_array()
 		_mesh({Mesh.ARRAY_VERTEX: v, Mesh.ARRAY_NORMAL: b.slice(c * 12, c * 24).to_vector3_array(),
@@ -887,6 +940,14 @@ func set_season(s: String) -> void:
 	var g := get_node_or_null("Grass")
 	if g:
 		g.visible = s != "winter"
+	if rynek:
+		rynek.season(s)
+
+
+var rynek: Node3D
+## Rebuilt in the summer and autumn of 2026: today and later (scripts/rynek.gd)
+func new_rynek() -> bool:
+	return map == "centre" and (year == 0 or year >= 2026)
 
 
 func _huts() -> void:
@@ -979,7 +1040,7 @@ func _flag(at: Vector3, tall: float) -> void:
 
 ## The Column of Our Lady on the Rynek (1725-27): steps, a carved base, a twisting cloud column, the gilded figure
 func _column(at: Vector3) -> void:
-	var stone := _paintbox(Color(0.62, 0.55, 0.45), 0.9)
+	var stone := _paintbox(Color(0.74, 0.655, 0.52), 0.95)
 	var gold := _paintbox(Color(0.86, 0.64, 0.25), 0.35, 0.85)
 	var add := func(m: Mesh, y: float, mat: Material, x := 0.0, z := 0.0, turn := 0.0) -> void:
 		var mi := MeshInstance3D.new()
@@ -990,51 +1051,58 @@ func _column(at: Vector3) -> void:
 		add_child(mi)
 	for i in 3:
 		var b := CylinderMesh.new()
-		b.radial_segments = 8
-		b.top_radius = 4.6 - i * 0.6
-		b.bottom_radius = b.top_radius
-		b.height = 0.26
-		add.call(b, 0.1 + i * 0.24, stone, 0.0, 0.0, PI / 8)
-	for s in [[3.0, 1.5, 1.35], [2.5, 0.35, 2.25], [2.1, 1.7, 3.2], [2.6, 0.3, 4.2]]:
-		var bx := BoxMesh.new()
-		bx.size = Vector3(s[0], s[1], s[0])
-		add.call(bx, s[2], stone, 0.0, 0.0, PI / 4)
+		b.radial_segments = 6
+		b.top_radius = 4.3 - i * 0.62
+		b.bottom_radius = b.top_radius + 0.05
+		b.height = 0.28
+		add.call(b, 0.1 + i * 0.26, stone, 0.0, 0.0, PI / 6)
+	for q: Array in [[1.75, 1.55, 1.5, 1.4], [1.95, 1.75, 0.26, 2.2], [1.25, 1.62, 1.9, 3.2], [1.80, 1.45, 0.34, 4.3], [0.95, 1.2, 0.7, 4.8]]:      # the base: it swells and draws in, like the real one
+		var bx := CylinderMesh.new()
+		bx.radial_segments = 6
+		bx.top_radius = q[0]
+		bx.bottom_radius = q[1]
+		bx.height = q[2]
+		add.call(bx, q[3], stone, 0.0, 0.0, PI / 6)
 	for k in 3:                                   # three saints round the base
 		var a := k * TAU / 3.0 + 0.5
-		_figure(at + Vector3(cos(a) * 2.1, 2.1, sin(a) * 2.1), 1.9, stone, -a + PI / 2)
-	for i in 34:                                  # clouds winding up the column
-		var f := i / 33.0
-		var a := f * TAU * 3.4
-		var sp := SphereMesh.new()
-		sp.radius = lerpf(0.62, 0.42, f) * (0.85 + 0.3 * float((i * 7) % 5) / 5.0)
-		sp.height = sp.radius * 1.7
-		sp.radial_segments = 12
-		sp.rings = 6
-		add.call(sp, 4.7 + f * 6.6, stone, cos(a) * 0.42, sin(a) * 0.42)
+		_figure(at + Vector3(cos(a) * 1.75, 2.35, sin(a) * 1.75), 2.2, stone, -a + PI / 2)
+	var puff := SphereMesh.new()                  # clouds winding up the column, thick and lumpy, with little angels' heads looking out of them
+	puff.radius = 1.0
+	puff.height = 1.7
+	puff.radial_segments = 14
+	puff.rings = 7
+	puff.material = stone
+	var lumps: Array[Transform3D] = []
+	for i in 96:
+		var f := i / 95.0
+		var a := f * TAU * 9.0 + 0.7 * float((i * 5) % 3)
+		var s := lerpf(0.60, 0.40, f) * (0.62 + 0.5 * float((i * 7) % 5) / 5.0)
+		var out := lerpf(0.62, 0.40, f) * (0.9 + 0.30 * sin(f * TAU * 4.0))
+		lumps.append(Transform3D(Basis(Vector3.UP, a).scaled(Vector3(s, s * 0.9, s)), at + Vector3(cos(a) * out, 5.1 + f * 6.6, sin(a) * out)))
+		if i % 8 == 3:
+			lumps.append(Transform3D(Basis().scaled(Vector3.ONE * 0.17), at + Vector3(cos(a) * (out + s * 0.92), 5.2 + f * 6.6, sin(a) * (out + s * 0.92))))
+	_many(puff, lumps, 200.0, 900.0)
 	var core := CylinderMesh.new()
 	core.top_radius = 0.42
-	core.bottom_radius = 0.62
-	core.height = 7.0
-	add.call(core, 7.9, stone)
-	var ball := SphereMesh.new()
-	ball.radius = 0.62
-	ball.height = 1.24
-	add.call(ball, 11.75, gold)
-	_figure(at + Vector3(0, 12.2, 0), 2.5, stone, 0.0)
+	core.bottom_radius = 0.72
+	core.height = 7.4
+	add.call(core, 8.6, stone)
+	_figure(at + Vector3(0, 11.9, 0), 3.3, stone, 0.0)
+	_figure(at + Vector3(0.50, 13.3, -0.20), 1.15, stone, 0.6)          # the child on her arm
 	var halo := TorusMesh.new()
-	halo.inner_radius = 0.42
-	halo.outer_radius = 0.5
+	halo.inner_radius = 0.46
+	halo.outer_radius = 0.56
 	var hi := MeshInstance3D.new()
 	hi.mesh = halo
 	hi.material_override = gold
-	hi.position = at + Vector3(0, 14.75, 0)
+	hi.position = at + Vector3(0, 15.0, 0)
 	hi.rotation.x = PI / 2
 	add_child(hi)
 	var st := SurfaceTool.new()                   # the iron fence
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 8:
-		var a := Vector3(cos(i * TAU / 8 + PI / 8), 0, sin(i * TAU / 8 + PI / 8)) * 5.2
-		var b := Vector3(cos((i + 1) * TAU / 8 + PI / 8), 0, sin((i + 1) * TAU / 8 + PI / 8)) * 5.2
+	for i in 6:                                   # (six-sided, seen from above)
+		var a := Vector3(cos(i * TAU / 6), 0, sin(i * TAU / 6)) * 5.0
+		var b := Vector3(cos((i + 1) * TAU / 6), 0, sin((i + 1) * TAU / 6)) * 5.0
 		for h in [0.18, 0.98]:
 			_bar(st, a + Vector3.UP * h, b + Vector3.UP * h, 0.022)
 		for j in 22:
@@ -1049,7 +1117,7 @@ func _column(at: Vector3) -> void:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
-	cyl.radius = 5.2
+	cyl.radius = 4.9
 	cyl.height = 3.0
 	cs.shape = cyl
 	body.add_child(cs)
@@ -1206,7 +1274,7 @@ func _shots(folder: String) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	var only: PackedStringArray = Settings.args.get("only", "").split(",", false)
 	var list := [
-		["rynek", 8, 44, 1.7, -28, 5], ["rynek_n", -4, 40, 1.7, 2, 6], ["james", -14, 12, 1.7, 62, 9], ["east", -16, 34, 1.7, 95, 6], ["dluga", -14, 40, 1.7, -76, 8], ["gate", -8, -4, 1.7, -78, 5],
+		["rynek", 8, 44, 1.7, -28, 5], ["sq_top", 6, 78, 52.0, -8, -38], ["sq_seat", -1.5, 25.5, 1.7, -12, -5], ["sq_new", 14, 36, 1.8, -42, 6], ["sq_col", 5.5, -5, 1.7, -150, 24], ["rynek_n", -4, 40, 1.7, 2, 6], ["james", -14, 12, 1.7, 62, 9], ["east", -16, 34, 1.7, 95, 6], ["dluga", -14, 40, 1.7, -76, 8], ["gate", -8, -4, 1.7, -78, 5],
 		["farny", 10, 128, 1.7, 65, 12], ["bridge", 196, -262, 2.6, -22, 0], ["castle", 48, -392, 1.7, 8, 7], ["castle_e", 40, -432, 1.7, 98, 6], ["castle_gate", 118, -417, 1.7, -88, 5],
 		["station", 372, 262, 1.7, 40, 5], ["square", 404, 186, 1.7, -70, 8], ["halinka", 0, 0, 1.6, 0, 0], ["tower", 38, 328, 1.7, -58, 12], ["sundial", -44, 45, 1.7, 8, 24], ["museum", -207, -122, 1.7, -32, 22], ["strzecha", -690, -470, 1.7, 65, 9], ["court", -34, 326, 1.7, -63, 14], ["post", 398, 116, 1.7, 158, 9], ["jail", -340, 1052, 1.7, -138, 9], ["water_tower", -48, 1176, 1.7, 116, 17], ["cars", 0, 0, 1.7, 0, 0], ["stop", 0, 0, 1.7, 0, 0], ["zebra", 0, 0, 1.7, 0, 0], ["corner", 0, 0, 1.7, 0, 0],
 		["dluga2", -196, -4, 1.7, -45, 6], ["dluga3", -128, 30, 1.7, -68, 6], ["roth2", 0, 0, 1.7, 0, 0], ["shell", 0, 0, 1.7, 0, 0], ["bema2", -150, 700, 1.7, -30, 8], ["roth", -196, 748, 2.4, -140, 1], ["bema", -38, 622, 1.7, -140, 8], ["above", -150, 420, 170.0, 12, -26], ["river", 40, -330, 26.0, 190, -10],
@@ -1214,6 +1282,10 @@ func _shots(folder: String) -> void:
 		["w_bridge", 204, -356, 1.8, 186, 1], ["w_gate", 72, -412, 1.7, 86, 3], ["w_gate_out", 128, -416, 1.7, -92, 2], ["w_yard", 34, -392, 1.7, 62, 4], ["w_station_air", 560, 120, 45.0, -125, -26], ["w_gardens", -566, 446, 1.7, -108, 1], ["w_gardens_air", -520, 400, 30.0, -115, -22], ["w_handcart", 105, -410, 1.7, 230, 2], ["w_camp", 300, -540, 2.0, 0, 3], ["w_camp_air", 360, -500, 35.0, -50, -28], ["w_hero", 119, -413, 1.7, -105, 4], ["w_allies", 38, -398, 1.7, 75, 3],
 		["bank", 150, -300, 3.0, -80, -3], ["roofs", -190, 130, 38.0, 55, -13], ["castle_air", 150, -560, 60.0, 215, -28],
 		["people", -4, 36, 1.7, 170, 2], ["people2", 60, 160, 1.7, 30, 2], ["m_menu", 236, -300, 46.0, -118, -14], ["m_town", -150, 190, 34.0, 25, -12], ["m_rynek", -14, 44, 1.7, -8, 4], ["m_street", 22, -92, 1.7, 158, 4], ["m_long", -120, -66, 1.7, 70, 4], ["m_gate", 150, -424, 1.7, -82, 6], ["m_yard", 62, -398, 1.7, 60, 5], ["m_bridge", 176, -250, 1.7, 28, 1], ["m_air", -40, 330, 90.0, 12, -20], ["m_castle", 230, -340, 34.0, -62, -14], ["m_inside", 104, -421, 1.7, 80, 6],
+		["i_james_door", 24, -39, 1.7, 80, 6], ["i_james", 37, -37.2, 1.7, 98, 8], ["i_james2", 58, -34, 1.7, 98, 6], ["i_james3", 62, -33.5, 1.7, 278, 12], ["i_james4", 78, -31.5, 1.7, 98, 8],
+		["i_farny_door", 17, 102, 1.7, 102, 8], ["i_farny", 31, 104.5, 1.7, 101, 6], ["i_farny2", 62, 111, 1.7, 101, 6], ["i_farny3", 62, 111, 1.7, 281, 10],
+		["p_bar", -23, -3.4, 1.6, -100, -3], ["p_near", -27.2, -4.6, 1.6, -30, -3], ["i_shops", -14, 0, 1.7, -74, 5], ["i_shops2", -9, -36, 1.7, -60, 5], ["i_bakery", -33.9, 9.1, 1.6, -60, -4], ["i_milkbar", -30.2, -2.0, 1.6, -62, -4], ["i_pharmacy", -25.0, -20.7, 1.6, -90, -4], ["i_deli", -22.7, -29.2, 1.6, -90, -4], ["i_books", -36.0, 17.5, 1.6, -90, -4], ["i_army", -20.6, -37.5, 1.6, -60, -4],
+		["i_james_old", 37, -37.2, 1.7, 98, 6], ["i_james_old2", 62, -33.5, 1.7, 98, 4],
 		["friends", -6, 41.2, 1.6, 180, -4], ["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],
 		["arm4", -14, 34, 1.66, 12, -2, 4], ["arm5", -14, 34, 1.66, 12, -2, 5], ["arm6", -14, 34, 1.66, 12, -2, 6], ["arm7", -14, 34, 1.66, 12, -2, 7],
 	]

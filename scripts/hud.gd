@@ -85,6 +85,14 @@ func _pause_menu() -> void:
 		b.add_theme_font_size_override("font_size", 22)
 		b.pressed.connect(q[1])
 		box.add_child(b)
+	var tune := CheckBox.new()
+	tune.text = "Music"
+	tune.button_pressed = bool(Profile.data.get("music", true))
+	tune.add_theme_font_size_override("font_size", 20)
+	tune.toggled.connect(func(on: bool) -> void:
+		Profile.data["music"] = on
+		Profile.save())
+	box.add_child(tune)
 	if Net.is_host():
 		var l := Label.new()
 		l.text = "Friends on this Wi-Fi can see your town in their list." + ("  The code: " + Net.join_code if Net.join_code != "" else "")
@@ -115,6 +123,11 @@ func for_level() -> void:
 	_help.offset_top = -78
 
 
+## A line about something you've bought or read, on the free walk
+func tell(text: String) -> void:
+	_fact.text = Words.of(text)
+
+
 func gold(n: int) -> void:
 	_gold.text = Words.of("%d gold złoty" % n)
 
@@ -141,6 +154,8 @@ func _process(dt: float) -> void:
 		say = "F  get out     W S  faster, slower     A D  steer     Shift  floor it"
 	elif town.level == null and town.street_car() >= 0:
 		say = "F  get into the car"
+	elif town.rooms and town.rooms.hint() != "":
+		say = town.rooms.hint()
 	_with.text = say
 	var p: Vector3 = town.walker.global_position
 	var nm: String = town.street_at(p.x, p.z)

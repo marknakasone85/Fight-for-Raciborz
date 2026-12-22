@@ -29,12 +29,15 @@ You can also pick any phase from the list and start it straight away; nothing is
 | 8 | **1981**, Solidarity | the leaflets · the strike · the shields |
 | 8 | **1983**, Be not afraid | the wheels of the bus · the gate · the helicopter |
 | 9 | **2032**, the last Polish pocket | the camp · the machines · the counter-attack |
+| end | **From 1241 to today** | eight hundred years on one square (F at the last feast, or from the list) |
 | + | **The monster hunt**, **team fights**, and walking round the town | on the first screen too |
 
 ## If you only have twenty minutes
 - **1683, stage 3**: the winged hussars' charge, on horseback with the lance.
 - **1945, stage 2**: the real prison, at night, by stealth.
 - **1981, stage 3**: Christmas Eve. Nobody fires a shot.
+- **The ending**, the last line of the list: three minutes.
+- **Walk around on my own**: go into the milk bar on the Rynek and order pierogi; go into St James's and listen.
 
 ## What to tell me
 Anything at all, in any words: "1794, the second bit, too hard" is plenty. These help most:
@@ -42,14 +45,27 @@ Anything at all, in any words: "1794, the second bit, too hard" is plenty. These
 - **Too hard or too easy**, and which stage.
 - **Anything that looks wrong for Racibórz**: a building, a street, a view you know. Say which street.
 - **The Polish**: any line that sounds translated.
+- **The music and the sounds**: I can measure them but not hear them. Too loud, too much of it, the wrong mood: say where. (Music has its own tick on the first screen.)
 - **What you wanted to do and couldn't.**
 
 A picture helps: **Cmd+Shift+4** on a Mac, then drop it into the chat.
 
+## With friends on the Wi-Fi
+Everybody needs the **same version**. One presses *Open my town to friends on this Wi-Fi*, the others press *Join* in their list. If something won't connect:
+1. **A Mac asks about devices on your local network: press Allow**, on both. (Missed it? System Settings > Privacy & Security > Local Network.)
+2. Same Wi-Fi, not the guest one, and no VPN.
+3. If the connection drops, press **Join ...'s town again**: your gold and your things are still there.
+4. Still nothing: send me what the screen says, and the file `connection.log` from both computers (in the game's own folder: on a Mac, `~/Library/Application Support/Godot/app_userdata/The Fight for Racibórz/`).
+   It has times and what happened, and no addresses.
+
+I've tested it with two copies on one Mac, over a pretend bad Wi-Fi as well. Only two real computers can show the rest.
+
 ## Known gaps
-- Nobody has played phases 2 to 8 by hand yet: only the computer has won them.
-- People don't have voices, only subtitles.
+- The Rynek's new look (summer and autumn of 2026) is built from the town's own pictures and the papers. **I found no fountain on it**: the big thing in the middle is Our Lady's column. If there is one now, tell me where it stands.
+- The insides of the churches and shops are partly made up: tell me what's wrong.
+- Nobody has played phases 1 to 9 all the way through by hand yet: only the computer has won them.
+- People don't have voices, only subtitles. (There is music now, and the sounds of each age.)
 - The pre-war town is today's real buildings with townhouses where the concrete blocks stand; which house looked like what in 1920 is a guess.
 - The brewery is planned but not in.
-- Today's planters, lamps and benches are still on the Rynek in 1920 and 1945.
-- It needs Godot to run; there's no ready-made app to hand to somebody yet.
+- Today's lamps and benches are still on the Rynek in 1920 and 1945.
+- The ready-made apps (`tools/build_apps.sh`) aren't signed by Apple or Microsoft, so the first start needs a right-click, Open. The Windows and Linux ones haven't been tried on a real computer yet.

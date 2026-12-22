@@ -1,4 +1,5 @@
 extends Node3D
+const Pierogi := preload("res://scripts/pierogi.gd")
 const Shot := preload("res://scripts/shot.gd")
 ## What you're holding: Polish weapons through the ages. Mouse wheel or Q / E changes, left click uses.
 ## Every model is made here out of simple shapes. Forward is -Z, the grip is at 0,0,0.
@@ -69,6 +70,47 @@ func _ready() -> void:
 	take(int(Settings.args.get("arm", "0")))
 
 
+## Eating a giant pieróg: it comes up in your fist, three bites, gone (pierogi.gd)
+var _snack: Node3D
+var _snack_mesh: MeshInstance3D
+var _snack_t := -1.0
+var _bites := 0
+func bite() -> void:
+	if _snack_t >= 0.0:
+		return
+	if _snack == null:
+		_snack = Node3D.new()
+		town.walker.cam.add_child(_snack)                       # (not on the arms: they're put away at a feast)
+		_snack_mesh = MeshInstance3D.new()
+		_snack_mesh.rotation = Vector3(0.75, 0.25, 0.0)
+		_snack_mesh.scale = Vector3.ONE * 0.8
+		_snack_mesh.position = Vector3(-0.06, 0.09, -0.05)
+		_snack.add_child(_snack_mesh)
+		_glove(_snack, "fists")
+	_snack_t = 0.0
+	_bites = 0
+
+
+func _eating(dt: float) -> void:
+	if _snack_t < 0.0:
+		return
+	_snack_t += dt
+	var t := _snack_t
+	var up := smoothstep(0.0, 0.35, t) - smoothstep(2.75, 3.1, t)
+	var near := 0.0
+	for i in 3:
+		near = maxf(near, 1.0 - absf(t - 0.85 - i * 0.75) / 0.28)
+		if _bites == i and t > 0.85 + i * 0.75:
+			_bites += 1
+			Sfx.near("eat")
+	_snack_mesh.mesh = Pierogi.mesh(_bites)
+	_snack.visible = t < 3.1
+	_snack.position = Vector3(0.15, lerpf(-0.75, -0.27, up), -0.62) + Vector3(-0.09, 0.10, 0.20) * smoothstep(0.0, 1.0, near)
+	_hand.visible = t > 3.1
+	if t > 3.1:
+		_snack_t = -1.0
+
+
 ## The next one you own, going up or down the list
 func change(by: int) -> void:
 	if owned.is_empty():
@@ -105,6 +147,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _process(dt: float) -> void:
+	_eating(dt)
 	busy = maxf(0.0, busy - dt)
 	if firing and LIST[now]["kind"] == "auto":
 		use()

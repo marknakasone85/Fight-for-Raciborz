@@ -14,10 +14,61 @@ var _flat: Array[AudioStreamPlayer] = []
 var _loops := {}
 var _mutex := Mutex.new()
 var _jobs: Array[int] = []
+var tunes: Node                    # the music: scripts/audio/tunes.gd
+var _hums := {}                    # loop -> [player, how loud it should be, 0..1]
+var _room: AudioEffectReverb
 
 
 func _ready() -> void:
-	on = DisplayServer.get_name() != "headless" and not Settings.has_arg("shots") and not Settings.has_arg("test")
+	on = (DisplayServer.get_name() != "headless" and not Settings.has_arg("shots") and not Settings.has_arg("test")) or Settings.has_arg("sound")          # (--sound: tests/sound.gd)
+	for nm: String in ["World", "Music"]:                 # the town, with whatever room you're in round it; and the music
+		var i := AudioServer.bus_count
+		AudioServer.add_bus(i)
+		AudioServer.set_bus_name(i, nm)
+		AudioServer.set_bus_send(i, "Master")
+		var r := AudioEffectReverb.new()
+		r.room_size = 0.85 if nm == "World" else 0.6
+		r.damping = 0.45
+		r.spread = 1.0
+		r.wet = 0.0 if nm == "World" else 0.16
+		r.dry = 1.0
+		AudioServer.add_bus_effect(i, r)
+		if nm == "World":
+			_room = r
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), -7.0)
+	if on:
+		Synth.init_noise()
+		tunes = preload("res://scripts/audio/tunes.gd").new()
+		add_child(tunes)
+
+
+## Under a high roof (a church, 1), or a low one (a shop, 0.35), or neither (0)
+func room(k: float) -> void:
+	if _room and absf(_room.wet - k * 0.42) > 0.01:
+		create_tween().tween_property(_room, "wet", k * 0.42, 0.5)
+
+
+## A loop that's always there, louder or softer: water, crickets, people talking. k: 0 to 1
+func hum(nm: String, k: float) -> void:
+	if not _asked or _get_one(nm) == null or (k <= 0.01 and not _hums.has(nm)):
+		return
+	if not _hums.has(nm):
+		var p := AudioStreamPlayer.new()
+		p.bus = "World"
+		p.stream = _get_one(nm)
+		p.volume_db = -60.0
+		add_child(p)
+		_hums[nm] = [p, 0.0]
+	_hums[nm][1] = k
+
+
+func _process(dt: float) -> void:
+	for nm: String in _hums:
+		var p: AudioStreamPlayer = _hums[nm][0]
+		var k: float = _hums[nm][1]
+		p.volume_db = move_toward(p.volume_db, float(Sounds.LIST[nm][1]) + linear_to_db(k) if k > 0.01 else -60.0, 22.0 * dt)
+		if p.playing != (p.volume_db > -55.0):
+			p.playing = p.volume_db > -55.0
 
 
 func prepare() -> void:
@@ -29,6 +80,7 @@ func prepare() -> void:
 		var p := AudioStreamPlayer3D.new()
 		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		p.attenuation_filter_cutoff_hz = 4500.0
+		p.bus = "World"
 		add_child(p)
 		_voices.append(p)
 	for i in 8:
@@ -48,6 +100,7 @@ func _make(nm: String, v: int) -> void:
 
 
 func _exit_tree() -> void:
+	preload("res://scripts/audio/music.gd").stop = true
 	for j in _jobs:
 		WorkerThreadPool.wait_for_task_completion(j)
 
@@ -136,10 +189,14 @@ func burn(n: Node3D, nm := "fire", far := 26.0, db := -11.0) -> void:
 	p.unit_size = 2.5 * far / 26.0
 	p.max_distance = far
 	p.volume_db = db
+	p.bus = "World"
 	n.add_child(p)
 	p.play(randf() * 3.0)
 
 
 func quiet() -> void:
+	for nm: String in _hums:
+		_hums[nm][1] = 0.0
+	room(0.0)
 	for nm: String in _loops:
 		loop(nm, false)

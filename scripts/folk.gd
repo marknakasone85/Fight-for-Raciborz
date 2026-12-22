@@ -3,6 +3,7 @@ extends Node3D
 ## for each kind (shared by everyone of that kind), moved by hand: walking, riding, striking, falling, cheering.
 
 const Arms := preload("res://scripts/arms.gd")
+const Pierogi := preload("res://scripts/pierogi.gd")
 const Look := preload("res://scripts/battle/look.gd")
 const SKIN := Color(0.78, 0.58, 0.46)
 const TAN := Color(0.70, 0.50, 0.36)
@@ -165,6 +166,17 @@ func hold(id: String) -> void:
 	if id == "bow":
 		_held.position = Vector3(0.10, 0.02, 0.38)
 	_hand.add_child(_held)
+
+
+## A giant pieróg in both hands, and eating it (pierogi.gd)
+var _snack: MeshInstance3D
+func snack() -> void:
+	if _snack == null:
+		_snack = MeshInstance3D.new()
+		_snack.mesh = Pierogi.mesh(0)
+		_snack.visibility_range_end = 120.0
+		_body.add_child(_snack)
+	state = "eat"
 
 
 func shield(eagle: bool) -> void:
@@ -860,6 +872,26 @@ func _process(dt: float) -> void:
 		right = Vector3(2.7 + sin(_t * 9.0) * 0.25, 0, 0.25)
 		left = Vector3(2.5 + sin(_t * 9.0 + 1.5) * 0.3, 0, -0.3)
 		_body.position.y = absf(sin(_t * 5.0)) * 0.10
+	elif state == "eat" and _snack != null:                   # up to the mouth, a bite, chew; when it's gone there's always another
+		var c := _t * 0.42 + float(_n % 13) * 0.31
+		var turn := int(c)
+		var part := c - turn
+		var show_off := turn % 5 == 4                          # now and then one goes up in the air: na zdrowie!
+		var up := smoothstep(0.05, 0.30, part) - smoothstep(0.55, 0.80, part)
+		_snack.mesh = Pierogi.mesh(clampi(turn % 5 - (1 if part < 0.42 else 0), 0, 3) if not show_off else 0)
+		if show_off:
+			right = Vector3(lerpf(1.35, 2.75, up), 0.0, -0.12)
+			left = Vector3(lerpf(1.35, 2.75, up), 0.0, 0.12)
+			_snack.position = Vector3(0, lerpf(1.27, 2.02, up), lerpf(-0.62, -0.30, up))
+			_snack.rotation = Vector3(lerpf(0.35, 1.2, up), 0, 0)
+			_body.position.y = absf(sin(_t * 5.0)) * 0.06 * up
+			_head.rotation = Vector3(0.35 * up, 0, 0)
+		else:
+			right = Vector3(lerpf(1.35, 1.80, up), 0.0, -0.12)
+			left = Vector3(lerpf(1.35, 1.80, up), 0.0, 0.12)
+			_snack.position = Vector3(0.05 * up, lerpf(1.27, 1.55, up), lerpf(-0.62, -0.42, up))
+			_snack.rotation = Vector3(lerpf(0.35, 0.10, up), 0, 0)
+			_head.rotation = Vector3(-0.10 * up + (sin(_t * 11.0) * 0.045 if part > 0.7 or part < 0.05 else 0.0), sin(_t * 0.6) * 0.2 * (1.0 - up), 0)
 	elif state == "talk":
 		right = Vector3(0.75 + sin(_t * 2.6) * 0.25, 0, 0.2)
 		_head.rotation = Vector3(aim, sin(_t * 0.8) * 0.12, 0)

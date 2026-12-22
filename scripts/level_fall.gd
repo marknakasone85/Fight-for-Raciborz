@@ -777,14 +777,18 @@ func _feast() -> void:
 	town.walker.arms.visible = false
 
 
+func _crowd_at() -> Vector2:
+	return Vector2(60, -405)
+
+
 func cheer() -> void:
 	if not view["party"]:
 		return
 	for id: int in fighters:
 		var f: Fighter = fighters[id]
 		if is_instance_valid(f) and f.d["side"] == 0 and f.speed_now < 0.4:
-			f.folk.state = "cheer"
 			f.folk.hold("")
+			_enjoy(f.folk, id)
 	if randf() < 0.35:
 		sound("cheer", Vector3(60, 11, -405))
 

@@ -38,6 +38,8 @@ func _ready() -> void:
 	var places := {"the west gate": Vector2(-262, -133), "the south gate": Vector2(-51, 310), "the east gate": Vector2(207, -21), "the river gate": Vector2(85, -197), "the bridge": Vector2(195, -308), "the castle gate": Vector2(125, -419),
 		"the castle yard": Vector2(62, -404), "the well": lv.WELL + Vector2(3, 0), "the bell": lv.BELL + Vector2(0, 2)}
 	for k: String in lv.SHOPS:
+		if k.begins_with("in_"):
+			continue
 		places[lv.SHOPS[k]["name"]] = lv.SHOPS[k]["at"]
 	for k: String in places:
 		var p := Vector3(places[k].x, 0, places[k].y)

@@ -42,7 +42,7 @@ var _ask: PacketPeerUDP    # a friend looking for games: sends a word every 2 s,
 var _ask_t := 0.0
 var _let_in := false       # a friend: the host has said yes
 var _log: FileAccess       # the connection log (see note())
-var _heard := {}           # who -> [last heard (ms), how many since the last report, warned about the silence]
+var _heard := {}           # who -> [last heard (ms), how many since the last report, warned about the silence, counting since (ms)]
 var _report_ms := 0
 var _addr: RegEx
 var _frame_ms := 0
@@ -147,10 +147,10 @@ func _say_bye() -> void:
 ## game.gd says when something arrives: who = 1 for the host (a friend's computer), or the friend (the host's).
 func heard(who: int) -> void:
 	var now := Time.get_ticks_msec()
-	var h: Array = _heard.get(who, [now, 0, false])
+	var h: Array = _heard.get(who, [now, 0, false, now])
 	if h[2]:
 		note("Heard from %s again after %.1f s of nothing." % [_who(who), (now - int(h[0])) / 1000.0])
-	_heard[who] = [now, int(h[1]) + 1, false]
+	_heard[who] = [now, int(h[1]) + 1, false, h[3]]
 
 
 func _who(id: int) -> String:
@@ -182,15 +182,16 @@ func _watch_link() -> void:
 			_heard[who][2] = true
 			note("Nothing from %s for 1.5 s..." % _who(who))
 	if now - _report_ms >= 30000:
-		var secs := (now - _report_ms) / 1000.0
 		_report_ms = now
 		var p := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 		for who: int in _heard:
 			var ep := p.get_peer(who) if p else null
-			if ep:
+			var secs := (now - int(_heard[who][3])) / 1000.0          # (somebody who joined 10 s ago is measured over 10 s)
+			_heard[who][3] = now
+			if ep and secs > 5.0:
 				# (the host sends 15 a second, a friend 20)
 				var got := clampi(roundi(int(_heard[who][1]) / (secs * (15.0 if who == 1 else 20.0)) * 100.0), 0, 100)
-				note("Link to %s: %d ms there and back, %d%% of the last 30 s arrived." % [_who(who), int(ep.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)), got])
+				note("Link to %s: %d ms there and back, %d%% of what they sent arrived." % [_who(who), int(ep.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)), got])
 			_heard[who][1] = 0
 
 
@@ -534,8 +535,8 @@ static func _clean_cfg(c: Dictionary) -> Dictionary:
 	var d := str(c.get("difficulty", "normal"))
 	# "run": a new number for every game started, so a message meant for the last one isn't taken for this one
 	return {"difficulty": d if GD.DIFFICULTY.has(d) else "normal", "seed": int(c.get("seed", 1)), "load": c.get("load", false) == true, "run": int(c.get("run", 0)),
-		"year": int(c.get("year", 0)) if int(c.get("year", 0)) in [1241, 1648, 1683, 1794, 1803, 1920, 1921, 1943, 1945, 1981, 1983, 2027, 2032] else 0, "stage": clampi(int(c.get("stage", 1)), 1, 4),
-		"level": str(c.get("level", "")) if str(c.get("level", "")) in ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "haiti", "1920", "1921", "1943", "1945", "1981", "1983", "pocket", "hunt", "teams"] else "",
+		"year": int(c.get("year", 0)) if int(c.get("year", 0)) in [1241, 1648, 1683, 1794, 1803, 1920, 1921, 1943, 1945, 1981, 1983, 2027, 2032] else 0, "stage": clampi(int(c.get("stage", 1)), 1, 8 if str(c.get("level", "")) == "ages" else 4),
+		"level": str(c.get("level", "")) if str(c.get("level", "")) in ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "haiti", "1920", "1921", "1943", "1945", "1981", "1983", "pocket", "hunt", "teams", "ages"] else "",
 		"map": "east" if str(c.get("map", "")) == "east" else "centre"}          # (the levels: town.gd LEVELS)
 
 

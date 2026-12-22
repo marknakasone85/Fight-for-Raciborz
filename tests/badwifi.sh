@@ -1,0 +1,61 @@
+#!/bin/zsh
+# Everything that goes wrong on real home Wi-Fi (about 75 s, no windows). Add a case for every new Wi-Fi bug. Must say ALL GOOD.
+#   lost and late messages (tests/badwifi.py sits between the two), the Wi-Fi dying for seven seconds, the host leaving, a friend's computer dying and coming back,
+#   a host that opens late, a game that's heard but can't be reached, finding a game when the router eats the shouts, and pressing the menu's own buttons.
+# Two copies on one computer can't show what macOS does to an app on a real network: tools/check_lan.sh, and two real computers.
+cd "$(dirname "$0")/.."
+OUT="${TMPDIR:-/tmp}/raciborz-tests"; mkdir -p "$OUT"; rm -f "$OUT"/x_*.log(N)
+B=$((29000 + (RANDOM % 40) * 40))
+G=(godot --headless --max-fps 60 --path . -- --probe --no-note)
+go() { local log=$1 secs=$2; shift 2; perl -e 'alarm shift; exec @ARGV' $secs $G "$@" >> "$OUT/x_$log.log" 2>&1; }
+# name, port, host's flags, friend's flags, [loss% jitter_ms stall_at stall_s]
+pair() {
+  local n=$1 p=$2 fp=$2 x=(${=5})
+  if (( $#x )); then fp=$((p + 1500)); python3 tests/badwifi.py $fp $p $x[1] $x[2] ${x[3]:-0} ${x[4]:-0} 85 > "$OUT/x_$n.link.log" 2>&1 & fi
+  go $n.host 85 --host --port=$p --profile=t_x${n}h --name=Boss ${=3} & local h=$!
+  sleep 3
+  go $n.friend 80 --join=127.0.0.1 --port=$fp --profile=t_x${n}f --name=Pal ${=4}
+  wait $h
+}
+ghost() { local p=$1
+  go ghost.host 85 --host --port=$p --profile=t_xgh --name=Boss --test=linkhost --case=ghost & local h=$!
+  sleep 3
+  go ghost.dead 40 --join=127.0.0.1 --port=$p --keep-rejoin --profile=t_xgf --name=Pal --test=linkfriend --case=ghost
+  go ghost.friend 40 --find=again --port=$p --keep-rejoin --profile=t_xgf --name=Pal --test=linkfriend --case=ghost
+  wait $h
+}
+find_() { local n=$1 p=$2          # found in the list, joined with its own button
+  go $n.host 22 --host --port=$p --disc-port=$((p+2000)) --profile=t_x${n}h --name=Boss ${=3} & 
+  sleep 3; go $n.friend 17 --find --disc-port=$((p+2000)) --profile=t_x${n}f --name=Pal ${=4}; wait
+}
+late() { go late.friend 30 --join=127.0.0.1 --port=$1 --profile=t_xlf --name=Pal & sleep 10; go late.host 18 --host --port=$1 --profile=t_xlh --name=Boss; wait; }
+
+(pair play $B "--level=1241 --stage=1 --god --test=host41" "--test=friend41" "6 90") &
+(pair story $((B+2)) "--level=1794 --stage=1 --god --test=hoststory" "--test=friendstory" "6 90") &
+(pair stall $((B+4)) "--level=1920 --stage=1 --test=linkhost --case=stall" "--test=linkfriend --case=stall" "0 0 9 7") &
+(pair bye $((B+6)) "--test=linkhost --case=bye" "--test=linkfriend --case=bye") &
+wait
+(pair ages $((B+8)) "--level=ages --stage=4 --quick --test=linkhost --case=ages" "--quick --test=linkfriend --case=ages" "3 40") &
+(pair treat $((B+10)) "--test=linkhost --case=treat" "--test=linkfriend --case=treat" "6 90") &
+(ghost $((B+12))) &
+(find_ find $((B+14))) & (find_ ask $((B+18)) --no-bcast) & (find_ deaf $((B+22)) "" --no-ask) &
+(late $((B+26))) &
+wait
+bad=0
+say() { printf '%-74s %s\n' "$1" "$2"; [[ "$2" == ok ]] || bad=1; }
+fine() { for w in host friend; do grep -qE "^RESULT .*: 0 BAD" "$OUT/x_$1.$w.log" || { echo "FAILED ($w)"; return; }; done; grep -qE "SCRIPT ERROR|Parse Error" "$OUT"/x_$1.*.log && echo "FAILED (errors)" || echo ok; }
+in2() { grep -q "The host let me in\|Joining" "$OUT/x_$1.friend.log" && grep -q "TOWN ready" "$OUT/x_$1.friend.log" && ! grep -q "SCRIPT ERROR" "$OUT"/x_$1.*.log && echo ok || echo FAILED; }
+say "1241 with a friend, 6% lost and up to 90 ms late" "$(fine play)"
+say "1794, and on to the next phase together, on the same bad Wi-Fi" "$(fine story)"
+say "the Wi-Fi dies for 7 s in a level: the screen says so, nobody is thrown out" "$(fine stall)"
+say "the host leaves: the friend is told at once, and why" "$(fine bye)"
+say "the ending, together" "$(fine ages)"
+say "a friend buys pierogi: the host takes the gold, once" "$(fine treat)"
+say "a friend's computer dies; one press on Join again and it's all there" "$(fine ghost)"
+say "found in the list, joined with its own button" "$(in2 find)"
+say "  ... and found by asking, when the router eats the shouts" "$(in2 ask)"
+say "a game that's heard but can't be reached: the list says so" "$(grep -q "can hear Boss.s town but can.t reach it" "$OUT/x_deaf.friend.log" && echo ok || echo FAILED)"
+say "the host opens 10 s late: joining keeps trying, and gets in" "$(grep -q 'Connected on try [2-9]' "$OUT/x_late.friend.log" && in2 late || echo FAILED)"
+grep -h "^BAD\|SCRIPT ERROR" "$OUT"/x_*.log | sort | uniq -c | head -20
+grep -h "^LINK" "$OUT"/x_*.link.log
+[[ $bad == 0 ]] && echo "ALL GOOD" || { echo "SOMETHING IS WRONG"; exit 1; }
