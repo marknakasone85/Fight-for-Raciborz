@@ -1,5 +1,9 @@
 # The Fight for Racibórz
 
+## ⬇️ [Download the latest version (Pobierz najnowszą wersję)](https://github.com/marknakasone85/Fight-for-Raciborz/releases/latest)
+
+**[Mac](https://github.com/marknakasone85/Fight-for-Raciborz/releases/latest/download/Fight-for-Raciborz-macOS.zip)** · **[Windows](https://github.com/marknakasone85/Fight-for-Raciborz/releases/latest/download/Fight-for-Raciborz-Windows.zip)** · **[Linux](https://github.com/marknakasone85/Fight-for-Raciborz/releases/latest/download/Fight-for-Raciborz-Linux.zip)** · [what's new, and how to open it the first time](https://github.com/marknakasone85/Fight-for-Raciborz/releases/latest)
+
 A first-person game about one real Polish town that wouldn't give in: **Racibórz**, on the Oder, from the Mongols in 1241 to a war that
 hasn't happened yet. You walk its real streets and fight with the weapons of each age, many of them made in Poland: the hussar's lance, the
 war scythe, the Vis, the Błyskawica, the Grot.
