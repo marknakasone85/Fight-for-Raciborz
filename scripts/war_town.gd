@@ -30,16 +30,9 @@ func build() -> void:
 	_rear_guard()
 	_finish()
 	_castle_gate()
-	var amb := _shell(Color(0.92, 0.92, 0.90))                 # the ambulance on ul. Bosacka, and the engineers' truck by the bridge
-	amb.scale = Vector3(1.15, 1.5, 1.25)
-	amb.position = ground(AMBULANCE.x, AMBULANCE.y) + Vector3.UP * 1.1
-	amb.rotation.y = 1.9
-	add_child(amb)
-	var truck := _shell(OLIVE)
-	truck.scale = Vector3(1.35, 1.7, 1.6)
-	truck.position = ground(TRUCK.x, TRUCK.y) + Vector3.UP * 1.25
-	truck.rotation.y = 0.2
-	add_child(truck)
+	var Art := preload("res://scripts/spotart.gd")
+	Art.stand(self, town, "ambulance", AMBULANCE, 1.9)          # the ambulance on ul. Bosacka, and the engineers' truck by the bridge
+	Art.stand(self, town, "truck", TRUCK, 0.2)
 	blocks.append([AMBULANCE.x, AMBULANCE.y, 2.4])
 	blocks.append([TRUCK.x, TRUCK.y, 2.8])
 	_bridge_charges()
@@ -256,13 +249,22 @@ func camp(o: Vector2, w: float, d: float) -> Array:
 	var leaves: Array = []
 	for s2: float in [-1.0, 1.0]:
 		var leaf := Node3D.new()
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(2.8, 2.4, 0.08)
-		bm.material = town._paintbox(Color(0.30, 0.30, 0.29), 0.6, 0.4)
-		mi.mesh = bm
-		mi.position = Vector3(-s2 * 1.4, 1.2, 0)
-		leaf.add_child(mi)
+		var iron := Color(0.24, 0.25, 0.25)                       # a frame of steel tube with bars and wire in it
+		for y: float in [0.12, 1.25, 2.4]:
+			beam(Vector3(-s2 * 0.05, y, 0), Vector3(-s2 * 2.82, y, 0), 0.045, iron)
+		for i in 12:
+			beam(Vector3(-s2 * (0.05 + i * 0.252), 0.12, 0), Vector3(-s2 * (0.05 + i * 0.252), 2.4, 0), 0.045 if i in [0, 11] else 0.016, iron)
+		for i in 6:
+			beam(Vector3(-s2 * 0.05, 0.12 + i * 0.38, 0), Vector3(-s2 * 2.8, 0.5 + i * 0.38, 0), 0.010, iron.lightened(0.3))
+		if s2 > 0.0:                                              # the notice, and the chain that holds the two together
+			box(Vector3(-1.4, 1.35, 0.06), Vector3.RIGHT, Vector3.BACK, Vector3(1.1, 0.55, 0.03), Color(0.86, 0.74, 0.12))
+			for i in 3:
+				box(Vector3(-1.4, 1.46 + i * 0.13, 0.08), Vector3.RIGHT, Vector3.BACK, Vector3(0.8 - 0.15 * i, 0.05, 0.01), Color(0.08, 0.08, 0.08))
+			for i in 9:
+				box(Vector3(-2.62 - i * 0.06, 1.05 - 0.10 * sin(PI * i / 8.0), 0.08), Vector3.RIGHT, Vector3.BACK, Vector3(0.075, 0.045, 0.045), Color(0.66, 0.65, 0.60))
+			box(Vector3(-2.86, 0.80, 0.09), Vector3.RIGHT, Vector3.BACK, Vector3(0.13, 0.15, 0.06), Color(0.72, 0.55, 0.22))
+		var made := _finish(false)
+		made.reparent(leaf, false)
 		leaf.position = ground(o.x + s2 * 2.9, o.y + d * 0.5)
 		add_child(leaf)
 		leaves.append(leaf)

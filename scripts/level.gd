@@ -93,6 +93,7 @@ var _calm := 0.0
 var _helped := 0                  # the host: how often everybody was down and somebody pulled them up, in this stage
 var _keepers := {}
 const Sign := preload("res://scripts/shopsign.gd")
+const Spotart := preload("res://scripts/spotart.gd")
 var _signs := {}
 var _shown_shops := false
 var _said := ""
@@ -2161,6 +2162,8 @@ func _seen(was: Dictionary) -> void:
 		_sweep()
 	if view.get("found", []) != was.get("found", []):
 		_show_finds()
+	if view.get("spots", []) != was.get("spots", []) or view["stage"] != was["stage"] or int(view.get("tries", 0)) != int(was.get("tries", 0)):          # what there is to do, to be seen
+		Spotart.show_all(self, view.get("spots", []), view["stage"] != was["stage"] or int(view.get("tries", 0)) != int(was.get("tries", 0)))
 	if town.high and view.get("nests", []) != was.get("nests", []):
 		town.high.nests(view.get("nests", []))
 	if int(view["stage"]) > int(was["stage"]) and int(was["stage"]) > 0:

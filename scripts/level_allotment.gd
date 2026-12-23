@@ -31,6 +31,8 @@ var _patrol_i := 0
 var _uncle := Vector2.ZERO                         # Uncle's hut
 var _door := Vector2.ZERO
 var _bed := Vector2.ZERO
+var _bed_art: Node3D
+var _stove_art: Node3D
 var _huts: Array[Vector2] = []                     # the huts of these gardens
 var _work := {}                                    # the host: who's digging, and for how long
 var _hospital: OmniLight3D
@@ -121,6 +123,8 @@ func _level_ready() -> void:
 	_door = Vector2(d.x, d.z)
 	var b := paths.place(paths.nearest(Vector3(_uncle.x, 0, _uncle.y + 6.0)))
 	_bed = Vector2(b.x, b.z)
+	_bed_art = Spotart.stand(self, town, "bed", _bed + Vector2(0, 1.6), 0.3)          # what you dig, and what you cook on
+	_stove_art = Spotart.stand(self, town, "stove", _door + Vector2(1.6, 1.4), 1.2)
 
 
 func _late(_id: int, mine: Dictionary) -> void:
@@ -239,6 +243,10 @@ func _use(who: int, what: String) -> void:
 
 # ------------------------------------------------------------------ what everybody sees change
 func _view_changed(was: Dictionary) -> void:
+	if int(view.get("bed", 0)) == 1 and _bed_art and not _bed_art._done:
+		_bed_art.finish()
+	if int(view.get("cooked", 0)) == 1 and _stove_art and not _stove_art._done:
+		_stove_art.finish()
 	if view.get("pusher", 0) != was.get("pusher", 0):
 		_cart = null
 	if view.get("cart", []) != was.get("cart", []) and is_instance_valid(_cart):

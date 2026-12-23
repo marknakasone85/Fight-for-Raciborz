@@ -52,7 +52,7 @@ func _fill() -> void:
 					"text": "Poland isn't on the map any more. Wojtek, from a village near Racibórz, joined Napoleon's Polish Legions because they promised him it was the way to win her back. Then they put him on a ship."},
 				{"from": V(60, 26, -410), "to": V(26, 12, -388), "look": V(0, 5, -330), "secs": 8.0, "title": "Saint-Domingue",
 					"text": "Seven weeks at sea. Nobody has told them where they're going, or whom they're going to fight. He has a musket, a biscuit, and a little picture of Our Lady of Częstochowa sewn into his coat."}],
-			"people": [["polonais", Vector2(1, -366), {"n": 3, "tag": "ours", "spread": 2.0}], ["polonais", Vector2(-12, -302), {"tag": "sick"}], ["polonais", Vector2(16, -304), {"tag": "sick"}], ["polonais", Vector2(-6, -286), {"tag": "sick"}],
+			"people": [["polonais", Vector2(1, -366), {"n": 3, "tag": "ours", "spread": 2.0}],          # (the sick lie where the spots are: spotart.gd "cot")
 				["francais", Vector2(3, -296), {"n": 2, "spread": 3.0}], ["francais", Vector2(40, -60), {"n": 2, "spread": 4.0}], ["hwoman", Vector2(18, -262), {"n": 2, "spread": 4.0}], ["hman", Vector2(-20, -240), {"n": 2, "spread": 6.0}]],
 			"steps": [
 				{"do": "wait", "secs": 9.0, "goal": "Off the ship at last", "say": [[KUBA, "Dry land! It's still moving. Is it meant to be still moving? ... Wojtek, look at those trees. Somebody's forgotten to give them branches."]]},
