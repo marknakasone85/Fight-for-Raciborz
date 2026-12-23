@@ -429,6 +429,10 @@ func _process(dt: float) -> void:
 	if (kit["arms"] as Array).is_empty() or carrying():
 		town.walker.arms.visible = false
 	_hunger(dt)
+	if not _work_seen.is_empty():
+		_work_on()
+	if _aim_throw or _arc_dots:
+		_show_throw()
 	_tip_t -= dt
 	if not _shown_shops and Engine.get_physics_frames() % 20 == 0 and not cut.playing and not Profile.data.get("shops", false):          # the first time you pass somebody who sells things
 		for k: String in _signs:
@@ -840,7 +844,7 @@ func number(n: int) -> void:
 		return
 	if shop == "":                          # the weapon with that number (weapon_bar.gd)
 		var arms: Node3D = town.walker.arms
-		if n >= 1 and n <= arms.owned.size() and arms.busy <= 0.3 and arms.now != arms.owned[n - 1]:
+		if n >= 1 and n <= arms.owned.size() and arms.now != arms.owned[n - 1]:
 			arms.take(arms.owned[n - 1])
 		return
 	if n < 1 or n > SHOPS[shop]["goods"].size():
@@ -2162,6 +2166,8 @@ func _seen(was: Dictionary) -> void:
 		_sweep()
 	if view.get("found", []) != was.get("found", []):
 		_show_finds()
+	if view.get("work", []) != was.get("work", []):          # who's at work on what: hands, tools and all
+		_show_work()
 	if view.get("spots", []) != was.get("spots", []) or view["stage"] != was["stage"] or int(view.get("tries", 0)) != int(was.get("tries", 0)):          # what there is to do, to be seen
 		Spotart.show_all(self, view.get("spots", []), view["stage"] != was["stage"] or int(view.get("tries", 0)) != int(was.get("tries", 0)))
 	if town.high and view.get("nests", []) != was.get("nests", []):
@@ -2379,6 +2385,51 @@ func _show_finds() -> void:
 			_find_nodes.erase(id)
 
 
+## The host: somebody begins to work on something, or stops ("")
+func at_work(who: int, words := "", seconds := 0.0, at := Vector2.ZERO) -> void:
+	var l: Array = (view.get("work", []) as Array).filter(func(q: Array) -> bool: return int(q[0]) != who)
+	if words != "":
+		l.append([who, words, seconds, at.x, at.y])
+	if l != view.get("work", []):
+		_show({"work": l})
+
+
+var _work_seen := {}              # who -> [what, since when, where, how long]
+func _show_work() -> void:
+	var me := _me()
+	var here := {}
+	for q: Variant in view.get("work", []):
+		if typeof(q) != TYPE_ARRAY or q.size() != 5 or typeof(q[1]) != TYPE_STRING:
+			continue
+		var who := int(q[0])
+		here[who] = true
+		if _work_seen.has(who) and _work_seen[who][0] == q[1] and _work_seen[who][2] == Vector2(q[3], q[4]):
+			continue
+		_work_seen[who] = [q[1], Time.get_ticks_msec(), Vector2(q[3], q[4]), maxf(0.1, float(q[2]))]
+		if who == me:
+			town.walker.arms.work(q[1], float(q[2]))
+		elif town.together.people.has(who) and town.together.people[who].folk:
+			town.together.people[who].folk.working = str(preload("res://scripts/doing.gd").HOW.get(str(q[1]).trim_prefix("F   "), ["search"])[0])
+	for who: int in _work_seen.keys():
+		if here.has(who):
+			continue
+		_work_seen.erase(who)
+		if who == me:
+			town.walker.arms.work("", 0.0)
+		elif town.together.people.has(who) and town.together.people[who].folk:
+			town.together.people[who].folk.working = ""
+
+
+## What's being worked on changes while you look: the fire gets smaller, the flag goes up (spotart.gd)
+func _work_on() -> void:
+	for who: int in _work_seen:
+		var q: Array = _work_seen[who]
+		var k := clampf(float(Time.get_ticks_msec() - int(q[1])) * 0.001 / float(q[3]), 0.0, 1.0)
+		for n: Node3D in (get_meta("spotart", {}) as Dictionary).values():
+			if not n._done and n.spot.distance_to(q[2]) < 0.3:
+				n.progress(k)
+
+
 ## Somebody leaves the story: gone, on every computer, without falling
 func drop(id: int) -> void:
 	if not fighters.has(id):
@@ -2505,15 +2556,106 @@ func set_trap() -> void:
 	var w: CharacterBody3D = town.walker
 	var fwd := -w.global_basis.z
 	var at := w.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * 2.4
-	if trap_pick in ["pitch", "grenade", "hive"]:     # thrown where you're looking, up to 15 m
-		var c: Camera3D = w.cam
-		var hit := town.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(c.global_position, c.global_position - c.global_basis.z * 15.0, 1, [w.get_rid()]))
-		at = hit["position"] if not hit.is_empty() else w.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * 9.0
+	if trap_pick in THROWN:                           # where you're looking
+		at = _throw_to()
 	at.y = town.floor_at(at.x, at.z)
 	if _host():
 		_trap(1, trap_pick, at, w.rotation.y)
 	else:
 		_c_trap.rpc_id(1, trap_pick, at, w.rotation.y)
+
+
+const THROWN := ["pitch", "grenade", "hive"]
+const THROW := 30.0               # how far you can throw (asked: you had to stand on top of an armoured car)
+var _aim_throw := false           # G is held down: the arc and the ring are showing
+var _arc_dots: MultiMeshInstance3D
+
+## Where it comes down if you let go now: on whatever is in the middle of the screen, or as far as you can throw; never beyond a wall
+func _throw_to() -> Vector3:
+	var w: CharacterBody3D = town.walker
+	var c: Camera3D = w.cam
+	var space := town.get_world_3d().direct_space_state
+	var look := -c.global_basis.z
+	var flat := Vector3(look.x, 0, look.z).normalized()
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(c.global_position, c.global_position + look * THROW, 1, [w.get_rid()]))
+	var at: Vector3
+	if not hit.is_empty():
+		at = hit["position"] - flat * 0.15
+	else:
+		var far := clampf(23.0 + look.y * 22.0, 16.0, THROW - 1.0)
+		var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(c.global_position, c.global_position + flat * far, 1, [w.get_rid()]))
+		at = w.global_position + flat * far if wall.is_empty() else wall["position"] - flat * 0.3
+	at.y = town.floor_at(at.x, at.z)
+	return at
+
+
+## The way it flies, 0 to 1: what you're shown is what it does
+static func throw_arc(from: Vector3, at: Vector3, k: float) -> Vector3:
+	var up := (from + at) * 0.5 + Vector3.UP * (1.4 + 0.26 * from.distance_to(at))
+	return from.lerp(up, k).lerp(up.lerp(at, k), k)
+
+
+static func throw_secs(from: Vector3, at: Vector3) -> float:
+	return clampf(from.distance_to(at) / 17.0, 0.45, 1.8)
+
+
+## G goes down: aim, if it's something you throw; everything else is put down at once
+func trap_key(down_: bool) -> void:
+	if down_:
+		if not down and not view["party"] and trap_pick in THROWN and int((kit.get("traps", {}) as Dictionary).get(trap_pick, 0)) > 0 and shop == "":
+			_aim_throw = true
+		else:
+			set_trap()
+	elif _aim_throw:
+		_aim_throw = false
+		set_trap()
+
+
+## Dots along the way it'll fly, and a ring as wide as the blast where it comes down: red when there's an enemy in it
+func _show_throw() -> void:
+	if _aim_throw and (down or view["party"] or shop != "" or town.hud.paused() or not trap_pick in THROWN):
+		_aim_throw = false
+	if _arc_dots == null:
+		if not _aim_throw:
+			return
+		_arc_dots = MultiMeshInstance3D.new()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = false
+		var b := BoxMesh.new()
+		b.size = Vector3.ONE * 0.10
+		mm.mesh = b
+		mm.instance_count = 74
+		_arc_dots.multimesh = mm
+		_arc_dots.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		town.add_child(_arc_dots)
+	_arc_dots.visible = _aim_throw
+	if not _aim_throw:
+		return
+	var from: Vector3 = town.walker.cam.global_transform * Vector3(0.25, -0.2, -0.5)
+	var at := _throw_to()
+	var wide: float = {"grenade": 5.5, "pitch": 3.2, "hive": 6.0}[trap_pick]
+	var hot := false
+	for id: int in fighters:
+		var f: Fighter = fighters[id]
+		hot = hot or not f.down and int(f.d["side"]) == 1 and f.global_position.distance_to(at) < wide
+	var c := Color(1.0, 0.22, 0.12) if hot else Color(1.0, 0.80, 0.25)
+	_arc_dots.material_override = preload("res://scripts/shot.gd")._mat(c)
+	for i in 74:
+		var p: Vector3
+		if i < 26:
+			p = throw_arc(from, at, (i + 1) / 26.0)
+		elif i < 66:                                          # the ring, on the ground it lies on
+			var a := TAU * (i - 26) / 40.0
+			p = Vector3(at.x + cos(a) * wide, 0, at.z + sin(a) * wide)
+			p.y = town.floor_at(p.x, p.z) + 0.08
+			if absf(p.y - at.y) > 2.5:
+				p.y = at.y + 0.08
+		else:                                                 # and a cross in the middle
+			var s := (i - 66) % 4 * 0.14 + 0.14
+			p = at + (Vector3(s, 0.08, 0) if i < 70 else Vector3(0, 0.08, s)) * Vector3(1.0 if i % 2 == 0 else -1.0, 1, 1.0 if i % 2 == 0 else -1.0)
+		var big := (0.35 + 0.65 * i / 26.0) if i < 26 else 1.0
+		_arc_dots.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * big), p))
 
 
 ## T: the next kind of trap you have
@@ -2528,13 +2670,13 @@ func next_trap() -> void:
 
 func _trap(who: int, kind: String, at: Vector3, yaw: float) -> void:
 	var mine := _kit_of(who)
-	if not kind in TRAPS or int(mine.get("traps", {}).get(kind, 0)) <= 0 or not at.is_finite() or place_of(who).distance_to(at) > 17.0 or _traps.size() >= 60:
+	if not kind in TRAPS or int(mine.get("traps", {}).get(kind, 0)) <= 0 or not at.is_finite() or place_of(who).distance_to(at) > (THROW + 6.0 if kind in THROWN else 17.0) or _traps.size() >= 60:
 		return
 	mine["traps"][kind] = int(mine["traps"][kind]) - 1
 	_give(who, mine, -1)
 	_next_trap += 1
 	var id := _next_trap
-	_traps[id] = {"kind": kind, "at": at, "yaw": yaw, "t": 0.0, "hp": 240.0, "hit": {}, "who": who, "tick": 0.0}
+	_traps[id] = {"kind": kind, "at": at, "yaw": yaw, "t": 0.0, "fly": throw_secs(place_of(who) + Vector3.UP * 1.5, at), "hp": 240.0, "hit": {}, "who": who, "tick": 0.0}
 	if kind == "fence":
 		paths.block(_fence_ends(at, yaw), true)
 		paths.join()
@@ -2576,7 +2718,10 @@ func _tick_traps(dt: float) -> void:
 							q["hp"] = float(q["hp"]) - 14.0 * dt
 				gone = float(q["hp"]) <= 0.0
 			"grenade":
-				gone = q["t"] > 1.5
+				gone = q["t"] > float(q["fly"]) + 0.9
+				if not gone and q["t"] > float(q["fly"]):          # it came down by a machine: at once, before that drives on
+					for fid: int in fighters:
+						gone = gone or fighters[fid].kind in Fighter.WHEELS and not fighters[fid].down and fighters[fid].global_position.distance_to(at) < 3.2
 				if gone:
 					for fid: int in fighters.keys():           # (whoever threw it gets the gold; a direct hit stops wheels too)
 						var f: Fighter = fighters.get(fid)
@@ -2585,9 +2730,9 @@ func _tick_traps(dt: float) -> void:
 							_take(fid, 420.0 if f.kind in Fighter.WHEELS or f.kind == "fieldgun" else 150.0 * (1.15 - f.global_position.distance_to(at) / 7.0), at.direction_to(f.global_position), int(q["who"]))
 					boom(at, 45.0, 5.0)
 			"pitch":
-				gone = q["t"] > 10.5
+				gone = q["t"] > float(q["fly"]) + 9.8
 				q["tick"] = float(q["tick"]) + dt
-				if q["tick"] >= 0.5 and q["t"] > 0.7:
+				if q["tick"] >= 0.5 and q["t"] > float(q["fly"]):
 					q["tick"] = 0.0
 					for fid: int in fighters.keys():
 						var f: Fighter = fighters.get(fid)
@@ -2692,11 +2837,11 @@ func _show_trap(id: int, kind: String, at: Vector3, yaw: float, from: Vector3) -
 			cy.material = town._paintbox(Color(0.24, 0.26, 0.20), 0.6, 0.3)
 			g_.mesh = cy
 			n.add_child(g_)
-			var up := (from + at) * 0.5 + Vector3.UP * 3.0
 			var fly := g_.create_tween()
 			fly.tween_method(func(k: float) -> void:
-				g_.global_position = from.lerp(up, k).lerp(up.lerp(at + Vector3.UP * 0.06, k), k)
-				g_.rotation.x = k * 14.0, 0.0, 1.0, 0.7)
+				g_.global_position = throw_arc(from, at + Vector3.UP * 0.06, k)
+				g_.rotation.x = k * 14.0, 0.0, 1.0, throw_secs(from, at))
+			fly.tween_callback(func() -> void: sound("thunk", at))
 		"hive":                             # a straw hive, thrown, and what was in it
 			var skep := MeshInstance3D.new()
 			var round_ := SphereMesh.new()
@@ -2706,9 +2851,8 @@ func _show_trap(id: int, kind: String, at: Vector3, yaw: float, from: Vector3) -
 			skep.mesh = round_
 			n.add_child(skep)
 			skep.global_position = from
-			var over := (from + at) * 0.5 + Vector3.UP * 3.0
 			var go_ := n.create_tween()
-			go_.tween_method(func(k: float) -> void: skep.global_position = from.lerp(over, k).lerp(over.lerp(at + Vector3.UP * 0.12, k), k), 0.0, 1.0, 0.65)
+			go_.tween_method(func(k: float) -> void: skep.global_position = throw_arc(from, at + Vector3.UP * 0.12, k), 0.0, 1.0, throw_secs(from, at))
 			go_.tween_callback(func() -> void:
 				sound("thunk", at)
 				var cloud: CPUParticles3D = town.era.bees(3.2, 160)
@@ -2725,8 +2869,7 @@ func _show_trap(id: int, kind: String, at: Vector3, yaw: float, from: Vector3) -
 			town.add_child(pot)
 			pot.global_position = from
 			var t := pot.create_tween()
-			var mid := (from + at) * 0.5 + Vector3.UP * 3.0
-			t.tween_method(func(k: float) -> void: pot.global_position = from.lerp(mid, k).lerp(mid.lerp(at, k), k), 0.0, 1.0, 0.65)
+			t.tween_method(func(k: float) -> void: pot.global_position = throw_arc(from, at, k), 0.0, 1.0, throw_secs(from, at))
 			t.tween_callback(func() -> void:
 				sound("break", at, -8.0)
 				puff(at + Vector3.UP * 0.3, Color(0.3, 0.2, 0.12), 12))
@@ -2756,7 +2899,7 @@ func _show_trap(id: int, kind: String, at: Vector3, yaw: float, from: Vector3) -
 			l.position.y = 1.2
 			n.add_child(l)
 			var go := n.create_tween()
-			go.tween_interval(0.65)
+			go.tween_interval(throw_secs(from, at))
 			go.tween_callback(func() -> void:
 				fire.emitting = true
 				Sfx.burn(n))

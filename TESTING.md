@@ -29,6 +29,9 @@ You can also pick any phase from the list and start it straight away; nothing is
 - **Cut-scenes:** Space is the next picture, Esc skips them all.
 - **Easy, normal, hard:** on the first screen, or in *Settings* while you play alone. On easy you never have to eat.
 - **The first time on a computer** the game gets itself ready for about a minute, with a bar. Only then can you host or join: that's what went wrong between the two Macs.
+- **Grenades and bottles:** hold **G**: you see the way it'll fly and a ring where it lands (red: an enemy's in it). Let go to throw, up to 30 m.
+- **Changing weapons:** the number keys work at any time; a gun you put away goes on loading.
+- **Doing something with F:** press it once and stay close. The gold ring shows how far you've got; the fire button brings your weapon up at once.
 - **Green signs:** somebody who sells things. The picture says what: a bowl is food, swords are weapons, a shield is armour, a bomb is something to throw, a cross is medicine. The same signs are on the small map.
 - **Violet dots, and a violet light in the street:** what an enemy dropped: his weapon, something to throw, or good ammunition (your next 20 hits go through armour). **F** takes it.
 - **Pale dots on the small map:** food lying about. **F** takes it, and it costs nothing.

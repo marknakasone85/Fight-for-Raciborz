@@ -213,8 +213,31 @@ func _point_at(dt: float) -> void:
 		_marks.queue_redraw()
 
 
+## How far you're looking down the sights, 0 to 1 (asked: the red labels stood right on the man you were aiming at)
+func _aiming() -> float:
+	var arms: Node3D = level.town.walker.arms
+	return clampf(arms.aim, 0.0, 1.0) if arms.visible and arms.SIGHTS.has(arms.LIST[arms.now]["id"]) else 0.0
+
+
+## How much of a mark at that spot of the screen is left while you aim: none round the middle, a little further out; through a telescope there's nothing but the glass
+func _clear_of(q: Vector2) -> float:
+	var a := _aiming()
+	if a <= 0.0:
+		return 1.0
+	if level.town.walker.arms.glass() == "scope":
+		return 0.0
+	return lerpf(1.0, 0.55 * smoothstep(_aim.size.y * 0.26, _aim.size.y * 0.42, q.distance_to(_aim.size * 0.5)), a)
+
+
 func _draw_marks() -> void:
-	if _pointed.size() > 0 and str(_pointed[0]) != "":
+	if _pointed.size() > 0 and str(_pointed[0]) != "" and _aiming() > 0.35:          # aiming: only the name, well above what you're aiming at
+		var font := _marks.get_theme_default_font()
+		var s := Words.of(str(_pointed[0])) + "   %d m" % _pointed[2]
+		var y := -_aim.size.y * 0.30
+		var broad := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		_marks.draw_rect(Rect2(-broad * 0.5 - 8, y - 17, broad + 16, 24), Color(0.03, 0.03, 0.04, 0.6))
+		_marks.draw_string(font, Vector2(-200, y), s, HORIZONTAL_ALIGNMENT_CENTER, 400, 17, Color(1.0, 0.42, 0.34) if _pointed[1] else Color(1, 1, 1))
+	elif _pointed.size() > 0 and str(_pointed[0]) != "":
 		var font := _marks.get_theme_default_font()
 		var s := Words.of(str(_pointed[0])) + "   %d m" % _pointed[2]
 		var at := Vector2(-200, 46)
@@ -567,7 +590,7 @@ func _words() -> void:
 	if int(k.get("good", 0)) > 0:
 		_carry.append([[], "%s: %d" % [Words.of(level.ammo_name()), int(k["good"])]])
 	var o: Array = level.offer()
-	level.town.hud.prompt("F   Get out of here" if level.town.walker.boxed > 1.0 else (o[1] if o.size() > 0 and level.shop == "" else ""))
+	level.town.hud.prompt("" if level.town.walker.arms.doing and level.town.walker.arms.doing.words != "" else "F   Get out of here" if level.town.walker.boxed > 1.0 else (o[1] if o.size() > 0 and level.shop == "" else ""))
 	_shop.visible = level.shop != ""
 	_shop.queue_redraw()
 	if not level.view["end"].is_empty() and not _end.visible and _title_t < 0.0:
@@ -723,6 +746,9 @@ func _draw_arrows() -> void:
 		var q := cam.unproject_position(p)
 		if not Rect2(Vector2.ZERO, _aim.size).grow(-6.0).has_point(q):
 			continue
+		var left := _clear_of(q)
+		if left <= 0.02:
+			continue
 		var d: float = f.global_position.distance_to(cam.global_position)
 		var r := clampf(150.0 / maxf(d, 1.0) + 6.5, 8.0, 21.0)
 		q.y -= 2.0 * absf(sin(Time.get_ticks_msec() * 0.005 + id)) + r
@@ -730,15 +756,34 @@ func _draw_arrows() -> void:
 		var line := head.duplicate()
 		line.append(head[0])
 		if not f.has_meta("calm") and (f.hunt or f.target != 0 or not level._host()):
-			_aim.draw_colored_polygon(head, Color(0.95, 0.08, 0.06, 0.95))
-			_aim.draw_polyline(line, Color(1, 1, 1, 0.95), 1.6, true)
+			_aim.draw_colored_polygon(head, Color(0.95, 0.08, 0.06, 0.95 * left))
+			_aim.draw_polyline(line, Color(1, 1, 1, 0.95 * left), 1.6, true)
 		else:
-			_aim.draw_colored_polygon(head, Color(0.25, 0.0, 0.0, 0.35))
-			_aim.draw_polyline(line, Color(1.0, 0.22, 0.16, 0.95), 2.2, true)
+			_aim.draw_colored_polygon(head, Color(0.25, 0.0, 0.0, 0.35 * left))
+			_aim.draw_polyline(line, Color(1.0, 0.22, 0.16, 0.95 * left), 2.2, true)
+
+
+## How far you've got with what you're doing: a gold ring under the middle, closing
+func _draw_work() -> void:
+	var d: Node3D = level.town.walker.arms.doing
+	var k: float = d.progress() if d else -1.0
+	if k < 0.0:
+		return
+	var o := _aim.size * 0.5 + Vector2(0, 96)
+	var font := _aim.get_theme_default_font()
+	var s := Words.of("F   " + d.words)
+	s = s.trim_prefix("F   ") if s != "F   " + d.words else Words.of(d.words)
+	_aim.draw_circle(o, 31.0, Color(0.04, 0.035, 0.03, 0.72))
+	_aim.draw_arc(o, 25.0, 0, TAU, 48, Color(1, 1, 1, 0.18), 6.0, true)
+	_aim.draw_arc(o, 25.0, -PI * 0.5, -PI * 0.5 + TAU * maxf(k, 0.01), 48, GOLD, 6.0, true)
+	_aim.draw_string(font, o + Vector2(-30, 6), "%d%%" % int(k * 100.0), HORIZONTAL_ALIGNMENT_CENTER, 60, 15, Color(1, 1, 1))
+	_aim.draw_string_outline(font, o + Vector2(-250, 54), s, HORIZONTAL_ALIGNMENT_CENTER, 500, 18, 6, Color(0, 0, 0, 0.8))
+	_aim.draw_string(font, o + Vector2(-250, 54), s, HORIZONTAL_ALIGNMENT_CENTER, 500, 18, Color(1, 1, 1))
 
 
 func _draw_aim() -> void:
 	_draw_arrows()
+	_draw_work()
 	var t: Node3D = level.town
 	var cam: Camera3D = t.walker.cam
 	var box := _aim.size
@@ -765,15 +810,18 @@ func _draw_aim() -> void:
 			if t.hud.panel.grow(30.0).has_point(q):          # (beside the list of keys, not on top of it)
 				q.x = t.hud.panel.end.x + 60.0
 		var far := int(t.walker.global_position.distance_to(m[0]))
+		var left := _clear_of(q)
+		if left <= 0.02:
+			continue
 		var r := (15.0 + 2.0 * sin(Time.get_ticks_msec() * 0.006)) if m[3] else 10.0
-		var c: Color = m[2]
-		for o: Array in [[r + 3.5, Color(0, 0, 0, 0.75)], [r, c]]:
+		var c := Color(m[2], left)
+		for o: Array in [[r + 3.5, Color(0, 0, 0, 0.75 * left)], [r, c]]:
 			_aim.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -o[0]), q + Vector2(o[0], 0), q + Vector2(0, o[0]), q + Vector2(-o[0], 0)]), o[1])
 		if edge:                                             # which way to turn
 			var a := (q - mid).normalized()
 			var s := a.orthogonal()
 			_aim.draw_colored_polygon(PackedVector2Array([q + a * 44.0, q + a * 24.0 + s * 13.0, q + a * 24.0 - s * 13.0]), c)
-		said.push_front([q, r, "%d m" % far, m[1] if far < 40 else ""])
+		said.push_front([q, r, "%d m" % far, m[1] if far < 40 else "", left])
 	for n in said.size():                                # (the words last, so that no diamond stands on them; of several close together only the nearest says it)
 		var q: Vector2 = said[n][0]
 		var r: float = said[n][1]
@@ -781,8 +829,8 @@ func _draw_aim() -> void:
 			continue
 		for z: Array in [[said[n][2], 34.0, 20], [said[n][3], 56.0, 17]]:
 			if z[0] != "":
-				_aim.draw_string_outline(font, q + Vector2(-150, r + z[1] - 12.0), z[0], HORIZONTAL_ALIGNMENT_CENTER, 300, z[2], 6, Color(0, 0, 0, 0.8))
-				_aim.draw_string(font, q + Vector2(-150, r + z[1] - 12.0), z[0], HORIZONTAL_ALIGNMENT_CENTER, 300, z[2], Color(1, 1, 1))
+				_aim.draw_string_outline(font, q + Vector2(-150, r + z[1] - 12.0), z[0], HORIZONTAL_ALIGNMENT_CENTER, 300, z[2], 6, Color(0, 0, 0, 0.8 * said[n][4]))
+				_aim.draw_string(font, q + Vector2(-150, r + z[1] - 12.0), z[0], HORIZONTAL_ALIGNMENT_CENTER, 300, z[2], Color(1, 1, 1, said[n][4]))
 
 
 ## And in the town itself: a pillar of gold light standing on the place
@@ -806,7 +854,7 @@ func _stand_pillars() -> void:
 		level.town.add_child(mi)
 		_pillars.append(mi)
 	for i in _pillars.size():
-		_pillars[i].visible = i < at.size() and visible
+		_pillars[i].visible = i < at.size() and visible and _aiming() < 0.5
 		if i < at.size():
 			_pillars[i].global_position = at[i][0] + Vector3.UP * 13.0
 			var d: float = level.town.walker.global_position.distance_to(at[i][0])

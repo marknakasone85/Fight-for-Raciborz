@@ -29,6 +29,7 @@ var _stays: Node3D                         # what's there before and after
 var _before: Node3D
 var _after: Node3D
 var _done := false
+var spot := Vector2.INF                    # where the level says it is
 var turned := INF
 var _alone := false                        # no wall anywhere near
 
@@ -55,6 +56,7 @@ static func show_all(lv: Node, spots: Array, fresh: bool) -> void:
 			n.town = lv.town
 			n.what = w
 			n.position = Vector3(float(q[1]), lv.town.floor_at(float(q[1]), float(q[2])), float(q[2]))
+			n.spot = Vector2(float(q[1]), float(q[2]))
 			lv.add_child(n)
 			have[k] = n
 	for k: String in have:
@@ -105,6 +107,18 @@ func _group(which: String) -> Node3D:
 		n.add_child(mi)
 	st = SurfaceTool.new()
 	return n
+
+
+## While somebody works on it, 0 to 1
+func progress(k: float) -> void:
+	if what == "fire" and _before:             # lower and lower
+		for c in _before.get_children():
+			if c is CPUParticles3D:
+				c.scale = Vector3.ONE * lerpf(1.0, 0.30, k)
+			elif c is OmniLight3D:
+				c.light_energy = lerpf(2.2, 0.5, k)
+	elif what == "flagpole" and _before:       # up it goes
+		_before.position.y = 4.8 * k
 
 
 func finish() -> void:

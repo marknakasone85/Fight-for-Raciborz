@@ -130,7 +130,7 @@ static func how() -> Control:
 	_key(l, ["wheel"], "through a telescope: nearer or further", W)
 	_key(l, ["wheel", "Q", "E"], "the next weapon", W)
 	_key(l, ["1–9"], "the weapon with that number", W)
-	_key(l, ["G"], "set a trap or throw a grenade", W)
+	_key(l, ["G"], "set a trap; hold it to aim a grenade, let go to throw", W)
 	_key(l, ["T"], "another kind of trap", W)
 	_room = 42.0
 	_part(r, "LOOKING AFTER YOURSELF", W)

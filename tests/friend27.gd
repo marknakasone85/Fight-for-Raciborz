@@ -88,6 +88,9 @@ func _ready() -> void:
 			await get_tree().create_timer(0.6).timeout
 			lv.interact()
 		say(await until(func() -> bool: return lv.kit["arms"].has(lv._index("ak")) if k != "ammo" else int(lv.kit.get("good", 0)) == 20, 8), "F picked up what an enemy dropped: %s" % lv.find_name(k))
+	say(await until(func() -> bool: return w.arms.doing != null and w.arms.doing.words.begins_with("Dig"), 12), "a spade in my hands, when the host says I'm digging")
+	say(await until(func() -> bool: return town.together.people.has(1) and town.together.people[1].folk.working == "hammer", 3), "I see the host hammering")
+	say(await until(func() -> bool: return w.arms.doing.words == "" and town.together.people[1].folk.working == "", 8), "and we've both stopped")
 	say(await until(func() -> bool: return lv.rage > 10.0, 10), "one of ours fell next to me, and I'm angry (rage %d)" % int(lv.rage))
 	say(await until(func() -> bool: return int(lv.view.get("fallback", 0)) == 1, 15), "we're falling back")
 	await get_tree().create_timer(0.5).timeout

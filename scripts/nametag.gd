@@ -14,6 +14,14 @@ var who := ""
 var foe := false
 var big := 1.0                     # (in the big scenes: larger)
 var _parts: Array[Node3D] = []
+
+
+## Names and signs are gone while you look down the sights (asked: a clear sight picture)
+static func unaimed(cam: Camera3D) -> float:
+	var w := cam.get_parent()
+	return 1.0 - clampf(w.arms.aim, 0.0, 1.0) if w and "arms" in w and w.arms and w.arms.visible else 1.0
+
+
 static var _flags := {}
 
 
@@ -64,7 +72,7 @@ func _process(_dt: float) -> void:
 	visible = d < FAR and d > 1.6
 	if not visible:
 		return
-	var k := clampf((FAR - d) / 12.0, 0.0, 1.0) * clampf((d - 1.6) / 1.2, 0.0, 1.0)
+	var k := clampf((FAR - d) / 12.0, 0.0, 1.0) * clampf((d - 1.6) / 1.2, 0.0, 1.0) * unaimed(cam)
 	scale = Vector3.ONE * clampf(d / 9.0, 0.55, 3.4) * big          # (about as big on the screen from near and from far)
 	for p: Node3D in _parts:
 		p.modulate.a = k

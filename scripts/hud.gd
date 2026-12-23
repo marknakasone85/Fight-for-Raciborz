@@ -189,7 +189,7 @@ func rows() -> Array:
 	if town.level != null:
 		out += [[["right"], "keep them off"] if not gun else [["right", "Z"], "look down the sights"], [["wheel", "1–9"], "choose a weapon"], [["F"], "talk, buy, use, ride"], [["R"], "eat"]]
 		if not town.level.TRAPS.is_empty():
-			out += [[["G"], "set or throw a trap"], [["T"], "another trap"]]
+			out += [[["G"], "trap; hold: aim a grenade"], [["T"], "another trap"]]
 		out += [[["M"], "bigger map"], [["Tab"], "your mission"]]
 	else:
 		if gun:

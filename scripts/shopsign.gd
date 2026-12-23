@@ -51,7 +51,7 @@ func _process(_dt: float) -> void:
 	if cam == null or not visible:
 		return
 	var d := cam.global_position.distance_to(global_position)
-	var k := clampf((SEEN - d) / 12.0, 0.0, 1.0) * clampf((d - 1.4) / 1.0, 0.0, 1.0)
+	var k := clampf((SEEN - d) / 12.0, 0.0, 1.0) * clampf((d - 1.4) / 1.0, 0.0, 1.0) * unaimed(cam)
 	if _lv.cut.playing or _lv.view["party"] or (Settings.has_arg("shots") and not Settings.has_arg("hud")):
 		k = 0.0
 	scale = Vector3.ONE * clampf(d / 9.0, 0.45, 5.0) * 1.55

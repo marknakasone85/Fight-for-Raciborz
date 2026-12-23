@@ -31,6 +31,7 @@ var _st := {}                     # the step itself
 var _tags := {}                   # tag -> [fighters]
 var _left: Array = []             # spots still to do: [number, where, words, seconds]
 var _busy := {}                   # who's working -> [spot, how long so far]
+var _told_stay := {}
 var _done_waves := {}
 var _held_for := 0.0
 var _shell_t := 0.0
@@ -167,7 +168,7 @@ func _stage_start(s: int) -> void:
 	if _walled() or _gated(s):
 		_shut(_gated(s))
 	_posts.clear()
-	_show({"spots": [], "seen": 0, "posts": []})
+	_show({"spots": [], "work": [], "seen": 0, "posts": []})
 
 
 func _stage(s: int) -> void:
@@ -230,7 +231,10 @@ func _use(who: int, what: String) -> void:
 				_spot_done(q)
 			else:
 				_busy[who] = [n, 0.0]
-				_tell(who, "", "Stay with it.")
+				at_work(who, q[2], q[3], q[1])
+				if not _told_stay.has(who):                        # (once: many held F down all the while)
+					_told_stay[who] = true
+					_tell(who, "", "You don't have to hold F: just stay close.")
 			return
 
 
@@ -313,6 +317,8 @@ func _next_step() -> void:
 	_held_for = 0.0
 	_left.clear()
 	_busy.clear()
+	if not (view.get("work", []) as Array).is_empty():
+		_show({"work": []})
 	if _st.has("home"):
 		_home_at = _st["home"]
 	_speak(_st.get("say", []))
@@ -526,11 +532,13 @@ func _work(dt: float) -> void:
 				q = l
 		if q.is_empty() or _downs.has(who) or not _near(who, q[1], 5.0):
 			_busy.erase(who)
+			at_work(who)
 			continue
 		_busy[who][1] += dt
 		_note("Working: %d%%" % int(100.0 * _busy[who][1] / float(q[3])))
 		if _busy[who][1] >= float(q[3]):
 			_busy.erase(who)
+			at_work(who)
 			_spot_done(q)
 
 

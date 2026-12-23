@@ -68,6 +68,16 @@ func _ready() -> void:
 	say(await until(func() -> bool: return lv._kit_of(id)["arms"].has(lv._index("ak")), 12), "they picked up the rifle somebody dropped")
 	lv._leave_food(lv.place_of(id), "ammo")
 	say(await until(func() -> bool: return int(lv._kit_of(id).get("good", 0)) == 20, 12), "and the good ammunition")
+	lv.at_work(id, "Dig the first bed (stay with it)", 3.0, Vector2(1, 1))
+	lv.at_work(1, "F   Hammer it straight", 3.0, Vector2(2, 2))
+	await get_tree().create_timer(0.8).timeout
+	say(t.people[id].folk.working == "dig", "I see them digging")
+	say(town.walker.arms.doing != null and town.walker.arms.doing.words == "Hammer it straight", "and I've got a hammer in my hand")
+	await get_tree().create_timer(1.5).timeout
+	lv.at_work(id)
+	lv.at_work(1)
+	await get_tree().create_timer(0.3).timeout
+	say(t.people[id].folk.working == "", "they've stopped")
 	at = lv.place_of(id)
 	var ours: Node3D = lv._spawn("trooper", Vector2(at.x + 3.0, at.z), 0.2)
 	lv._take(ours.id, 999.0, Vector3.RIGHT, 0)

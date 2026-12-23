@@ -228,7 +228,8 @@ func _use(who: int, what: String) -> void:
 			_give(k, mine, -1)
 	elif what == "bed" and int(view.get("bed", 0)) == 0 and int(view.get("hut", 0)) == 1 and at.distance_to(_bed) < 4.0 and not _work.has(who):
 		_work[who] = 0.0
-		_tell(who, "", "Digging. Stay with it.")
+		at_work(who, "Dig the first bed (stay with it)", 6.0, _bed)
+		_tell(who, "", "You don't have to hold F: just stay close.")
 	elif what == "cook" and int(view.get("cooked", 0)) == 0 and int(view.get("bed", 0)) == 1 and at.distance_to(_door) < 5.0:
 		_show({"cooked": 1})
 		if cart.has("flour"):
@@ -385,11 +386,12 @@ func _gardens(dt: float) -> void:
 			var p := place_of(who)
 			if p == Vector3.INF or Vector2(p.x, p.z).distance_to(_bed) > 4.0:
 				_work.erase(who)
+				at_work(who)
 				continue
 			_work[who] = float(_work[who]) + dt
 			if float(_work[who]) > 6.0:
 				_work.clear()
-				_show({"bed": 1})
+				_show({"bed": 1, "work": []})
 				if (view.get("cart", []) as Array).has("potatoes"):
 					_everyone("", "The first bed, dug. You plant the seed potatoes from the handcart, a foot apart, the way your uncle did.")
 				else:

@@ -4,6 +4,9 @@ extends Node3D
 const Arms := preload("res://scripts/arms.gd")
 const COATS := [Color(0.23, 0.27, 0.36), Color(0.40, 0.16, 0.14), Color(0.24, 0.32, 0.20), Color(0.42, 0.33, 0.20)]
 
+## Who a friend is in each story; anywhere else, somebody of today
+const AGES := {"1920": "legion", "1921": "insurgent", "1943": "partisan", "1945": "partisan", "1981": "striker", "1983": "striker", "fall": "trooper", "allotment": "trooper", "pocket": "trooper", "teams": "trooper"}
+
 var town: Node3D
 var folk: Node3D                 # in 1241: somebody of that time
 var riding := 0                   # as together.riding_code()
@@ -26,6 +29,12 @@ func setup(nm: String, i: int) -> void:
 	if town and town.old_book != "":            # (1241 and 1648: dressed for their age)
 		folk = load("res://scripts/folk.gd").new()
 		folk.setup("player", i)
+		add_child(folk)
+		_name_tag(nm)
+		return
+	if town:                                    # and in every other age too: a face, hands, the clothes of the time, and they lie down when they're down
+		folk = load("res://scripts/folk.gd").new()
+		folk.setup(AGES.get(town.level_name, "today"), 3 + i * 7)
 		add_child(folk)
 		_name_tag(nm)
 		return
@@ -64,6 +73,15 @@ func setup(nm: String, i: int) -> void:
 	_cyl(_head, 0.140, 0.128, 0.085, Vector3(0, 0.180, 0.008), dark)     # a fur cap
 	_ball(_head, 0.118, Vector3(0, 0.205, 0.008), coat).scale = Vector3(1, 0.62, 1)
 	_name_tag(nm)
+
+
+## In a team fight: a bib of the team's colour over the coat, and the name in it too (0 the Whites, 1 the Reds)
+func side(t: int) -> void:
+	var c := Color(0.95, 0.95, 0.93) if t == 0 else Color(0.84, 0.08, 0.14)
+	_label.modulate = c if t == 0 else Color(1.0, 0.42, 0.40)
+	_label.outline_modulate = Color(0.03, 0.03, 0.04)
+	var bib := _cyl(folk._body if folk else self, 0.225, 0.262, 0.44, Vector3(0, 1.22, 0), _m(c, 0.9))
+	bib.scale = Vector3(1.0, 1.0, 0.80)
 
 
 func _name_tag(nm: String) -> void:

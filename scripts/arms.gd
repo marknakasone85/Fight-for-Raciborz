@@ -74,6 +74,7 @@ var now := 0
 var owned: Array[int] = []        # in a level: only what you have; empty = everything
 var busy := 0.0
 var firing := false
+var _loaded := {}                 # weapon -> when it's ready to fire again
 var _models: Array[Node3D] = []
 var _hand := Node3D.new()
 var _rest := Vector3(0.26, -0.27, -0.52)
@@ -162,7 +163,7 @@ func take(i: int) -> void:
 		visible = true
 	for k in _models.size():
 		_models[k].visible = k == now
-	busy = 0.25
+	busy = maxf(0.25, float(int(_loaded.get(now, 0)) - Time.get_ticks_msec()) * 0.001)          # (it went on loading while it was away: asked)
 	_hand.position = _rest + Vector3(0, -0.25, 0)
 	if town.hud:
 		town.hud.show_arm(LIST[now])
@@ -191,7 +192,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 # ------------------------------------------------------------------ looking down the sights
 func can_aim() -> bool:
-	return visible and SIGHTS.has(LIST[now]["id"]) and not town.walker.lying and town.walker.ride in ["", "horse"] and not town.hud.paused() and (town.level == null or (town.level.shop == "" and not town.level.down and not town.level.carrying()))
+	return visible and not (doing and doing.working()) and SIGHTS.has(LIST[now]["id"]) and not town.walker.lying and town.walker.ride in ["", "horse"] and not town.hud.paused() and (town.level == null or (town.level.shop == "" and not town.level.down and not town.level.carrying()))
 
 
 ## On a telescope the wheel brings things nearer; it says whether it did
@@ -225,7 +226,7 @@ func _aiming(dt: float) -> void:
 	var k := smoothstep(0.0, 1.0, aim)
 	cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(Settings.fov * 0.5)) / lerpf(1.0, power(), k)))
 	if _models.size() > now and _snack_t < 0.0:
-		_hand.visible = glass() == ""
+		_hand.visible = glass() == "" and not (doing and doing.working())
 
 
 ## How far this shot goes wide. A test's own player shoots straight, so that what it measures is the level and not its luck
@@ -255,6 +256,19 @@ func _iron(m: Node3D, id: String) -> void:
 	_part(m, "box", Vector3(0.0199, maxf(0.002, y - foot - 0.007), 0.005), Vector3(0, foot + (y - foot - 0.007) * 0.5, q[1]), Vector3.ZERO, "dark")
 
 
+var doing: Node3D                 # your hands at a task (doing.gd), made the first time you work at one
+func work(what: String, seconds: float) -> void:
+	if what == "":
+		if doing:
+			doing.stop()
+		return
+	if doing == null:
+		doing = preload("res://scripts/doing.gd").new()
+		doing.arms = self
+		town.walker.cam.add_child(doing)
+	doing.start(what, seconds)
+
+
 func _process(dt: float) -> void:
 	_eating(dt)
 	_aiming(dt)
@@ -278,11 +292,16 @@ func use() -> void:
 		town.level.shop = ""
 	if busy > 0.0 or not visible or (town.level != null and not town.level.can_fight()):
 		return
+	if doing and doing.working():                             # (the tool down, the weapon up: the next click shoots)
+		doing.interrupt()
+		busy = 0.22
+		return
 	var w: Dictionary = town.level.tuned(now, town.level.kit) if town.level != null else LIST[now]          # (as good as you've had it made)
 	if town.level != null and not town.level.has_shot(now):
 		busy = 0.6
 		return
 	busy = w["every"]
+	_loaded[now] = Time.get_ticks_msec() + int(busy * 1000.0)
 	town.together.used(now)
 	match w["kind"]:
 		"cut":

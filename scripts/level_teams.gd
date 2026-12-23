@@ -142,6 +142,7 @@ func _level_process(_dt: float, _me_: Vector3) -> void:
 		if not _bodies.has(id) or not is_instance_valid(_bodies[id]):
 			var b := Body.new()
 			b.peer = id
+			p.side(team(id))
 			b.level = self
 			b.collision_layer = 4
 			b.collision_mask = 0

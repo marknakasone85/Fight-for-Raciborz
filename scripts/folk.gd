@@ -1070,6 +1070,14 @@ static func wagon(load_col: Color) -> Node3D:
 
 # ------------------------------------------------------------------ moving
 ## wind: the arm goes up and waits this long before the blow lands, so you can see it coming
+## What somebody's working at (doing.gd: a movement's name), or "": the weapon's put away meanwhile
+var working := "":
+	set(w):
+		working = w
+		if _held:
+			_held.visible = w == ""
+
+
 func strike(how := "cut", secs := 0.55, wind := 0.0) -> void:
 	_swing = secs
 	_swing_len = secs
@@ -1166,7 +1174,23 @@ func _process(dt: float) -> void:
 		_head.rotation = Vector3(aim, sin(_t * 0.8) * 0.12, 0)
 	else:
 		_head.rotation = Vector3(aim, sin(_t * 0.5) * 0.18 * (1.0 - k), 0)
-	if kind in ["archer", "bowman", "tatar"]:
+	if working != "" and pace < 0.4:                      # a friend at a task: bent over it, both arms busy (the tools are only in their own hands)
+		var s := sin(_t * (7.0 if working in ["beat", "hammer", "knock", "saw", "tap"] else 4.2))
+		_body.rotation.x = -0.30 - 0.05 * s if working in ["beat", "hammer", "dig", "search", "cut", "turn", "sew", "stir", "pour"] else -0.12
+		_head.rotation = Vector3(-0.30, 0.0, 0.0)
+		if working in ["beat", "hammer", "dig", "heave", "crank"]:
+			right = Vector3(1.55 + 0.85 * s, 0, 0.08)
+			left = Vector3(1.45 + 0.75 * s, 0, -0.08)
+		elif working in ["rope", "pick"]:
+			right = Vector3(1.9 + 0.55 * s, 0, 0.05)
+			left = Vector3(1.9 - 0.55 * s, 0, -0.05)
+		elif working in ["push", "lift"]:
+			right = Vector3(1.5 + 0.08 * s, 0, 0.05)
+			left = Vector3(1.5 - 0.08 * s, 0, -0.05)
+		else:
+			right = Vector3(1.25 + 0.22 * s, 0, 0.12)
+			left = Vector3(1.15 - 0.22 * s, 0, -0.12)
+	elif kind in ["archer", "bowman", "tatar"]:
 		right = Vector3(0.5 - sin(_step) * 0.2 * k, 0, 0.1)
 	elif kind in ["soldier", "trooper", "ally", "leader", "musketeer", "hajduk"] or (UNI.has(kind) and UNI[kind].get("gun", false)):          # the rifle across the body, both hands on it
 		right = Vector3(0.95 - sin(_step) * 0.08 * k, 0.15, 0.12)

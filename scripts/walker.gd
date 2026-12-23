@@ -88,6 +88,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		cam.rotation.x = _pitch
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not town.hud.paused():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif e is InputEventKey and not e.pressed and e.physical_keycode == KEY_G:
+		if town.level != null:
+			town.level.trap_key(false)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_ESCAPE:
@@ -115,7 +118,7 @@ func _unhandled_input(e: InputEvent) -> void:
 					flying = not flying
 			KEY_G:
 				if town.level != null:
-					town.level.set_trap()
+					town.level.trap_key(true)
 			KEY_T:
 				if town.level != null:
 					town.level.next_trap()

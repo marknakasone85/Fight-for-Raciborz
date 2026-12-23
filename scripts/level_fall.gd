@@ -367,7 +367,8 @@ func _use(who: int, what: String) -> void:
 			return
 		_work[who] = [i, 0.0]
 		_hear("tick", c.position)
-		_tell(who, "", "Pulling the wires out, one at a time. Stay with it.")
+		at_work(who, "Pull the wires out and take the charge off", 5.0, Vector2(c.position.x, c.position.z))
+		_tell(who, "", "Pulling the wires out, one at a time. You don't have to hold F: just stay close.")
 	elif what == "well" and view["well"] and _near(who, WELL, 6.0):
 		_tell(who, "At the bottom of the well", "A rope, and on it an old iron chest. Inside, wrapped in oilcloth: a crossbow bolt, a rusty key, a sabre's hilt, a medal and a Solidarity badge. Every age of this town is in there. Next, from the menu: Uncle's allotment, and then 1241, the Mongols at the gate.")
 		Profile.reached("1241", 1)
@@ -637,12 +638,14 @@ func _charges(dt: float) -> void:
 		var p := place_of(who)
 		if p == Vector3.INF or Vector2(p.x, p.z).distance_to(Vector2(c.position.x, c.position.z)) > 3.2 or view["charges"][i]:
 			_work.erase(who)
+			at_work(who)
 			if p != Vector3.INF:
 				_tell(who, "", "You let go of it.")
 			continue
 		_work[who][1] = float(_work[who][1]) + dt
 		if float(_work[who][1]) >= 5.0:
 			_work.erase(who)
+			at_work(who)
 			var ch: Array = (view["charges"] as Array).duplicate()
 			ch[i] = true
 			_show({"charges": ch})
