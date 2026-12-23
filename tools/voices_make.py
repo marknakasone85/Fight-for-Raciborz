@@ -2,7 +2,7 @@
 """Makes the Polish recordings (data/voices_<level>.bin) with Chatterbox Multilingual (MIT), and has each one written down again by Whisper (MIT) to see that it says what it should.
 Not needed to play or change the game: only when lines are new or different. See VOICES.md.
     <python with chatterbox> tools/voices_make.py --work=DIR [--only=1241,fall] [--voice=king] [--most=20] [--pack]
-DIR has: tts/ (the voice maker's files), ears/ (whisper), people/dark.mp3 mc.mp3 gosia.mp3 (whose voices), and gets lines/<name>_<mark>.mp3. Stop it whenever you like: it goes on where it was."""
+DIR has: tts/ (the voice maker's files), ears/ (whisper), people/dark.mp3 mc.mp3 gosia.mp3 (whose voices), and gets lines/<name>_<mark>.mp3. Stop it whenever you like: it goes on where it was. Run it again and again with --most=40: on a Mac it keeps memory with every line (48 GB after 300)."""
 import difflib, functools, json, os, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
