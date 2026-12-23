@@ -35,6 +35,17 @@ const KINDS := {
 	# ---- the monster hunt: Polish monsters out of the old stories
 	"strzyga": {"side": 1, "hp": 400, "speed": 6.2, "dmg": 13, "reach": 2.2, "every": 1.15, "how": "claw", "gold": 40, "wind": 0.35},
 	"poludnica": {"side": 1, "hp": 700, "speed": 5.2, "dmg": 30, "reach": 3.3, "every": 1.4, "how": "cut", "gold": 80, "wind": 0.5},
+	# ---- the beasts (level_beasts.gd) and the brewery (level_brewery.gd): bodies in creature.gd
+	"mothman": {"side": 1, "hp": 900, "speed": 10.0, "dmg": 20, "reach": 2.6, "every": 5.0, "how": "claw", "gold": 60, "wind": 0.4},
+	"witch": {"side": 1, "hp": 150, "speed": 7.5, "dmg": 9, "reach": 48.0, "every": 2.8, "how": "gun", "gold": 15, "sound": "hex"},
+	"babajaga": {"side": 1, "hp": 950, "speed": 5.8, "dmg": 26, "reach": 3.2, "every": 1.5, "how": "cut", "gold": 80, "wind": 0.6},
+	"bigfoot": {"side": 1, "hp": 1100, "speed": 5.4, "dmg": 27, "reach": 2.9, "every": 1.7, "how": "claw", "gold": 60, "wind": 0.65},
+	"bear": {"side": 1, "hp": 420, "speed": 6.4, "dmg": 20, "reach": 2.5, "every": 1.6, "how": "claw", "gold": 12, "wind": 0.55},
+	"wolf": {"side": 1, "hp": 45, "speed": 6.8, "dmg": 8, "reach": 1.9, "every": 1.3, "how": "claw", "gold": 2, "wind": 0.35},
+	"skrzat": {"side": 1, "hp": 30, "speed": 5.0, "dmg": 5, "reach": 1.6, "every": 1.2, "how": "claw", "gold": 2, "wind": 0.3},
+	"basilisk": {"side": 1, "hp": 900, "speed": 3.6, "dmg": 46, "reach": 17.0, "every": 4.2, "how": "gaze", "gold": 80, "wind": 1.5, "armour": 0.35},
+	"mothgone": {"side": 0, "hp": 9999, "speed": 12.0, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},          # the moth man once he's had enough: up and away
+	"bigfriend": {"side": 0, "hp": 9999, "speed": 2.6, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},          # and the big one, once somebody has fed him
 	# ---- 1648 (phase 2): Khmelnytsky's Cossacks, their musketeers, the Tatar horse archers who rode with them, their colonel; Polish hajduks
 	"cossack": {"side": 1, "hp": 85, "speed": 3.9, "dmg": 13, "reach": 2.1, "every": 1.2, "how": "cut", "gold": 3, "wind": 0.5},
 	"musketeer": {"side": 1, "hp": 60, "speed": 3.5, "dmg": 24, "reach": 60.0, "every": 7.0, "how": "gun", "gold": 3, "sound": "musket"},
@@ -90,7 +101,7 @@ const KINDS := {
 }
 const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest",
 	"drone", "robot", "hero", "leader", "ally", "strzyga", "poludnica", "cossack", "musketeer", "tatar", "ataman", "hajduk",
-	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w", "deer", "goat", "french", "frofficer", "polonais", "indigene", "maroon", "capois", "hman", "hwoman", "francais", "upa", "kruk", "colonel", "pope", "pmuk", "pmjp"]
+	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w", "deer", "goat", "french", "frofficer", "polonais", "indigene", "maroon", "capois", "hman", "hwoman", "francais", "upa", "kruk", "colonel", "pope", "pmuk", "pmjp", "mothman", "witch", "babajaga", "bigfoot", "bear", "wolf", "skrzat", "basilisk", "mothgone", "bigfriend"]
 const BEASTS := ["deer", "goat"]                                              # nobody's enemy
 const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot", "armcar", "tank", "armcar", "tank", "hydrant", "fieldgun", "deer", "goat"]
 
@@ -100,7 +111,10 @@ const HORSEMEN := ["rider", "sipahi", "hussar"]                               # 
 const QUIET := ["janissary", "soldier", "scout", "wehr", "soviet", "freikorps", "bolshevik", "zomo", "armcar", "tank", "hydrant", "fieldgun", "grenadier", "prussian", "french", "upa"]
 const FLIES := 14.0                # how high a drone keeps
 
-const WILD := ["utopek", "strzyga", "poludnica", "deer", "goat"]                  # these just come at you
+const CREATURES := ["mothman", "bigfoot", "bear", "wolf", "basilisk", "mothgone", "bigfriend"]          # creature.gd
+const FLYERS := ["mothman", "witch"]
+const Creature := preload("res://scripts/creature.gd")
+const WILD := ["utopek", "strzyga", "poludnica", "mothman", "witch", "babajaga", "bigfoot", "bear", "wolf", "skrzat", "basilisk", "deer", "goat"]                  # these just come at you
 
 var level: Node
 var id := 0                       # below zero, so it can't be mistaken for a player
@@ -110,6 +124,10 @@ var hp := 100.0
 var down := false
 var puppet := false
 var folk: Folk
+var beast: Node3D                 # what it looks like, if it isn't shaped like us (creature.gd)
+var _fly := 0.0                   # how high it's flying just now
+var _dive := 0.0                  # coming down at you: seconds left
+var _air_side := 1.0
 var post := Vector3.INF           # where a guard belongs; where a townsperson is going
 var hunt := true                  # goes looking for somebody, however far
 var fleeing := false
@@ -178,6 +196,15 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	if k == "robot":
 		folk._body.visible = false
 		folk.add_child(Folk.robot())
+	if k in CREATURES:
+		folk._body.visible = false
+		beast = Creature.new()
+		beast.setup({"mothgone": "mothman", "bigfriend": "bigfoot"}.get(k, k), absi(i))
+		folk.add_child(beast)
+	if k == "witch":                    # on her broom
+		folk.add_child(Folk.broom())
+	if k == "babajaga":                 # in her mortar
+		folk.add_child(Folk.mortar())
 	if k in BEASTS:
 		folk._body.visible = false
 		folk.add_child(Folk.beast(k))
@@ -191,6 +218,12 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	var c := CapsuleShape3D.new()
 	c.radius = 0.62 if folk.riding else (1.05 if k in WHEELS or k in ["robot", "fieldgun"] else (0.7 if k == "drone" else 0.38))
 	c.height = 2.35 if folk.riding else (2.2 if k in WHEELS else (3.2 if k == "robot" else (1.4 if k == "drone" else 1.85)))
+	if beast:
+		c.radius = Creature.SIZE[beast.kind][1]
+		c.height = maxf(Creature.SIZE[beast.kind][0], c.radius * 2.0)
+	elif k == "skrzat":
+		c.radius = 0.32
+		c.height = 1.1
 	cs.shape = c
 	cs.position.y = c.height * 0.5
 	add_child(cs)
@@ -210,6 +243,10 @@ func heart() -> Vector3:
 		return global_position + Vector3.UP * 2.0
 	if kind == "drone":
 		return global_position + Vector3.UP * 0.7
+	if beast:
+		return global_position + Vector3.UP * float(Creature.SIZE[beast.kind][2])
+	if kind == "skrzat":
+		return global_position + Vector3.UP * 0.6
 	return global_position + Vector3.UP * (1.7 if folk.riding else 1.15)
 
 
@@ -217,6 +254,10 @@ func heart() -> Vector3:
 func hit(arm: int, from: Vector3, at := Vector3.ZERO) -> void:
 	if not down:
 		var head_y: float = 2.05 if folk.riding else (2.6 if kind == "robot" else (99.0 if kind in WHEELS or kind in ["drone", "fieldgun"] else 1.48))
+		if beast:
+			head_y = Creature.SIZE[beast.kind][3]
+		elif kind == "skrzat":
+			head_y = 0.78
 		level.strike(id, arm, from, at != Vector3.ZERO and at.y > global_position.y + head_y)
 
 
@@ -252,7 +293,12 @@ func fall(dir: Vector3) -> void:
 		return
 	if is_instance_valid(tag):
 		tag.queue_free()
-	folk.fall(dir)
+	if _fly > 0.3:                        # out of the air first
+		create_tween().tween_property(self, "global_position:y", level.town.floor_at(global_position.x, global_position.z), 0.55).set_ease(Tween.EASE_IN)
+	if beast:
+		beast.fall(dir)
+	else:
+		folk.fall(dir)
 	if dir.length() > 1.5:                # sent flying by those fists: up, over and down again, as far as the next wall
 		var way := Vector3(dir.x, 0, dir.z).normalized()
 		var far := 7.5
@@ -272,6 +318,14 @@ func fall(dir: Vector3) -> void:
 
 
 func act(how: String) -> void:
+	if beast:
+		if how == "gaze":
+			beast.glare(float(d["wind"]) + 0.5)
+			level.sound("hiss", heart())
+		else:
+			beast.strike(float(d["wind"]) + 0.35)
+			level.sound("growl", heart())
+		return
 	if how in ["cut", "stab", "claw"] and d.has("wind"):
 		folk.strike(how, float(d["wind"]) + 0.3, float(d["wind"]))
 		return
@@ -289,6 +343,17 @@ func _process(dt: float) -> void:
 		return
 	folk.pace = speed_now
 	rotation.y = yaw
+	if kind in FLYERS or kind in ["babajaga", "mothgone"]:
+		var s2 := Time.get_ticks_msec() * 0.001 + float(absi(id) % 9)
+		var up: float = maxf(0.0, global_position.y - level.town.floor_at(global_position.x, global_position.z))
+		if beast:
+			beast.lift = up
+		else:                                                # a broom leans forward, a mortar bobs
+			folk.pace = 0.0
+			folk.rotation.x = lerpf(folk.rotation.x, -0.22 * clampf(speed_now / 6.0, 0.0, 1.0), minf(1.0, dt * 4.0))
+			folk.position.y = (0.55 if kind == "babajaga" else 0.0) + 0.10 * sin(s2 * 2.2)
+	if beast:
+		beast.pace = speed_now
 	if kind in BEASTS:                                     # bounding along, or cropping the grass
 		var b: Node3D = folk.get_child(folk.get_child_count() - 1)
 		var run := clampf(speed_now / 4.0, 0.0, 1.0)
@@ -308,6 +373,14 @@ func _process(dt: float) -> void:
 		_voice = randf_range(5.0, 14.0)
 		if kind == "utopek":
 			level.sound("groan", heart())
+		elif kind in ["wolf", "bear", "bigfoot"]:
+			level.sound("howl" if kind == "wolf" else "growl", heart())
+		elif kind == "mothman":
+			level.sound("flutter", heart())
+		elif kind in ["witch", "babajaga", "skrzat"]:
+			level.sound("cackle", heart())
+		elif kind == "basilisk":
+			level.sound("hiss", heart())
 		elif d["side"] == 1 and speed_now > 1.0 and not kind in QUIET:          # (today's soldiers keep quiet)
 			level.sound("shout", heart())
 	if folk.riding and speed_now > 3.0:
@@ -354,6 +427,17 @@ func think(dt: float) -> void:
 		return
 	if kind == "drone":
 		_hover(dt)
+		return
+	if kind == "mothgone":
+		var way := Vector3(post.x - global_position.x, 0, post.z - global_position.z)
+		global_position += way.limit_length(float(d["speed"]) * dt) + Vector3.UP * 3.4 * dt
+		speed_now = float(d["speed"])
+		_turn(way, dt, 3.0)
+		if way.length() < 6.0:
+			level.drop(id)
+		return
+	if kind in FLYERS and not fleeing:
+		_swoop(dt)
 		return
 	if fleeing:
 		_go(post, float(d["speed"]) * 1.35, dt)
@@ -416,6 +500,9 @@ func think(dt: float) -> void:
 		_turn(to - global_position, dt, 8.0)
 		if _cool <= 0.0:
 			_begin(float(d.get("wind", 0.45)))
+		elif kind == "basilisk":                         # it likes to look from a few steps off
+			_move(((global_position - to).normalized() * clampf(7.5 - far, -1.0, 1.0) * float(d["speed"]) * (0.4 if slow > 0.0 else 0.8) + (global_position - to).normalized().cross(Vector3.UP) * _side * 0.7) * dt)
+			speed_now = 1.6
 		elif _cool > 0.3 and kind != "utopek":          # step round you between blows
 			var round_ := (global_position - to).normalized().cross(Vector3.UP) * _side
 			_move(round_ * 1.1 * dt)
@@ -539,6 +626,54 @@ func _hover(dt: float) -> void:
 			_begin(0.2)
 
 
+## Something that flies: round you up in the air, throwing things (a witch), or down at you with its claws and up again (the moth man). A lamp somebody has lit calls the moth man (level.lure()).
+func _swoop(dt: float) -> void:
+	if _look_t <= 0.0:
+		_look_t = randf_range(0.5, 0.9)
+		target = level.choose(self)
+		if randf() < 0.12:
+			_air_side = -_air_side
+	var to: Vector3 = level.place_of(target) if target != 0 else Vector3.INF
+	var call_: Vector3 = level.lure(self) if level.has_method("lure") else Vector3.INF
+	var high := 7.5 if kind == "witch" else 9.0
+	var aim := post
+	if call_ != Vector3.INF:                                 # round and round the light, low, as moths do
+		var a := Time.get_ticks_msec() * 0.0011 * _air_side
+		aim = call_ + Vector3(cos(a), 0, sin(a)) * 4.5
+		high = 4.2
+		_dive = 0.0
+	elif to != Vector3.INF:
+		var r := 15.0 if kind == "witch" else 13.0
+		var from := Vector3(global_position.x - to.x, 0, global_position.z - to.z)
+		aim = to + (from.normalized() if from.length() > 0.5 else Vector3.RIGHT).rotated(Vector3.UP, 0.55 * _air_side) * r
+		if _dive > 0.0:
+			_dive -= dt
+			aim = to
+			high = 0.35
+			if _flat(to) < float(d["reach"]) and global_position.y - to.y < 2.2:
+				if _cool <= 0.0:
+					_begin(float(d["wind"]))
+				_dive = minf(_dive, 0.35)
+		elif kind == "mothman" and _cool <= 0.0 and level.sees(heart(), to + Vector3.UP * 1.2):
+			_dive = 2.6
+			level.sound("flutter", heart())
+	if aim == Vector3.INF:
+		return
+	var flat := Vector3(aim.x - global_position.x, 0, aim.z - global_position.z)
+	var v := flat.limit_length(float(d["speed"]) * (1.35 if _dive > 0.0 else 0.75) * dt)
+	var p := global_position + v
+	var floor_: float = maxf(level.town.floor_at(p.x, p.z), level.town.height(p.x, p.z))
+	p.y = lerpf(global_position.y, floor_ + high, minf(1.0, dt * (3.2 if _dive > 0.0 else 1.6)))
+	if not level.sees(global_position + Vector3.UP * 0.8, p + v.normalized() * 1.2 + Vector3.UP * 0.8):          # (a tree or a house in the way: over it)
+		p = global_position + Vector3.UP * 5.0 * dt
+	global_position = p
+	_fly = p.y - floor_
+	speed_now = v.length() / maxf(dt, 0.001)
+	_turn((to if to != Vector3.INF and call_ == Vector3.INF else aim) - global_position, dt, 5.0)
+	if kind == "witch" and to != Vector3.INF and _flat(to) < float(d["reach"]) and _cool <= 0.0 and level.sees(heart(), to + Vector3.UP * 1.2):
+		_begin(0.35)
+
+
 func _begin(secs: float) -> void:
 	_wind = secs
 	_wind_at = target
@@ -551,6 +686,12 @@ func _land() -> void:
 	if to == Vector3.INF:
 		return
 	_fired += 1
+	if d["how"] == "gaze":
+		if _flat(to) < 2.8:
+			level.blow(self, _wind_at, 18.0)
+		elif _flat(to) < float(d["reach"]) + 1.0 and level.sees(heart() + Vector3.UP * 0.8, to + Vector3.UP * 1.4):
+			level.gaze(self, _wind_at, float(d["dmg"]))
+		return
 	if d["how"] == "bow":
 		level.arrow(self, _wind_at)
 	elif d["how"] in ["gun", "mg"]:
@@ -570,7 +711,7 @@ func _burst(key: int, n: int) -> void:
 
 ## Knocked back a little by a blow, and put off their stroke
 func stagger(dir: Vector3, k: float) -> void:
-	if kind in MACHINES or kind in ["heavy", "chief", "hero", "leader", "pmuk", "pmjp", "ataman", "pasha"] or folk.riding:
+	if kind in MACHINES or kind in ["heavy", "chief", "hero", "leader", "pmuk", "pmjp", "ataman", "pasha", "bigfoot", "basilisk", "babajaga", "mothman"] or folk.riding:
 		return
 	var away := Vector3(dir.x, 0, dir.z).normalized()
 	_move(away * 0.55 * k)

@@ -1,8 +1,8 @@
 extends RefCounted
 ## Numbers the whole game shares.
 
-const GAME_VERSION := "0.9.8"
-const NET_VERSION := "r15"          # change it when the messages between computers change
+const GAME_VERSION := "0.9.9"
+const NET_VERSION := "r16"          # change it when the messages between computers change
 const MAX_PLAYERS := 4
 ## how hard their blows land, and how many of them come
 ## (asked: three that really differ.) hurt: how much a blow takes; many: how many of them come; hunger: how fast you get hungry (easy: never, eating only heals); heal: how much of

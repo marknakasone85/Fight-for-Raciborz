@@ -51,6 +51,10 @@ const UNI := {
 	"zomo": {"coat": Color(0.27, 0.31, 0.38), "legs": Color(0.23, 0.26, 0.33), "hem": 0.78, "hat": "riot", "arm": "baton", "belt": true},
 	"colonel": {"coat": Color(0.22, 0.26, 0.33), "legs": Color(0.20, 0.23, 0.30), "hem": 0.60, "hat": "officer", "arm": "baton", "belt": true, "cross": Color(0.90, 0.90, 0.87)},
 	"pope": {"coat": Color(0.95, 0.94, 0.90), "legs": Color(0.95, 0.94, 0.90), "hem": 0.08, "hat": "zucchetto", "arm": "", "sash": Color(0.96, 0.95, 0.91), "hair": Color(0.80, 0.79, 0.76, A_HAIR), "gold": true},
+	"witch": {"coat": Color(0.10, 0.08, 0.13), "legs": Color(0.09, 0.08, 0.10), "hem": 0.20, "hat": "witch", "arm": "", "sash": Color(0.34, 0.12, 0.40), "skin": Color(0.60, 0.66, 0.44, A_SKIN), "hair": Color(0.60, 0.58, 0.55, A_HAIR)},
+	"babajaga": {"coat": Color(0.34, 0.22, 0.16), "legs": Color(0.24, 0.18, 0.14), "hem": 0.30, "hat": "babushka", "arm": "mace", "sash": Color(0.62, 0.20, 0.14), "skin": Color(0.72, 0.62, 0.48, A_SKIN), "hair": Color(0.74, 0.73, 0.70, A_HAIR)},
+	"skrzat": {"coat": Color(0.20, 0.34, 0.18), "legs": Color(0.44, 0.30, 0.18), "hem": 0.62, "hat": "gnome", "arm": "", "belt": true, "skin": Color(0.80, 0.56, 0.42, A_SKIN), "hair": Color(0.86, 0.84, 0.80, A_HAIR), "beard": true, "grey": true},
+	"brewer": {"coat": Color(0.88, 0.86, 0.80), "legs": Color(0.24, 0.22, 0.22), "hem": 0.70, "hat": "cap", "arm": "", "belt": true, "tash": true},
 	"striker": {"legs": Color(0.17, 0.20, 0.30), "hem": 0.80, "hat": "hard", "arm": "", "band": true},
 }
 const DEEL := [Color(0.20, 0.27, 0.42), Color(0.42, 0.20, 0.14), Color(0.36, 0.28, 0.18), Color(0.24, 0.32, 0.22), Color(0.46, 0.36, 0.18)]
@@ -154,7 +158,7 @@ func setup(k: String, n: int, army_ := "") -> void:
 		shield(k == "guard")
 	if k in ["rider", "chief", "tatar", "sipahi", "hussar"]:
 		mount()
-	scale = Vector3.ONE * (0.95 + 0.012 * float(_n % 9)) * (1.06 if k in ["heavy", "chief", "ataman"] else 1.0)
+	scale = Vector3.ONE * (0.95 + 0.012 * float(_n % 9)) * (1.06 if k in ["heavy", "chief", "ataman"] else 1.0) * (0.56 if k == "skrzat" else 1.0)
 
 
 func _put(to: Node3D, mesh: Mesh, at: Vector3) -> MeshInstance3D:
@@ -535,7 +539,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 	out["torso"] = _done(t)
 	# ---- the head: chin, cheeks, brow; nose, eyes, ears, hair
 	var h := _new()
-	var she := k in ["woman", "today_w", "hwoman", "poludnica"]
+	var she := k in ["woman", "today_w", "hwoman", "poludnica", "witch", "babajaga"]
 	var eye := Color(0.85, 0.88, 0.70, 0.25) if k != "strzyga" else Color(0.9, 0.05, 0.03, 0.25)
 	if dead:
 		_loft(h, [_y(-0.03, 0.058, 0.060, skin), _y(0.03, 0.055, 0.062, skin, 0, -0.012), _y(0.065, 0.066, 0.080, skin, 0, -0.018), _y(0.115, 0.080, 0.096, skin, 0, -0.010), _y(0.165, 0.084, 0.100, skin, 0, -0.004), _y(0.215, 0.078, 0.094, skin), _y(0.255, 0.052, 0.064, skin), _y(0.272, 0.012, 0.014, skin)], 14)
@@ -557,7 +561,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 		var how := {"stubble": 0.0 if she or k in ["pope", "priest", "hero", "pmjp"] else [0.35, 0.10, 0.55, 0.0, 0.45][v]}
 		if k == "soldier":
 			how["mask"] = SKIN
-		if k in ["woman", "guard", "bowman"]:                # (under the scarf, under the mail)
+		if k in ["woman", "guard", "bowman", "babajaga"]:                # (under the scarf, under the mail)
 			how["ears"] = false
 		Face.face(h, skin, v if not k in SUITS and k != "hero" else {"hero": 1, "leader": 2, "pmuk": 3, "pmjp": 0}[k], she, hair.darkened(0.25) if hair.get_luminance() < 0.5 else hair.darkened(0.4), how)
 	if dead:
@@ -584,7 +588,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 			_loft(h, _smooth([_y(0.17, 0.094, 0.104, c), _y(0.25, 0.088, 0.098, c), _y(0.30, 0.050, 0.058, c), _y(0.315, 0.012, 0.012, c)], 2), 24)
 		if k in ["captain", "smith", "monk", "leader"] or (k in ["man", "bowman", "player"] and v % 2 == 0):       # a beard
 			var bc: Color = Color(0.55, 0.53, 0.50, A_HAIR) if k == "captain" else hair
-			_loft(h, [_y(0.100, 0.074, 0.050, bc, 0, -0.050), _y(0.055, 0.066, 0.052, bc, 0, -0.048), _y(0.005, 0.040, 0.032, bc, 0, -0.062), _y(-0.030, 0.012, 0.012, bc, 0, -0.066)], 10)
+			_loft(h, [_y(0.150, 0.071, 0.040, bc, 0, -0.040), _y(0.122, 0.0745, 0.047, bc, 0, -0.046), _y(0.100, 0.074, 0.050, bc, 0, -0.050), _y(0.055, 0.066, 0.052, bc, 0, -0.048), _y(0.005, 0.040, 0.032, bc, 0, -0.062), _y(-0.030, 0.012, 0.012, bc, 0, -0.066)], 10)
 	if k == "pmjp":                                      # glasses
 		for s: float in [-1.0, 1.0]:
 			for i in 10:
@@ -918,13 +922,18 @@ static func _horse(key: String, v: int) -> Dictionary:
 
 # ------------------------------------------------------------------ the Silesian eagle: gold on blue
 static func eagle_picture() -> Image:
-	var im := Image.create(128, 160, false, Image.FORMAT_RGB8)
+	const K := 3.0                                         # (three times as fine as it was drawn: it's looked at from very near now)
+	var im := Image.create(int(128 * K), int(160 * K), false, Image.FORMAT_RGB8)
 	im.fill(Color(0.07, 0.17, 0.42))
 	var gold := Color(0.93, 0.72, 0.16)
 	var blob := func(x: float, y: float, rx: float, ry: float, turn: float) -> void:
+		x *= K
+		y *= K
+		rx *= K
+		ry *= K
 		for j in range(int(y - rx - ry), int(y + rx + ry) + 1):
 			for i in range(int(x - rx - ry), int(x + rx + ry) + 1):
-				if i >= 0 and j >= 0 and i < 128 and j < 160:
+				if i >= 0 and j >= 0 and i < im.get_width() and j < im.get_height():
 					var d := Vector2(i - x, j - y).rotated(-turn)
 					if (d.x / rx) * (d.x / rx) + (d.y / ry) * (d.y / ry) < 1.0:
 						im.set_pixel(i, j, gold)
@@ -1281,8 +1290,8 @@ static func _uni_hat(h: SurfaceTool, k: String, coat: Color, hair: Color) -> voi
 	var u: Dictionary = UNI[k]
 	var white := Color(0.90, 0.88, 0.82)
 	if u.get("beard", false):
-		var bc := Color(0.10, 0.08, 0.07, A_HAIR)
-		_loft(h, [_y(0.100, 0.076, 0.050, bc, 0, -0.050), _y(0.055, 0.068, 0.053, bc, 0, -0.048), _y(0.010, 0.040, 0.032, bc, 0, -0.062), _y(-0.015, 0.012, 0.012, bc, 0, -0.066)], 10)
+		var bc := Color(0.10, 0.08, 0.07, A_HAIR) if not u.get("grey", false) else hair
+		_loft(h, [_y(0.150, 0.071, 0.040, bc, 0, -0.040), _y(0.122, 0.0745, 0.047, bc, 0, -0.046), _y(0.100, 0.076, 0.050, bc, 0, -0.050), _y(0.055, 0.068, 0.053, bc, 0, -0.048), _y(0.010, 0.040, 0.032, bc, 0, -0.062), _y(-0.015, 0.012, 0.012, bc, 0, -0.066)], 10)
 	if u.get("tash", false):
 		for s: float in [-1.0, 1.0]:
 			_loft(h, [[Vector3(0.004 * s, 0.104, -0.108), Vector3(0, 0.007, 0), Vector3(0, 0, -0.006), hair], [Vector3(0.048 * s, 0.092, -0.092), Vector3(0, 0.004, 0), Vector3(0, 0, -0.004), hair]], 5)
@@ -1322,6 +1331,25 @@ static func _uni_hat(h: SurfaceTool, k: String, coat: Color, hair: Color) -> voi
 			_loft(h, _smooth([_y(0.175, 0.108, 0.118, Color(0.07, 0.07, 0.08)), _y(0.235, 0.108, 0.118, Color(0.07, 0.07, 0.08))], 2), 24)
 			_loft(h, [_y(0.235, 0.104, 0.112, Color(0.66, 0.10, 0.20)), _y(0.360, 0.158, 0.158, Color(0.66, 0.10, 0.20)), _y(0.372, 0.012, 0.012, Color(0.58, 0.08, 0.17))], 4)
 			_loft(h, [_y(0.34, 0.012, 0.010, white, -0.085, -0.075), _y(0.48, 0.026, 0.020, white, -0.095, -0.075), _y(0.56, 0.005, 0.005, white, -0.10, -0.07)], 7)
+		"witch":                                         # a wide brim, and a tall point that's been sat on
+			var b := Color(0.08, 0.07, 0.10)
+			_loft(h, _smooth([_y(0.10, 0.092, 0.080, hair, 0, 0.040), _y(-0.06, 0.110, 0.070, hair, 0, 0.060), _y(-0.20, 0.085, 0.045, hair, 0, 0.075)], 2), 16)
+			_loft(h, [_y(0.200, 0.225, 0.235, b), _y(0.214, 0.215, 0.225, b.lightened(0.05)), _y(0.222, 0.104, 0.114, Color(0.40, 0.14, 0.46))], 26)
+			_loft(h, _smooth([_y(0.222, 0.104, 0.114, Color(0.40, 0.14, 0.46)), _y(0.255, 0.098, 0.106, Color(0.40, 0.14, 0.46)), _y(0.262, 0.096, 0.104, b), _y(0.40, 0.058, 0.062, b, 0.01, 0.02), _y(0.52, 0.030, 0.032, b, 0.05, 0.05), _y(0.58, 0.006, 0.006, b, 0.12, 0.06)], 2), 18)
+		"babushka":                                      # a flowered scarf tied under the chin, and a nose you could hang it on
+			var c := Color(0.62, 0.12, 0.14)
+			_loft(h, _smooth([_y(-0.05, 0.112, 0.105, c, 0, 0.03), _y(0.05, 0.092, 0.086, c, 0, 0.036), _y(0.16, 0.100, 0.096, c, 0, 0.022), _y(0.24, 0.091, 0.100, c, 0, 0.008), _y(0.29, 0.045, 0.055, c, 0, 0.008), _y(0.302, 0.008, 0.010, c)], 2), 22)
+			for i in 26:
+				var a := PI * 0.15 + PI * 1.7 * float(absi(hash(i)) % 100) / 100.0
+				var yy := 0.02 + 0.24 * float((absi(hash(i)) / 100) % 100) / 100.0
+				_ball(h, Vector3(sin(a) * 0.104, yy, 0.022 + absf(cos(a)) * 0.098), Vector3(0.010, 0.010, 0.006), [Color(0.95, 0.90, 0.75), Color(0.95, 0.70, 0.15), Color(0.25, 0.45, 0.20)][i % 3], 6)
+			_loft(h, _smooth([[Vector3(0, 0.150, -0.110), Vector3(0.012, 0, 0), Vector3(0, 0.012, -0.006), u["skin"]], [Vector3(0, 0.125, -0.150), Vector3(0.016, 0, 0), Vector3(0, 0.014, -0.010), u["skin"]], [Vector3(0, 0.090, -0.172), Vector3(0.012, 0, 0), Vector3(0, 0.010, -0.010), u["skin"]], [Vector3(0, 0.075, -0.168), Vector3(0.003, 0, 0), Vector3(0, 0.003, -0.003), u["skin"]]], 2), 10)
+		"gnome":                                         # a tall red cap that flops over
+			var c := Color(0.74, 0.09, 0.08)
+			_loft(h, _smooth([_y(0.170, 0.108, 0.118, c.darkened(0.12)), _y(0.230, 0.106, 0.116, c), _y(0.36, 0.070, 0.076, c, 0.01, 0.02), _y(0.48, 0.040, 0.042, c, 0.05, 0.06), _y(0.50, 0.020, 0.020, c, 0.13, 0.08), _y(0.45, 0.006, 0.006, c, 0.17, 0.09)], 2), 20)
+			_ball(h, Vector3(0.175, 0.440, 0.090), Vector3(0.026, 0.026, 0.026), Color(0.92, 0.90, 0.84), 8)
+			_ball(h, Vector3(0, 0.115, -0.128), Vector3(0.026, 0.022, 0.024), Color(0.86, 0.42, 0.34, A_SKIN), 10)
+			_loft(h, _smooth([_y(0.085, 0.074, 0.050, hair, 0, -0.054), _y(0.02, 0.080, 0.055, hair, 0, -0.066), _y(-0.10, 0.062, 0.040, hair, 0, -0.090), _y(-0.22, 0.012, 0.012, hair, 0, -0.105)], 2), 14)
 		"scarf":                                         # a red cloth tied round the head, the ends behind
 			var c := Color(0.70, 0.10, 0.11)
 			_loft(h, _smooth([_y(0.180, 0.099, 0.110, c.darkened(0.1)), _y(0.225, 0.101, 0.112, c), _y(0.280, 0.072, 0.080, c), _y(0.302, 0.014, 0.016, c)], 2), 24)
@@ -1507,6 +1535,54 @@ static func machine(k: String) -> Node3D:
 
 
 ## A deer or a goat, standing
+## A witch's broom, with her sitting across it; and Baba Jaga's mortar, big enough to stand in (what the old stories say she flies about in)
+static func broom() -> Node3D:
+	if not _made.has("broom"):
+		var st := _new()
+		var stick := Color(0.42, 0.28, 0.15)
+		_loft(st, [_z(-1.15, 0.018, 0.018, stick, 0.80), _z(0.70, 0.022, 0.022, stick, 0.74)], 8)
+		_loft(st, _smooth([_z(0.62, 0.030, 0.030, Color(0.60, 0.46, 0.22, A_HAIR), 0.745), _z(0.80, 0.10, 0.09, Color(0.60, 0.46, 0.22, A_HAIR), 0.74), _z(1.35, 0.17, 0.12, Color(0.54, 0.40, 0.19, A_HAIR), 0.71), _z(1.40, 0.02, 0.02, Color(0.40, 0.30, 0.15, A_HAIR), 0.71)], 3), 16)
+		for z: float in [0.68, 0.76]:
+			_loft(st, [_z(z, 0.075, 0.070, Color(0.36, 0.12, 0.10), 0.742), _z(z + 0.03, 0.082, 0.076, Color(0.36, 0.12, 0.10), 0.742)], 12)
+		_made["broom"] = _done(st)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _made["broom"]
+	mi.visibility_range_end = 260.0
+	var lamp := MeshInstance3D.new()                       # and a green lantern hanging from the front of it, or nobody would see her against the night
+	var sm := SphereMesh.new()
+	sm.radius = 0.085
+	sm.height = 0.19
+	var gm := StandardMaterial3D.new()
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.albedo_color = Color(0.9, 3.0, 0.8)
+	sm.material = gm
+	lamp.mesh = sm
+	lamp.position = Vector3(0, 0.62, -1.08)
+	mi.add_child(lamp)
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.45, 1.0, 0.35)
+	l.omni_range = 5.0
+	l.light_energy = 2.4
+	l.position = Vector3(0, 0.75, -0.95)
+	mi.add_child(l)
+	return mi
+
+
+static func mortar() -> Node3D:
+	if not _made.has("mortar"):
+		var st := _new()
+		var wood := Color(0.46, 0.30, 0.17)
+		_loft(st, _smooth([_y(-0.22, 0.30, 0.30, wood.darkened(0.2)), _y(-0.10, 0.34, 0.34, wood), _y(0.05, 0.26, 0.26, wood.darkened(0.1)), _y(0.30, 0.44, 0.44, wood), _y(0.78, 0.54, 0.54, wood.lightened(0.06)), _y(0.86, 0.57, 0.57, wood.lightened(0.10))], 3), 26, false)
+		_loft(st, [_y(0.86, 0.57, 0.57, wood.lightened(0.1)), _y(0.86, 0.48, 0.48, wood.darkened(0.3)), _y(0.55, 0.42, 0.42, wood.darkened(0.55))], 26, false)
+		for yy: float in [0.36, 0.70]:
+			_loft(st, [_y(yy, 0.475 + (yy - 0.36) * 0.17, 0.475 + (yy - 0.36) * 0.17, IRON.darkened(0.3)), _y(yy + 0.05, 0.482 + (yy - 0.36) * 0.17, 0.482 + (yy - 0.36) * 0.17, IRON.darkened(0.3))], 26, false)
+		_made["mortar"] = _done(st)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _made["mortar"]
+	mi.visibility_range_end = 260.0
+	return mi
+
+
 static func beast(k: String) -> Node3D:
 	if not _made.has(k):
 		var st := _new()

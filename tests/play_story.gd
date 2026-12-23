@@ -261,16 +261,34 @@ func _fight(f: Node3D, dt: float) -> void:
 	var heart: Vector3 = f.heart()
 	var sight: bool = lv.sees(w.cam.global_position, heart)
 	var arm := ""
+	lv.bot_block = false
+	if f.kind == "basilisk":                              # the tray, in time: most of the time
+		var s0: int = lv._index("szabla")
+		if w.arms.now != s0 and w.arms.busy <= 0.0:
+			w.arms.take(s0)
+		_look(heart, dt * 1.6)
+		if f._wind > 0.0:
+			lv.bot_block = f._wind < 0.9 and (int(t / 9.0) % 5) != 0
+			w.drive = Vector3.ZERO
+			return
+		if d > 8.0:
+			_walk(f.global_position, 4.0, dt, false)
+		else:
+			w.drive = w.global_basis.x * side * 1.5
+			if d < 2.4 and react <= 0.0:
+				w.arms.use()
+				react = 0.3
+		return
 	if f.kind in f.WHEELS and owns("ur"):
 		arm = "ur"
 	elif d > 4.5:
-		for id: String in ["blyskawica", "wz28", "wz29", "musket", "charleville", "hornbow", "vis", "revolver", "pistol"]:
+		for id: String in ["blyskawica", "wz28", "wz29", "musket", "charleville", "hornbow", "hunting", "vis", "revolver", "pistol"]:
 			var g: int = lv._index(id)
 			if owns(id) and (w.arms.now != g or w.arms.busy <= 0.0) and d < float(w.arms.LIST[g]["reach"]):
 				arm = id
 				break
 	if arm == "":
-		for id: String in ["koncerz", "kosa", "machete", "szabla", "hockey", "axe", "fists", "blyskawica", "vis", "wz29"]:
+		for id: String in ["koncerz", "kosa", "machete", "szabla", "fireaxe", "hockey", "axe", "fists", "blyskawica", "vis", "wz29"]:
 			if owns(id):
 				arm = id
 				break

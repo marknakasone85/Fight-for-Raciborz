@@ -21,8 +21,9 @@ You can also pick any phase from the list and start it straight away; nothing is
 - **Right button or Z:** look down the sights. The hunting rifle has a telescope (the wheel makes it stronger), the Grot a red dot. From the hip, far shots go wide.
 - **Over your weapons:** three meters for the one in your hand: damage, range and speed. In a shop you can compare, and **U** makes yours better, up to three times.
 - **Who's who:** every army has its own colour, bands on both arms and flags (Russian, German and EU in 2027 and 2032). Your side wears white and red. **A red arrow over somebody's head is an enemy** (hollow: he hasn't seen you yet). No arrow: leave them be. Settings can switch the arrows off.
-- **Walking around:** a map opens with 24 places in the town and the country east of it. Click one and you're there. **M** brings the map back.
+- **Walking around:** a map opens with 25 places in the town and the country east of it. Click one and you're there. **M** brings the map back.
 - **Positions:** a flagpole with a yellow mark. Drive off whoever guards it and stand there until the flag is up. Watch your sides: some of them come round, and those who shoot hide behind corners.
+- **The oath:** before a level's first stage, and again before its last, the people beside you say why they're standing there.
 - **Cut-scenes:** Space is the next picture, Esc skips them all.
 - **Easy, normal, hard:** on the first screen, or in *Settings* while you play alone. On easy you never have to eat.
 - **The first time on a computer** the game gets itself ready for about a minute, with a bar. Only then can you host or join: that's what went wrong between the two Macs.
@@ -51,6 +52,8 @@ You can also pick any phase from the list and start it straight away; nothing is
 | 8 | **1983**, Be not afraid | the wheels of the bus · the gate · the helicopter |
 | 9 | **2032**, the last Polish pocket | the camp · the machines · the counter-attack |
 | end | **From 1241 to today** | eight hundred years on one square (F at the last feast, or from the list) |
+| + | **The beasts**, October 2026 | the moth man on the canal bridge · Bigfoot in the Obora forest · Baba Jaga on the Widok hill |
+| + | **The castle brewery**, October 2026 | the first barrel · the basilisk |
 | + | **The monster hunt**, **team fights**, and walking round the town | on the first screen too |
 
 ## If you only have twenty minutes
@@ -87,5 +90,4 @@ I've tested it with two copies on one Mac, over a pretend bad Wi-Fi as well. Onl
 - Nobody has played phases 1 to 9 all the way through by hand yet: only the computer has won them.
 - People don't have voices, only subtitles. (There is music now, and the sounds of each age.)
 - The pre-war town is today's real buildings with townhouses where the concrete blocks stand; which house looked like what in 1920 is a guess.
-- The brewery is planned but not in.
 - The ready-made apps (`tools/build_apps.sh`) aren't signed by Apple or Microsoft, so the first start needs a word with the computer: on a Mac, open it once, then System Settings > Privacy & Security > Open Anyway; on Windows, More info > Run anyway. The Windows and Linux ones haven't been tried on a real computer yet.

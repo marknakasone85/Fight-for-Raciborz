@@ -98,6 +98,7 @@ var brought_in := 0               # a friend: how many times the host has put me
 var _met := {}                    # the host: friends who have been brought into this level
 var clock := {}                   # (tests: how long each part takes, in ms per 900 frames)
 var _asked := 0.0
+var _let_in := false              # a friend: the host has answered with what I carry. Knowing the stage isn't enough: that's told to everybody, and whoever heard it first used to stop asking and never got their things
 var _beat := 0.0
 var _struck := {}                 # who I hit last, and when: so a friend knows the kill was theirs
 var _tip_t := 0.0
@@ -439,7 +440,7 @@ func _process(dt: float) -> void:
 	_level_process(dt, me)
 	if not _host():
 		_asked -= dt
-		if not _ready_ or (int(view["stage"]) == 0 and _asked <= 0.0 and town.together._welcomed):
+		if not _ready_ or ((int(view["stage"]) == 0 or not _let_in) and _asked <= 0.0 and town.together._welcomed):
 			_asked = 1.0
 			_c_ready.rpc_id(1)
 		for id: int in fighters.keys():
@@ -571,7 +572,7 @@ func who_is(f: Fighter) -> Array:
 		return [str(preload("res://scripts/nametag.gd").TAGS[k][0]), false]
 	if foe:
 		return [str(Marks.NAMES.get(k, "Enemy")), true]
-	return ["" if f.kind in ["horse", "cart", "deer", "goat"] else ("On your side" if f.d["how"] != "" else "One of ours: don't shoot"), false]
+	return ["" if f.kind in ["horse", "cart", "deer", "goat", "mothgone", "bigfriend"] else ("On your side" if f.d["how"] != "" else "One of ours: don't shoot"), false]
 
 
 ## Which army a soldier of 2027 or 2032 belongs to: by the stage, a handful at a time (ids come one after another, and are the same on every computer)
@@ -605,6 +606,17 @@ func hurt_me(dmg: float, from: Vector3, how: String) -> void:
 	var to: Vector3 = from - town.walker.global_position
 	to.y = 0.0
 	var facing: float = (-town.walker.global_basis.z).dot(to.normalized())
+	if how == "gaze":                                    # the basilisk's look: turn away from it, or show it itself (level_brewery.gd)
+		if facing < 0.30:
+			screen.say("", "You looked away in time.")
+			return
+		if blocking:
+			sound("clang", town.walker.cam.global_position + to.normalized() * 0.5)
+			if _host():
+				_use(1, "mirror")
+			else:
+				_c_use_thing.rpc_id(1, "mirror")
+			return
 	if blocking and facing > 0.25:
 		var far_ := how in ["bow", "gun", "mg"]
 		k *= 0.12 if kit["shield"] else (0.55 if not far_ else 1.0)
@@ -687,7 +699,7 @@ func eat() -> void:
 			continue
 		var q: Array = FOOD[f]
 		var good := minf(q[0], 100.0 - hunger) + minf(q[1], full - hp) * 1.3 - maxf(0.0, q[0] - (100.0 - hunger)) * 0.2
-		if f == "beer" and courage <= 0.0:
+		if f in ["beer", "honeybeer"] and courage <= 0.0:
 			good += 4.0
 		if good > score:
 			score = good
@@ -698,7 +710,7 @@ func eat() -> void:
 	kit["food"][best] = int(kit["food"][best]) - 1
 	hunger = minf(100.0, hunger + float(FOOD[best][0]))
 	hp = minf(full, hp + float(FOOD[best][1]))
-	if best == "beer":
+	if best in ["beer", "honeybeer"]:
 		courage = 60.0
 	if best == "pierogi":
 		town.walker.arms.bite()
@@ -929,7 +941,7 @@ func choose(f: Fighter) -> int:
 				best = k
 	for id: int in fighters:
 		var o: Fighter = fighters[id]
-		if o.down or o.d["side"] == f.d["side"] or o.kind in ["ram", "horse", "cart", "fieldgun", "deer", "goat"]:
+		if o.down or o.d["side"] == f.d["side"] or o.kind in ["ram", "horse", "cart", "fieldgun", "deer", "goat", "mothgone", "bigfriend"]:
 			continue
 		if f.kind in Fighter.QUIET and o.d["how"] == "":          # (today's soldiers have orders: they don't shoot at people walking away)
 			continue
@@ -1089,6 +1101,22 @@ func arrow(f: Fighter, key: int) -> void:
 
 
 ## A shot from a gun: a tracer and a crack, and it hits or it doesn't (farther, running, or behind something: less often)
+## The basilisk looks at somebody: what comes of it is decided where they are, by which way they're facing (hurt_me)
+func gaze(f: Fighter, key: int, dmg: float) -> void:
+	if over() or key < 0:
+		return
+	dmg *= float(_hard()["hurt"])
+	if key == 1:
+		hurt_me(dmg, f.global_position, "gaze")
+	else:
+		_s_hurt.rpc_id(key, dmg, f.global_position, "gaze")
+
+
+## Somewhere that calls a creature more than you do (a lit lamp, for the moth man): Vector3.INF, unless the level says otherwise
+func lure(_f: Fighter) -> Vector3:
+	return Vector3.INF
+
+
 func shot(f: Fighter, key: int) -> void:
 	var at := place_of(key)
 	if at == Vector3.INF:
@@ -1117,6 +1145,9 @@ func _tracer(a: Vector3, b: Vector3, loud: String) -> void:
 	if not on.is_empty():
 		b = on["position"]
 	var wet := loud == "splash"
+	if loud == "hex":                          # a witch's green fire
+		Shot.fire(town, a, b, {"col": Color(0.35, 1.0, 0.30), "hit": not on.is_empty(), "normal": on.get("normal", Vector3.UP), "water": false})
+		return
 	Shot.fire(town, a, b, {"col": Color(0.55, 0.75, 0.95) if wet else Color(1.0, 0.55, 0.22), "hit": not on.is_empty(), "normal": on.get("normal", Vector3.UP), "water": wet})
 
 
@@ -1959,7 +1990,7 @@ func _seen(was: Dictionary) -> void:
 		var s: int = view["stage"]
 		if _cuts() and CUTS.has(s):
 			cut.done.connect(func() -> void: screen.title("%d.  %s" % [s, STAGES[s]], SUBTITLES[s]), CONNECT_ONE_SHOT)
-			cut.play(_with_cast(CUTS[s]))
+			cut.play(preload("res://scripts/oath.gd").shots(self, s) + _with_cast(CUTS[s]))
 		else:
 			screen.title("%d.  %s" % [s, STAGES[s]], SUBTITLES[s])
 		for k: String in _keepers:
@@ -2101,6 +2132,16 @@ func _show_finds() -> void:
 		if not here.has(id):
 			_find_nodes[id].queue_free()
 			_find_nodes.erase(id)
+
+
+## Somebody leaves the story: gone, on every computer, without falling
+func drop(id: int) -> void:
+	if not fighters.has(id):
+		return
+	fighters[id].queue_free()
+	fighters.erase(id)
+	for p: int in town.together._here:
+		_s_gone.rpc_id(p, id)
 
 
 # ------------------------------------------------------------------ horses and the wagon
@@ -2719,6 +2760,7 @@ func _s_shut(on: bool) -> void:
 func _s_kit(k: Dictionary, arm: int) -> void:
 	if is_inside_tree():
 		kit = k
+		_let_in = true
 		_dress(arm)
 		if arm >= 0:
 			Sfx.near("coin")

@@ -80,6 +80,17 @@ const OF := {
 		"end": [["Ala", "a printer", "today_w", "", "\"Do not be afraid,\" he'd said. She looks round the square. Nobody is."]]},
 	"hunt": {
 		1: [["Grandmother Ela", "who remembers", "woman", "", "Everybody stopped believing her stories about sixty years ago. Tonight there's a queue at her door."]]},
+	"beasts": {
+		1: [["Mirek", "who drives a lorry", "today", "", "Eleven years at the wheel and never a scratch. Tonight something flew beside his window at ninety and looked in."],
+			["Grandmother Ela", "who remembers", "woman", "", "She knew about the drowned before anybody. She's brought a thermos, a folding chair and a sabre."]],
+		2: [["Olek", "the forest ranger", "today", "", "He counts the deer every evening. Lately, he says, something has been counting him."]],
+		3: [["Grandmother Ela", "who remembers", "woman", "", "She was invited up here once, when she was nineteen. She said she had to wash her hair."]],
+		"end": [["Grandmother Ela", "who remembers", "woman", "", "She has taken the biggest pot home. It's a good pot, she says, once you've scrubbed it."]]},
+	"brewery": {
+		1: [["Tadeusz", "master brewer", "brewer", "pl", "His father brewed here, and his grandfather. He talks to the kettles. They're the only ones who listen."],
+			["Lena", "his apprentice", "today_w", "", "She found the old notebook behind a pipe. She has read it four times, and slept with the light on since."]],
+		2: [["Lena", "his apprentice", "today_w", "", "\"It's only a hen,\" she says. \"A hen, with a snake. How bad can it be?\" She's holding a tray."]],
+		"end": [["Tadeusz", "master brewer", "brewer", "pl", "He tasted it, and didn't say a word for a whole minute. Then he poured one for the kettles."]]},
 	"pocket": {
 		1: [["Captain Sowa", "of the castle", "trooper", "pl", "Five years ago he held this gate for one night. He's still here. So are four hundred others, and more of ours are behind the wire on the hill."]],
 		"end": [["Captain Sowa", "of the castle", "trooper", "pl", "He has handed the castle's keys back to the museum. He kept one. He won't say which."]]},

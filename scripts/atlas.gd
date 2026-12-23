@@ -1,5 +1,5 @@
 extends Control
-## The map for the free walks (asked: a map where you can click and go, with about twenty-four places, the country outside the town too). M or Tab opens it; it's open when a walk begins.
+## The map for the free walks (asked: a map where you can click and go, with about twenty-five places, the country outside the town too). M or Tab opens it; it's open when a walk begins.
 ## Left the town, right the country to the east (the other map file: going there loads it). The pictures: tests/atlas_pictures.gd.
 
 const Words := preload("res://scripts/data/words.gd")
@@ -13,6 +13,7 @@ const SPOTS := [
 	["centre", "The museum", -207.0, -122.0, -32.0, "In the old Dominican nuns' church, with the dukes' tombs and a mummy."],
 	["centre", "The Zamkowy bridge", 172.0, -248.0, 25.0, "The bridge to the castle. It's blown up and saved in half of the levels."],
 	["centre", "The Piast castle", 48.0, -392.0, 8.0, "The dukes' yard, the well, and the chapel of St Thomas, the pearl of Silesian Gothic."],
+	["centre", "The castle brewery", 44.5, -450.5, -30.0, "In the castle's north wing: copper kettles, open vats, and a bar. On record since 1567. Go in: F at the bar."],
 	["centre", "The old open-air theatre", -34.4, -355.2, 75.0, "A forgotten little amphitheatre by the Oder, grown over."],
 	["centre", "The station", 401.0, 241.0, 58.0, "The station as it is since 2024. The hall and the terrace are open."],
 	["centre", "The prison tower", 38.0, 328.0, -58.0, "A tower of 1574 with four turrets, and a piece of the town wall."],

@@ -56,6 +56,9 @@ func _ready() -> void:
 			t = t.c_unescape()
 			if t != "" and not "%" in t:
 				lines[t] = "show"
+	for d: Dictionary in preload("res://scripts/data/oaths.gd").OF.values():
+		for t: String in d["first"] + d["last"]:
+			lines[t] = "oaths"
 	for q: Array in preload("res://scripts/menu.gd").LEVELS:
 		lines[q[0]] = "menu"
 		for t: String in q[3]:
@@ -70,6 +73,22 @@ func _ready() -> void:
 			lines[h["say"]] = id
 		for t: String in lv.STAGES:
 			lines[t] = id
+		var told: Array = lv.SUBTITLES.duplicate()          # and everything it tells you on the way: cut-scenes, goals, what people say, what you're paid for, the end
+		for shots: Array in lv.CUTS.values():
+			for q: Dictionary in shots:
+				told.append_array([q.get("title", ""), q.get("text", "")])
+		if "PLAY" in lv:
+			told.append_array([lv.FEAST.get("title", ""), lv.FEAST.get("sub", ""), lv.ENDING, lv.TRUE_, lv.FOOD_HINT])
+			for st: Dictionary in lv.PLAY:
+				for q: Dictionary in st.get("steps", []):
+					told.append_array([q.get("goal", ""), q.get("who", ""), q.get("pay", [0, ""])[1]])
+					for l: Array in q.get("say", []) + q.get("after", []):
+						told.append_array(l)
+					for sp: Array in q.get("spots", []):
+						told.append(sp[1])
+		for t: String in told:
+			if not (t.length() < 7 and t.is_valid_int()):
+				lines[t] = id
 		lv.free()
 	var re := RegEx.create_from_string("(?:text\\(|_part\\([lrg], |_key\\([lrg], \\[.*?\\], |_dot\\([lrg], \"\\w+\", .*?, |_tick\\(|_slider\\(|\\]\\], |\\[)\"([^\"]*)\"")
 	for f: String in ["pages", "hud"]:
@@ -77,7 +96,7 @@ func _ready() -> void:
 			if " " in m.get_string(1):
 				lines[m.get_string(1)] = f
 	for t: String in lines:
-		if t.length() > 2 and not t.begins_with("ul. ") and not Words.PL.has(t) and Words.of(t) == t:
+		if t.length() > 2 and not t.begins_with("ul. ") and t != "Racibórz" and not Words.PL.has(t) and Words.of(t) == t:
 			print("BAD  no Polish (%s): %s" % [lines[t], t.left(90)])
 			bad += 1
 	print("ok   %d lines of goods, shops, stages, briefings and menus" % lines.size())

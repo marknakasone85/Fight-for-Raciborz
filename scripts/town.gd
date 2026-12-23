@@ -24,13 +24,14 @@ const OLD_BOOKS := {1241: "1241", 1648: "1648", 1683: "1700", 1794: "1700", 1803
 ## 1920 to 1945: today's map with the houses that stood before the war where the concrete blocks are now (tools/later_towns.py)
 const HOUSE_BOOKS := {1920: "1920", 1921: "1920", 1945: "1920"}
 const ERAS := {1683: ["Era1700", "res://scripts/era_1700.gd"], 1794: ["Era1700", "res://scripts/era_1700.gd"], 1920: ["WarTown", "res://scripts/era_1900.gd"], 1921: ["WarTown", "res://scripts/era_1900.gd"],
-	1803: ["EraHaiti", "res://scripts/era_haiti.gd"], 1943: ["EraVolhynia", "res://scripts/era_volhynia.gd"], 1945: ["WarTown", "res://scripts/era_1900.gd"], 1981: ["WarTown", "res://scripts/era_1900.gd"], 1983: ["WarTown", "res://scripts/era_1900.gd"]}
+	1803: ["EraHaiti", "res://scripts/era_haiti.gd"], 1943: ["EraVolhynia", "res://scripts/era_volhynia.gd"], 1945: ["WarTown", "res://scripts/era_1900.gd"], 1981: ["WarTown", "res://scripts/era_1900.gd"], 2026: ["Wilds", "res://scripts/era_wilds.gd"], 1983: ["WarTown", "res://scripts/era_1900.gd"]}
 const WarTown := preload("res://scripts/war_town.gd")
 ## The levels: name -> [the year it's played in, its script]. (Year 0 is today's town, to walk round.)
 const LEVELS := {"fall": [2027, "res://scripts/level_fall.gd"], "allotment": [2027, "res://scripts/level_allotment.gd"], "1241": [1241, "res://scripts/level_1241.gd"],
 	"1648": [1648, "res://scripts/level_1648.gd"], "maze": [1648, "res://scripts/level_maze.gd"], "1683": [1683, "res://scripts/level_1683.gd"], "1794": [1794, "res://scripts/level_1794.gd"],
 	"haiti": [1803, "res://scripts/level_haiti.gd"], "1920": [1920, "res://scripts/level_1920.gd"], "1921": [1921, "res://scripts/level_1921.gd"], "1943": [1943, "res://scripts/level_1943.gd"], "1945": [1945, "res://scripts/level_1945.gd"], "1981": [1981, "res://scripts/level_1981.gd"], "1983": [1983, "res://scripts/level_1983.gd"],
 	 "pocket": [2032, "res://scripts/level_pocket.gd"], "hunt": [2027, "res://scripts/level_hunt.gd"],
+	"beasts": [2026, "res://scripts/level_beasts.gd"], "brewery": [2026, "res://scripts/level_brewery.gd"],
 	"teams": [2027, "res://scripts/level_teams.gd"]}
 const Grass := preload("res://scripts/grass.gd")
 
@@ -106,6 +107,8 @@ func _ready() -> void:
 	if not map in ["centre", "east"] or year == 1241 or ERAS.has(year):
 		map = "centre"
 	house_book = HOUSE_BOOKS.get(year, "")
+	if level_name == "beasts":          # (the second hunt: the canal, the forest and the hill)
+		map = "east"
 	if year == 1648:                    # (phase 2 is played east of the town)
 		map = "east"
 	if year == 1803:                    # (the side quest: another island altogether, tools/haiti.py)
@@ -463,6 +466,8 @@ const RAMP := 3.0                    # every bridge ends in a ramp this long, or
 const RAMP_DOWN := 0.35
 func floor_at(x: float, z: float) -> float:
 	var y := height(x, z)
+	if rooms != null and x > 25.0 and x < 60.0 and z < -445.0 and z > -482.0:          # (the brewery's hall)
+		y = maxf(y, rooms.floor_in(x, z))
 	for f: Array in _floors:                # (bridges people walk over: the town's to the castle; out east, the long one over the canal)
 		if not (f[1] as Rect2).has_point(Vector2(x, z)):
 			continue
@@ -691,7 +696,7 @@ func _houses() -> void:
 	walls.shader = preload("res://shaders/walls.gdshader")
 	walls.set_shader_parameter("noise_tex", _noise)
 	walls.set_shader_parameter("normal_tex", Look.normal_texture())
-	walls.set_shader_parameter("worn", {0: 0.12, 1648: 0.4, 1683: 0.4, 1794: 0.6, 1803: 0.5, 1920: 0.7, 1921: 0.7, 1943: 0.6, 1945: 1.0, 1981: 0.9, 1983: 0.8, 2027: 0.35, 2032: 0.9}.get(year, 0.3))
+	walls.set_shader_parameter("worn", {0: 0.12, 1648: 0.4, 1683: 0.4, 1794: 0.6, 1803: 0.5, 1920: 0.7, 1921: 0.7, 1943: 0.6, 1945: 1.0, 1981: 0.9, 1983: 0.8, 2026: 0.12, 2027: 0.35, 2032: 0.9}.get(year, 0.3))
 	var roofs := _roofs
 	roofs.shader = preload("res://shaders/roofs.gdshader")
 	roofs.set_shader_parameter("noise_tex", _noise)
@@ -1397,7 +1402,7 @@ func _shots(folder: String) -> void:
 		["people", -4, 36, 1.7, 170, 2], ["people2", 60, 160, 1.7, 30, 2], ["m_menu", 236, -300, 46.0, -118, -14], ["m_town", -150, 190, 34.0, 25, -12], ["m_rynek", -14, 44, 1.7, -8, 4], ["m_street", 22, -92, 1.7, 158, 4], ["m_long", -120, -66, 1.7, 70, 4], ["m_gate", 150, -424, 1.7, -82, 6], ["m_yard", 62, -398, 1.7, 60, 5], ["m_bridge", 176, -250, 1.7, 28, 1], ["m_air", -40, 330, 90.0, 12, -20], ["m_castle", 230, -340, 34.0, -62, -14], ["m_inside", 104, -421, 1.7, 80, 6],
 		["i_james_door", 24, -39, 1.7, 80, 6], ["i_james", 37, -37.2, 1.7, 98, 8], ["i_james2", 58, -34, 1.7, 98, 6], ["i_james3", 62, -33.5, 1.7, 278, 12], ["i_james4", 78, -31.5, 1.7, 98, 8],
 		["i_farny_door", 17, 102, 1.7, 102, 8], ["i_farny", 31, 104.5, 1.7, 101, 6], ["i_farny2", 62, 111, 1.7, 101, 6], ["i_farny3", 62, 111, 1.7, 281, 10],
-		["p_bar", -23, -3.4, 1.6, -100, -3], ["p_near", -27.2, -4.6, 1.6, -30, -3], ["i_shops", -14, 0, 1.7, -74, 5], ["i_shops2", -9, -36, 1.7, -60, 5], ["i_bakery", -33.9, 9.1, 1.6, -60, -4], ["i_milkbar", -30.2, -2.0, 1.6, -62, -4], ["i_pharmacy", -25.0, -20.7, 1.6, -90, -4], ["i_deli", -22.7, -29.2, 1.6, -90, -4], ["i_books", -36.0, 17.5, 1.6, -90, -4], ["i_army", -20.6, -37.5, 1.6, -60, -4],
+		["p_bar", -23, -3.4, 1.6, -100, -3], ["p_near", -27.2, -4.6, 1.6, -30, -3], ["i_shops", -14, 0, 1.7, -74, 5], ["i_shops2", -9, -36, 1.7, -60, 5], ["br_front", 46.5, -444.0, 1.7, -26, 7], ["br_in", 42.3, -457.4, 1.7, -30, 6], ["br_bar", 41.5, -459.5, 1.6, 42, -2], ["br_kettle", 40.0, -462.0, 1.7, -78, 6], ["br_vats", 45.6, -459.4, 1.7, -110, -4], ["i_bakery", -33.9, 9.1, 1.6, -60, -4], ["i_milkbar", -30.2, -2.0, 1.6, -62, -4], ["i_pharmacy", -25.0, -20.7, 1.6, -90, -4], ["i_deli", -22.7, -29.2, 1.6, -90, -4], ["i_books", -36.0, 17.5, 1.6, -90, -4], ["i_army", -20.6, -37.5, 1.6, -60, -4],
 		["i_james_old", 37, -37.2, 1.7, 98, 6], ["i_james_old2", 62, -33.5, 1.7, 98, 4],
 		["friends", -6, 41.2, 1.6, 180, -4], ["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],
 		["arm4", -14, 34, 1.66, 12, -2, 4], ["arm5", -14, 34, 1.66, 12, -2, 5], ["arm6", -14, 34, 1.66, 12, -2, 6], ["arm7", -14, 34, 1.66, 12, -2, 7],

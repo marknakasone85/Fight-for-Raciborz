@@ -39,7 +39,16 @@ func _ready() -> void:
 	lv.interact()
 	say(await until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.get("year") == 1803 and get_tree().current_scene.get("level") != null, 25), "we're in Haiti, 1803")
 	town = get_tree().current_scene
-	say(await until(func() -> bool: return town.together.people.size() == 1 and town.level._kits.size() == 2, 25), "and my friend came too")
+	var saw: Array[String] = []                # (how it went, for when it goes wrong)
+	var t0 := Time.get_ticks_msec()
+	var came := await until(func() -> bool:
+		var now := "%d here, %d seen, %d kits" % [town.together._here.size(), town.together.people.size(), town.level._kits.size()]
+		if saw.is_empty() or not saw[-1].ends_with(now):
+			saw.append("%.1f s: %s" % [(Time.get_ticks_msec() - t0) / 1000.0, now])
+		return town.together.people.size() == 1 and town.level._kits.size() == 2, 25)
+	say(came, "and my friend came too")
+	if not came:
+		print("     ", saw)
 	await get_tree().create_timer(3.0).timeout
 	print("RESULT host story: %d BAD" % bad)
 	get_tree().quit()

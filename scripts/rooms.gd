@@ -28,6 +28,11 @@ const SHOPS := {
 	"army": {"name": "The army surplus shop", "sign": "MILITARIA", "wall": [Vector2(-22.07, -31.47), Vector2(-17.70, -46.85)], "arches": 1, "door": 0, "tiles": false, "wall_col": Color(0.66, 0.66, 0.56), "wood": Color(0.26, 0.24, 0.18), "awning": Color(0.28, 0.32, 0.18),
 		"goods": ["hat", "mail", "shield", "garlic", "fence", "pitch"], "price": 1, "say": "Everything in here has been to more places than you have.", "treat": "An army mess tin with a dent in it. The dent has a story. Everybody in here has a story."},
 }
+## The castle brewery (asked): in the castle's north wing, where it really is. On record since 1567, rebuilt as a steam brewery after the fire of 1858, its cellars deep in the castle hill. The door and the hall
+## behind it are made up; the copper kettles, the open vats and the oak barrels are how it was done there.
+const BREWERY := {"name": "The castle brewery", "sign": "BROWAR ZAMKOWY", "a": Vector2(30.9, -450.2), "b": Vector2(53.3, -463.3), "half": 9.0, "deep": 12.7, "high": 6.2,
+	"goods": ["beer", "honeybeer", "bread"], "price": 2, "say": "Beer's bread you can drink. My grandfather said that, and he lived to ninety-four.",
+	"treat": "A half-litre of honey beer, brewed here in the castle: gold, cold, and a little sweet at the end."}
 ## What the books in the bookshop say
 const FACTS := [
 	"Racibórz was the seat of its own dukes from the 1200s. The castle is older than the town's charter.",
@@ -68,7 +73,48 @@ static func holes(year: int) -> Array:
 			var c := shop_plan(k)
 			for w: String in ["door", "window"]:
 				out.append([c[w], c["al"], 2.5, 3.24])
+		var b := brew_plan()
+		out.append([b["door"], b["al"], 2.8, 3.4])
 	return out
+
+
+## The brewery's hall: its own directions, like a shop's
+static func brew_plan() -> Dictionary:
+	var a: Vector2 = BREWERY["a"]
+	var b: Vector2 = BREWERY["b"]
+	var al := (b - a).normalized()
+	return {"o": (a + b) * 0.5, "al": al, "x": Vector2(al.y, -al.x), "door": (a + b) * 0.5}
+
+
+## For the paths: the hall's floor, open, and what stands on it: [x, z, how wide]
+static func brew_opens() -> Array:
+	var p := brew_plan()
+	var out: Array = []
+	for i in 9:
+		for j in 11:
+			var q: Vector2 = p["o"] + p["x"] * (-1.4 + i * 1.6) + p["al"] * ((j - 5) * 1.5 if i > 1 else 0.0)
+			out.append([q.x, q.y, 0.8])
+	return out
+
+
+static func brew_blocks() -> Array:
+	var p := brew_plan()
+	var out: Array = []
+	for q: Array in [[9.4, -4.9, 2.2], [9.4, 4.9, 2.2], [3.0, -6.6, 1.5], [6.0, -7.6, 1.2], [3.4, 4.6, 0.7], [3.4, 6.0, 0.7], [3.4, 7.4, 0.7], [8.0, 8.2, 0.9], [11.0, 8.2, 0.9], [11.6, -8.2, 0.9]]:
+		var c: Vector2 = p["o"] + p["x"] * q[0] + p["al"] * q[1]
+		out.append([c.x, c.y, q[2]])
+	return out
+
+
+var _brew_y := -99.0
+## How high its floor is there, or -99
+func floor_in(x: float, z: float) -> float:
+	if _brew_y < -90.0:
+		return -99.0
+	var p := brew_plan()
+	var q: Vector2 = Vector2(x, z) - p["o"]
+	var u: float = q.dot(p["x"])
+	return _brew_y if u > 0.0 and u < float(BREWERY["deep"]) and absf(q.dot(p["al"])) < float(BREWERY["half"]) else -99.0
 
 
 ## A piece of the map's walls (corners, normals, uv, uv2, colours, one after another) with the doorways cut out of it
@@ -191,11 +237,13 @@ func inside(p: Vector3) -> String:
 			var q: Vector2 = Vector2(p.x, p.z) - c["o"]
 			if absf(q.dot(c["al"])) < float(c["step"]) - 0.2 and q.dot(c["x"]) > 0.0 and q.dot(c["x"]) < 7.3:
 				return "shop_" + k
+		if floor_in(p.x, p.z) > -90.0:
+			return "shop_brewery"
 	return ""
 
 
 func name_of(k: String) -> String:
-	return str(CHURCHES[k]["name"]) if CHURCHES.has(k) else (str(SHOPS[k.substr(5)]["name"]) if k.begins_with("shop_") else "")
+	return str(BREWERY["name"]) if k == "shop_brewery" else str(CHURCHES[k]["name"]) if CHURCHES.has(k) else (str(SHOPS[k.substr(5)]["name"]) if k.begins_with("shop_") else "")
 
 
 ## Under a roof it's darker, and lit by its own lamps; doors stand open unless there's fighting about
@@ -846,7 +894,9 @@ func _finish(nm: String) -> void:
 			"glow":
 				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				m.albedo_color = Color(2.2, 2.2, 2.2)
-		if k != "glass":
+		if k == "stone":
+			mesh.surface_set_material(0, preload("res://scripts/landmarks.gd").built())          # (its grain close to)
+		elif k != "glass":
 			mesh.surface_set_material(0, m)
 		var mi := MeshInstance3D.new()
 		mi.name = "%s_%s" % [nm, k]
@@ -875,6 +925,146 @@ func build() -> void:
 		for k: String in SHOPS:
 			_shop(k)
 		_finish("shops")
+		_begin()
+		_brewhouse()
+		_finish("brewery")
+
+
+func _brewhouse() -> void:
+	var c := brew_plan()
+	var o2: Vector2 = c["o"]
+	_x = Vector3(c["x"].x, 0, c["x"].y)
+	_z = Vector3(c["al"].x, 0, c["al"].y)
+	var half: float = BREWERY["half"]
+	var deep: float = BREWERY["deep"]
+	var high: float = BREWERY["high"]
+	var y := -99.0
+	for i in 8:
+		for j in 9:
+			var p: Vector3 = _x * (0.2 + i * 1.8) + _z * lerpf(-half, half, j / 8.0)
+			y = maxf(y, town.height(o2.x + p.x, o2.y + p.z))
+	_brew_y = y + 0.03
+	_o = Vector3(o2.x, _brew_y, o2.y)
+	var copper := Color(0.80, 0.42, 0.22)
+	var brick := Color(0.56, 0.29, 0.20)
+	var white := Color(0.86, 0.83, 0.75)
+	var iron := Color(0.16, 0.17, 0.18)
+	for i in 13:                                             # red and cream tiles, with a gutter down the middle
+		for j in 18:
+			var u0 := deep * i / 13.0
+			var v0 := lerpf(-half, half, j / 18.0)
+			_quad(at(u0, v0, 0), at(u0 + deep / 13.0, v0, 0), at(u0 + deep / 13.0, v0 + 1.0, 0), at(u0, v0 + 1.0, 0), (Color(0.46, 0.20, 0.14) if (i + j) % 2 == 0 else Color(0.74, 0.68, 0.56)).darkened(0.04 * float(absi(hash([i, j])) % 4)))
+	for q: Array in [[Vector2(0.3, -half), Vector2(deep, -half)], [Vector2(0.3, half), Vector2(deep, half)], [Vector2(deep, -half), Vector2(deep, half)], [Vector2(0.34, -half), Vector2(0.34, -1.4)], [Vector2(0.34, 1.4), Vector2(0.34, half)]]:
+		_wall(q[0], q[1], 1.7, Color(0.62, 0.72, 0.68))        # tiles to shoulder height, and whitewash over them
+		_wall(q[0], q[1], high + 0.5, white, 1.7)
+	_wall(Vector2(0.34, -1.4), Vector2(0.34, 1.4), high, white, 3.4)
+	for k in 4:                                              # flat brick vaults on iron beams
+		var u0 := deep * k / 4.0
+		for i in 6:
+			var a := float(i) / 6.0
+			var b := float(i + 1) / 6.0
+			_quad(at(u0 + deep * a / 4.0, -half, high + 0.45 * sin(PI * a)), at(u0 + deep * b / 4.0, -half, high + 0.45 * sin(PI * b)), at(u0 + deep * b / 4.0, half, high + 0.45 * sin(PI * b)), at(u0 + deep * a / 4.0, half, high + 0.45 * sin(PI * a)), brick.darkened(0.06 * float(i % 2)))
+		if k > 0:
+			_box(u0, 0, high - 0.16, 0.18, half * 2.0, 0.2, iron)
+			for v: float in [-2.6, 2.6]:
+				_round(u0, v, 0.0, 0.11, high - 0.16, iron, "stone", 10)
+				_round(u0, v, high - 0.5, 0.11, 0.34, iron, "stone", 10, 0.26)
+	for s: float in [-1.0, 1.0]:                             # the thickness of the wall, and two oak leaves standing open
+		_quad(at(0.0, s * 1.4, -0.6), at(0.34, s * 1.4, -0.6), at(0.34, s * 1.4, 3.4), at(0.0, s * 1.4, 3.4), white.darkened(0.15))
+		_box(1.05, s * 1.37, 0.03, 1.3, 0.09, 3.2, OAK)
+		for yy: float in [0.5, 1.7, 2.8]:
+			_box(1.05, s * 1.30, yy, 1.25, 0.03, 0.09, iron)
+	_quad(at(0.0, -1.4, 3.4), at(0.34, -1.4, 3.4), at(0.34, 1.4, 3.4), at(0.0, 1.4, 3.4), white.darkened(0.2))
+	var d: Vector2 = c["door"]
+	var g: float = town.height(d.x - _x.x * 1.6, d.y - _x.z * 1.6) - _o.y + 0.02
+	_quad(at(-2.4, -1.5, g - 0.03), at(0.05, -1.5, 0.0), at(0.05, 1.5, 0.0), at(-2.4, 1.5, g - 0.03), STONE)
+	# outside: the sign, with a copper lamp either side
+	_box(-0.10, 0, 3.75, 0.12, 6.4, 0.78, Color(0.10, 0.16, 0.12))
+	for q: Array in [[3.72, 0.06], [4.50, 0.06]]:
+		_box(-0.13, 0, q[0], 0.12, 6.5, q[1], GOLD, "gold")
+	_label(BREWERY["sign"], at(-0.18, -0.35, 4.13), 0.0082, Color(1.0, 0.86, 0.50), 64)
+	_label("1567", at(-0.18, 2.75, 4.13), 0.0050, Color(0.95, 0.90, 0.76), 64)
+	for s: float in [-1.0, 1.0]:
+		_bar(at(0.0, s * 2.0, 2.9), at(-0.45, s * 2.0, 3.0), 0.025, iron)
+		_round(-0.45, s * 2.0, 2.52, 0.10, 0.30, copper, "gold", 8, 0.14)
+		_round(-0.45, s * 2.0, 2.42, 0.07, 0.12, Color(1.0, 0.80, 0.46), "glow", 8)
+		for i in 3:                                          # barrels by the door
+			_cask(-0.75 - 0.05 * i, s * (2.7 + 0.8 * i), g - 0.05, 0.36, 0.95)
+	# two copper kettles on brick, their necks going up through the vault
+	for s: float in [-1.0, 1.0]:
+		var u := 9.4
+		var v := 4.9 * s
+		_round(u, v, 0.0, 1.95, 0.85, brick, "stone", 20)
+		_round(u, v, 0.85, 1.98, 0.08, STONE, "stone", 20)
+		var last := [1.60, 0.93]
+		for q: Array in [[1.86, 1.35], [1.95, 1.80], [1.88, 2.25], [1.55, 2.75], [0.98, 3.15], [0.50, 3.45], [0.34, 3.80], [0.30, 6.5]]:
+			_round(u, v, last[1], last[0], float(q[1]) - float(last[1]), copper.lightened(0.05 * float(int(q[1] * 10.0) % 3)), "gold", 24, q[0])
+			last = q
+		for yy: float in [1.36, 2.26]:                       # riveted bands
+			_ring(at(u, v, yy), 1.92, 0.0, TAU, copper.darkened(0.25), "gold")
+		_box(u - 1.72, v, 1.75, 0.30, 0.72, 0.72, copper.darkened(0.15), "gold", 0.0)          # a little door to look in by, and the glow
+		_box(u - 1.90, v, 1.86, 0.03, 0.46, 0.48, Color(1.0, 0.62, 0.22), "glow")
+		_box(u - 2.02, v - 0.55, 0.0, 0.05, 0.05, 1.5, iron)                                       # and the thermometer
+		_round(u - 2.02, v - 0.55, 1.5, 0.12, 0.05, GOLD, "gold", 10)
+		_lamp(u - 2.6, v, 2.2, Color(1.0, 0.62, 0.30), 1.5, 6.0)
+	_bar(at(9.4, -3.1, 2.4), at(9.4, 3.1, 2.4), 0.09, copper, "gold")                        # pipes from one to the other, and off to the vats
+	_bar(at(11.0, -4.9, 2.9), at(12.5, -4.9, 3.6), 0.08, copper, "gold")
+	_bar(at(12.4, -8.8, 3.6), at(12.4, 8.8, 3.6), 0.08, copper, "gold")
+	_bar(at(7.6, -5.4, 1.3), at(3.6, -6.4, 1.3), 0.07, copper, "gold")
+	for i in 5:
+		_round(12.35, -3.6 + i * 1.8, 3.7, 0.16, 0.03, Color(0.70, 0.10, 0.08), "stone", 10)          # taps like little wheels
+	# open vats, with the foam standing on them
+	for q: Array in [[3.0, -6.6, 1.35], [6.0, -7.6, 1.05]]:
+		_round(q[0], q[1], 0.0, q[2], 1.15, OAK.lightened(0.12), "stone", 18, float(q[2]) * 0.96)
+		for yy: float in [0.2, 0.85]:
+			_round(q[0], q[1], yy, float(q[2]) + 0.02, 0.07, iron, "stone", 18)
+		_round(q[0], q[1], 1.10, float(q[2]) * 0.90, 0.09, Color(0.95, 0.91, 0.78), "stone", 14, float(q[2]) * 0.6)
+		for i in 9:
+			var a := TAU * i / 9.0
+			_ball(float(q[0]) + cos(a) * float(q[2]) * 0.55, float(q[1]) + sin(a) * float(q[2]) * 0.55, 1.20, 0.16 + 0.05 * float(i % 3), Color(0.96, 0.93, 0.82))
+	# the bar: oak, brass taps, glasses
+	_box(3.4, 6.0, 0.0, 0.75, 4.2, 1.02, OAK)
+	_box(3.4, 6.0, 1.02, 0.95, 4.4, 0.07, OAK.lightened(0.18))
+	for i in 5:
+		_box(3.01, 4.35 + i * 0.83, 0.16, 0.03, 0.62, 0.7, OAK.lightened(0.08))
+	for i in 3:
+		_round(3.5, 5.2 + i * 0.45, 1.09, 0.045, 0.36, GOLD, "gold", 8)
+		_box(3.36, 5.2 + i * 0.45, 1.36, 0.22, 0.04, 0.04, GOLD, "gold")
+		_box(3.5, 5.2 + i * 0.45, 1.45, 0.05, 0.05, 0.20, [Color(0.75, 0.10, 0.08), Color(0.90, 0.88, 0.80), Color(0.86, 0.60, 0.14)][i])
+	for i in 7:                                              # some are full
+		_round(3.25 + 0.2 * float(i % 2), 7.0 + 0.16 * i, 1.09, 0.042, 0.16, Color(0.88, 0.56, 0.12) if i % 3 != 2 else Color(0.80, 0.86, 0.88), "stone", 8, 0.050)
+		if i % 3 != 2:
+			_round(3.25 + 0.2 * float(i % 2), 7.0 + 0.16 * i, 1.25, 0.050, 0.035, Color(0.97, 0.95, 0.90), "stone", 8)
+	for b in 3:                                              # shelves of bottles on the wall behind
+		_box(4.9, half - 0.18, 1.2 + b * 0.5, 2.4, 0.26, 0.04, OAK.lightened(0.1))
+		for i in 13:
+			_round(3.85 + i * 0.175, half - 0.2, 1.24 + b * 0.5, 0.035, 0.18, [Color(0.28, 0.16, 0.06), Color(0.16, 0.26, 0.12)][(i + b) % 2], "stone", 7, 0.032)
+			_round(3.85 + i * 0.175, half - 0.2, 1.42 + b * 0.5, 0.030, 0.08, [Color(0.28, 0.16, 0.06), Color(0.16, 0.26, 0.12)][(i + b) % 2], "stone", 7, 0.013)
+	_person("brewer", 4.4, 5.6, PI)
+	for q: Array in [[8.0, 8.2, 2], [11.0, 8.2, 2], [11.6, -8.2, 3]]:          # oak barrels, one on another
+		for i in 2:
+			for j in int(q[2]):
+				_cask(float(q[0]) + (i - 0.5) * 0.85, q[1], j * 0.98, 0.38, 0.96)
+	# the way down: an old door in the back wall
+	_box(deep - 0.12, 0, 0.0, 0.2, 2.3, 3.0, STONE)
+	_box(deep - 0.24, 0, 0.0, 0.1, 1.7, 2.6, OAK.darkened(0.25))
+	for yy: float in [0.45, 1.3, 2.15]:
+		_box(deep - 0.31, 0, yy, 0.04, 1.6, 0.11, iron)
+	_round(deep - 0.33, 0.6, 1.15, 0.07, 0.05, GOLD, "gold", 8)
+	_label("PIWNICA", at(deep - 0.30, 0, 3.25), 0.0042, Color(0.90, 0.86, 0.74), 64)
+	for q: Array in [[4.0, 5.6, 4.0, 1.7, 9.0], [4.0, -5.0, 4.4, 1.4, 9.0], [9.4, 0.0, 4.6, 1.5, 9.0]]:
+		_bar(at(q[0], q[1], high), at(q[0], q[1], q[2]), 0.015, iron)
+		_round(q[0], q[1], float(q[2]) - 0.1, 0.30, 0.22, Color(0.12, 0.26, 0.20), "stone", 14, 0.05)
+		_round(q[0], q[1], float(q[2]) - 0.18, 0.09, 0.10, Color(1.0, 0.85, 0.58), "glow", 8)
+		_lamp(q[0], q[1], float(q[2]) - 0.4, Color(1.0, 0.80, 0.52), q[3], q[4])
+
+
+## A barrel standing up: staves, a belly, hoops
+func _cask(u: float, v: float, y: float, r: float, h: float) -> void:
+	_round(u, v, y, r * 0.84, h * 0.5, OAK.lightened(0.10), "stone", 14, r)
+	_round(u, v, y + h * 0.5, r, h * 0.5, OAK.lightened(0.14), "stone", 14, r * 0.84)
+	for k: float in [0.10, 0.34, 0.62, 0.86]:
+		_round(u, v, y + h * k, lerpf(r * 0.84, r, 1.0 - absf(k - 0.48) * 1.9) + 0.015, 0.045, Color(0.17, 0.17, 0.18), "stone", 14)
 
 
 # ------------------------------------------------------------------ the shops
@@ -890,7 +1080,7 @@ static func shop_plan(k: String) -> Dictionary:
 
 
 static func shops_open(year: int) -> bool:
-	return year in [0, 1981, 1983, 2027, 2032]
+	return year in [0, 1981, 1983, 2026, 2027, 2032]
 
 
 func _shop(k: String) -> void:
@@ -1128,10 +1318,22 @@ func stock(level: Node) -> void:
 			continue
 		var p := _counter(k)
 		level.SHOPS["in_" + k] = {"name": SHOPS[k]["name"], "at": Vector2(p.x, p.z), "say": SHOPS[k]["say"] if town.year != 1981 else "There's vinegar. There's always vinegar. Next, please.", "goods": goods, "from": 1, "to": 99}
+	if town.year != 1981:                                      # beer from the castle, wherever a level can be played near it (in December 1981 there's none to be had)
+		for q: Array in [["beer", ["Castle beer", 4, "+10 food, and courage for a minute"], [10.0, 12.0]], ["honeybeer", ["Honey beer", 7, "the castle's own: +15 food, +35 health, and courage"], [15.0, 35.0]]]:
+			if not level.GOODS.has(q[0]):
+				level.GOODS[q[0]] = q[1]
+			if not level.FOOD.has(q[0]):
+				level.FOOD[q[0]] = q[2]
+		var p := _counter("brewery")
+		level.SHOPS["in_brewery"] = {"name": BREWERY["name"], "at": Vector2(p.x, p.z), "say": BREWERY["say"], "goods": (BREWERY["goods"] as Array).filter(func(g: String) -> bool: return level.GOODS.has(g)), "from": 1, "to": 99}
 
 
 ## In front of the counter
 func _counter(k: String) -> Vector3:
+	if k == "brewery":
+		var b := brew_plan()
+		var q: Vector2 = b["o"] + b["x"] * 2.1 + b["al"] * 5.6
+		return Vector3(q.x, town.height(q.x, q.y), q.y)
 	var c := shop_plan(k)
 	var p: Vector2 = c["o"] + c["x"] * 3.9
 	return Vector3(p.x, town.height(p.x, p.y), p.y)
@@ -1144,6 +1346,8 @@ func offer() -> String:
 	var room := inside(town.walker.global_position)
 	if room.begins_with("shop_"):                              # anywhere along the counter
 		var k := room.substr(5)
+		if k == "brewery":
+			return k if town.walker.global_position.distance_to(_counter(k)) < 3.6 else ""
 		var c := shop_plan(k)
 		var p: Vector3 = town.walker.global_position
 		if (Vector2(p.x, p.z) - c["o"]).dot(c["x"]) > 2.3:
@@ -1155,7 +1359,7 @@ func hint() -> String:
 	var k := offer()
 	if k == "":
 		return ""
-	return "F  " + (Words.of(SHOPS[k]["name"]) if k != "books" else Words.of("open a book")) + ("" if k == "books" else "  (%d zł)" % SHOPS[k]["price"])
+	return "F  " + (Words.of(what(k)["name"]) if k != "books" else Words.of("open a book")) + ("" if k == "books" else "  (%d zł)" % what(k)["price"])
 
 
 func use() -> void:
@@ -1167,9 +1371,15 @@ func use() -> void:
 		town.together.treat(k)
 
 
+static func what(k: String) -> Dictionary:
+	return BREWERY if k == "brewery" else SHOPS.get(k, {})
+
+
 ## You've paid: here it is
 func served(k: String, paid: bool) -> void:
-	town.hud.tell(SHOPS[k]["treat"] if paid else "You need gold for that: knock down the straw men on the Rynek.")
+	town.hud.tell(what(k)["treat"] if paid else "You need gold for that: knock down the straw men on the Rynek.")
+	if paid and k == "brewery":
+		Sfx.near("pour")
 	if paid and k == "milkbar":
 		town.walker.arms.bite()
 	if paid:

@@ -137,7 +137,7 @@ func treat(k: String) -> void:
 	if Net.is_online() and not multiplayer.is_server():
 		_c_treat.rpc_id(1, k)
 	elif town.rooms:
-		town.rooms.served(k, pay(1, -int(town.rooms.SHOPS[k]["price"])))
+		town.rooms.served(k, pay(1, -int(town.rooms.what(k)["price"])))
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -145,15 +145,15 @@ func _c_treat(k: String) -> void:
 	if not is_inside_tree():                     # (a level that's just been left)
 		return
 	var who := multiplayer.get_remote_sender_id()
-	if multiplayer.is_server() and _here.has(who) and town.rooms and town.rooms.SHOPS.has(k):
-		_s_treat.rpc_id(who, k, pay(who, -int(town.rooms.SHOPS[k]["price"])))
+	if multiplayer.is_server() and _here.has(who) and town.rooms and not town.rooms.what(k).is_empty():
+		_s_treat.rpc_id(who, k, pay(who, -int(town.rooms.what(k)["price"])))
 
 
 @rpc("authority", "call_remote", "reliable")
 func _s_treat(k: String, paid: bool) -> void:
 	if not is_inside_tree():                     # (a level that's just been left)
 		return
-	if town.rooms and town.rooms.SHOPS.has(k):
+	if town.rooms and not town.rooms.what(k).is_empty():
 		town.rooms.served(k, paid)
 
 

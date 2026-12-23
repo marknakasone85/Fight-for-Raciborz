@@ -106,7 +106,7 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   the river; ONE_SIDE: stages without it), and only `_at_once()` at a time: the rest wait in `_reserve` and come as others fall (`_foes()` counts them). Make a stage longer that way, not with more at once.
 - **Positions** (asked): step "points" in level_story.gd (or `_posts_begin()` / `_posts_done()` anywhere): drive them off, stand there 9 s, the flag goes up; "counter" and "stand": they want it back. view["posts"]; `pole()`. `--test=posts` takes pictures.
   In level_story.gd "fight" steps with a "wave" get a second one, and "hold" steps last 1.3 times as long as written.
-- **The map you click on** (asked, for the free walks): `scripts/atlas.gd` (`town.atlas`, M or Tab, open when a walk begins): 24 SPOTS on both map files; its pictures come from `--test=atlas_pictures` (again after a map file changes, then --import);
+- **The map you click on** (asked, for the free walks): `scripts/atlas.gd` (`town.atlas`, M or Tab, open when a walk begins): 25 SPOTS on both map files; its pictures come from `--test=atlas_pictures` (again after a map file changes, then --import);
   `--test=atlas` (and `--map=east`) clicks every place and checks that you can stand there. On a walk your hands are empty until the wheel.
 - **Park Roth's concert shell** (2010, from the town's own news and plan): on the edge of the round square with the twin towns' coats of arms, `landmarks.gd` `_concert_shell()`, placed by `town.gd` `_shell_place()` (the map file still has the old wrong guess).
   Guesses: its colours, the seats, which way round the square, which coat of arms lies where. The disused amphitheatre by the Oder is from the government's map; its look is a guess.
@@ -131,10 +131,19 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   Godot flips NORMAL by itself on the back of a face (cull_disabled): don't do it again in a new shader, or it goes black.
   `tests/closeup.gd` (`--out=name --only=walls,ground,faces`, a window) photographs it all; `tests/build.gd` times the people.
 
+- **The beasts and the brewery** (asked: `LEVEL-BEASTS.md`, `LEVEL-BREWERY.md`): `level_beasts.gd` (2026, eastern map) and `level_brewery.gd` (2026, the castle), both told with level_story.gd; era `era_wilds.gd` (/root/Town/Wilds); bodies in `creature.gd`;
+  the brewhouse and its bar in `rooms.gd` (`BREWERY`: beer in every level near the castle, `town.floor_at` knows its floor). `level.drop(id)`: somebody leaves the story without falling. Tests: `tests/story.sh beasts brewery`, `tests/hunted.gd` (pictures), `tests/lookwalls.gd --box=` (where the map's walls are), `tests/hall.gd` (the brewhouse's squares).
+  Its stages have "cell": 1.0: with squares of 2 m the columns shut half the hall. Do the same for any level that fights indoors.
+- **The oath** (asked: cut-scenes like the really hardcore Warhammer 40,000 videos: slow pans over the warriors, their weapons and faces, why they'd die for Poland): `scripts/oath.gd` (extends show.gd) with the words in `scripts/data/oaths.gd`: before a level's first stage and,
+  shorter, before its last. A row of its own people in drained colours, one fire, smoke and sparks; one line to a picture, in capitals ("vow" in cutscene.gd), a drum on every cut. "quiet" where nobody should shout (1943, 1981, 1983). `tests/oaths.sh` (all of them); `tests/oath.gd` in a window takes the pictures.
+  Never copy Warhammer's own words, names or signs: only the way it's filmed.
+
 ## Playing together
 - `autoload/net.gd` comes from Fog Apocalypse (hosting, finding, joining, codes, rejoining; read that project's CLAUDE.md for what was learnt). There's no lobby: the host goes
   straight in and friends drop in. `scripts/together.gd` (/root/Town/Together) is what happens in the town: friends send `_c_*`, the host decides and answers `_s_*`.
 - Change `NET_VERSION` in `scripts/data/game_data.gd` when messages change. Check everything a friend sends. Ports 24790-24792.
+- **A friend asks until the host answers** (found 23 December 2026, one time in five on a bad Wi-Fi): in the next level a friend stopped asking to come in as soon as the stage was known, and the stage is told to everybody, so whoever heard it first never got their
+  weapons and armour. Now `_let_in` in level.gd is only true once the host has sent the friend's things. The Wi-Fi tests each have their own ports and log files: keep it so, or they spoil each other side by side.
 - `tests/wifi.sh` (15 s): joining from the list, leaving, coming back with your gold, four at once, a wrong code. Must say ALL GOOD. One Mac can't show Local Network
   trouble between two real computers.
 - **`tests/badwifi.sh` (80 s): everything that goes wrong on home Wi-Fi**: 6% lost and 90 ms late (`tests/badwifi.py` sits in between), 7 s of nothing, the host leaving, a friend's computer dying and *Join again*,

@@ -119,6 +119,8 @@ static func _face(st: SurfaceTool, skin: Color, v: int, woman: bool, brow: Color
 			var t := i / 5.0
 			var x := lerpf(0.0125, 0.0530, t) * s
 			var y := 0.1795 + 0.0060 * sin(PI * minf(1.0, t * 0.80 + 0.12)) - 0.0035 * t
+			if not woman:                                  # (a man who means it: drawn down in the middle)
+				y += lerpf(-0.0042, 0.0022, minf(1.0, t * 1.4))
 			var h: float = lerpf(0.0052, 0.0020, t) * (1.0 if not woman else 0.55)
 			var z := front(x, y, v, woman)
 			var now := [Vector3(x, y - h, front(x, y - h, v, woman) - 0.0004), Vector3(x, y, z - 0.0024), Vector3(x, y + h, front(x, y + h, v, woman) - 0.0004)]

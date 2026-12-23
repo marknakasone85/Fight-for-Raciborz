@@ -9,7 +9,7 @@ hasn't happened yet. You walk its real streets and fight with the weapons of eac
 war scythe, the Vis, the Błyskawica, the Grot.
 
 Made with [Godot](https://godotengine.org) 4.8. **It's early days:** the whole story can be played from beginning to end, ten phases and forty-seven stages,
-alone or with friends: **today**, **1241**, **1648**, **1683**, **1794**, **1802**, **1920**, **1921**, **1943**, **1945**, **1981**, **1983** and **2032**. Trying it out? See [TESTING.md](TESTING.md). There's a monster hunt, team fights, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
+alone or with friends: **today**, **1241**, **1648**, **1683**, **1794**, **1802**, **1920**, **1921**, **1943**, **1945**, **1981**, **1983** and **2032**. Trying it out? See [TESTING.md](TESTING.md). There are three monster hunts, team fights, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
 
 ![Racibórz in January 1241: the town, the river and the bridge to the castle](previews/1241-castle.jpg)
 
@@ -165,6 +165,18 @@ In today's town the parked cars can be driven (F by the driver's door), people w
 
 ![Friends on the Rynek](previews/town-friends.jpg)
 
+## Monster hunts, and the castle brewery
+
+Something with red eyes flies over the canal bridge, something with very big feet lives in the Obora forest, and Baba Jaga is cooking on the Widok hill. And in the castle's brewery (it's real, and it's still there) a
+basilisk is sitting on the old brewmaster's recipe. In full in [LEVEL-BEASTS.md](LEVEL-BEASTS.md) and [LEVEL-BREWERY.md](LEVEL-BREWERY.md).
+
+| | |
+|---|---|
+| ![Baba Jaga in her mortar, and her hut](previews/beasts-baba-jaga.jpg) | ![Goblins at the brewery's door](previews/brewery-goblins.jpg) |
+| ![The brewhouse in the castle](previews/brewery.jpg) | ![Before the charge, 1683](previews/oath-1683.jpg) |
+
+![Before the fight, 1241](previews/oath-1241.jpg)
+
 ## What's real
 
 3,345 buildings in their real places with their real roofs, 173 streets with their real names, the river, the railway, and the
@@ -174,9 +186,8 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 
 ## What's coming
 
-- More cut-scenes: the key people, the buildings close up
-- More monster hunts (the first is in: the drowned, the strzyga and the noon lady, [LEVEL-HUNT.md](LEVEL-HUNT.md))
-- Team fights are in: the Whites from the castle against the Reds from the Rynek, with friends on the Wi-Fi (on your own, against the computer's soldiers)
+- More monster hunts: the leszy of the woods, the bies, and the Wawel dragon (three hunts are in: [LEVEL-HUNT.md](LEVEL-HUNT.md), [LEVEL-BEASTS.md](LEVEL-BEASTS.md), [LEVEL-BREWERY.md](LEVEL-BREWERY.md))
+- The real colours, windows and doors of more streets
 
 The plans are in [ERAS.md](ERAS.md), [STORY.md](STORY.md) and [DESIGN.md](DESIGN.md).
 

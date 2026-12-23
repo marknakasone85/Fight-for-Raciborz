@@ -35,6 +35,10 @@ const OF := {
 	"ages": ["From 1241 to today", "One square, eight hundred years", "The same place, through every age you've fought in. There's nothing to do but look.", "Watch. Space goes on to the next one."],
 	"hunt": ["Monster hunt", "Racibórz, by night", "Old Silesian stories say what lives in the river, in the attic and in the corn at noon. They were right.",
 		"Hunt the drowned, the strzyga and the noon lady. Bullets hardly slow them down: use iron, and answer her riddles."],
+	"beasts": ["The beasts", "Round Racibórz, October 2026", "Something with red eyes is flying over the canal bridge. Something with very big feet lives in the Obora forest. And on the bald hill there's a fire at midnight.",
+		"Light the lamps for the moth man, follow the footprints into the forest, and tip over the witches' pots. Not everything you hunt has to die."],
+	"brewery": ["The castle brewery", "Racibórz castle, October 2026", "The old brewmaster took his recipe to the grave. His notebook says it's in the deepest cellar. So is something else.",
+		"Brew the first barrel, keep the cellar goblins off it, and face the basilisk. Its look kills: hold up the copper tray, or turn away."],
 	"teams": ["Team fight", "The castle against the Rynek", "Two teams, one town. For playing with friends on the same Wi-Fi.", "The first team to fifteen wins, or whoever's ahead after ten minutes."],
 }
 

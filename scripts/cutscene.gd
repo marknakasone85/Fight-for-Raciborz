@@ -19,6 +19,9 @@ var _skip := Label.new()
 var _stop := false                # Esc: all of it
 var _next := false                # Space: on to the next picture
 var _tween: Tween
+var _vow := Label.new()           # one hard line in the middle of the picture (oath.gd)
+var _black := ColorRect.new()
+var _focus := CameraAttributesPractical.new()
 
 
 func _ready() -> void:
@@ -51,6 +54,34 @@ func _ready() -> void:
 		l.offset_left = 160
 		l.offset_right = -160
 		add_child(l)
+	_black.color = Color(0, 0, 0, 0)
+	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_black)
+	var wide := FontVariation.new()                        # capitals, set wide
+	wide.base_font = _vow.get_theme_default_font()
+	wide.spacing_glyph = 5
+	wide.variation_embolden = 0.5
+	_vow.add_theme_font_override("font", wide)
+	_vow.add_theme_font_size_override("font_size", 35)
+	_vow.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_vow.add_theme_constant_override("shadow_offset_x", 0)
+	_vow.add_theme_constant_override("shadow_offset_y", 3)
+	_vow.add_theme_constant_override("shadow_outline_size", 14)
+	_vow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_vow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_vow.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_vow.set_anchors_preset(Control.PRESET_HCENTER_WIDE)
+	_vow.anchor_top = 0.795
+	_vow.anchor_bottom = 0.795
+	_vow.offset_top = -70
+	_vow.offset_bottom = 70
+	_vow.offset_left = 90
+	_vow.offset_right = -90
+	_vow.modulate = Color(0.96, 0.93, 0.88)
+	add_child(_vow)
+	_focus.dof_blur_far_transition = 1.4
+	_focus.dof_blur_amount = 0.07
 	_title.modulate = Color(1.0, 0.92, 0.80)
 	_text.modulate = Color(0.92, 0.92, 0.92)
 	_skip.modulate = Color(1, 1, 1, 0.45)
@@ -88,6 +119,10 @@ func play(shots: Array) -> void:
 		if s.has("then"):
 			s["then"].call()
 	_lamp.visible = false
+	_vow.text = ""
+	_black.color.a = 0.0
+	_cam.fov = 60.0
+	_cam.attributes = null
 	_cam.current = false
 	w.cam.current = true
 	w.process_mode = Node.PROCESS_MODE_INHERIT
@@ -108,6 +143,26 @@ func _shot(s: Dictionary) -> void:
 		secs = s["secs"]
 	if s.has("begin"):                                      # a scene with actors (show.gd)
 		s["begin"].call()
+	var vow: String = s.get("vow", "")
+	_vow.text = Words.of(vow).to_upper()
+	_vow.modulate.a = 0.0
+	_cam.fov = s.get("fov", 60.0)
+	_cam.attributes = _focus if s.has("dof") else null
+	_focus.dof_blur_far_enabled = s.has("dof")
+	_focus.dof_blur_far_distance = float(s.get("dof", 10.0)) + 0.35
+	_top.offset_bottom = 96.0 if vow == "" else 118.0
+	_bottom.offset_top = -170.0 if vow == "" else -118.0
+	_black.color.a = 1.0 if vow != "" else 0.0
+	if s.has("drum"):
+		Sfx.near(s["drum"])
+	if vow != "":                                           # out of the dark, the line a moment later, and gone before the next cut
+		var v := create_tween()
+		v.tween_property(_black, "color:a", 0.0, 0.7)
+		v.parallel().tween_property(_vow, "modulate:a", 1.0, 0.5).set_delay(0.55)
+		v.tween_interval(maxf(0.1, secs - 1.05 - 0.75))
+		v.tween_property(_vow, "modulate:a", 0.0, 0.35)
+		v.parallel().tween_property(_black, "color:a", 1.0, 0.35).set_delay(0.30)
+		_tween = v
 	_title.text = Words.of(s.get("title", ""))
 	_text.text = Words.of(s.get("text", ""))
 	_title.modulate.a = 0.0
@@ -146,6 +201,8 @@ func _shot(s: Dictionary) -> void:
 			_cam.look_at(l, Vector3.UP)
 		await get_tree().process_frame
 		t += get_process_delta_time()
+	if _tween and _tween.is_valid():
+		_tween.kill()
 
 
 func _unhandled_input(e: InputEvent) -> void:

@@ -37,6 +37,7 @@ func _ready() -> void:
 	say(await until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.get("year") == 1803 and get_tree().current_scene.get("level") != null, 40), "the host took me on to Haiti")
 	town = get_tree().current_scene
 	say(await until(func() -> bool: return town.level.fighters.size() > 5 and int(town.level.view["stage"]) == 1, 25), "and I see the people there")
+	say(await until(func() -> bool: return town.level._let_in, 10), "and the host gave me my things")
 	await get_tree().create_timer(1.5).timeout
 	print("RESULT friend story: %d BAD" % bad)
 	get_tree().quit()

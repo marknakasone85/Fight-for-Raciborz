@@ -12,6 +12,8 @@ const OF := {
 	"1981": ["today", "today_w", "priest", "zomo", "striker"],
 	"1983": ["today", "today_w", "priest", "zomo", "colonel", "pope", "striker"],
 	"allotment": ["man", "woman", "today", "today_w", "soldier", "trooper"],
+	"beasts": ["woman", "today", "utopek", "witch", "babajaga"],
+	"brewery": ["today_w", "skrzat", "brewer"],
 	"fall": ["man", "woman", "today", "today_w", "soldier", "trooper", "priest"],
 	"haiti": ["french", "francais", "frofficer", "polonais", "indigene", "maroon", "capois", "hman", "hwoman"],
 	"hunt": ["woman", "utopek", "strzyga", "poludnica"],

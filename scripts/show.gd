@@ -11,7 +11,7 @@ const Punch := preload("res://scripts/punch.gd")
 const Shot := preload("res://scripts/shot.gd")
 
 const FIELD := Vector2(-9, 40)     # the middle of the open part of the Rynek
-const QUIET_ENDS := ["1943", "1981", "1983", "maze", "hunt", "allotment"]
+const QUIET_ENDS := ["1943", "1981", "1983", "maze", "hunt", "beasts", "brewery", "allotment"]
 ## Who charges and who runs, level by level
 const SIDES := {
 	"1241": [["bowman", "guard", "man", "smith"], ["raider", "raider", "heavy", "archer"]], "1648": [["hajduk", "man", "hajduk", "man"], ["cossack", "cossack", "tatar", "musketeer"]],

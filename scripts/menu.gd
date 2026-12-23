@@ -38,6 +38,8 @@ const LEVELS := [["Phase 0:  The Fall.  Racibórz today", 2027, "fall", ["", "th
 	["Phase 9:  2032.  The last Polish pocket", 2032, "pocket", ["", "the camp", "the machines", "the counter-attack"]],
 	["The ending:  from 1241 to today", 0, "ages", ["", "eight hundred years on one square"]],
 	["Monster hunt:  the drowned, the strzyga and the noon lady", 2027, "hunt", ["", "the drowned", "the strzyga", "the noon lady"]],
+	["Monster hunt:  the moth man, Bigfoot and Baba Jaga", 2026, "beasts", ["", "the moth man", "the forest", "the bald hill"]],
+	["Monster hunt:  the castle brewery", 2026, "brewery", ["", "the first barrel", "the basilisk"]],
 	["Team fight:  the castle against the Rynek", 2027, "teams", ["", "team fight"]]]
 
 

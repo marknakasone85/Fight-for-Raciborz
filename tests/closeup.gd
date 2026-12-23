@@ -36,6 +36,36 @@ func _ready() -> void:
 		for q: Array in GROUND:
 			w.look_from(Vector3(q[1], town.floor_at(q[1], q[2]) + 1.6, q[2]), 0.6, -0.62)
 			await snap("g_" + str(q[0]))
+	if "beasts" in only:                                    # everything from creature.gd, side by side, by day and by night
+		var o := Vector3(0, 260, 0)
+		var C: GDScript = load("res://scripts/creature.gd")
+		var floor_ := MeshInstance3D.new()
+		var fm := BoxMesh.new()
+		fm.size = Vector3(80, 0.2, 60)
+		fm.material = town._paintbox(Color(0.36, 0.40, 0.30))
+		floor_.mesh = fm
+		add_child(floor_)
+		floor_.position = o + Vector3(0, -0.1, 0)
+		var x := -6.0
+		var all: Array = []
+		for k: String in ["mothman", "bigfoot", "bear", "wolf", "basilisk"]:
+			var c: Node3D = C.new()
+			c.setup(k, 3)
+			add_child(c)
+			c.position = o + Vector3(x, 1.0 if k == "mothman" else 0.0, 0)
+			c.lift = 1.0 if k == "mothman" else 0.0
+			c.rotation.y = PI + 0.55
+			c.pace = 2.0
+			all.append(c)
+			x += {"mothman": 4.4, "bigfoot": 2.5, "bear": 2.5, "wolf": 2.6}.get(k, 0.0)
+		for q: Array in [["mothman", -6.0, 5.6], ["bigfoot", -1.6, 4.0], ["bear", 0.9, 3.2], ["wolf", 3.4, 2.6], ["basilisk", 6.0, 4.4]]:
+			Settings.fov = 50.0
+			w.look_from(o + Vector3(q[1], 1.6, q[2]), 0.0, -0.06)
+			await snap("c_" + str(q[0]))
+		town.sun.light_energy = 0.05
+		town._env.environment.ambient_light_energy *= 0.3
+		w.look_from(o + Vector3(0, 1.7, 10.5), 0.0, -0.03)
+		await snap("c_night")
 	if "faces" in only:
 		var o := Vector3(0, 260, 0)
 		var x := 0

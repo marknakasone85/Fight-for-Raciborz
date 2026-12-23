@@ -621,7 +621,7 @@ static func _clean_cfg(c: Dictionary) -> Dictionary:
 	# "run": a new number for every game started, so a message meant for the last one isn't taken for this one
 	return {"difficulty": d if GD.DIFFICULTY.has(d) else "normal", "seed": _int(c.get("seed"), 1), "load": _yes(c.get("load")), "run": _int(c.get("run"), 0),
 		"year": _int(c.get("year"), 0) if _int(c.get("year"), 0) in [1241, 1648, 1683, 1794, 1803, 1920, 1921, 1943, 1945, 1981, 1983, 2027, 2032] else 0, "stage": clampi(_int(c.get("stage"), 1), 1, 8 if str(c.get("level", "")) == "ages" else 4),
-		"level": str(c.get("level", "")) if str(c.get("level", "")) in ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "haiti", "1920", "1921", "1943", "1945", "1981", "1983", "pocket", "hunt", "teams", "ages"] else "",
+		"level": str(c.get("level", "")) if str(c.get("level", "")) in ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "haiti", "1920", "1921", "1943", "1945", "1981", "1983", "pocket", "hunt", "beasts", "brewery", "teams", "ages"] else "",
 		"map": "east" if str(c.get("map", "")) == "east" else "centre"}          # (the levels: town.gd LEVELS)
 
 

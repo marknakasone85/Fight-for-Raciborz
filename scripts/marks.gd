@@ -24,7 +24,7 @@ const ARMY := {"ru": [Color(0.24, 0.29, 0.17), Color(0.20, 0.25, 0.14)], "de": [
 const NAMES := {"soldier/ru": "Russian soldier", "soldier/de": "German soldier", "soldier/eu": "EU soldier", "bolshevik": "Red Army soldier", "soviet": "Soviet soldier", "wehr": "German soldier", "freikorps": "Freikorps soldier",
 	"french": "French soldier", "frofficer": "French officer", "grenadier": "Russian grenadier", "prussian": "Prussian soldier", "janissary": "Janissary", "akinji": "Turkish raider", "sipahi": "Turkish horseman", "pasha": "The Pasha",
 	"cossack": "Cossack", "musketeer": "Cossack with a musket", "ataman": "The ataman", "raider": "Mongol warrior", "archer": "Mongol archer", "heavy": "Mongol in armour", "rider": "Mongol horseman", "chief": "The Mongol chief", "tatar": "Tatar horseman",
-	"zomo": "Riot policeman", "upa": "One of the band", "kruk": "The band's leader", "utopek": "Drowned man", "strzyga": "The strzyga", "poludnica": "The noon lady", "scout": "Armoured car", "armcar": "Armoured car", "tank": "Tank",
+	"zomo": "Riot policeman", "upa": "One of the band", "kruk": "The band's leader", "utopek": "Drowned man", "strzyga": "The strzyga", "mothman": "The moth man", "witch": "Witch", "babajaga": "Baba Jaga", "bigfoot": "Bigfoot", "bear": "Bear", "wolf": "Wolf", "skrzat": "Cellar goblin", "basilisk": "The basilisk", "poludnica": "The noon lady", "scout": "Armoured car", "armcar": "Armoured car", "tank": "Tank",
 	"drone": "Drone", "robot": "Walking robot", "hydrant": "Water cannon", "ram": "The ram", "fieldgun": "Cannon"}
 
 
