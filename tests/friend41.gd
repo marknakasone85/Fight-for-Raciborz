@@ -44,7 +44,7 @@ func _ready() -> void:
 	say(foe != null, "a raider turned up in front of me")
 	if foe:
 		for i in 30:
-			if foe.down or not is_instance_valid(foe):
+			if not is_instance_valid(foe) or foe.down:
 				break
 			var to: Vector3 = foe.heart() - town.walker.cam.global_position
 			town.walker.rotation.y = atan2(-to.x, -to.z)

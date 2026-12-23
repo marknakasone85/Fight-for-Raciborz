@@ -177,7 +177,7 @@ func _ready() -> void:
 		say(w.global_position.distance_to(start) > 14.0, "the horse covers %.0f m in 3 s" % w.global_position.distance_to(start))
 		var f := dummy("raider", 6.0)
 		f.hp = 30.0
-		await until(func() -> bool: return f.down or not is_instance_valid(f), 3.0)
+		await until(func() -> bool: return not is_instance_valid(f) or f.down, 3.0)
 		say(not is_instance_valid(f) or f.down, "and rides a raider down")
 		w.auto = Vector2.INF
 		await get_tree().create_timer(1.0).timeout
