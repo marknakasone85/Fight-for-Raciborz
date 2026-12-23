@@ -14,6 +14,7 @@ const OF := {
 	"allotment": ["man", "woman", "today", "today_w", "soldier", "trooper"],
 	"beasts": ["woman", "today", "utopek", "witch", "babajaga"],
 	"brewery": ["today_w", "skrzat", "brewer"],
+	"dragon": ["woman", "today", "today_w", "utopek"],
 	"fall": ["man", "woman", "today", "today_w", "soldier", "trooper", "priest"],
 	"haiti": ["french", "francais", "frofficer", "polonais", "indigene", "maroon", "capois", "hman", "hwoman"],
 	"hunt": ["woman", "utopek", "strzyga", "poludnica"],

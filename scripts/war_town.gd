@@ -461,6 +461,8 @@ func _bag() -> BoxMesh:
 
 
 func shut_gate(shut: bool, at_once := false) -> void:
+	if _gate_body == null:                                  # (no castle here: the hunts out east)
+		return
 	gate_broken = false
 	gate_shut = 1.0 if shut else 0.0
 	_gate_body.collision_layer = 1 if shut else 0

@@ -49,6 +49,8 @@ const OF := {
 		"first": ["The old stories have teeth.", "So have we.", "Iron. Salt. A steady hand.", "Tonight the dark is afraid of us."], "last": []},
 	"beasts": {"who": ["today", "woman", "today", "today_w"], "foe": [], "tone": "hard",
 		"first": ["Our grandmothers knew their names.", "We thought they were only stories.", "Load.", "Let us go and say good evening."], "last": []},
+	"dragon": {"who": ["today", "woman", "today_w", "today"], "foe": [], "tone": "hard",
+		"first": ["Kraków had walls, and a king, and knights.", "It was a shoemaker's boy who did it.", "We have a sheep, a needle, and no fear left.", "Wake him."], "last": ["He has eaten kings' sons.", "He has never been to Racibórz."]},
 	"brewery": {"who": ["today_w", "brewer", "today"], "foe": [], "tone": "hard",
 		"first": ["Four and a half centuries of beer.", "Something is sitting on the recipe.", "Some things are worth dying for.", "Hold my tray."], "last": []},
 }

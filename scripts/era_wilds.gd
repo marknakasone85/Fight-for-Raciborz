@@ -4,6 +4,7 @@ extends "res://scripts/war_town.gd"
 
 const LIGHT: Dictionary = preload("res://scripts/era_1648.gd").SUMMER
 
+var things := {}                   # what a level shows and hides: name -> [meshes] (thing())
 var lamps: Array = []              # the lamps on the bridge: [where the light is, OmniLight3D, the glass]
 var _lit_mat: StandardMaterial3D
 
@@ -159,6 +160,92 @@ func prop(q: Array) -> void:
 					if h % 2 == 0:
 						box(p + Vector3(cos(a), -0.10, sin(a)) * 0.22, x, z, Vector3(0.09, 0.14, 0.09), Color(0.62, 0.70, 0.30))
 			_finish(false)
+		"stump":                                      # what's left of an old oak
+			var ring := Color(0.66, 0.52, 0.34)
+			for i in 14:
+				var a := TAU * i / 14.0
+				var b := TAU * (i + 1) / 14.0
+				var p := Vector3(cos(a), 0, sin(a))
+				var q2 := Vector3(cos(b), 0, sin(b))
+				var r0 := 0.95 + 0.14 * float(absi(hash([at, i])) % 3)
+				var r1 := 0.95 + 0.14 * float(absi(hash([at, (i + 1) % 14])) % 3)
+				st.set_color(Color(0.24, 0.18, 0.12).darkened(0.08 * float(i % 3)))
+				quad(o + p * r0 * 1.25 - Vector3.UP * 0.3, o + q2 * r1 * 1.25 - Vector3.UP * 0.3, o + q2 * 0.86 + Vector3.UP * 0.62, o + p * 0.86 + Vector3.UP * 0.62)
+				for k in 5:
+					st.set_color(ring.darkened(0.16 * float(k % 2)))
+					quad(o + p * 0.86 * (k + 1) / 5.0 + Vector3.UP * 0.62, o + q2 * 0.86 * (k + 1) / 5.0 + Vector3.UP * 0.62, o + q2 * 0.86 * k / 5.0 + Vector3.UP * 0.63, o + p * 0.86 * k / 5.0 + Vector3.UP * 0.63)
+			_finish()
+			blocks.append([at.x, at.y, 1.1])
+		"sapling":                                    # a young oak, tied to its stake
+			beam(o - Vector3.UP * 0.2, o + Vector3.UP * 1.9, 0.022, Color(0.34, 0.27, 0.18))
+			beam(o + x * 0.16 - Vector3.UP * 0.2, o + x * 0.16 + Vector3.UP * 1.3, 0.03, PLANK)
+			for i in 26:
+				var h := absi(hash([at, i]))
+				var a := i * 2.4
+				var r := 0.12 + 0.34 * float(h % 10) / 10.0
+				box(o + Vector3(cos(a) * r, 1.15 + 0.9 * float((h / 10) % 10) / 10.0, sin(a) * r), x.rotated(Vector3.UP, a), z.rotated(Vector3.UP, a), Vector3(0.17, 0.03, 0.10), Color(0.36, 0.46, 0.14).lerp(Color(0.66, 0.42, 0.10), 0.12 * float(h % 6)))
+			_keep_thing("sapling", _finish(false), false)
+		"shrine":                                     # a wayside shrine: brick, whitewash, a little roof, a saint behind glass
+			box(o - Vector3.UP * 0.3, x, z, Vector3(1.5, 0.6, 1.5), Color(0.50, 0.47, 0.42))
+			box(o + Vector3.UP * 0.3, x, z, Vector3(1.15, 2.5, 1.15), Color(0.86, 0.83, 0.76))
+			box(o + Vector3.UP * 2.8, x, z, Vector3(1.4, 0.14, 1.4), Color(0.72, 0.68, 0.60))
+			box(o + Vector3.UP * 1.65 + z * 0.55, x, z, Vector3(0.62, 0.95, 0.10), Color(0.12, 0.16, 0.30))
+			box(o + Vector3.UP * 1.70 + z * 0.60, x, z, Vector3(0.20, 0.55, 0.08), Color(0.24, 0.38, 0.68))
+			box(o + Vector3.UP * 2.25 + z * 0.60, x, z, Vector3(0.14, 0.15, 0.08), Color(0.86, 0.68, 0.54))
+			st.set_color(Color(0.45, 0.20, 0.14))
+			var top := o + Vector3.UP * 4.0
+			var c4 := [o + Vector3.UP * 2.9 - x * 0.85 - z * 0.85, o + Vector3.UP * 2.9 + x * 0.85 - z * 0.85, o + Vector3.UP * 2.9 + x * 0.85 + z * 0.85, o + Vector3.UP * 2.9 - x * 0.85 + z * 0.85]
+			for i in 4:
+				quad(c4[i], c4[(i + 1) % 4], top, top)
+			beam(top - Vector3.UP * 0.1, top + Vector3.UP * 0.9, 0.035, DARK)
+			beam(top + Vector3.UP * 0.6 - x * 0.24, top + Vector3.UP * 0.6 + x * 0.24, 0.035, DARK)
+			_finish()
+			blocks.append([at.x, at.y, 1.2])
+			var c := OmniLight3D.new()                   # candles
+			c.light_color = Color(1.0, 0.62, 0.25)
+			c.omni_range = 13.0
+			c.light_energy = 2.6
+			c.position = o + z * 1.3 + Vector3.UP * 1.2
+			add_child(c)
+			for i in 5:
+				box(o + z * 0.95 + x * (0.16 * (i - 2)) + Vector3.UP * 0.30, x, z, Vector3(0.07, 0.16, 0.07), [Color(0.75, 0.12, 0.10), Color(0.90, 0.85, 0.70)][i % 2])
+			_finish(false)
+		"sack":                                       # sulphur: yellow, and it stinks
+			for q3: Array in [[Vector3.ZERO, 0.30, 0.62], [x * 0.55 + z * 0.1, 0.28, 0.55], [x * 0.28 + z * 0.05 + Vector3.UP * 0.42, 0.26, 0.50]]:
+				var p: Vector3 = o + q3[0]
+				for i in 10:
+					var a := TAU * i / 10.0
+					var b := TAU * (i + 1) / 10.0
+					for k: Array in [[0.85, 0.0, 1.05, 0.35], [1.05, 0.35, 0.80, 0.80], [0.80, 0.80, 0.22, 1.0]]:
+						st.set_color(Color(0.80, 0.70, 0.16).darkened(0.05 * float(i % 3)))
+						quad(p + Vector3(cos(a), 0, sin(a)) * float(q3[1]) * float(k[0]) + Vector3.UP * float(q3[2]) * float(k[1]), p + Vector3(cos(b), 0, sin(b)) * float(q3[1]) * float(k[0]) + Vector3.UP * float(q3[2]) * float(k[1]),
+							p + Vector3(cos(b), 0, sin(b)) * float(q3[1]) * float(k[2]) + Vector3.UP * float(q3[2]) * float(k[3]), p + Vector3(cos(a), 0, sin(a)) * float(q3[1]) * float(k[2]) + Vector3.UP * float(q3[2]) * float(k[3]))
+			_keep_thing("sack", _finish(false), true)
+		"sheep":                                      # a sheepskin full of sulphur, with a face somebody drew on it
+			var wool := Color(0.88, 0.85, 0.76)
+			for i in 46:
+				var h := absi(hash([i, "wool"]))
+				var a := TAU * float(h % 100) / 100.0
+				var e := PI * (float((h / 100) % 100) / 100.0 - 0.5)
+				box(o + Vector3.UP * 0.72 + x * cos(e) * cos(a) * 0.58 + z * cos(e) * sin(a) * 0.34 + Vector3.UP * sin(e) * 0.33 - Vector3.UP * 0.10, x.rotated(Vector3.UP, a), z.rotated(Vector3.UP, a), Vector3(0.24, 0.20, 0.24), wool.darkened(0.05 * float(h % 4)))
+			for s: float in [-1.0, 1.0]:
+				for t: float in [-1.0, 1.0]:
+					beam(o + x * 0.34 * s + z * 0.18 * t, o + x * 0.34 * s + z * 0.18 * t + Vector3.UP * 0.5, 0.045, Color(0.16, 0.13, 0.11))
+				box(o + x * 0.86 + z * 0.09 * s + Vector3.UP * 0.98, x, z, Vector3(0.03, 0.08, 0.08), Color(0.96, 0.96, 0.94))          # button eyes, not quite level
+				box(o + x * 0.88 + z * 0.09 * s + Vector3.UP * (1.0 + 0.012 * s), x, z, Vector3(0.02, 0.04, 0.04), Color(0.05, 0.05, 0.06))
+				box(o + x * 0.66 + z * 0.20 * s + Vector3.UP * 0.98, x, z, Vector3(0.10, 0.05, 0.18), Color(0.20, 0.16, 0.13))
+			box(o + x * 0.72 + Vector3.UP * 0.80, x, z, Vector3(0.30, 0.32, 0.24), Color(0.22, 0.18, 0.15))
+			box(o + x * 0.875 + Vector3.UP * 0.86, x, z, Vector3(0.02, 0.02, 0.14), Color(0.85, 0.15, 0.12))          # and a red smile, in wool
+			_keep_thing("sheep", _finish(false), false)
+		"trailer":                                    # a farmer's trailer with sheepskins on it
+			box(o + Vector3.UP * 0.62, x, z, Vector3(3.0, 0.12, 1.7), PLANK)
+			for s: float in [-1.0, 1.0]:
+				box(o + z * 0.83 * s + Vector3.UP * 0.74, x, z, Vector3(3.0, 0.34, 0.05), PLANK.darkened(0.15))
+				box(o + z * 0.92 * s + Vector3.UP * 0.02, x, z, Vector3(0.66, 0.66, 0.16), Color(0.07, 0.07, 0.07))
+			for i in 7:
+				box(o + x * (0.4 * (i - 3)) + z * 0.18 * float(i % 3 - 1) + Vector3.UP * 0.74, x.rotated(Vector3.UP, i * 0.4), z.rotated(Vector3.UP, i * 0.4), Vector3(0.85, 0.12 + 0.05 * float(i % 3), 0.62), Color(0.86, 0.82, 0.72).darkened(0.05 * float(i % 4)))
+			_finish()
+			blocks.append([at.x, at.y, 1.9])
 		"bench":
 			box(o + Vector3.UP * 0.42, x, z, Vector3(1.9, 0.07, 0.42), PLANK)
 			for s: float in [-0.8, 0.8]:
@@ -205,6 +292,19 @@ func _hut(o: Vector3, x: Vector3, z: Vector3) -> void:
 	l.light_energy = 1.8
 	l.position = f + z * 3.0 + Vector3.UP * 1.3 + x * 0.9
 	add_child(l)
+
+
+func _keep_thing(nm: String, m: Node3D, on: bool) -> void:
+	if not things.has(nm):
+		things[nm] = []
+	things[nm].append(m)
+	m.visible = on
+
+
+## Show the i-th of something a level put down, or take it away
+func thing(nm: String, i: int, on: bool) -> void:
+	if things.has(nm) and i < (things[nm] as Array).size():
+		(things[nm][i] as Node3D).visible = on
 
 
 ## A lamp on the bridge, on or off

@@ -54,10 +54,10 @@ func _fill() -> void:
 		{"name": "Bruno", "sub": "3 May, first light", "hour": "dawn", "home": Vector2(382, 190), "arms": ["wz29"], "drums": true,
 			"cut": [{"from": V(420, 30, 250), "to": V(445, 16, 235), "look": V(475, 5, 185), "secs": 8.0, "title": "You can't beat it",
 				"text": "Two big guns, forty men and steel plate as thick as your thumb. You can't beat it. But it has a crew, and a boiler, and a door."}],
-			"people": [["insurgent", Vector2(386, 194), {"n": 4, "spread": 4.0}], ["freikorps", Vector2(478, 166), {"n": 3, "tag": "crew", "stay": true, "spread": 4.0}], ["freikorps", Vector2(452, 216), {"n": 3, "tag": "crew", "stay": true, "spread": 4.0}],
-				["freikorps", Vector2(430, 150), {"hold": true, "tag": "snipers"}], ["freikorps", Vector2(404, 250), {"hold": true, "tag": "snipers"}]],
+			"people": [["insurgent", Vector2(386, 194), {"n": 4, "spread": 4.0}], ["freikorps", Vector2(478, 166), {"n": 3, "tag": "crew", "stay": true, "spread": 4.0}], ["freikorps", Vector2(452, 216), {"n": 3, "tag": "crew", "stay": true, "spread": 4.0}]],
+			"roofs": [[0, Vector2(398, 200), "freikorps", 2, "roofs"]],
 			"steps": [
-				{"do": "clear", "tag": "snipers", "max": 200.0, "goal": "Two snipers cover the square. Get round them", "mark": Vector2(430, 150), "shell": [5.0, 30.0, 34.0], "say": [[WOJCIECH, "One by the corner, one by the sheds, and Bruno shelling us for his breakfast. Keep moving!"]]},
+				{"do": "clear", "tag": "roofs", "max": 220.0, "goal": "Marksmen on the roofs cover the square. Watch for the glint, and shoot first", "shell": [5.0, 30.0, 34.0], "say": [[WOJCIECH, "They're up on the roofs, and Bruno shelling us for his breakfast. Keep moving!"]]},
 				{"do": "clear", "tag": "crew", "max": 240.0, "goal": "Clear the platform", "mark": Vector2(470, 180), "shell": [6.0, 30.0, 34.0], "call": "_with_you", "pay": [15, "The platform is clear"]},
 				{"do": "use", "goal": "Take the train: the guns, the boiler, the coupling", "spots": [[Vector2(482, 158), "F   Get the gunners out", 4.0], [Vector2(463, 192), "F   Open the boiler door", 4.0], [Vector2(445, 226), "F   Uncouple the wagons", 4.0]],
 					"wave": [[{"freikorps": 4}, Vector2(360, 100)]]},

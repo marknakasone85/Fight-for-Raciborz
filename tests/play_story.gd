@@ -19,6 +19,9 @@ var side := 1.0
 var low := 100.0
 var log_t := 0.0
 var stuck_t := 0.0
+var van := Vector3.INF
+var van_t := -1.0
+var van_for := 0
 var stuck_at := Vector3.ZERO
 var stuck := 0
 var limit := 1000.0
@@ -228,6 +231,8 @@ func _foe() -> Node3D:
 	var far := 1e9
 	for id: int in lv.fighters:
 		var f: Node3D = lv.fighters[id]
+		if f.kind == "smok" and lv._st.get("do", "") != "drink":          # (nothing goes through his scales: the sheep first)
+			continue
 		if f.down or f.d["side"] == 0 or f.fleeing or f.has_meta("calm") or f.kind == "fieldgun":
 			continue
 		if not f.hunt and lv._st.get("do", "") in ["wait", "hold", "fight"] and f.global_position.distance_to(w.global_position) > 60.0:
@@ -324,7 +329,13 @@ func _fight(f: Node3D, dt: float) -> void:
 		if w.global_position.distance_to(top) > 4.0:
 			w.place(top, w.rotation.y)
 		w.drive = Vector3.ZERO
-	elif not sight or d > minf(reach * 0.8, 40.0):
+	elif f.has_meta("perch") and not sight:                # up on a roof: to where I can see him from
+		if van_for != f.id or van_t < t:
+			van_for = f.id
+			van_t = t + 6.0
+			van = lv.vantage(f.global_position, w.global_position, minf(reach * 0.9, 60.0))
+		_walk(van if van != Vector3.INF else f.global_position, 5.0, dt, false)
+	elif not sight or d > (minf(reach * 0.8, 40.0) if not f.has_meta("perch") else reach * 0.95):
 		_walk(f.global_position, 5.0, dt, false)
 	else:
 		if randf() < dt * 0.5:
@@ -356,6 +367,9 @@ func _walk(to: Vector3, speed: float, dt: float, face := true) -> void:
 			stuck += 1
 			if Settings.has_arg("chatty"):
 				print("     stuck at %s going to %s" % [w.global_position, to])
+				var who_ := _foe()
+				if who_:
+					print("        after %s %d at %s%s, sight %s, open %s, hp %d, %s" % [who_.kind, who_.id, who_.global_position.snappedf(0.1), " on a roof" if who_.has_meta("perch") else "", lv.sees(w.cam.global_position, who_.heart()), lv.paths.open(who_.global_position), int(who_.hp), w.arms.LIST[w.arms.now]["id"]])
 				for i in w.get_slide_collision_count():
 					var h: KinematicCollision3D = w.get_slide_collision(i)
 					print("        against %s facing %s at %s, aiming at %s, drive %s" % [h.get_collider().get_path(), h.get_normal(), h.get_position() - w.global_position, aim, w.drive])

@@ -387,6 +387,8 @@ func _counter(_dt: float) -> void:                    # (the summer: over the br
 		_t = 0.0
 		_everyone("The President of the United States", "Bridge is ours. Rynek next. Polish friends first, please. It's your town.")
 		_wave({"soldier": 5, "robot": 1, "drone": 3}, RYNEK, 14.0)
+		if not _perch("soldier", RYNEK, 2).is_empty():
+			get_tree().create_timer(9.0, false).timeout.connect(func() -> void: _everyone("The President of the United States", "Marksmen on the rooftops. When you see a flash, move. Or get up that church tower and flash right back."))
 		_posts_begin([[RYNEK + Vector2(-20, -8), "The west side", {"soldier": 3}], [Vector2(14, -34), "St James's", {"soldier": 3, "robot": 1}], [Vector2(11, 60), "The south side", {"soldier": 3}]])
 		_spawn("scout", RYNEK + Vector2(-20, 30), 2.0)
 	elif _step == 2:

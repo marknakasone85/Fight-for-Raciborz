@@ -62,6 +62,35 @@ func _ready() -> void:
 			Settings.fov = 50.0
 			w.look_from(o + Vector3(q[1], 1.6, q[2]), 0.0, -0.06)
 			await snap("c_" + str(q[0]))
+		if "dragon" in only:
+			for c: Node3D in all:
+				c.queue_free()
+			var d: Dictionary = {}
+			for q: Array in [["leszy", -6.0], ["bies", -2.0], ["smok", 7.0]]:
+				var c: Node3D = C.new()
+				c.setup(q[0], 3)
+				add_child(c)
+				c.position = o + Vector3(q[1], 0, 0)
+				c.rotation.y = PI + 0.6
+				d[q[0]] = c
+			for q: Array in [["leszy", -6.0, 5.6, 2.0], ["bies", -2.0, 3.6, 1.5], ["smok", 7.0, 10.5, 2.2]]:
+				w.look_from(o + Vector3(q[1], q[3], q[2]), 0.0, -0.03)
+				await snap("c_" + str(q[0]))
+			w.look_from(o + Vector3(3.2, 3.2, 5.2), -0.45, 0.02)
+			await snap("c_smok_head")
+			d["smok"].breathe(0.3, 2.2)
+			await get_tree().create_timer(0.9).timeout
+			w.look_from(o + Vector3(-1.0, 2.4, 10.5), -0.55, -0.02)
+			await snap("c_smok_fire")
+			d["smok"].swell(1.0)
+			await get_tree().create_timer(9.0).timeout
+			w.look_from(o + Vector3(7.0, 2.2, 10.5), 0.0, -0.03)
+			await snap("c_smok_full")
+			d["smok"].burst()
+			await get_tree().create_timer(0.35).timeout
+			await snap("c_smok_burst")
+			get_tree().quit()
+			return
 		town.sun.light_energy = 0.05
 		town._env.environment.ambient_light_energy *= 0.3
 		w.look_from(o + Vector3(0, 1.7, 10.5), 0.0, -0.03)

@@ -44,6 +44,11 @@ const KINDS := {
 	"wolf": {"side": 1, "hp": 45, "speed": 6.8, "dmg": 8, "reach": 1.9, "every": 1.3, "how": "claw", "gold": 2, "wind": 0.35},
 	"skrzat": {"side": 1, "hp": 30, "speed": 5.0, "dmg": 5, "reach": 1.6, "every": 1.2, "how": "claw", "gold": 2, "wind": 0.3},
 	"basilisk": {"side": 1, "hp": 900, "speed": 3.6, "dmg": 46, "reach": 17.0, "every": 4.2, "how": "gaze", "gold": 80, "wind": 1.5, "armour": 0.35},
+	# ---- the dragon (level_dragon.gd)
+	"leszy": {"side": 1, "hp": 1000, "speed": 4.0, "dmg": 26, "reach": 3.4, "every": 1.9, "how": "claw", "gold": 60, "wind": 0.75, "armour": 0.7},
+	"bies": {"side": 1, "hp": 650, "speed": 4.6, "dmg": 10, "reach": 36.0, "every": 2.3, "how": "gun", "gold": 60, "sound": "hex"},
+	"smok": {"side": 1, "hp": 60000, "speed": 4.5, "dmg": 7, "reach": 11.5, "every": 4.6, "how": "fire", "gold": 150, "wind": 1.15, "armour": 0.05},
+	"leszyfriend": {"side": 0, "hp": 9999, "speed": 2.4, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 	"mothgone": {"side": 0, "hp": 9999, "speed": 12.0, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},          # the moth man once he's had enough: up and away
 	"bigfriend": {"side": 0, "hp": 9999, "speed": 2.6, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},          # and the big one, once somebody has fed him
 	# ---- 1648 (phase 2): Khmelnytsky's Cossacks, their musketeers, the Tatar horse archers who rode with them, their colonel; Polish hajduks
@@ -101,7 +106,7 @@ const KINDS := {
 }
 const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest",
 	"drone", "robot", "hero", "leader", "ally", "strzyga", "poludnica", "cossack", "musketeer", "tatar", "ataman", "hajduk",
-	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w", "deer", "goat", "french", "frofficer", "polonais", "indigene", "maroon", "capois", "hman", "hwoman", "francais", "upa", "kruk", "colonel", "pope", "pmuk", "pmjp", "mothman", "witch", "babajaga", "bigfoot", "bear", "wolf", "skrzat", "basilisk", "mothgone", "bigfriend"]
+	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w", "deer", "goat", "french", "frofficer", "polonais", "indigene", "maroon", "capois", "hman", "hwoman", "francais", "upa", "kruk", "colonel", "pope", "pmuk", "pmjp", "mothman", "witch", "babajaga", "bigfoot", "bear", "wolf", "skrzat", "basilisk", "mothgone", "bigfriend", "leszy", "leszyfriend", "bies", "smok"]
 const BEASTS := ["deer", "goat"]                                              # nobody's enemy
 const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot", "armcar", "tank", "armcar", "tank", "hydrant", "fieldgun", "deer", "goat"]
 
@@ -111,10 +116,10 @@ const HORSEMEN := ["rider", "sipahi", "hussar"]                               # 
 const QUIET := ["janissary", "soldier", "scout", "wehr", "soviet", "freikorps", "bolshevik", "zomo", "armcar", "tank", "hydrant", "fieldgun", "grenadier", "prussian", "french", "upa"]
 const FLIES := 14.0                # how high a drone keeps
 
-const CREATURES := ["mothman", "bigfoot", "bear", "wolf", "basilisk", "mothgone", "bigfriend"]          # creature.gd
+const CREATURES := ["mothman", "bigfoot", "bear", "wolf", "basilisk", "mothgone", "bigfriend", "leszy", "leszyfriend", "bies", "smok"]          # creature.gd
 const FLYERS := ["mothman", "witch"]
 const Creature := preload("res://scripts/creature.gd")
-const WILD := ["utopek", "strzyga", "poludnica", "mothman", "witch", "babajaga", "bigfoot", "bear", "wolf", "skrzat", "basilisk", "deer", "goat"]                  # these just come at you
+const WILD := ["utopek", "strzyga", "poludnica", "mothman", "witch", "babajaga", "bigfoot", "bear", "wolf", "skrzat", "basilisk", "leszy", "bies", "smok", "deer", "goat"]                  # these just come at you
 
 var level: Node
 var id := 0                       # below zero, so it can't be mistaken for a player
@@ -162,6 +167,11 @@ var _round_for := 0
 var _cover := Vector3.INF         # behind a corner between shots
 var _cover_t := 0.0
 var _fired := 0
+var _aim := 0.0                   # a marksman: how long he's had somebody in his sights
+var _stand := Vector3.INF         # somebody's up a tower: where I can see them from
+var _stand_t := 0.0
+var _spit := 0.0                  # the dragon: seconds of fire left
+var _blink_t := 3.0               # the bies: until he's somewhere else
 var slow := 0.0                   # caught in iron garlic: slower for a while
 
 
@@ -199,7 +209,7 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	if k in CREATURES:
 		folk._body.visible = false
 		beast = Creature.new()
-		beast.setup({"mothgone": "mothman", "bigfriend": "bigfoot"}.get(k, k), absi(i))
+		beast.setup({"mothgone": "mothman", "bigfriend": "bigfoot", "leszyfriend": "leszy"}.get(k, k), absi(i))
 		folk.add_child(beast)
 	if k == "witch":                    # on her broom
 		folk.add_child(Folk.broom())
@@ -234,6 +244,94 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	_cool = randf_range(0.2, 0.9)
 	if d["side"] == 1:
 		add_to_group("target")
+
+
+## Up on a roof with a rifle: he stays there, and what he hits he hits hard
+func perch(near: Vector2) -> void:
+	set_meta("perch", true)
+	hunt = false
+	post = global_position
+	d = d.duplicate()
+	d["reach"] = 170.0
+	d["every"] = 5.0
+	d["dmg"] = 30
+	hp = 60.0
+	yaw = atan2(global_position.x - near.x, global_position.z - near.y)
+	_cool = randf_range(3.0, 6.0)
+
+
+## He looks for somebody in the open, takes aim (you see the sun on his glass), and fires if they're still there
+func _perched(dt: float) -> void:
+	speed_now = 0.0
+	var to: Vector3 = level.place_of(target) if target != 0 else Vector3.INF
+	if _aim > 0.0:
+		if to == Vector3.INF or not level.sees(heart() + Vector3.UP * 0.3, to + Vector3.UP * 1.45):          # (gone behind something: he waits)
+			_aim = 0.0
+			_cool = randf_range(1.2, 2.4)
+			return
+		_turn(to - global_position, dt, 6.0)
+		_aim -= dt
+		if _aim <= 0.0:
+			_cool = float(d["every"]) * randf_range(0.8, 1.3)
+			level.acted(id, "gun")
+			level.snipe(self, target)
+		return
+	if _look_t <= 0.0:
+		_look_t = 0.4
+		target = 0
+		var far := float(d["reach"])
+		for k: int in level.standing():
+			var p: Vector3 = level.place_of(k)
+			if p.distance_to(global_position) < far and level.sees(heart() + Vector3.UP * 0.3, p + Vector3.UP * 1.45):
+				far = p.distance_to(global_position)
+				target = k
+	if to != Vector3.INF:
+		_turn(to - global_position, dt, 4.0)
+		if _cool <= 0.0 and level.sees(heart() + Vector3.UP * 0.3, to + Vector3.UP * 1.45):
+			_aim = 2.5
+			level.acted(id, "glint")
+			level.warn_of(target)
+
+
+## The sun, or a street lamp, on the glass of his telescope: a star that grows until he fires
+func _glint() -> void:
+	level.sound("glint", heart(), 4.0)
+	var m := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(3.4, 3.4)
+	var t := StandardMaterial3D.new()
+	t.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	t.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	t.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	t.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	t.billboard_keep_scale = true
+	t.disable_fog = true
+	t.albedo_texture = _star()
+	t.albedo_color = Color(1.6, 1.5, 1.25)
+	q.material = t
+	m.mesh = q
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	m.position = Vector3(0.1, 1.62, -0.65)
+	m.scale = Vector3.ONE * 0.15
+	var w := m.create_tween()
+	w.tween_property(m, "scale", Vector3.ONE * 0.7, 0.35)
+	w.tween_property(m, "scale", Vector3.ONE * 0.35, 0.3)
+	w.tween_property(m, "scale", Vector3.ONE * 1.25, 1.75).set_ease(Tween.EASE_IN)
+	w.tween_callback(m.queue_free)
+
+
+static var _star_pic: ImageTexture
+static func _star() -> ImageTexture:
+	if _star_pic == null:
+		var im := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+		for y in 96:
+			for x in 96:
+				var p := Vector2(x - 47.5, y - 47.5) / 48.0
+				var a := exp(-p.length_squared() * 60.0) + 0.75 * exp(-absf(p.y) * 60.0) * maxf(0.0, 1.0 - absf(p.x)) + 0.45 * exp(-absf(p.x) * 70.0) * maxf(0.0, 1.0 - absf(p.y) * 1.5) + 0.22 * exp(-p.length_squared() * 9.0)
+				im.set_pixel(x, y, Color(1, 1, 1, clampf(a * smoothstep(1.0, 0.7, maxf(absf(p.x), absf(p.y))), 0.0, 1.0)))
+		_star_pic = ImageTexture.create_from_image(im)
+	return _star_pic
 
 
 func heart() -> Vector3:
@@ -293,13 +391,30 @@ func fall(dir: Vector3) -> void:
 		return
 	if is_instance_valid(tag):
 		tag.queue_free()
+	if global_position.y - level.town.floor_at(global_position.x, global_position.z) > 4.0 and not kind in FLYERS and not kind in MACHINES:          # off the roof he was lying on
+		var out := -global_basis.z
+		out = Vector3(out.x, 0, out.z).normalized()
+		var from := global_position
+		var over := 3.0
+		while over < 14.0 and level.town.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from + out * over + Vector3.UP * 0.5, Vector3(from.x + out.x * over, level.town.floor_at(from.x + out.x * over, from.z + out.z * over) + 1.0, from.z + out.z * over), 1)).size() > 0:
+			over += 1.0
+		var ground := Vector3(from.x + out.x * over, level.town.floor_at(from.x + out.x * over, from.z + out.z * over), from.z + out.z * over)
+		var secs := 0.35 + sqrt(maxf(1.0, from.y - ground.y) * 2.0 / 9.8)
+		var t2 := create_tween()
+		t2.tween_method(func(k: float) -> void: global_position = Vector3(lerpf(from.x, ground.x, k), lerpf(from.y, ground.y, k * k) + 0.7 * sin(PI * minf(1.0, k * 2.5)) * (1.0 - k), lerpf(from.z, ground.z, k)), 0.0, 1.0, secs)
+		t2.tween_callback(func() -> void: level.sound("thunk", global_position, 3.0))
 	if _fly > 0.3:                        # out of the air first
 		create_tween().tween_property(self, "global_position:y", level.town.floor_at(global_position.x, global_position.z), 0.55).set_ease(Tween.EASE_IN)
-	if beast:
+	if beast and beast.kind == "smok" and beast._full > 0.0:          # as in the story
+		beast.burst()
+		level.sound("blast", heart(), 8.0)
+		level.sound("splash", heart(), 6.0)
+		level.town.walker.shake(1.0)
+	elif beast:
 		beast.fall(dir)
 	else:
 		folk.fall(dir)
-	if dir.length() > 1.5:                # sent flying by those fists: up, over and down again, as far as the next wall
+	if dir.length() > 1.5 and global_position.y - level.town.floor_at(global_position.x, global_position.z) < 4.0:                # sent flying by those fists: up, over and down again, as far as the next wall
 		var way := Vector3(dir.x, 0, dir.z).normalized()
 		var far := 7.5
 		while far > 1.0 and not level.sees(global_position + Vector3.UP, global_position + Vector3.UP + way * (far + 0.6)):
@@ -318,12 +433,26 @@ func fall(dir: Vector3) -> void:
 
 
 func act(how: String) -> void:
+	if how == "glint":
+		_glint()
+		return
+	if how == "smoke":                                     # the bies goes, or comes
+		level.puff(heart(), Color(0.16, 0.08, 0.14), 46)
+		level.puff(heart(), Color(1.0, 0.36, 0.08), 16)
+		level.sound("hex", heart())
+		return
 	if beast:
-		if how == "gaze":
+		if how == "fire":
+			beast.breathe(float(d["wind"]), 1.5)
+			level.sound("roar", heart())
+			get_tree().create_timer(float(d["wind"]), false).timeout.connect(func() -> void: level.sound("flame", heart()))
+		elif how == "swell":
+			beast.swell(1.0)
+		elif how == "gaze":
 			beast.glare(float(d["wind"]) + 0.5)
 			level.sound("hiss", heart())
 		else:
-			beast.strike(float(d["wind"]) + 0.35)
+			beast.strike(float(d.get("wind", 0.4)) + 0.35)
 			level.sound("growl", heart())
 		return
 	if how in ["cut", "stab", "claw"] and d.has("wind"):
@@ -381,6 +510,10 @@ func _process(dt: float) -> void:
 			level.sound("cackle", heart())
 		elif kind == "basilisk":
 			level.sound("hiss", heart())
+		elif kind == "smok":
+			level.sound("roar", heart(), -3.0)
+		elif kind in ["leszy", "bies"]:
+			level.sound("growl" if kind == "leszy" else "cackle", heart())
 		elif d["side"] == 1 and speed_now > 1.0 and not kind in QUIET:          # (today's soldiers keep quiet)
 			level.sound("shout", heart())
 	if folk.riding and speed_now > 3.0:
@@ -415,6 +548,9 @@ func think(dt: float) -> void:
 	if _held > 0.0:
 		_held -= dt
 		return
+	if has_meta("perch"):
+		_perched(dt)
+		return
 	speed_now = lerpf(speed_now, 0.0, minf(1.0, dt * 9.0))
 	if _wind > 0.0:                    # the arm is up: a moment to step back or raise your shield
 		_wind -= dt
@@ -439,6 +575,25 @@ func think(dt: float) -> void:
 	if kind in FLYERS and not fleeing:
 		_swoop(dt)
 		return
+	if _spit > 0.0:                    # the dragon, while the fire lasts: he swings his head after you, but slowly
+		_spit -= dt
+		if target != 0 and level.place_of(target) != Vector3.INF:
+			_turn(level.place_of(target) - global_position, dt, 0.8)
+		return
+	if kind == "smok":
+		var call_: Vector3 = level.lure(self)
+		if call_ != Vector3.INF:
+			if _flat(call_) > 5.2:
+				_go(call_, float(d["speed"]) * 1.15, dt)
+			else:
+				_turn(call_ - global_position, dt, 3.0)
+			return
+	if kind == "bies":
+		_blink_t -= dt
+		if _blink_t <= 0.0 and target != 0 and _wind <= 0.0:
+			_blink_t = randf_range(3.0, 4.8)
+			_vanish()
+			return
 	if fleeing:
 		_go(post, float(d["speed"]) * 1.35, dt)
 		return
@@ -470,8 +625,33 @@ func think(dt: float) -> void:
 	var far := _flat(to)
 	var reach: float = d["reach"]
 	var shoots: bool = d["how"] in ["bow", "gun", "mg"]
+	if shoots and to.y - global_position.y > 8.0:             # (they try it from farther off when you're up a tower)
+		reach *= 1.3
 	if far > 9.0:
 		_backed = maxf(0.0, _backed - dt)
+	if d["side"] == 1 and target > 0 and to.y - global_position.y > 8.0 and far < 60.0 and not has_meta("hold"):          # you're up a tower: out from under it, to where they can see you
+		if not shoots:                                       # (a sabre's no use: they wait, out of your sight if they can)
+			_stand_t -= dt
+			if _stand_t <= 0.0:
+				_stand_t = 5.0
+				_stand = _corner(to)
+			if _stand != Vector3.INF and _flat(_stand) > 0.8:
+				_go(_stand, d["speed"], dt)
+			return
+		if not level.sees(heart(), to + Vector3.UP * 1.2):
+			_stand_t -= dt
+			if _stand_t <= 0.0:
+				_stand_t = randf_range(4.0, 7.0)
+				_stand = level.vantage(level.town.high.rail(to) if level.town.high else to, global_position, minf(float(d["reach"]) * 1.2, 70.0))
+				if _stand == Vector3.INF:
+					_stand = _corner(to)
+			if _stand != Vector3.INF and _flat(_stand) > 1.0:
+				_go(_stand, d["speed"], dt)
+			else:                                            # (there: waiting for you to show yourself)
+				_turn(to - global_position, dt, 4.0)
+			return
+		else:
+			_stand_t = 0.0
 	if d["side"] == 1 and _clever(to, far, shoots, dt):
 		return
 	if shoots and (_backed < 2.5 or kind in WHEELS) and far < (6.0 if not kind in WHEELS else (0.0 if kind == "hydrant" else 22.0)) and d["side"] == 1 and level.paths.open(global_position + (global_position - to).normalized() * 1.5):
@@ -692,12 +872,51 @@ func _land() -> void:
 		elif _flat(to) < float(d["reach"]) + 1.0 and level.sees(heart() + Vector3.UP * 0.8, to + Vector3.UP * 1.4):
 			level.gaze(self, _wind_at, float(d["dmg"]))
 		return
+	if d["how"] == "fire":
+		_flames()
+		return
 	if d["how"] == "bow":
 		level.arrow(self, _wind_at)
 	elif d["how"] in ["gun", "mg"]:
 		_burst(_wind_at, 1 if d["how"] == "gun" else 5)
 	elif _flat(to) < float(d["reach"]) + 0.35 and absf(to.y - global_position.y) < 2.4:
 		level.blow(self, _wind_at, float(d["dmg"]))
+
+
+## Six breaths of fire, in a narrow cone before him: whoever's in it and in sight
+func _flames() -> void:
+	_spit = 1.5
+	for i in 6:
+		if down or not is_inside_tree():
+			return
+		var ahead := Vector3(-sin(yaw), 0, -cos(yaw))
+		var from := global_position + Vector3.UP * 2.2 + ahead * 2.6
+		for k: int in level.standing():
+			var p: Vector3 = level.place_of(k)
+			var to := Vector3(p.x - global_position.x, 0, p.z - global_position.z)
+			if to.length() < 15.0 and (to.length() < 3.2 or absf(ahead.signed_angle_to(to, Vector3.UP)) < 0.36) and level.sees(from, p + Vector3.UP * 1.2):
+				level.blow(self, k, float(d["dmg"]))
+		await get_tree().create_timer(0.24, false, true).timeout
+
+
+## The bies: a puff of smoke here, and he's behind you
+func _vanish() -> void:
+	var to: Vector3 = level.place_of(target)
+	if to == Vector3.INF:
+		return
+	for i in 10:
+		var p := to + Vector3(randf_range(6.0, 12.0), 0, 0).rotated(Vector3.UP, randf() * TAU)
+		var c: Vector3 = level.paths.place(level.paths.nearest(p))
+		if Vector2(c.x - p.x, c.z - p.z).length() < 3.0 and level.paths.joined(c, global_position) and level.sees(c + Vector3.UP * 1.4, to + Vector3.UP * 1.3):
+			level.acted(id, "smoke")
+			global_position = c
+			_path = PackedVector3Array()
+			_turn(to - c, 1.0, 9.0)
+			_cool = maxf(_cool, 0.7)
+			get_tree().create_timer(0.14, false, true).timeout.connect(func() -> void:
+				if is_inside_tree() and not down:
+					level.acted(id, "smoke"))
+			return
 
 
 func _burst(key: int, n: int) -> void:
@@ -711,7 +930,11 @@ func _burst(key: int, n: int) -> void:
 
 ## Knocked back a little by a blow, and put off their stroke
 func stagger(dir: Vector3, k: float) -> void:
-	if kind in MACHINES or kind in ["heavy", "chief", "hero", "leader", "pmuk", "pmjp", "ataman", "pasha", "bigfoot", "basilisk", "babajaga", "mothman"] or folk.riding:
+	if has_meta("perch"):              # (up on his roof: it puts him off his aim, but he stays up there)
+		_aim = 0.0
+		_cool = maxf(_cool, 2.0)
+		return
+	if kind in MACHINES or kind in ["heavy", "chief", "hero", "leader", "pmuk", "pmjp", "ataman", "pasha", "bigfoot", "basilisk", "babajaga", "mothman", "leszy", "smok"] or folk.riding:
 		return
 	var away := Vector3(dir.x, 0, dir.z).normalized()
 	_move(away * 0.55 * k)

@@ -36,7 +36,7 @@ func _fill() -> void:
 	ENDING = "The aerial, the wires and the Gap: %d of the Red Army stopped here.\nIt took you %s."
 	TRUE_ = "In August 1920 the Red Army stood outside Warsaw, and Europe expected Poland to fall. It didn't: Marshal Piłsudski struck through a gap in their front, and they were thrown back. It's called the Miracle on the Vistula, but it had help. Lieutenant Jan Kowalewski and his mathematicians had broken the Russian codes, and hundreds of messages were read in Warsaw before the Russian generals got them. Ukrainian soldiers under Petliura fought beside the Poles. Upper Silesia was in the hands of the Allies that summer, waiting to vote, and its Second Uprising was days away; the battle in Racibórz is the game."
 	PLAY = [{},
-		{"name": "The aerial", "sub": "Racibórz, August 1920", "season": "summer", "hour": "day", "home": Vector2(14, 34), "arms": ["wz29", "revolver"],
+		{"name": "The aerial", "sub": "Racibórz, August 1920", "season": "summer", "hour": "day", "home": Vector2(14, 34), "arms": ["wz29", "revolver"], "roofs": [[1, Vector2(12, 38), "bolshevik", 1]],
 			"cut": [{"from": V(-150, 110, 190), "to": V(-60, 60, 90), "look": V(5, 14, 20), "secs": 9.0, "title": "August 1920",
 					"text": "Poland has been back on the map for less than two years. Now the Red Army is marching west to carry the revolution to Berlin and Paris, and Poland is in the way."},
 				{"from": V(-26, 30, 66), "to": V(-10, 21, 54), "look": V(12, 13, 38), "secs": 8.0, "title": "The man who listens",

@@ -731,6 +731,8 @@ func offer() -> Array:
 		return ["next", "F   On to the next phase" if next_level() != "ages" else "F   And so, after eight hundred years..."] if last.is_empty() and next_level() != "" and _host() and not cut.playing else last
 	var p := Vector2(town.walker.global_position.x, town.walker.global_position.z)
 	var s: int = view["stage"]
+	if town.high and town.high.offer() != "":
+		return ["climb", town.high.offer()]
 	if town.walker.ride != "":
 		return ["getoff", "F   Get down" if town.walker.ride == "horse" else "F   Get off the wagon"]
 	for id: int in fighters:
@@ -756,6 +758,9 @@ func interact() -> void:
 		return
 	var o := offer()
 	if o.is_empty():
+		return
+	if o[0] == "climb":                      # (up a tower: every computer for itself, the others see where you are)
+		town.high.use()
 		return
 	if o[0] == "getoff":
 		var w: CharacterBody3D = town.walker
@@ -936,6 +941,8 @@ func choose(f: Fighter) -> int:
 	if f.d["side"] == 1:
 		for k in standing():
 			var d := here.distance_to(place_of(k))
+			if town.high and town.high.up(place_of(k)) and not sees(f.heart(), place_of(k) + Vector3.UP * 1.2):          # (up a tower and out of sight: whoever's on the ground first)
+				d *= 2.5
 			if d < far:
 				far = d
 				best = k
@@ -944,6 +951,8 @@ func choose(f: Fighter) -> int:
 		if o.down or o.d["side"] == f.d["side"] or o.kind in ["ram", "horse", "cart", "fieldgun", "deer", "goat", "mothgone", "bigfriend"]:
 			continue
 		if f.kind in Fighter.QUIET and o.d["how"] == "":          # (today's soldiers have orders: they don't shoot at people walking away)
+			continue
+		if o.has_meta("perch") and not sees(f.heart(), o.heart()):          # (up on a roof: only for whoever can see him)
 			continue
 		if f.kind == "hero" and o.kind == "drone":          # (his fists don't reach the sky)
 			continue
@@ -1700,6 +1709,109 @@ func _make(id: int, k: String, at: Vector3, puppet: bool) -> Fighter:
 	return f
 
 
+# ------------------------------------------------------------------ marksmen on the roofs (asked: high ground)
+## Somebody with a rifle on a roof from which he sees most of what's round `near`; `n` of them, on different roofs. view["nests"]: their planks and sandbags, on every computer (highground.gd)
+func _perch(k: String, near: Vector2, n := 1) -> Array[int]:
+	var out: Array[int] = []
+	if town.high == null:
+		return out
+	var list: Array = (view.get("nests", []) as Array).duplicate()
+	for i in n:
+		var at := _roof_by(near, list)
+		if at == Vector3.INF:
+			break
+		_next -= 1
+		var f := _make(_next, k, at, false)
+		f.perch(near)
+		out.append(f.id)
+		list.append([at.x, at.y, at.z, f.yaw, f.id])
+	if not out.is_empty():
+		_show({"nests": list})
+	return out
+
+
+## Whoever was only there to make it hard for you slips away when that part is over
+func _off_the_roofs() -> void:
+	var list: Array = []
+	for q: Array in view.get("nests", []):
+		var id := int(q[4])
+		if fighters.has(id) and not fighters[id].down:
+			drop(id)
+	_show({"nests": list, "roofs": false})
+
+
+func _roof_by(near: Vector2, taken: Array) -> Vector3:
+	var s := town.get_world_3d().direct_space_state
+	var marks: Array[Vector3] = []                          # places down there he should see
+	for i in 14:
+		var c := paths.place(paths.nearest(Vector3(near.x, 0, near.y) + Vector3(5.0 + 4.5 * float(i % 5), 0, 0).rotated(Vector3.UP, TAU * i / 14.0)))
+		marks.append(c + Vector3.UP * 1.3)
+	var best: Array = []
+	for r in range(26, 92, 6):
+		for i in 28:
+			var p := near + Vector2(r, 0).rotated(TAU * (i + 0.5 * float(r / 6 % 2)) / 28.0)
+			var g: float = town.floor_at(p.x, p.y)              # (a bridge isn't a roof)
+			if town.high.near(Vector3(p.x, 0, p.y)):            # (nor is your own lookout)
+				continue
+			var hit := s.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, g + 60.0, p.y), Vector3(p.x, g + 5.0, p.y), 1))
+			if hit.is_empty() or hit["normal"].y < 0.5 or hit["position"].y - g > 26.0 or hit["position"].y - g < 5.5:
+				continue
+			var at: Vector3 = hit["position"] + Vector3.UP * (0.14 + 1.1 * (1.0 - hit["normal"].y))
+			if taken.any(func(q: Array) -> bool: return Vector2(q[0], q[2]).distance_to(p) < 24.0) or standing().any(func(k: int) -> bool: return place_of(k).distance_to(at) < 26.0):
+				continue
+			var n := 0
+			for m in marks:
+				n += int(sees(at + Vector3.UP * 0.85, m))           # (well out in the open himself: whoever he can hit can hit him)
+			if n >= 6:
+				best.append([n + randf() * 4.0, at])
+	if best.is_empty():
+		return Vector3.INF
+	best.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	return best[0][1]
+
+
+## He's had you in his sights for two seconds and more, and you're still there. Running, he mostly misses
+func snipe(f: Fighter, key: int) -> void:
+	var at := place_of(key)
+	if at == Vector3.INF:
+		return
+	var a: Vector3 = f.muzzle()
+	var b := at + Vector3.UP * (1.45 if key > 0 else 1.0)
+	var pace: float = town.walker.pace() if key == 1 else (float(town.together._moves[key][4]) if key > 0 and town.together._moves.has(key) else 0.0)
+	var hit := sees(a, b) and randf() < (0.30 if pace > 3.6 else 0.88)
+	if not hit:
+		b += Vector3(randfn(0, 0.9), randfn(0, 0.5), randfn(0, 0.9))
+		b = a + (b - a).normalized() * (a.distance_to(b) + 25.0)
+	_tracer(a, b, "rifle")
+	for p: int in town.together._here:
+		_s_tracer.rpc_id(p, a, b, "rifle")
+	if hit:
+		blow(f, key, float(f.d["dmg"]))
+
+
+var _warned := {}
+func warn_of(key: int) -> void:
+	if key > 0 and Time.get_ticks_msec() > int(_warned.get(key, 0)):
+		_warned[key] = Time.get_ticks_msec() + 24000
+		_tell(key, "", "A marksman has you in his sights! Get behind something, or run.")
+
+
+## Somewhere on the ground from which you see somebody up high: near `here`, and not farther from him than `far`. INF: nowhere
+func vantage(at: Vector3, here: Vector3, far := 70.0) -> Vector3:
+	var best := Vector3.INF
+	var near := 1e9
+	for r: float in [18.0, 27.0, 36.0, 46.0, 56.0, 66.0]:
+		if r > far:
+			break
+		for i in 20:
+			var p := paths.place(paths.nearest(Vector3(at.x, 0, at.z) + Vector3(r, 0, 0).rotated(Vector3.UP, TAU * i / 20.0)))
+			var d := Vector2(p.x - here.x, p.z - here.z).length()
+			if d < near and paths.joined(p, here) and [Vector3.ZERO, Vector3(0.8, 0, 0), Vector3(-0.8, 0, 0), Vector3(0, 0, 0.8), Vector3(0, 0, -0.8)].all(func(o: Vector3) -> bool: return sees(p + o + Vector3.UP * 1.45, at + Vector3.UP * 1.0)):
+				near = d
+				best = p
+	return best
+
+
 ## Some of each kind, from one side; more of them when there are more of you
 var _sides_told := 0
 var ONE_SIDE: Array = []           # stages where they only come from where they come from
@@ -1905,12 +2017,14 @@ static func pole(country: String) -> Node3D:
 func _foes() -> int:
 	var n := 0
 	for id: int in fighters:
-		n += int(fighters[id].d["side"] == 1 and fighters[id].kind != "chief" and fighters[id].kind != "ram" and fighters[id].hunt)
+		n += int(not fighters[id].has_meta("perch") and fighters[id].d["side"] == 1 and fighters[id].kind != "chief" and fighters[id].kind != "ram" and fighters[id].hunt)
 	return n + _reserve.size()
 
 
 func _clear(all: bool) -> void:
 	_reserve.clear()
+	if not (view.get("nests", []) as Array).is_empty():
+		_show({"nests": [], "roofs": false})
 	for id: int in fighters.keys():
 		if all or fighters[id].d["side"] == 1:
 			fighters[id].queue_free()
@@ -1978,6 +2092,8 @@ func _seen(was: Dictionary) -> void:
 		_sweep()
 	if view.get("found", []) != was.get("found", []):
 		_show_finds()
+	if town.high and view.get("nests", []) != was.get("nests", []):
+		town.high.nests(view.get("nests", []))
 	if int(view["stage"]) > int(was["stage"]) and int(was["stage"]) > 0:
 		_loyal(5)
 	if view["party"] and not was["party"]:

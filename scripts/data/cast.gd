@@ -86,6 +86,12 @@ const OF := {
 		2: [["Olek", "the forest ranger", "today", "", "He counts the deer every evening. Lately, he says, something has been counting him."]],
 		3: [["Grandmother Ela", "who remembers", "woman", "", "She was invited up here once, when she was nineteen. She said she had to wash her hair."]],
 		"end": [["Grandmother Ela", "who remembers", "woman", "", "She has taken the biggest pot home. It's a good pot, she says, once you've scrubbed it."]]},
+	"dragon": {
+		1: [["Olek", "the forest ranger", "today", "", "He has walked this forest for nineteen years and never been lost. Today he was lost for ten minutes, and he won't talk about it."]],
+		2: [["Grandmother Ela", "who remembers", "woman", "", "She has a kilo of salt, a sabre and a flask. The flask, she says, is for afterwards."]],
+		3: [["Lena", "from the brewery", "today_w", "", "She faced a basilisk with a tray last week. She's brought the tray."],
+			["Grandmother Ela", "who remembers", "woman", "", "She can sew a sheep in four minutes. She has never said where she learned."]],
+		"end": [["Grandmother Ela", "who remembers", "woman", "", "She has kept one scale. It makes a very good ashtray, she says, if anybody smoked."]]},
 	"brewery": {
 		1: [["Tadeusz", "master brewer", "brewer", "pl", "His father brewed here, and his grandfather. He talks to the kettles. They're the only ones who listen."],
 			["Lena", "his apprentice", "today_w", "", "She found the old notebook behind a pipe. She has read it four times, and slept with the light on since."]],

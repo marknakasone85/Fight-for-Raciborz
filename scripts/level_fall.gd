@@ -569,6 +569,7 @@ func _road() -> void:
 		_t = 0.0
 		_everyone("Sergeant Kowalczyk", "Engine! A scout car, and men behind it. Rifles won't do much to it: get round its side, or get the hunter's rifle on it.")
 		_wave({"soldier": 4}, EAST, 8.0)
+		_perch("soldier", Vector2(826, -292), 1)
 		_spawn("scout", EAST, 2.0)
 	elif _step == 3 and (_t > 200.0 or (_t > 10.0 and _scouts() == 0 and _foes() <= 2)):
 		_step = 4
@@ -673,6 +674,7 @@ func _bridge(dt: float) -> void:
 			_everyone("Lieutenant Rak", "Then we hold it. Here they come, with the car!")
 			_show({"goal": "Hold the bridge"})
 			_wave({"soldier": 6}, RONDO + Vector2(150, 18), 8.0)
+			_perch("soldier", Vector2(200, -345), 1)
 			_spawn("scout", RONDO + Vector2(190, 14), 2.0)
 	elif _step == 4:
 		_note("%d of them left" % _foes())

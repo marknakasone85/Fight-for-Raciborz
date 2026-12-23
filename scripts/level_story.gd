@@ -13,6 +13,7 @@ extends "res://scripts/level.gd"
 ##   clear {"tag"}: until everybody with that tag is down                    use    {"spots": [[where, "F   words", seconds of work], ...]}
 ##   hold  {"at", "r", "secs", "waves": [[when, {kind: n}, where], ...]}      escort {"tag", "to", "r", "waves"}: they walk while one of you is near
 ##   points {"points": [[where, name, {guards}], ...], "r", "counter": [[when, {kind: n}, where], ...], "stand": seconds}: take them all, then hold the last one
+##   ("roofs" in a stage: [[at which step, round where, kind, how many, tag]]: marksmen up high; "clear" with the tag "roofs" shows where they lie)
 ##   boss  {"kind", "at", "with": {kind: n}, "who", "hp"}: until he's down
 ## "watch" in a stage: {"sight", "after": seconds, "wave": {...}, "at", "say"}: what happens when somebody calm has seen you for that long.
 
@@ -298,6 +299,8 @@ func _next_step() -> void:
 		return
 	_st = steps[_i]
 	_t = 0.0
+	if not (view.get("nests", []) as Array).is_empty():
+		_off_the_roofs()
 	_second = false
 	_taken = false
 	if _st["do"] == "hold":                    # longer (asked), with one more lot at the end, from where the last ones came
@@ -318,6 +321,11 @@ func _next_step() -> void:
 	for q: Array in _st.get("wave", []):
 		_hear(str(_st.get("horn", "horn")), Vector3(q[1].x, 20, q[1].y))
 		_wave(q[0], q[1], 7.0)
+	for q: Array in PLAY[int(view["stage"])].get("roofs", []):          # marksmen: [at which step, round where, kind, how many, tag]
+		if int(q[0]) == _i:
+			var who := _perch(q[2], q[1], int(q[3]))
+			if q.size() > 4:
+				_tags[q[4]] = who
 	if _st.get("call", "") != "":
 		call(_st["call"])
 	if _st.has("give"):
@@ -325,7 +333,7 @@ func _next_step() -> void:
 			var mine := _kit_of(k)
 			_hand_out(mine, _st["give"])
 			_give(k, mine, _index(_st["give"][0]))
-	var to := {"goal": _st.get("goal", view["goal"]), "note": "", "mark": null}
+	var to := {"goal": _st.get("goal", view["goal"]), "note": "", "mark": null, "roofs": _st.get("tag", "") == "roofs"}
 	var at: Variant = _st.get("mark", _st.get("at", _st.get("to", null)))
 	if at != null and _st["do"] != "boss":
 		to["mark"] = [at.x, at.y]
@@ -402,7 +410,7 @@ func _is_done(dt: float) -> bool:
 					_done_waves[q] = true
 					_hear(str(_st.get("horn", "horn")), Vector3(q[2].x, 20, q[2].y))
 					_wave(q[1], q[2], 7.0)
-			var there := standing().any(func(k: int) -> bool: return _near(k, _st["points"][-1][0], 30.0))
+			var there := standing().any(func(k: int) -> bool: return _near(k, _st["points"][-1][0], 30.0 + _reach_from(k)))
 			_held_for += dt if there else 0.0
 			_note("Hold on: %d" % maxi(0, int(float(_st.get("stand", 35.0)) - _held_for)) if there else "Get back there!")
 			return _held_for > float(_st.get("stand", 35.0))
@@ -418,7 +426,7 @@ func _is_done(dt: float) -> bool:
 		"hold":
 			var here := false
 			for k in standing():
-				here = here or _near(k, _st["at"], float(_st.get("r", 25.0)))
+				here = here or _near(k, _st["at"], float(_st.get("r", 25.0)) + _reach_from(k))
 			if here:
 				_held_for += dt
 			_note("Hold on: %d" % maxi(0, int(float(_st["secs"]) - _held_for)) if here else "Get back there!")
@@ -429,6 +437,11 @@ func _is_done(dt: float) -> bool:
 			_note("%d of them left" % _foes())
 			return _t > 2.0 and (not fighters.has(_boss) or fighters[_boss].down)
 	return false
+
+
+## From up a tower you hold what you can see (high ground, asked)
+func _reach_from(k: int) -> float:
+	return 75.0 if town.high and town.high.up(place_of(k)) else 0.0
 
 
 func _up(tag: String) -> Array:

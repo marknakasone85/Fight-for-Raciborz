@@ -16,6 +16,7 @@ const Ambience := preload("res://scripts/ambience.gd")
 const Rynek := preload("res://scripts/rynek.gd")
 const Ages := preload("res://scripts/ages.gd")
 const Rooms := preload("res://scripts/rooms.gd")
+const High := preload("res://scripts/highground.gd")
 const Street := preload("res://scripts/street.gd")
 const OldTown := preload("res://scripts/old_town.gd")
 const Era1648 := preload("res://scripts/era_1648.gd")
@@ -31,7 +32,7 @@ const LEVELS := {"fall": [2027, "res://scripts/level_fall.gd"], "allotment": [20
 	"1648": [1648, "res://scripts/level_1648.gd"], "maze": [1648, "res://scripts/level_maze.gd"], "1683": [1683, "res://scripts/level_1683.gd"], "1794": [1794, "res://scripts/level_1794.gd"],
 	"haiti": [1803, "res://scripts/level_haiti.gd"], "1920": [1920, "res://scripts/level_1920.gd"], "1921": [1921, "res://scripts/level_1921.gd"], "1943": [1943, "res://scripts/level_1943.gd"], "1945": [1945, "res://scripts/level_1945.gd"], "1981": [1981, "res://scripts/level_1981.gd"], "1983": [1983, "res://scripts/level_1983.gd"],
 	 "pocket": [2032, "res://scripts/level_pocket.gd"], "hunt": [2027, "res://scripts/level_hunt.gd"],
-	"beasts": [2026, "res://scripts/level_beasts.gd"], "brewery": [2026, "res://scripts/level_brewery.gd"],
+	"beasts": [2026, "res://scripts/level_beasts.gd"], "brewery": [2026, "res://scripts/level_brewery.gd"], "dragon": [2026, "res://scripts/level_dragon.gd"],
 	"teams": [2027, "res://scripts/level_teams.gd"]}
 const Grass := preload("res://scripts/grass.gd")
 
@@ -107,7 +108,7 @@ func _ready() -> void:
 	if not map in ["centre", "east"] or year == 1241 or ERAS.has(year):
 		map = "centre"
 	house_book = HOUSE_BOOKS.get(year, "")
-	if level_name == "beasts":          # (the second hunt: the canal, the forest and the hill)
+	if level_name in ["beasts", "dragon"]:          # (the second hunt: the canal, the forest and the hill)
 		map = "east"
 	if year == 1648:                    # (phase 2 is played east of the town)
 		map = "east"
@@ -202,6 +203,13 @@ func _ready() -> void:
 		add_child(rooms)
 		rooms.build()
 		_tick("rooms.build()")
+		if High.stands(self):
+			high = High.new()
+			high.name = "High"
+			high.town = self
+			add_child(high)
+			high.build()
+			_tick("high.build()")
 	together.name = "Together"
 	together.town = self
 	add_child(together)
@@ -532,6 +540,7 @@ func pixel(p: int, x: float, z: float) -> Color:
 
 
 ## What your footsteps sound like here
+var high: Node3D                    # towers you can climb (highground.gd), or null
 var rooms: Node3D                   # the buildings you can go into (rooms.gd), or null
 func underfoot() -> String:
 	var p: Vector3 = walker.global_position
@@ -716,8 +725,9 @@ func _houses() -> void:
 		if not (key.begins_with("wall_") or key.begins_with("roof_")):
 			continue
 		var b := _part(key, kb[1])
-		if house_book != "" and kb[1] == map and (old["skip"] as Dictionary).has(key):
-			b = _without(b, old["skip"][key])
+		var out: Array = _not_yet(key) if house_book != "" and kb[1] == map else []
+		if not out.is_empty():
+			b = _without(b, out)
 			if b.is_empty():
 				continue
 		if new_rynek() and key.ends_with("_6_5"):                   # the station of 1979 was rebuilt in 2024 (station.gd)
@@ -739,6 +749,15 @@ func _houses() -> void:
 
 
 ## One piece of the map's houses without some of its corners (from, to)
+## Which of today's triangles weren't there in this year: the concrete blocks, and before 1935 the round church on ul. Warszawska
+func _not_yet(key: String) -> Array:
+	var out: Array = (old["skip"].get(key, []) as Array).duplicate()
+	if year < 1935:
+		out.append_array((old.get("later", {}) as Dictionary).get(key, []))
+		out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return out
+
+
 func _without(b: PackedByteArray, skip: Array) -> PackedByteArray:
 	var c := b.size() / 56
 	var keep: Array = []

@@ -105,6 +105,8 @@ func _unhandled_input(e: InputEvent) -> void:
 					get_out()
 				elif town.level != null:
 					town.level.interact()
+				elif town.high and town.high.offer() != "":
+					town.high.use()
 				elif town.rooms and town.rooms.offer() != "":
 					town.rooms.use()
 				elif ride == "car" or town.street_car() >= 0:
@@ -182,7 +184,7 @@ func step_down(wide: float, long: float) -> void:
 
 ## Shut in: walls all the way round, and not anywhere people walk
 func shut_in() -> bool:
-	if town.rooms and town.rooms.inside(global_position) != "":
+	if town.rooms and town.rooms.inside(global_position) != "" or town.high and town.high.up(global_position):
 		return false
 	var lv: Node = town.level
 	if lv != null and lv.paths.knows(global_position):          # (somewhere people walk, here or a step away with nothing in between)

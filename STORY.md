@@ -166,7 +166,7 @@ happens near you, and drains slowly. *(filled in: at full rage your blows and sh
 ## Other ways to play, after the story **(asked)**
 **The story campaign is the most important part (asked).** These come after it:
 - **Team fights (asked):** friends on the Wi-Fi in two teams, in the real streets. *(filled in: the Rynek, the castle yard, Park Roth; weapons from any age you've reached.)*
-- **High ground (asked):** the bridges, the canal and the castle decide the battles; overwatch and sniping come from towers and upper windows, because the town is flat. *(filled in:)* a tower you can climb, and marksmen up high who give themselves away by a glint.
+- **High ground (asked):** the bridges, the canal and the castle decide the battles; overwatch and sniping come from towers and upper windows, because the town is flat. Built: two towers you can climb, and marksmen on the roofs in 1920, 1921, 1945, 2027 and 2032 who give themselves away by a glint (`scripts/highground.gd`).
 - **A monster hunt (asked):** a campaign of Polish monsters, out of the old stories. *(filled in:)* the **utopki** (the drowned, from the Oder, already in 1241),
   **strzygi** (with two souls and two rows of teeth, they hunt at night), the **południca** (the noon lady, who asks riddles in the fields at midday and
   wrings your neck if you answer wrong), the **leszy** (the lord of the forest, in the Obora woods and the arboretum), the **bies** (a demon), and to end

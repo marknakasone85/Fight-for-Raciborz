@@ -21,6 +21,7 @@ TILES = [(0.50, 0.25, 0.17), (0.45, 0.22, 0.16), (0.54, 0.29, 0.19), (0.40, 0.21
 FRONTS = [(0.80, 0.70, 0.52), (0.70, 0.60, 0.48), (0.76, 0.73, 0.66), (0.62, 0.58, 0.52), (0.74, 0.58, 0.44), (0.66, 0.68, 0.60), (0.58, 0.33, 0.25), (0.82, 0.76, 0.62)]
 SLATE = [(0.24, 0.24, 0.26), (0.42, 0.22, 0.17), (0.38, 0.21, 0.17), (0.46, 0.25, 0.18)]
 MODERN = {"block", "balconies", "ribbed"}
+SACRED_HEART = (-875, 1024)                                         # the round church on ul. Warszawska, built 1934-35: town.gd leaves it out before that ("later" in the head)
 
 
 def save(c):
@@ -80,9 +81,15 @@ def prewar(c):
             L = skip["%s_%d_%d" % (kd, *ck)]
             if L and L[-1][1] == lo: L[-1][1] = hi
             else: L.append([lo, hi])
+    later = collections.defaultdict(list)
+    round_ = {gid for gid, fs in c["B"] for kd, p in fs if kd == "G" and math.hypot(np.mean([q[0] for q in p]) - SACRED_HEART[0], np.mean([q[2] for q in p]) - SACRED_HEART[1]) < 30}
+    for gid, st, kd, ck, lo, hi in c["spans"]:
+        if gid in round_ and st == "church" and hi > lo:
+            later["%s_%d_%d" % (kd, *ck)].append([lo, hi])
+    print("not before 1935:", dict(later))
     gm = ndimage.binary_dilation(np.asarray(gone) > 0, iterations=2)
     stays = lambda x, z: not gm[min(S - 1, max(0, int(z + HALF))), min(S - 1, max(0, int(x + HALF)))]
-    head = {"skip": skip, "houses": houses, "stacks": [q for q in c["stacks"] if stays(q[0], q[2])], "dormers": [q for q in c["dormers"] if stays(q[0], q[2])],
+    head = {"skip": skip, "later": later, "houses": houses, "stacks": [q for q in c["stacks"] if stays(q[0], q[2])], "dormers": [q for q in c["dormers"] if stays(q[0], q[2])],
             "parapets": [q for q in c["parapets"] if stays((q[1] + q[3]) / 2, (q[2] + q[4]) / 2)]}
     write("1920", head, out, solid)
     print("1920: %d townhouses where %d blocks stand today" % (len(houses), len(plots)))

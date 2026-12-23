@@ -23,6 +23,7 @@ You can also pick any phase from the list and start it straight away; nothing is
 - **Who's who:** every army has its own colour, bands on both arms and flags (Russian, German and EU in 2027 and 2032). Your side wears white and red. **A red arrow over somebody's head is an enemy** (hollow: he hasn't seen you yet). No arrow: leave them be. Settings can switch the arrows off.
 - **Walking around:** a map opens with 28 places in the town and the country east of it. Click one and you're there. **M** brings the map back.
 - **Positions:** a flagpole with a yellow mark. Drive off whoever guards it and stand there until the flag is up. Watch your sides: some of them come round, and those who shoot hide behind corners.
+- **High ground:** a board that says WIEŻA ↑ is a tower you can climb with **F** (the Church of the Assumption, and the castle's yard). **A flash on a roof is a marksman aiming at you:** you have about two seconds to get behind something or run.
 - **The oath:** before a level's first stage, and again before its last, the people beside you say why they're standing there.
 - **Cut-scenes:** Space is the next picture, Esc skips them all.
 - **Easy, normal, hard:** on the first screen, or in *Settings* while you play alone. On easy you never have to eat.
@@ -53,6 +54,7 @@ You can also pick any phase from the list and start it straight away; nothing is
 | 9 | **2032**, the last Polish pocket | the camp · the machines · the counter-attack |
 | end | **From 1241 to today** | eight hundred years on one square (F at the last feast, or from the list) |
 | + | **The beasts**, October 2026 | the moth man on the canal bridge · Bigfoot in the Obora forest · Baba Jaga on the Widok hill |
+| + | **The dragon**, October 2026 | the lord of the forest · the bies · the dragon |
 | + | **The castle brewery**, October 2026 | the first barrel · the basilisk |
 | + | **The monster hunt**, **team fights**, and walking round the town | on the first screen too |
 

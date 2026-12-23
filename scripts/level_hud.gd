@@ -552,6 +552,12 @@ func targets() -> Array:
 		for q: Array in out:
 			q[3] = q[0] == post
 		return out
+	if v.get("roofs", false):                          # the marksmen you've been told to deal with: where they lie
+		for q: Array in v.get("nests", []):
+			if level.fighters.has(int(q[4])) and not level.fighters[int(q[4])].down:
+				out.append([Vector3(q[0], q[1], q[2]), "", Color(1.0, 0.30, 0.22), true])
+		if not out.is_empty():
+			return out
 	for q: Array in level._marks():
 		out.append([q[0], Words.of(str(q[1])), GOLD, true])
 	if not out.is_empty():

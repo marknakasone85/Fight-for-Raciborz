@@ -37,7 +37,7 @@ const THEMES := {
 	"odd": {"root": 49, "scale": MINOR, "bpm": 54, "meter": 3, "lead": "flute", "second": "choir", "under": "drone", "on": "organ", "pad": "choir", "drum": "", "kit": "war", "fast": 118},
 }
 const LEVELS := {"": "town", "fall": "siege", "allotment": "town", "1241": "piast", "1648": "wild", "maze": "wild", "1683": "sarmatian", "1794": "scythe", "haiti": "cazale", "1920": "legion",
-	"1921": "legion", "1943": "night", "1945": "night", "1981": "solidarity", "1983": "hope", "pocket": "siege", "hunt": "odd", "beasts": "odd", "brewery": "sarmatian", "teams": "sarmatian"}
+	"1921": "legion", "1943": "night", "1945": "night", "1981": "solidarity", "1983": "hope", "pocket": "siege", "hunt": "odd", "beasts": "odd", "dragon": "odd", "brewery": "sarmatian", "teams": "sarmatian"}
 
 ## Players that hold a note: how strong each harmonic is, how it starts and stops, how much it wavers
 const PLAYERS := {

@@ -37,6 +37,8 @@ const OF := {
 		"Hunt the drowned, the strzyga and the noon lady. Bullets hardly slow them down: use iron, and answer her riddles."],
 	"beasts": ["The beasts", "Round Racibórz, October 2026", "Something with red eyes is flying over the canal bridge. Something with very big feet lives in the Obora forest. And on the bald hill there's a fire at midnight.",
 		"Light the lamps for the moth man, follow the footprints into the forest, and tip over the witches' pots. Not everything you hunt has to die."],
+	"dragon": ["The dragon", "Round Racibórz, October 2026", "Three people have been walking in circles in the Obora forest since noon. Somebody is hoarding sulphur at a crossroads. And something at the gravel pits is eating sheep, whole.",
+		"Give the lord of the forest his oaks back, take the devil's sulphur, and beat the Wawel dragon the way the shoemaker's boy did: with a sheep, a great thirst and a lake."],
 	"brewery": ["The castle brewery", "Racibórz castle, October 2026", "The old brewmaster took his recipe to the grave. His notebook says it's in the deepest cellar. So is something else.",
 		"Brew the first barrel, keep the cellar goblins off it, and face the basilisk. Its look kills: hold up the copper tray, or turn away."],
 	"teams": ["Team fight", "The castle against the Rynek", "Two teams, one town. For playing with friends on the same Wi-Fi.", "The first team to fifteen wins, or whoever's ahead after ten minutes."],
