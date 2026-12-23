@@ -2,8 +2,8 @@
 """Makes the Polish recordings (data/voices_<level>.bin) with Chatterbox Multilingual (MIT), and has each one written down again by Whisper (MIT) to see that it says what it should.
 Not needed to play or change the game: only when lines are new or different. See VOICES.md.
     <python with chatterbox> tools/voices_make.py --work=DIR [--only=1241,fall] [--voice=king] [--most=20] [--pack]
-DIR has: tts/ (the voice maker's files), ears/ (whisper), people/dark.mp3 mc.mp3 gosia.mp3 (whose voices), and gets lines/<name>_<mark>.mp3. Stop it whenever you like: it goes on where it was. Run it again and again with --most=40: on a Mac it keeps memory with every line (48 GB after 300)."""
-import difflib, functools, json, os, re, subprocess, sys, time
+DIR has: tts/ (the voice maker's files), ears/ (whisper), people/dark.mp3 mc.mp3 gosia.mp3 (whose voices), and gets lines/<name>_<mark>.mp3. Stop it whenever you like: it goes on where it was. It also stops by itself above --gb=12 of memory: run it again until nothing is left."""
+import difflib, json, os, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import voices as V
@@ -77,6 +77,8 @@ def main():
     want = V.wanted()
     todo = [(en, q) for en, q in want.items() if not os.path.exists(path_of(en, q[4]))
             and (not arg("only") or q[0] in arg("only").split(",")) and (not arg("voice") or q[1] in arg("voice").split(","))]
+    if arg("redo"):                                          # --redo=words from some lines, one after another with |: those again, with other luck
+        todo = [(en, q) for en, q in want.items() if any(w in q[3] for w in arg("redo").split("|"))]
     todo.sort(key=lambda t: t[1][1])
     if "--each" in sys.argv:                                # one line in every voice, to try them
         todo = [next(t for t in todo[::-1] if t[1][1] == v and (len(t[1][3]) > 45 or v in ("witch", "radio"))) for v in dict.fromkeys(t[1][1] for t in todo)]
@@ -91,9 +93,15 @@ def make(todo):
     import numpy as np, soundfile as sf, torch
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     from transformers import pipeline
-    import tqdm, transformers, logging
+    import transformers, logging
     import chatterbox.models.t3.t3 as t3
-    t3.tqdm = functools.partial(tqdm.tqdm, disable=True)
+
+    def steps(it, **_):                                       # (instead of its progress bar) every sound makes the last ones' notes a little longer, and a Mac keeps all the shorter copies: 30 GB for one long line
+        for i, x in enumerate(it):
+            if i % 25 == 24 and torch.backends.mps.is_available():
+                torch.mps.empty_cache()
+            yield x
+    t3.tqdm = steps
     transformers.logging.set_verbosity_error()
     transformers.utils.logging.disable_progress_bar()
     dev = arg("device", "mps" if torch.backends.mps.is_available() else "cpu")
@@ -110,6 +118,9 @@ def make(todo):
     log = open(os.path.join(WORK, "log.txt"), "a")
     was, t0 = None, time.time()
     for i, (en, (lv, v, much, say, mark)) in enumerate(todo):
+        if i and gigabytes() > float(arg("gb", 12)):          # (a Mac keeps memory with every line, more with a long one, and at 30 GB a line takes minutes: start again)
+            print("STOPPED at %d: too much memory" % i, flush=True)
+            break
         while playing():                                    # (somebody has the game open: it needs the graphics card more than this does)
             time.sleep(10)
         q = V.VOICES[v]
@@ -117,9 +128,9 @@ def make(todo):
             tts.prepare_conditionals(person(v), exaggeration=much)
             was = v
         best = (-1.0, None, "")
-        for go in range(5):
-            torch.manual_seed(1000 * go + int(V.name_of(en)[:6], 16) % 997)
-            wav = tts.generate(say, "pl", exaggeration=much, cfg_weight=0.5 if much < 0.7 else 0.35, temperature=0.7 + 0.05 * go).squeeze().cpu().numpy()
+        for go in range(int(arg("tries", 5))):
+            torch.manual_seed(1000 * (go + int(arg("luck", 0))) + int(V.name_of(en)[:6], 16) % 997)
+            wav = tts.generate(say, "pl", exaggeration=much, cfg_weight=0.5 if much < 0.7 else 0.35, temperature=0.7 + 0.05 * (go % 5)).squeeze().cpu().numpy()
             free()
             wav = tidy(wav, tts.sr, np)
             if len(wav) < tts.sr * 0.25:
@@ -147,9 +158,20 @@ def make(todo):
     os.path.exists(tmp) and os.remove(tmp)
 
 
+def gigabytes():
+    t = subprocess.run(["top", "-l", "1", "-pid", str(os.getpid()), "-stats", "mem"], capture_output=True, text=True).stdout.split("\n")
+    m = re.match(r"(\d+)([MG])", next((x for x in reversed(t) if x.strip()), ""))
+    return 0.0 if not m else float(m[1]) / (1.0 if m[2] == "G" else 1000.0)
+
+
 def playing():
     ps = subprocess.run(["ps", "axo", "command"], capture_output=True, text=True).stdout.split("\n")
-    return any(("Contents/MacOS/" in p and "Racib" in p.split("Contents/MacOS/")[0] or re.match(r"\S*[Gg]odot\b", p) and "Racib" in p) and "--headless" not in p for p in ps)
+    for p in ps:                                              # this game as an app, or any game started with Godot (Goat War Front too); not the tests
+        app = re.match(r"/[^\n]*Racib[^\n]*\.app/Contents/MacOS/", p)
+        godot = re.match(r"\S*[Gg]odot( |$)", p)
+        if (app or godot) and "--headless" not in p and "--test=" not in p and "--import" not in p:
+            return True
+    return False
 
 
 def tidy(w, sr, np):

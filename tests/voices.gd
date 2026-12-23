@@ -68,6 +68,13 @@ func _ready() -> void:
 	cut._stop = true
 	await get_tree().create_timer(0.5).timeout
 	say(not v.talking() or v.spoken.size() > 3, "Esc: the voice stops with the pictures")
+	if town.level_name == "1241":                       # and what somebody says in the middle of it
+		var before: int = v.spoken.size()
+		town.level.screen._queue.clear()
+		town.level.screen._say_t = 0.0
+		town.level.screen.say("The captain", "Behind you!")
+		await get_tree().create_timer(0.5).timeout
+		say(v.spoken.size() > before and v.spoken[-1] == "Behind you!" and v.talking(), "the captain's shout is out loud too")
 	Profile.data["voices"] = 0.0
 	say(v.secs(v.spoken[0]) == 0.0 and v.say(v.spoken[0]) == 0.0, "with the slider at nothing nobody talks")
 	print("RESULT ", "ALL GOOD" if bad == 0 else "%d PROBLEMS" % bad)

@@ -299,8 +299,14 @@ def year(n, case):
     return " ".join(w for w in out if w)
 
 
+# written one way, said another: the voice maker stumbles over these
+SAY = {"Na koń.": "Na koń, panowie!", "My też.": "My też mamy.", "Vertières.": "Wertier.", "Brama płonie.": "Brama płonie!", "Kto dobiegnie, gasi lont.": "Kto dobiegnie, ten gasi lont."}
+
+
 def spoken(pl):
     """the Polish as somebody would read it out"""
+    if pl in SAY:
+        return SAY[pl]
     s = pl
     s = s.split(" Dalej, z menu:")[0]                                       # (that's for the screen)
     for a, b in [("św. Jacek", "święty Jacek"), ("św. Anny", "świętej Anny"), ("św. ", "świętego "), ("ul. ", "ulicy "), ("w XIX wieku", "w dziewiętnastym wieku"), ("w XIII wieku", "w trzynastym wieku"), ("XIX wieku", "dziewiętnastego wieku"), ("XIII wieku", "trzynastego wieku"), ("15 sierpnia", "Piętnasty sierpnia"),
