@@ -99,6 +99,14 @@ def make(todo):
     dev = arg("device", "mps" if torch.backends.mps.is_available() else "cpu")
     tts = ChatterboxMultilingualTTS.from_local(os.path.join(WORK, "tts"), dev, t3_model="v3")          # (needs Chatterbox from GitHub: the 0.1.7 on PyPI cuts lines short; and setuptools<81 for the watermark)
     ears = pipeline("automatic-speech-recognition", model=os.path.join(WORK, "ears"), device=dev, torch_dtype=torch.float16 if dev == "mps" else torch.float32)
+    free = torch.mps.empty_cache if dev == "mps" else (lambda: None)     # (or it keeps 7 GB more with every line, and in an hour the whole Mac crawls)
+    think = tts.t3.inference
+
+    def then_free(*a, **k):
+        r = think(*a, **k)
+        free()
+        return r
+    tts.t3.inference = then_free
     log = open(os.path.join(WORK, "log.txt"), "a")
     was, t0 = None, time.time()
     for i, (en, (lv, v, much, say, mark)) in enumerate(todo):
@@ -112,10 +120,12 @@ def make(todo):
         for go in range(5):
             torch.manual_seed(1000 * go + int(V.name_of(en)[:6], 16) % 997)
             wav = tts.generate(say, "pl", exaggeration=much, cfg_weight=0.5 if much < 0.7 else 0.35, temperature=0.7 + 0.05 * go).squeeze().cpu().numpy()
+            free()
             wav = tidy(wav, tts.sr, np)
             if len(wav) < tts.sr * 0.25:
                 continue
             heard = ears({"raw": wav.copy(), "sampling_rate": tts.sr}, generate_kwargs={"language": "polish", "task": "transcribe"})["text"]
+            free()
             secs, n = len(wav) / tts.sr, len(say)
             k = like(say, heard) - (0.3 if secs > 1.6 + n * 0.115 else 0.0) - (0.2 if secs < n * 0.035 else 0.0)     # (far too long: it went on talking, or fell asleep)
             if k > best[0]:

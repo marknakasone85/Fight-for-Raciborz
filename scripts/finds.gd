@@ -2,6 +2,12 @@ extends RefCounted
 ## Food left lying about a town at war (asked): what it looks like. Where it lies and who takes it: level.gd _scatter(), _take_find().
 const Pierogi := preload("res://scripts/pierogi.gd")
 const WOOD := Color(0.40, 0.27, 0.15)
+const Arms := preload("res://scripts/arms.gd")
+
+## What somebody who falls was holding, if it's any use to you (asked: to pick things up from them): kind -> weapons, one of them. The last ones here are rare
+const CARRIED := {"raider": ["szabla"], "archer": ["bow"], "heavy": ["mace"], "rider": ["spear", "szabla"], "cossack": ["szabla"], "musketeer": ["musket"], "tatar": ["hornbow"], "ataman": ["nadziak"],
+	"janissary": ["musket"], "akinji": ["szabla"], "sipahi": ["spear"], "pasha": ["koncerz"], "grenadier": ["musket"], "prussian": ["musket"], "french": ["charleville"], "frofficer": ["szabla"],
+	"bolshevik": ["wz29", "revolver"], "freikorps": ["wz29", "revolver"], "wehr": ["wz29", "vis"], "soviet": ["wz29", "revolver"], "soldier": ["ak"]}
 
 
 static func node(kind: String, town: Node3D) -> Node3D:
@@ -25,17 +31,38 @@ static func node(kind: String, town: Node3D) -> Node3D:
 		c.height = h
 		c.radial_segments = 14
 		return c
-	var ball := func(r: float) -> SphereMesh:
+	var ball := func(r: float) -> SphereMesh:          # (used for the glint too)
 		var s := SphereMesh.new()
 		s.radius = r
 		s.height = r * 2.0
 		s.radial_segments = 14
 		s.rings = 7
 		return s
-	put.call(box.call(Vector3(0.62, 0.30, 0.44)), Vector3(0, 0.15, 0), WOOD)                    # a box somebody left on the ground
-	for y: float in [0.08, 0.22]:
+	var dropped := kind.begins_with("arm:") or kind.begins_with("trap:") or kind == "ammo"
+	if kind.begins_with("arm:"):                              # a weapon, lying where it fell
+		var mi := MeshInstance3D.new()
+		mi.mesh = Arms.welded(kind.substr(4))
+		mi.position.y = 0.07
+		mi.rotation = Vector3(0, 0, PI * 0.5)
+		mi.visibility_range_end = 90.0
+		n.add_child(mi)
+	elif kind == "ammo":                                      # a tin box, open, and what's in it
+		put.call(box.call(Vector3(0.30, 0.16, 0.18)), Vector3(0, 0.08, 0), Color(0.24, 0.27, 0.17))
+		put.call(box.call(Vector3(0.30, 0.02, 0.18)), Vector3(0, 0.21, -0.12), Color(0.24, 0.27, 0.17), Vector3(1.1, 0, 0))
+		for i in 6:
+			put.call(can.call(0.013, 0.09, 0.006), Vector3(-0.105 + 0.042 * i, 0.19, 0.02), Color(0.80, 0.58, 0.24), Vector3.ZERO, 0.3)
+	elif dropped:                                             # two of them, on a bit of cloth
+		put.call(box.call(Vector3(0.42, 0.015, 0.34)), Vector3(0, 0.008, 0), Color(0.42, 0.38, 0.28))
+		for s: float in [-0.08, 0.08]:
+			put.call(can.call(0.045, 0.15, 0.04) if kind != "trap:garlic" else ball.call(0.05), Vector3(s, 0.09, s * 0.5), Color(0.26, 0.29, 0.20) if kind != "trap:pitch" else Color(0.30, 0.42, 0.26), Vector3.ZERO, 0.35)
+			put.call(can.call(0.018, 0.06), Vector3(s, 0.19, s * 0.5), Color(0.62, 0.60, 0.55) if kind != "trap:pitch" else Color(0.80, 0.74, 0.60))
+	if not dropped:
+		put.call(box.call(Vector3(0.62, 0.30, 0.44)), Vector3(0, 0.15, 0), WOOD)                    # a box somebody left on the ground
+	for y: float in ([0.08, 0.22] if not dropped else []):
 		put.call(box.call(Vector3(0.65, 0.07, 0.47)), Vector3(0, y, 0), WOOD.lightened(0.14))
-	match kind:
+	match kind if not dropped else "nothing":
+		"nothing":
+			pass
 		"pierogi", "kluski":
 			put.call(can.call(0.20, 0.03, 0.27), Vector3(0, 0.325, 0), Color(0.88, 0.87, 0.83), Vector3.ZERO, 0.3)
 			for i in 5:
@@ -80,10 +107,10 @@ static func node(kind: String, town: Node3D) -> Node3D:
 	g.rings = 1
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.88, 0.62)
+	m.albedo_color = Color(1.0, 0.88, 0.62) if not dropped else Color(0.45, 0.85, 1.0)          # (what an enemy dropped: blue)
 	g.material = m
 	glint.mesh = g
-	glint.position.y = 1.0
+	glint.position.y = 1.0 if not dropped else 0.75
 	glint.visibility_range_end = 45.0
 	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(glint)

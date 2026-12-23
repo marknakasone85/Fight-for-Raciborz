@@ -29,6 +29,7 @@ You can also pick any phase from the list and start it straight away; nothing is
 - **Cut-scenes:** Space is the next picture, Esc skips them all.
 - **Easy, normal, hard:** on the first screen, or in *Settings* while you play alone. On easy you never have to eat.
 - **The first time on a computer** the game gets itself ready for about a minute, with a bar. Only then can you host or join: that's what went wrong between the two Macs.
+- **Blue dots, and a blue light in the street:** what an enemy dropped: his weapon, something to throw, or good ammunition (your next 20 hits go through armour). **F** takes it.
 - **Pale dots on the small map:** food lying about. **F** takes it, and it costs nothing.
 - **Caught somewhere?** F if it says so, or **Esc**, *I'm stuck: get me out*.
 - **Tab** (or **Esc**): the mission in full, what people said, *How to play* and *Settings* (language, **the picture: Low, High or Ultra**, full screen, mouse, loudness, music, blood). On your own the game stops while you read.

@@ -64,6 +64,10 @@ func _ready() -> void:
 	var whole: float = car.hp
 	say(await until(func() -> bool: return not is_instance_valid(car) or car.hp < whole - 300.0, 15), "their first rocket hit the armoured car")
 	say(await until(func() -> bool: return not is_instance_valid(car) or car.down, 15), "and the next ones stopped it")
+	lv._leave_food(lv.place_of(id), "arm:ak")
+	say(await until(func() -> bool: return lv._kit_of(id)["arms"].has(lv._index("ak")), 12), "they picked up the rifle somebody dropped")
+	lv._leave_food(lv.place_of(id), "ammo")
+	say(await until(func() -> bool: return int(lv._kit_of(id).get("good", 0)) == 20, 12), "and the good ammunition")
 	at = lv.place_of(id)
 	var ours: Node3D = lv._spawn("trooper", Vector2(at.x + 3.0, at.z), 0.2)
 	lv._take(ours.id, 999.0, Vector3.RIGHT, 0)

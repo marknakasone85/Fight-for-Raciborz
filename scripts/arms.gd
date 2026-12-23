@@ -37,6 +37,7 @@ const LIST := [
 	{"id": "machete", "name": "Machete", "year": 1803, "kind": "cut", "dmg": 52, "reach": 2.2, "every": 0.5, "info": "It was made to cut somebody else's sugar cane. Somebody handed it to you."},
 	{"id": "lanca", "name": "Lancer's lance", "year": 1803, "kind": "stab", "dmg": 90, "reach": 4.0, "every": 1.1, "info": "Ash wood, a steel point and a white and red pennant. The Polish lancers made it so feared that every army in Europe copied it. Best from a horse."},
 	{"id": "komar", "name": "RPG-76 Komar", "year": 1976, "kind": "shot", "dmg": 470, "reach": 260.0, "every": 5.0, "pierce": true, "blast": 4.5, "info": "Komar means mosquito. A small Polish rocket launcher, for armoured cars and robots."},
+	{"id": "ak", "name": "Captured rifle", "year": 2027, "kind": "auto", "dmg": 34, "reach": 240.0, "every": 0.105, "info": "Its last owner won't be needing it. It kicks, it rattles, and it always works."},
 ]
 
 ## Looking down the sights (asked): the right button, or Z to keep it up. y: how high the line of sight is above the grip; z: how far from your eye; zoom; glass: "scope" (the wheel
@@ -48,12 +49,12 @@ const SIGHTS := {
 	"grot": {"y": 0.10, "z": -0.30, "zoom": 2.5, "loose": 11.0, "glass": "dot"}, "hunting": {"y": 0.072, "z": -0.30, "zoom": 4.0, "loose": 14.0, "glass": "scope", "most": 10.0},
 	"ukm": {"y": 0.100, "z": -0.30, "zoom": 1.7, "loose": 16.0}, "wz28": {"y": 0.066, "z": -0.30, "zoom": 1.6, "loose": 16.0}, "wz29": {"y": 0.054, "z": -0.26, "zoom": 1.8, "loose": 13.0},
 	"ur": {"y": 0.056, "z": -0.26, "zoom": 1.9, "loose": 15.0}, "musket": {"y": 0.047, "z": -0.26, "zoom": 1.5, "loose": 18.0}, "charleville": {"y": 0.047, "z": -0.26, "zoom": 1.5, "loose": 17.0},
-	"komar": {"y": 0.098, "z": -0.30, "zoom": 1.8, "loose": 12.0},
+	"komar": {"y": 0.098, "z": -0.30, "zoom": 1.8, "loose": 12.0}, "ak": {"y": 0.075, "z": -0.30, "zoom": 1.5, "loose": 16.0},
 }
 const IRON := {                   # the post at the front and the notch at the back of each: [where the post is, where the notch is, how high they stand on]
 	"vis100": [-0.165, 0.005, 0.046], "revolver": [-0.21, 0.01, 0.043], "pistol": [-0.34, 0.0, 0.034], "blyskawica": [-0.49, 0.05, 0.040], "ukm": [-0.84, -0.08, 0.045],
 	"wz28": [-0.88, 0.02, 0.026], "wz29": [-0.84, -0.12, 0.034], "ur": [-1.30, -0.10, 0.036], "musket": [-0.90, -0.10, 0.036], "charleville": [-0.84, -0.10, 0.036], "vis": [-0.170, 0.005, 0.046], "crossbow": [-0.62, 0.10, 0.030],
-	"komar": [-0.34, 0.04, 0.026]}
+	"komar": [-0.34, 0.04, 0.026], "ak": [-0.70, -0.02, 0.045]}
 ## What a weapon can do, for the meters (asked): [name, 0 to 1, in figures] for damage, range and speed
 static func meters(w: Dictionary) -> Array:
 	var each := 60.0 / float(w["every"])
@@ -481,10 +482,10 @@ func _part(to: Node3D, shape: String, size: Vector3, at: Vector3, turn: Vector3,
 
 
 func _glove(m: Node3D, id: String) -> void:
-	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "lanca", "spear", "bow", "hunting", "ukm", "musket", "charleville", "hornbow", "wz29", "wz28", "ur", "komar"]
+	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "lanca", "spear", "bow", "hunting", "ukm", "musket", "charleville", "hornbow", "wz29", "wz28", "ur", "komar", "ak"]
 	for k in (2 if two else 1):
-		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "lanca": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "charleville": -0.42, "hornbow": -0.42, "wz29": -0.40, "wz28": -0.42, "komar": -0.30, "ur": -0.45}[id])
-		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "charleville", "pistol", "wz29", "wz28", "ur", "revolver", "komar"] and k == 0:
+		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "lanca": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "charleville": -0.42, "hornbow": -0.42, "wz29": -0.40, "wz28": -0.42, "komar": -0.30, "ak": -0.40, "ur": -0.45}[id])
+		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "charleville", "pistol", "wz29", "wz28", "ur", "revolver", "komar", "ak"] and k == 0:
 			g = Vector3(0, -0.075, 0.03)
 		# a fist: the palm, four fingers round the handle, a thumb across them
 		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "machete", "axe", "mace", "nadziak", "koncerz", "hockey", "baton"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "lanca", "kosa"] else Vector3(0, 0.98, -0.2))

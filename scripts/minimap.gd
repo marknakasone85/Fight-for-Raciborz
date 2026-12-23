@@ -117,7 +117,7 @@ func _draw() -> void:
 			var at := _to(Vector3(q[2], 0, q[3]))
 			if _in(at):
 				draw_circle(at, 3.4 * k, Color(0.1, 0.08, 0.02))
-				draw_circle(at, 2.4 * k, Color(1.0, 0.93, 0.72))
+				draw_circle(at, 2.4 * k, Color(0.45, 0.85, 1.0) if str(q[1]) == "ammo" or ":" in str(q[1]) else Color(1.0, 0.93, 0.72))
 		for id: int in lv.fighters:
 			var f: Node3D = lv.fighters[id]
 			if not is_instance_valid(f) or f.down:

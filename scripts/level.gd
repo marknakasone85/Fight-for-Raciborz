@@ -744,7 +744,7 @@ func offer() -> Array:
 			return ["shop:" + k, "F   " + SHOPS[k]["name"]]
 	for q: Array in view.get("found", []):
 		if p.distance_to(Vector2(q[2], q[3])) < 1.9:
-			return ["find:%d" % q[0], "F   Take it: %s" % food_name(q[1])]
+			return ["find:%d" % q[0], "F   Take it: %s" % find_name(q[1])]
 	if view["well"] and p.distance_to(WELL) < 4.2:
 		return ["well", "F   Go down the well on the rope"]
 	if view["bell"] and p.distance_to(BELL) < 3.4:
@@ -865,7 +865,10 @@ func _dress(now := -1) -> void:
 func strike(id: int, arm: int, from: Vector3, head: bool) -> void:
 	if fighters.has(id):
 		var f: Fighter = fighters[id]
-		var iron: bool = f.d.has("armour") and arm >= 0 and not Arms.LIST[arm].has("pierce")
+		var good: bool = arm >= 0 and int(kit.get("good", 0)) > 0 and _good_for(arm)
+		if good and not _host():                             # (the host counts too, _strike; this is so that a friend sees it)
+			kit["good"] = int(kit["good"]) - 1
+		var iron: bool = f.d.has("armour") and arm >= 0 and not Arms.LIST[arm].has("pierce") and not good
 		sound("clang" if iron else "hit", f.heart())
 		if not f.kind in Fighter.MACHINES and not f.kind in Fighter.SOFT and f.kind != "utopek":
 			bleed(f.heart(), f.global_position - town.walker.global_position, 10)
@@ -1231,7 +1234,11 @@ func _strike(who: int, id: int, arm: int, from: Vector3, head: bool) -> void:
 		if _tip_t <= 0.0:
 			_tip_t = 30.0
 			_tell(who, "", "Bullets barely slow her. The old stories say iron, up close: the axe!")
-	if f.d.has("armour") and not w.has("pierce"):
+	var good: bool = who > 0 and int(_kit_of(who).get("good", 0)) > 0 and _good_for(arm)          # good ammunition: through armour, and a quarter more
+	if good:
+		_kit_of(who)["good"] = int(_kit_of(who)["good"]) - 1
+		dmg *= 1.25
+	if f.d.has("armour") and not w.has("pierce") and not good:
 		dmg *= float(f.d["armour"])
 	if f.kind == "ram":
 		dmg *= 0.12 if w["kind"] == "bolt" else 1.0
@@ -1262,8 +1269,8 @@ func _take(id: int, dmg: float, dir: Vector3, who: int) -> void:
 		_s_fell.rpc_id(p, id, dir)
 	if f.d["side"] == 1:
 		_killed += 1
-		if who > 0 and randf() < 0.22 and FINDS > 0 and not f.kind in Fighter.MACHINES and not f.kind in Fighter.BEASTS and not f.kind in Fighter.WHEELS and not f.kind in ["utopek", "strzyga", "poludnica"]:
-			_leave_food(f.global_position)                  # (what he had in his bag)
+		if who > 0 and FINDS > 0 and not f.kind in Fighter.MACHINES and not f.kind in Fighter.BEASTS and not f.kind in Fighter.WHEELS and not f.kind in ["utopek", "strzyga", "poludnica"]:
+			_drops(f, who)                                  # (what he had in his hands, and in his bag)
 		if who > 0 and int(f.d["gold"]) > 0:
 			town.together.pay(who, worth(f))
 	else:
@@ -2242,16 +2249,60 @@ func _scatter() -> void:
 	_show({"found": out})
 
 
-func _find_at(at: Vector3) -> Array:
+func _find_at(at: Vector3, what := "") -> Array:
 	_find_id += 1
-	return [_find_id, _find_kind(), snappedf(at.x, 0.01), snappedf(at.z, 0.01)]
+	return [_find_id, what if what != "" else _find_kind(), snappedf(at.x, 0.01), snappedf(at.z, 0.01)]
 
 
-func _leave_food(at: Vector3) -> void:
+## What somebody who falls leaves behind (asked): his weapon, if whoever got him hasn't one; good ammunition; something to throw; or his bread. A leader always has something
+func _drops(f: Fighter, who: int) -> void:
+	var mine := _kit_of(who)
+	var r := randf() * (0.30 if int(Fighter.KINDS[f.kind]["gold"]) >= 40 else 1.0)
+	if not LOYAL or f.kind in Fighter.SOFT:                      # (Volhynia, 1981, 1983: only what's in his bag)
+		if randf() < 0.22:
+			_leave_food(f.global_position)
+		return
+	var l: Array = Finds.CARRIED.get(f.kind, [])
+	if r < 0.14 and not l.is_empty():
+		var id: String = l[0] if l.size() == 1 or randf() < 0.75 else l[1]
+		if _index(id) >= 0 and not (mine["arms"] as Array).has(_index(id)):
+			_leave_food(f.global_position, "arm:" + id)
+			return
+		r = 0.2                                                  # (you've got one: his cartridges, then)
+	if r < 0.28 and (mine["arms"] as Array).any(func(a: Variant) -> bool: return _good_for(int(a))):
+		_leave_food(f.global_position, "ammo")
+	elif r < 0.36:
+		var t: Array = TRAPS.filter(func(k: String) -> bool: return k in ["grenade", "pitch", "garlic"])
+		_leave_food(f.global_position, "trap:" + str(t[randi() % t.size()]) if not t.is_empty() else "")
+	elif r < 0.52:
+		_leave_food(f.global_position)
+
+
+const GOOD := 20                  # how many hits a box of good ammunition is good for
+## Which weapons it's for: those that shoot, and don't go through armour anyway or would like to do it better
+func _good_for(arm: int) -> bool:
+	return Arms.LIST[arm]["kind"] in ["bolt", "shot", "auto"] and not Arms.LIST[arm].has("blast") and Arms.LIST[arm]["id"] != "crossbow"
+
+
+## Good ammunition has a name in every age
+func ammo_name() -> String:
+	return "Iron arrowheads" if town.year < 1500 and town.year > 0 else ("Good dry powder" if town.year < 1900 and town.year > 0 else "Armour-piercing rounds")
+
+
+## What something lying about is called
+func find_name(k: String) -> String:
+	return str(Arms.LIST[_index(k.substr(4))]["name"]) if k.begins_with("arm:") else (ammo_name() if k == "ammo" else food_name(k.trim_prefix("trap:")))
+
+
+func _is_find(k: String) -> bool:
+	return FOOD.has(k) or k == "ammo" or (k.begins_with("arm:") and _index(k.substr(4)) >= 0) or (k.begins_with("trap:") and k.substr(5) in TRAPS)
+
+
+func _leave_food(at: Vector3, what := "") -> void:
 	var l: Array = (view.get("found", []) as Array).duplicate()
 	at = paths.place(paths.nearest(at))
-	if l.size() < FINDS + 8 and paths.joined(at, _home()):
-		l.append(_find_at(at))
+	if l.size() < FINDS + 14 and paths.joined(at, _home()):
+		l.append(_find_at(at, what))
 		_show({"found": l})
 
 
@@ -2262,12 +2313,23 @@ func _thing(who: int, what: String) -> void:
 		return
 	var l: Array = (view.get("found", []) as Array).duplicate()
 	for q: Array in l:
-		if int(q[0]) == int(what.substr(5)) and FOOD.has(q[1]) and _near(who, Vector2(q[2], q[3]), 4.0):
+		if int(q[0]) == int(what.substr(5)) and _is_find(q[1]) and _near(who, Vector2(q[2], q[3]), 4.0):
 			l.erase(q)
 			var mine := _kit_of(who)
-			mine["food"][q[1]] = int(mine["food"].get(q[1], 0)) + 1
-			_give(who, mine, -1)
-			_tell(who, "", "You found: %s" % food_name(q[1]))
+			var k: String = q[1]
+			var arm := _index(k.substr(4)) if k.begins_with("arm:") else -1
+			if k == "ammo":
+				mine["good"] = mini(int(mine.get("good", 0)) + GOOD, GOOD * 3)
+			elif k.begins_with("trap:"):
+				if not mine.has("traps"):
+					mine["traps"] = {}
+				mine["traps"][k.substr(5)] = int(mine["traps"].get(k.substr(5), 0)) + 2
+			elif arm < 0:
+				mine["food"][k] = int(mine["food"].get(k, 0)) + 1
+			elif not (mine["arms"] as Array).has(arm):
+				mine["arms"].append(arm)
+			_give(who, mine, arm)
+			_tell(who, "", "You found: %s" % find_name(k) if k != "ammo" else "Your next %d hits go through armour, and hurt more." % int(mine["good"]))
 			_show({"found": l})
 			return
 
@@ -2276,7 +2338,7 @@ func _thing(who: int, what: String) -> void:
 func _show_finds() -> void:
 	var here := {}
 	for q: Variant in view.get("found", []):
-		if typeof(q) != TYPE_ARRAY or q.size() != 4 or not FOOD.has(str(q[1])) or here.size() > 40:
+		if typeof(q) != TYPE_ARRAY or q.size() != 4 or not _is_find(str(q[1])) or here.size() > 40:
 			continue
 		var at := Vector2(float(q[2]), float(q[3]))
 		if not at.is_finite():

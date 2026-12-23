@@ -564,6 +564,8 @@ func _words() -> void:
 			_carry.append([["T"], Words.of("another trap")])
 	if k["arms"].has(1):
 		_carry.append([[], Words.of("%d bolts" % level.bolts)])
+	if int(k.get("good", 0)) > 0:
+		_carry.append([[], "%s: %d" % [Words.of(level.ammo_name()), int(k["good"])]])
 	var o: Array = level.offer()
 	level.town.hud.prompt("F   Get out of here" if level.town.walker.boxed > 1.0 else (o[1] if o.size() > 0 and level.shop == "" else ""))
 	_shop.visible = level.shop != ""

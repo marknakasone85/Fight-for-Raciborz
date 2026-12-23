@@ -76,6 +76,18 @@ func _ready() -> void:
 		w.arms.use()
 		await get_tree().create_timer(0.06).timeout
 	say(fired > 0 and fired <= 4, "%d rockets, and it's burning" % fired)
+	for k: String in ["arm:ak", "ammo"]:
+		var lies: Array = []
+		await until(func() -> bool:
+			for q: Array in lv.view.get("found", []):
+				if q[1] == k:
+					lies.append(q)
+			return lies.size() > 0, 10)
+		if not lies.is_empty():
+			w.place(Vector3(lies[0][2] + 0.5, town.floor_at(lies[0][2] + 0.5, lies[0][3]) + 0.1, lies[0][3]), 0.0)
+			await get_tree().create_timer(0.6).timeout
+			lv.interact()
+		say(await until(func() -> bool: return lv.kit["arms"].has(lv._index("ak")) if k != "ammo" else int(lv.kit.get("good", 0)) == 20, 8), "F picked up what an enemy dropped: %s" % lv.find_name(k))
 	say(await until(func() -> bool: return lv.rage > 10.0, 10), "one of ours fell next to me, and I'm angry (rage %d)" % int(lv.rage))
 	say(await until(func() -> bool: return int(lv.view.get("fallback", 0)) == 1, 15), "we're falling back")
 	await get_tree().create_timer(0.5).timeout
