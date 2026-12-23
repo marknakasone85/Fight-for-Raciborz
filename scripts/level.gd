@@ -92,6 +92,9 @@ var _waves: Array = []
 var _calm := 0.0
 var _helped := 0                  # the host: how often everybody was down and somebody pulled them up, in this stage
 var _keepers := {}
+const Sign := preload("res://scripts/shopsign.gd")
+var _signs := {}
+var _shown_shops := false
 var _said := ""
 var _ready_ := false
 var brought_in := 0               # a friend: how many times the host has put me somewhere (once when I arrive, then when somebody helps me up)
@@ -142,6 +145,12 @@ func _ready() -> void:
 	if town.rooms:
 		town.rooms.stock(self)
 	for k: String in SHOPS:
+		_signs[k] = Sign.new()                   # what they sell, over their head
+		add_child(_signs[k])
+		_signs[k].shop(self, k)
+		var over := Vector2(SHOPS[k]["who"][1], SHOPS[k]["who"][2]) if SHOPS[k].has("who") else Vector2(SHOPS[k]["at"])
+		_signs[k].position = Vector3(over.x, town.floor_at(over.x, over.y) + 2.35, over.y)
+		_signs[k].visible = false
 		if not SHOPS[k].has("who"):              # (the shops you go into have their own people: rooms.gd)
 			continue
 		var w: Array = SHOPS[k]["who"]
@@ -420,6 +429,12 @@ func _process(dt: float) -> void:
 		town.walker.arms.visible = false
 	_hunger(dt)
 	_tip_t -= dt
+	if not _shown_shops and Engine.get_physics_frames() % 20 == 0 and not cut.playing and not Profile.data.get("shops", false):          # the first time you pass somebody who sells things
+		for k: String in _signs:
+			if _signs[k].visible and _signs[k].global_position.distance_to(town.walker.global_position) < 30.0:
+				_shown_shops = true
+				screen.say("", "The green signs are over people who sell things: food, weapons, armour. Go up to them and press F.")
+				break
 	_beat -= dt
 	if not down and hp < 35.0 and _beat <= 0.0:             # (Fog Apocalypse's heartbeat)
 		_beat = lerpf(0.65, 1.1, hp / 35.0)
@@ -783,6 +798,9 @@ func interact() -> void:
 		_go_on()
 		return
 	if o[0].begins_with("shop:"):
+		if not Profile.data.get("shops", false):          # (you know now what the green signs are)
+			Profile.data["shops"] = true
+			Profile.save()
 		shop = o[0].substr(5)
 		if _said != shop:
 			_said = shop
@@ -2162,6 +2180,8 @@ func _seen(was: Dictionary) -> void:
 			screen.title("%d.  %s" % [s, STAGES[s]], SUBTITLES[s])
 		for k: String in _keepers:
 			_keepers[k].visible = s >= SHOPS[k]["from"] and s <= SHOPS[k]["to"]
+		for k: String in _signs:
+			_signs[k].visible = s >= SHOPS[k]["from"] and s <= SHOPS[k]["to"]
 		Sfx.loop("drums", s in DRUM_STAGES and not bool(Profile.data.get("music", true)))          # (with music on, the battle piece has its own)
 		if _host() == false:
 			Profile.reached(NAME, s)

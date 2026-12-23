@@ -107,7 +107,7 @@ static func node(kind: String, town: Node3D) -> Node3D:
 	g.rings = 1
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.88, 0.62) if not dropped else Color(0.45, 0.85, 1.0)          # (what an enemy dropped: blue)
+	m.albedo_color = Color(1.0, 0.88, 0.62) if not dropped else Color(0.86, 0.50, 1.0)          # (what an enemy dropped: violet)
 	g.material = m
 	glint.mesh = g
 	glint.position.y = 1.0 if not dropped else 0.75

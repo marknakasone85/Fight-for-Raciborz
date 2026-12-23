@@ -1,6 +1,6 @@
 extends Control
 ## The small map in the corner: the real streets, houses, water and woods round you, the way you're facing at the top. The gold diamond is where to go,
-## red are enemies (a ring: he hasn't noticed you, and which way he's looking), blue your side, yellow your friends, coins the shops. M makes it bigger.
+## red are enemies (a ring: he hasn't noticed you, and which way he's looking), blue your side, yellow your friends, green badges the shops (what they sell), violet dots what an enemy dropped, pale ones food. M makes it bigger.
 
 const NEAR := 85.0               # metres from the middle to the edge
 const FAR := 260.0
@@ -111,13 +111,15 @@ func _draw() -> void:
 			var h: Dictionary = lv.SHOPS[id]
 			var q := _to(Vector3(h["at"].x, 0, h["at"].y))
 			if int(lv.view["stage"]) >= h["from"] and int(lv.view["stage"]) <= h["to"] and _in(q):
-				draw_circle(q, 5.5 * k, Color(0.1, 0.08, 0.02))
-				draw_circle(q, 4.2 * k, Color(1.0, 0.80, 0.25))
+				var sells: Array = lv.Sign.sells(lv, id)               # the same green badges as over the seller's head (shopsign.gd)
+				for i in mini(sells.size(), 2 if big else 1):
+					var s := Vector2.ONE * 17.0 * k
+					draw_texture_rect(lv.Sign.picture(sells[i]), Rect2(q - s * 0.5 + Vector2(i * s.x * 0.95, 0), s), false)
 		for q: Array in lv.view.get("found", []):             # food for whoever finds it
 			var at := _to(Vector3(q[2], 0, q[3]))
 			if _in(at):
 				draw_circle(at, 3.4 * k, Color(0.1, 0.08, 0.02))
-				draw_circle(at, 2.4 * k, Color(0.45, 0.85, 1.0) if str(q[1]) == "ammo" or ":" in str(q[1]) else Color(1.0, 0.93, 0.72))
+				draw_circle(at, 2.4 * k, Color(0.86, 0.50, 1.0) if str(q[1]) == "ammo" or ":" in str(q[1]) else Color(1.0, 0.93, 0.72))
 		for id: int in lv.fighters:
 			var f: Node3D = lv.fighters[id]
 			if not is_instance_valid(f) or f.down:
