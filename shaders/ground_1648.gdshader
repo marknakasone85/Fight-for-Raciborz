@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode diffuse_burley;
 uniform sampler2D pic : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float half_size = 2000.0;
 uniform float river = 0.0;
 uniform float tropic = 0.0;          // Saint-Domingue: red earth, cane, white sand
@@ -57,4 +58,15 @@ void fragment() {
 	vec3 r1 = cross(vy, N), r2 = cross(N, vx);
 	float det = dot(vx, r1);
 	NORMAL = normalize(abs(det) * N - sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2) * clamp(1.0 - aa * 8.0, 0.0, 1.0));
+	float near = clamp(1.4 - aa * 60.0, 0.0, 1.0);
+	if (near > 0.0) {                                        // close to: grain, clods, little stones (December 2026)
+		vec4 r1 = texture(normal_tex, wp.xz * 0.43), r2 = texture(normal_tex, wp.xz * 1.9);
+		vec4 gv = texture(noise_tex, wp.xz * 1.6);
+		float peb = smoothstep(0.40, 0.20, gv.b) * smoothstep(0.45, 0.62, gv.r) * clamp(t + trod * 0.6, 0.0, 1.0);
+		ALBEDO = mix(ALBEDO * (1.0 + (r2.g - 0.5) * 0.5 * near), vec3(0.22, 0.20, 0.17) * (0.6 + 0.8 * gv.g), peb * near * 0.7);
+		vec2 sl = (r1.rg - 0.5) * 0.8 + (r2.rg - 0.5) * 0.40 + (r2.ba - 0.5) * 0.35 * clamp(t + trod * 0.6, 0.0, 1.0);
+		vec3 M = normalize(NORMAL);
+		vec3 g3 = (VIEW_MATRIX * vec4(sl.x, 0.0, sl.y, 0.0)).xyz;
+		NORMAL = normalize(M - (g3 - M * dot(g3, M)) * near);
+	}
 }

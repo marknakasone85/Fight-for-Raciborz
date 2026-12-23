@@ -124,6 +124,13 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   Trees and grass have simpler versions for further off inside the mesh (`props_trees.gd` `_bark_lods`, `_leaf_lods`, LOD_M; `mesh_lod_threshold` keeps the distances the same on every screen), in squares of TREE_TILE: a square gets simpler all at once.
   Measure with nothing else running: `tests/fps.gd` (`--old`: as it was up to 0.9.6), `tests/cost.gd` (what each effect costs; `--parts` each part of the town; `--add` one after another), both with `--disable-vsync` before the `--`. `tests/picture.gd`: choosing another one in a game.
 
+- **Close up** (asked, 23 December 2026: walls, cobbles, faces and clothes that look right from a metre away): the shaders add relief and grain only near you (`near`, 6 to 20 m) by turning the light, so it costs next to nothing (51 against 52 at full screen):
+  walls (plaster, hair cracks, bricks where it came off: `worn` by year in town.gd, stone foot, frames that stand out), ground (each cobble has its own round top; moss, gravel, asphalt), roofs, `built.gdshader` (what landmarks.gd and the eras build by hand).
+  People: `scripts/face.gd` (a head with a brow, sockets, nose, lips, eyes with lids; a hand with fingers, left and right), `folk.gd` `_smooth()`, `_feather()`; what something's made of is in the colour's alpha (A_SKIN, A_HAIR, A_HIDE; list at the top of folk.gdshader).
+  A person takes about 20 ms to make the first time, so `folk.gd` `ahead()` makes a level's people while the town loads (on the main thread: on several at once it crashed, once in fifty games): who they are is in `scripts/data/kinds.gd`, written by `tools/kinds.py` (**run it after giving a level somebody new**; `--check`).
+  Godot flips NORMAL by itself on the back of a face (cull_disabled): don't do it again in a new shader, or it goes black.
+  `tests/closeup.gd` (`--out=name --only=walls,ground,faces`, a window) photographs it all; `tests/build.gd` times the people.
+
 ## Playing together
 - `autoload/net.gd` comes from Fog Apocalypse (hosting, finding, joining, codes, rejoining; read that project's CLAUDE.md for what was learnt). There's no lobby: the host goes
   straight in and friends drop in. `scripts/together.gd` (/root/Town/Together) is what happens in the town: friends send `_c_*`, the host decides and answers `_s_*`.

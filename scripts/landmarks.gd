@@ -65,13 +65,20 @@ func build() -> void:
 	roofs()
 
 
+const LookTex := preload("res://scripts/battle/look.gd")
+static var _built: ShaderMaterial
+static func built() -> ShaderMaterial:
+	if _built == null:                                    # (its grain close to: shaders/built.gdshader)
+		_built = ShaderMaterial.new()
+		_built.shader = preload("res://shaders/built.gdshader")
+		_built.set_shader_parameter("noise_tex", LookTex.noise_texture())
+		_built.set_shader_parameter("normal_tex", LookTex.normal_texture())
+	return _built
+
+
 func _finish(collide: bool) -> MeshInstance3D:
 	st.generate_normals()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.9
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var m := built()
 	var mesh := st.commit()
 	mesh.surface_set_material(0, m)
 	var mi := MeshInstance3D.new()

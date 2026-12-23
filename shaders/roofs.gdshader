@@ -14,6 +14,7 @@ void fragment() {
 	vec4 n = texture(noise_tex, wp.xz * 0.06);
 	vec4 nf = texture(noise_tex, wp.xz * 0.7);
 	float rough = 0.9;
+	vec2 sl = vec2(0.0);
 	if (COLOR.a < 0.18) {
 		bool slate = COLOR.a > 0.06;
 		vec2 t = UV / (slate ? vec2(0.24, 0.20) : vec2(0.21, 0.31));
@@ -23,12 +24,14 @@ void fragment() {
 		col *= mix(1.0, 0.78 + 0.42 * v, close);
 		float edge = smoothstep(0.16, 0.0, f.y) * 0.45 + smoothstep(0.10, 0.0, min(f.x, 1.0 - f.x)) * 0.22;
 		col *= 1.0 - edge * close;
+		sl = vec2(cos(f.x * 6.283) * (slate ? 0.05 : 0.45), -0.10 - 0.9 * smoothstep(0.14, 0.04, f.y)) * close;          // (each lies over the one below)
 		col = mix(col, vec3(0.075, 0.075, 0.04), smoothstep(0.55, 0.85, n.r) * (slate ? 0.1 : 0.35));
 		rough = slate ? 0.55 : 0.82;
 	} else if (COLOR.a < 0.37) {
 		float s = abs(fract(UV.x / 0.55) - 0.5);
 		col *= 1.0 - 0.3 * smoothstep(0.44, 0.49, s) * close;
 		rough = 0.5;
+		sl.x = (fract(UV.x / 0.55) - 0.5 > 0.0 ? 1.0 : -1.0) * smoothstep(0.42, 0.47, s) * 0.8 * close;
 	} else if (COLOR.a < 0.62) {
 		col *= 0.85 + 0.3 * nf.g;
 	} else if (COLOR.a > 0.82) {                             // straw, laid in thick courses
@@ -48,4 +51,10 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = 0.3;
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+	if (close > 0.0) {
+		vec3 N = normalize(NORMAL);
+		vec3 T = normalize(dFdx(VERTEX) * dFdy(UV.y) - dFdy(VERTEX) * dFdx(UV.y) + 1e-9), B = normalize(dFdy(VERTEX) * dFdx(UV.x) - dFdx(VERTEX) * dFdy(UV.x) + 1e-9);
+		float s_ = sign(dFdx(UV.x) * dFdy(UV.y) - dFdy(UV.x) * dFdx(UV.y));
+		NORMAL = normalize(N - (T * sl.x + B * sl.y) * s_ * (1.0 - snow * 0.8));
+	}
 }

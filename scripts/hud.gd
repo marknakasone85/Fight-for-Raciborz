@@ -59,8 +59,13 @@ func _ready() -> void:
 		q[0].offset_left = -900
 		q[0].offset_right = -36
 		q[0].offset_top = q[2]
-	_fact.offset_top = 514                             # over the weapon's meters, growing upwards, and narrow enough to stay out of what people say
-	_fact.offset_bottom = 684
+	for l: Label in [_arm, _fact]:                     # (from the bottom, like the weapons: a full screen is taller than 900)
+		l.anchor_top = 1.0
+		l.anchor_bottom = 1.0
+	_arm.offset_top = -122
+	_arm.offset_bottom = -90
+	_fact.offset_top = -386                            # over the weapon's meters, growing upwards, and narrow enough to stay out of what people say
+	_fact.offset_bottom = -216
 	_fact.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_fact.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_gold.add_theme_color_override("font_color", Color(1.0, 0.82, 0.32))

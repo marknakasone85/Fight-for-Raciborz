@@ -1,28 +1,90 @@
-// People and horses: painted by vertex. Alpha: 1 cloth, skin, leather; 0.75 the bands and flags that say whose they are (marks.gd), which shine a little; 0.5 iron; 0.25 wet.
+// People and horses: painted by vertex. What it's made of is in the alpha (folk.gd): 1 cloth, 0.965 hair and fur, 0.90 skin, 0.85 leather; 0.75 the bands and flags that say whose they are (marks.gd),
+// which shine a little; 0.57 mail, 0.5 plate; 0.25 wet. Close to, each has its own surface (December 2026): cloth is woven and falls in folds, leather creases, hair has strands; further off it's all left out.
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 instance uniform float flash = 0.0;
 varying vec3 op;
-void vertex() { op = VERTEX; }
+varying vec3 on;
+void vertex() { op = VERTEX; on = NORMAL; }
+
 void fragment() {
 	vec3 c = pow(COLOR.rgb, vec3(2.2));
-	bool iron = COLOR.a > 0.4 && COLOR.a < 0.6, wet = COLOR.a < 0.3;
-	bool mark = COLOR.a > 0.68 && COLOR.a < 0.82;
+	float a = COLOR.a;
+	bool wet = a < 0.3, plate = a > 0.4 && a < 0.535, mail = a >= 0.535 && a < 0.62;
+	bool mark = a > 0.68 && a < 0.80, hide = a >= 0.80 && a < 0.875, skin = a >= 0.875 && a < 0.94, hair = a >= 0.94 && a < 0.985;
+	bool iron = plate || mail;
+	vec2 uv = abs(on.x) > abs(on.z) ? vec2(op.z, op.y) : vec2(op.x, op.y);
+	float px = max(fwidth(op.y), max(fwidth(op.x), fwidth(op.z)));          // metres to a dot on the screen
+	float close = clamp(1.0 - px * 160.0, 0.0, 1.0);
 	vec4 n = texture(noise_tex, vec2(op.x + op.z, op.y) * 1.3);
-	c *= 0.78 + 0.44 * n.g;
-	if (iron) {                       // rings of mail, or small plates
+	vec2 g = vec2(0.0);                                      // the slope of the surface, across and up
+	float rough = 0.92, spec = 0.3, metal = 0.0;
+	c *= skin ? 0.92 + 0.16 * n.g : 0.80 + 0.40 * n.g;
+	if (mail) {                                              // rings
 		vec2 r = vec2((op.x + op.z * 0.8) * 62.0, op.y * 62.0);
 		r.x += 0.5 * mod(floor(r.y), 2.0);
-		float d = length(fract(r) - 0.5);
+		vec2 q = fract(r) - 0.5;
+		float d = length(q);
 		float near = clamp(1.0 - fwidth(r.y) * 0.9, 0.0, 1.0);
-		c *= mix(1.0, 0.45 + 0.9 * smoothstep(0.5, 0.25, d), near);
+		c *= mix(1.0, 0.35 + 1.15 * smoothstep(0.5, 0.36, d) * smoothstep(0.12, 0.26, d), near);
+		g = q / max(d, 0.05) * (smoothstep(0.18, 0.30, d) - 0.5) * 0.9 * near;
+		rough = 0.40; metal = 0.7;
+	} else if (plate) {                                      // hammered and scratched
+		vec4 h = texture(noise_tex, uv * 3.1);
+		float s = texture(noise_tex, vec2(uv.x * 1.2 + uv.y * 0.7, uv.y * 14.0)).g;
+		c *= 0.86 + 0.28 * h.r;
+		g = (h.rg - 0.5) * 0.10 * close;
+		rough = 0.26 + 0.26 * s; metal = 0.75;
+	} else if (wet) {
+		rough = 0.12; spec = 0.6;
+	} else if (close > 0.0 && !mark) {
+		if (skin) {
+			vec4 p = texture(noise_tex, uv * 9.0);
+			c *= mix(vec3(1.0), vec3(1.03, 0.94, 0.92) * (0.93 + 0.14 * p.g), close);
+			g = (p.gb - 0.5) * 0.10 * close;
+		} else if (hair) {
+			float turn = atan(op.x, op.z + 0.02);
+			float s = texture(noise_tex, vec2(turn * 2.2 + op.y * 0.8, op.y * 1.1 + turn * 0.12)).g;
+			float s2 = texture(noise_tex, vec2(turn * 6.0, op.y * 1.6)).b;
+			c *= mix(1.0, 0.50 + 0.70 * s + 0.40 * s2, close);
+			g.x = (s - 0.5) * 0.9 * close;
+		} else {
+			float e = 0.012;                                 // folds: long, soft, mostly up and down
+			vec2 f = uv * vec2(1.05, 0.42) + 0.37;
+			float h0 = texture(noise_tex, f).r, h1 = texture(noise_tex, f + vec2(e, 0.0)).r, h2 = texture(noise_tex, f + vec2(0.0, e)).r;
+			g = vec2(h1 - h0, h2 - h0) * vec2(1.7, 1.1) * (hide ? 0.6 : 1.0) * close;
+			c *= 1.0 + (h0 - 0.5) * 0.22 * close;
+			if (hide) {
+				float k = texture(noise_tex, uv * 5.0).a;
+				c *= mix(1.0, 0.72 + 0.4 * smoothstep(0.0, 0.10, k), close);
+			} else {                                         // the weave: threads over and under, 4 mm
+				vec2 w = uv * 250.0;
+				float fine = clamp(1.3 - max(fwidth(w.x), fwidth(w.y)) * 2.2, 0.0, 1.0);
+				vec2 t = fract(w) - 0.5;
+				float over = mod(floor(w.x) + floor(w.y), 2.0);
+				float th = over > 0.5 ? abs(t.y) : abs(t.x);
+				c *= 1.0 - (th * 0.55 - 0.10) * fine;
+				g += (over > 0.5 ? vec2(0.0, t.y) : vec2(t.x, 0.0)) * 0.55 * fine;
+			}
+		}
 	}
+	if (skin) { rough = 0.58; spec = 0.38; BACKLIGHT = c * vec3(0.13, 0.05, 0.04); }
+	if (hair) { rough = 0.55; spec = 0.35; }
+	if (hide) { rough = 0.46; spec = 0.45; }
+	vec3 N = normalize(NORMAL);
+	if (!FRONT_FACING) { N = -N; }
+	if (dot(g, g) > 0.0) {
+		mat3 m = mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX);
+		vec3 across = normalize(abs(on.x) > abs(on.z) ? m[2] : m[0]), up = normalize(m[1]);
+		vec3 q = across * g.x + up * g.y;
+		N = normalize(N - (q - N * dot(q, N)));
+	}
+	NORMAL = N;
 	ALBEDO = mix(c, vec3(0.9, 0.85, 0.8), flash * 0.7);
-	METALLIC = iron ? 0.65 : 0.0;
-	ROUGHNESS = iron ? 0.42 : (wet ? 0.30 : 0.92);
-	SPECULAR = wet ? 0.6 : 0.3;
-	float edge = pow(1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 3.0);          // a thin light edge, so nobody is just a black shape against a dark street
-	EMISSION = mark ? c * 0.30 : c * 0.05 + vec3(0.040, 0.044, 0.052) * edge;
-	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+	METALLIC = metal;
+	ROUGHNESS = rough;
+	SPECULAR = spec;
+	float edge = pow(1.0 - clamp(abs(dot(N, normalize(VIEW))), 0.0, 1.0), 3.0);          // a thin light edge, so nobody is just a black shape against a dark street
+	EMISSION = mark ? c * 0.30 : c * 0.05 + vec3(0.040, 0.044, 0.052) * edge * (skin ? 0.4 : 1.0);
 }

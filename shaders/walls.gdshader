@@ -5,7 +5,9 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 
 uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;          // slopes: how rough a wall is close to (look.gd normal_texture)
 uniform float night = 0.0;
+uniform float worn = 0.12;         // how long since anybody painted it: today a little, in the war years a lot (town.gd)
 uniform float snow = 0.0;
 
 varying vec3 wp;
@@ -21,13 +23,35 @@ void vertex() {
 	wall = UV2;
 }
 
-vec4 bricks(vec2 p, float aa) {           // rgb unused, a = mortar
+// Close to, a wall isn't flat (December 2026): sl is its slope along and up, in metres to a metre; it only turns the light (the end of fragment).
+// The edge of something that stands out (amount > 0) or lies back (< 0) by that much: p from its middle
+vec2 edge(vec2 p, vec2 half_size, float wide, float amount) {
+	vec2 d = abs(p) - half_size;
+	vec2 b = max(vec2(0.0), 1.0 - abs(d) / wide);
+	return -sign(p) * amount * (d.x > d.y ? vec2(b.x * step(d.y, wide), 0.0) : vec2(0.0, b.y * step(d.x, wide)));
+}
+
+vec4 bricks(vec2 p, float aa, out vec2 slope) {           // x = this brick's own shade, y = how burnt it is, a = mortar
 	vec2 b = p / vec2(0.26, 0.077);
 	b.x += 0.5 * mod(floor(b.y), 2.0);
-	vec2 f = fract(b);
-	float m = min(min(f.x, 1.0 - f.x) * 0.26, min(f.y, 1.0 - f.y) * 0.077);
+	vec2 f = fract(b), id = floor(b);
+	vec2 e = min(f, 1.0 - f) * vec2(0.26, 0.077);
+	float m = min(e.x, e.y);
 	float k = 1.0 - smoothstep(0.004, 0.009 + aa, m);
-	return vec4(hash(floor(b)), 0.0, 0.0, k * clamp(1.0 - aa * 12.0, 0.0, 1.0));
+	float s = 1.0 - smoothstep(0.0, 0.007, abs(m - 0.0075));
+	slope = (e.x < e.y ? vec2(f.x < 0.5 ? 1.0 : -1.0, 0.0) : vec2(0.0, f.y < 0.5 ? 1.0 : -1.0)) * s * 0.75;
+	slope += (vec2(hash(id + 7.0), hash(id + 13.0)) - 0.5) * 0.10 * (1.0 - k);
+	return vec4(hash(id), hash(id * 1.7 + 3.0), 0.0, k * clamp(1.0 - aa * 12.0, 0.0, 1.0));
+}
+
+// Blocks of stone at the foot of a wall: x = joint, y = its own shade
+vec2 blocks(vec2 p, vec2 size, float aa, out vec2 slope) {
+	vec2 b = p / size;
+	b.x += 0.5 * mod(floor(b.y), 2.0) + 0.3 * hash(vec2(floor(b.y), 3.0));
+	vec2 f = fract(b), e = min(f, 1.0 - f) * size;
+	float m = min(e.x, e.y);
+	slope = (e.x < e.y ? vec2(f.x < 0.5 ? 1.0 : -1.0, 0.0) : vec2(0.0, f.y < 0.5 ? 1.0 : -1.0)) * (1.0 - smoothstep(0.0, 0.016, abs(m - 0.010))) * 0.7;
+	return vec2((1.0 - smoothstep(0.006, 0.013 + aa, m)) * clamp(1.0 - aa * 9.0, 0.0, 1.0), hash(floor(b)));
 }
 
 void fragment() {
@@ -39,6 +63,14 @@ void fragment() {
 	vec4 n2 = texture(noise_tex, vec2(wp.x - wp.z, wp.y) * 0.9);
 	vec3 col = base.rgb;
 	float rough = 0.93, spec = 0.25;
+	vec2 sl = vec2(0.0), sb = vec2(0.0);
+	float px = max(fwidth(p.x), fwidth(p.y));
+	float near = clamp(1.4 - px * 90.0, 0.0, 1.0);          // all of it at 6 m, nothing at 20 (at 1200 lines)
+	vec4 r1 = vec4(0.5), r2 = vec4(0.5);
+	if (near > 0.0) {
+		r1 = texture(normal_tex, p * 0.55);
+		r2 = texture(normal_tex, p * 2.3);
+	}
 	float glow = 0.0;
 	vec3 lamp = vec3(1.0, 0.72, 0.38);
 	vec3 seed = floor(base.rgb * 255.0 + 0.5);
@@ -60,6 +92,7 @@ void fragment() {
 			col = mix(col, vec3(0.16, 0.135, 0.10), smoothstep(0.44, 0.48, abs(ly)) * 0.35 * clamp(1.0 - aa * 5.0, 0.0, 1.0));            // moss between the logs
 			float edge_ = min(p.x, len - p.x);
 			col *= 1.0 - 0.45 * smoothstep(0.30, 0.24, edge_) * step(0.5, fract(p.y / 0.5));
+			sl.y += ly * 2.2 * near;
 		} else {
 			float bays = max(1.0, floor(len / 1.55 + 0.5)), bw = len / bays;
 			float bx = mod(p.x, bw), hh = p.y > 2.75 ? p.y - 2.75 : p.y;
@@ -94,6 +127,7 @@ void fragment() {
 		}
 		float drift = 1.0 - smoothstep(0.0, 0.10, p.y - 0.12 - 0.30 * n1.g);
 		col = mix(col * (1.0 - 0.35 * smoothstep(1.2, 0.0, p.y)), vec3(0.72, 0.76, 0.82), drift * snow);
+		sl += (vec2(0.0, grain - 0.5) * 0.9 + (r2.rg - 0.5) * 0.25) * near;
 		ALBEDO = col;
 		ROUGHNESS = 0.95;
 		SPECULAR = 0.15;
@@ -110,10 +144,34 @@ void fragment() {
 	if (!brick && kind != 5 && kind != 6) {                  // old plaster is never a pure colour
 		col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, kind == 3 ? 0.86 : 0.70) * 0.94;
 	}
+	bool plaster = !brick && !ribbed;
+	if (plaster && near > 0.0) {                             // trowelled on by hand: lumps and grain, hair cracks, and here and there a piece has come off
+		float much = kind == 6 ? 1.5 : (kind == 3 ? 0.75 : 1.0);
+		sl += ((r1.rg - 0.5) * 0.34 + (r2.rg - 0.5) * 0.42) * much * near;
+		col *= 1.0 + ((r2.r - 0.5) * 0.16 + (r1.g - 0.5) * 0.10) * near;
+		vec4 cr = texture(noise_tex, p * 0.23 + h0 * 3.0);
+		float hair = smoothstep(0.012, 0.002, cr.a + (r2.g - 0.5) * 0.008) * smoothstep(0.58 - 0.12 * worn, 0.70, n1.g) * near * (0.45 + 0.55 * worn);
+		col *= 1.0 - 0.42 * hair;
+		float off = cr.r + 0.16 * smoothstep(1.7, 0.2, p.y) + (r2.g - 0.5) * 0.05;
+		float peel = mix(0.83, 0.715, worn);
+		float bare = smoothstep(0.0, 0.010, off - peel) * step(0.55 - 0.40 * worn, h0) * (arcade && p.y < 4.1 ? 0.0 : 1.0) * (kind == 1 || kind == 2 || kind == 6 || kind == 0 ? 1.0 : 0.0) * near;
+		if (bare > 0.0) {
+			vec4 b = bricks(p, aa, sb);
+			vec3 bc = mix(vec3(0.30, 0.115, 0.070), vec3(0.42, 0.18, 0.11), b.x) * (0.85 + 0.3 * r2.g);
+			col = mix(col, mix(bc, vec3(0.36, 0.32, 0.26), b.a * 0.85), bare);
+			sl = mix(sl, sb + (r2.rg - 0.5) * 0.3, bare);
+		}
+		col = mix(col, col * 1.25 + 0.02, smoothstep(-0.015, 0.0, off - peel) * (1.0 - bare) * step(0.55 - 0.40 * worn, h0) * near * 0.6);          // (the broken edge)
+	}
 	if (brick) {
-		vec4 b = bricks(p, aa);
-		col *= mix(0.78, 1.22, b.x * clamp(1.0 - aa * 8.0, 0.0, 1.0) + 0.5 * clamp(aa * 8.0, 0.0, 1.0));
-		col = mix(col, vec3(0.34, 0.30, 0.24), b.a * 0.75);
+		vec4 b = bricks(p, aa, sb);
+		float nb = clamp(1.0 - aa * 8.0, 0.0, 1.0);
+		col *= mix(0.78, 1.22, b.x * nb + 0.5 * (1.0 - nb));
+		col = mix(col, col * vec3(0.52, 0.46, 0.48), step(b.y, 0.10) * nb * 0.8);          // some were burnt darker, some paler
+		col = mix(col, col * vec3(1.18, 1.22, 1.15), step(0.88, b.y) * nb * 0.8);
+		col *= 1.0 + ((r2.g - 0.5) * 0.55 + (r1.r - 0.5) * 0.3) * near;
+		col = mix(col, vec3(0.34, 0.30, 0.24) * (1.0 + (r2.r - 0.5) * 0.4 * near), b.a * 0.75);
+		sl += (sb + (r2.rg - 0.5) * 0.55) * near;
 	}
 	col *= 0.90 + 0.20 * n1.r;
 	col *= 0.96 + 0.08 * n2.g;
@@ -151,6 +209,7 @@ void fragment() {
 			float rib = 0.5 + 0.5 * sin(p.x * 6.283 / 0.30);
 			col *= mix(0.92, 0.72 + 0.4 * rib, clamp(1.0 - aa * 5.0, 0.0, 1.0));
 			rough = 0.42; spec = 0.5;
+			sl.x += cos(p.x * 6.283 / 0.30) * 0.5 * near;
 			float slit = box(vec2(mod(p.x, 6.2) - 3.1, p.y - eave + 3.4), vec2(0.62, 2.4), aa) * step(8.0, len);
 			col = mix(col, vec3(0.018, 0.022, 0.026), slit);
 			rough = mix(rough, 0.08, slit);
@@ -174,6 +233,7 @@ void fragment() {
 		col = mix(col, deep, hole);
 		rough = mix(rough, 0.25, hole * shop);
 		glow = hole * shop * (1.0 - bars);
+		sl = mix(sl, (r1.rg - 0.5) * 0.035 * near, hole);
 		float ledge = box(vec2(0.0, p.y - 3.92), vec2(1e4, 0.10), aa);
 		col = mix(col, gf * 1.35, ledge);
 	} else if (kind == 5 && len > 2.4 && eave > 5.0) {              // tall pointed church windows
@@ -196,6 +256,7 @@ void fragment() {
 			if (tower && p.y > eave - 7.0) { glass = vec3(0.05, 0.035, 0.025) * (0.5 + fract(p.y * 3.2)); lead = 0.0; }
 			col = mix(col, mix(glass, vec3(0.03), lead), inwin);
 			rough = mix(rough, 0.22, inwin * (1.0 - lead));
+			sl = mix(mix(sl, (r2.rg - 0.5) * 0.5, rim), vec2(hash(floor(vec2(x * 1.6 + 0.5, p.y * 1.1)) + 2.0) - 0.5, hash(floor(vec2(x * 1.6 + 0.5, p.y * 1.1)) + 9.0) - 0.5) * 0.10, inwin);          // (every pane set a little differently)
 			spec = mix(spec, 0.6, inwin);
 			glow = inwin * (1.0 - lead);
 		}
@@ -213,18 +274,28 @@ void fragment() {
 		if (kind == 2 || kind == 6 || shop) {                 // plaster surround and a sill
 			float rim = box(c, hs + 0.16, aa);
 			col = mix(col, min(col * 1.3 + 0.04, vec3(0.8)), rim * 0.85);
+			sl = mix(sl, sl * 0.4, rim) + edge(c, hs + 0.16, 0.022, 0.9) * near;
 		}
 		float sill = box(c + vec2(0.0, hs.y + 0.09), vec2(hs.x + 0.14, 0.05), aa);
 		col = mix(col, vec3(0.42, 0.40, 0.36), door ? 0.0 : sill);
+		if (!door) { sl = mix(sl, (r2.rg - 0.5) * 0.2, sill) + edge(c + vec2(0.0, hs.y + 0.09), vec2(hs.x + 0.14, 0.05), 0.018, 1.0) * near; }
 		col *= 1.0 - 0.35 * box(c + vec2(0.0, hs.y + 0.24), vec2(hs.x + 0.1, 0.10), 0.06) * (door ? 0.0 : 1.0);
 		float hole = box(c, hs, aa);
 		float crown = arched && !door ? 1.0 - smoothstep(-aa, aa, c.y - (hs.y - 0.30 * pow(abs(c.x) / hs.x, 2.0) * 1.0)) : 1.0;
 		hole *= crown;
+		sl = mix(sl, vec2(0.0), hole);
 		if (door) {
 			vec3 wood = mix(vec3(0.10, 0.05, 0.028), vec3(0.035, 0.07, 0.045), step(0.5, h0));
 			vec2 pn = abs(fract(vec2(c.x / hs.x * 1.0, (c.y + hs.y) / 0.72)) - 0.5);
 			wood *= 0.75 + 0.4 * smoothstep(0.42, 0.36, max(pn.x, pn.y));
-			if (c.y > hs.y - 0.5) wood = vec3(0.05, 0.06, 0.07);
+			float gr = texture(noise_tex, vec2(p.x * 3.0, p.y * 0.35)).g;
+			wood *= 1.0 + (gr - 0.5) * 0.7 * near;
+			vec2 pq = (fract(vec2(c.x / hs.x, (c.y + hs.y) / 0.72)) - 0.5) * vec2(hs.x, 0.72);
+			vec2 ds = edge(pq, vec2(hs.x, 0.72) * 0.39, 0.022, -0.9) + vec2(gr - 0.5, 0.0) * 0.25;
+			float knob = 1.0 - smoothstep(0.022, 0.026 + aa, length(c - vec2(0.07, -0.30)));
+			wood = mix(wood, vec3(0.45, 0.30, 0.09), knob);
+			if (c.y > hs.y - 0.5) { wood = vec3(0.05, 0.06, 0.07); ds = vec2(0.0); }
+			sl += ds * hole * near;
 			col = mix(col, wood, hole);
 			rough = mix(rough, 0.6, hole);
 		} else {
@@ -243,6 +314,7 @@ void fragment() {
 			glass *= mix(1.0, 0.45, smoothstep(hs.y - 0.32, hs.y, c.y));      // the shadow of the wall on the glass
 			col = mix(col, frame, hole);
 			col = mix(col, glass, gl);
+			sl += (edge(c, hs - fr, 0.020, -1.0) * hole * (1.0 - gl) + (r1.rg - 0.5) * 0.035 * gl) * near;          // the frame round the panes; old glass is never quite flat
 			rough = mix(rough, 0.08, gl);
 			spec = mix(spec, 0.75, gl);
 			glow = gl * step(0.55, fract(r * 7.3));
@@ -294,9 +366,16 @@ void fragment() {
 		float jt = 1.0 - smoothstep(0.012, 0.012 + aa, min(abs(fract(p.y / 2.8 - 0.19) - 0.5) * 2.8, 1e3));
 		col *= 1.0 - 0.18 * jt;
 	}
-	if (kind != 5) {
-		float pl = 1.0 - smoothstep(0.55 - aa, 0.55 + aa, p.y);
-		col = mix(col, vec3(0.17, 0.155, 0.135), pl * 0.7 * (glow > 0.0 ? 0.0 : 1.0));
+	if (kind != 5) {                                        // the foot of the wall: blocks of stone (cement on the blocks of flats), a little proud of the rest
+		float pl = (1.0 - smoothstep(0.55 - aa, 0.55 + aa, p.y)) * (glow > 0.0 ? 0.0 : 1.0);
+		col = mix(col, vec3(0.17, 0.155, 0.135), pl * 0.7);
+		if (near > 0.0 && pl > 0.0 && rough > 0.7) {
+			vec2 bk = kind == 3 ? vec2(0.0, 0.5) : blocks(p + vec2(0.0, 0.01), vec2(0.62, 0.28), aa, sb);
+			vec3 stone = mix(vec3(0.185, 0.165, 0.138), vec3(0.265, 0.240, 0.205), bk.y) * (1.0 + (r2.g - 0.5) * 0.5 + (r1.r - 0.5) * 0.3);
+			col = mix(col, mix(stone, vec3(0.13, 0.12, 0.105), bk.x), pl * near * (kind == 3 ? 0.4 : 0.85));
+			sl = mix(sl, (kind == 3 ? vec2(0.0) : sb) + (r2.rg - 0.5) * 0.75 + (r1.rg - 0.5) * 0.4, pl * near);
+			sl.y -= 0.8 * max(0.0, 1.0 - abs(p.y - 0.55) / 0.02) * near;
+		}
 	}
 	// rain and street dirt
 	float dirt = smoothstep(2.0, 0.0, p.y + n1.g * 1.4) * 0.30 + smoothstep(eave - 1.8, eave + 0.2, p.y + n1.r * 0.8) * 0.25 + smoothstep(0.55, 0.9, texture(noise_tex, vec2((wp.x + wp.z) * 0.31, wp.y * 0.03)).r) * smoothstep(5.0, 0.0, eave - p.y) * 0.16;
@@ -307,5 +386,12 @@ void fragment() {
 	SPECULAR = spec;
 	EMISSION = lamp * glow * night * (snow > 0.0 ? 0.35 : 1.6);
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+	}
+	if (near > 0.0) {
+		vec3 N = normalize(NORMAL);
+		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+		vec3 B = normalize(up - N * dot(up, N)), T = cross(B, N);
+		if (dot(dFdx(VERTEX) * dFdx(UV.x) + dFdy(VERTEX) * dFdy(UV.x), T) < 0.0) { T = -T; }
+		NORMAL = normalize(N - (T * sl.x + B * sl.y) * near);
 	}
 }

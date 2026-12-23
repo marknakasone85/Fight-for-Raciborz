@@ -61,13 +61,10 @@ func _begin() -> void:
 	st.set_smooth_group(-1)
 
 
+const Marks_ := preload("res://scripts/landmarks.gd")
 func _finish(collide := true) -> MeshInstance3D:
 	st.generate_normals()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.95
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var m := Marks_.built()
 	var mesh := st.commit()
 	mesh.surface_set_material(0, m)
 	var mi := MeshInstance3D.new()

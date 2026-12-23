@@ -101,6 +101,7 @@ func _ready() -> void:
 				level_name = k
 	if level_name != "":
 		year = LEVELS[level_name][0]
+		load("res://scripts/folk.gd").ahead(level_name, {"teams": ["eu"]}.get(level_name, ["ru", "de", "eu"]))          # (its people, before the fighting starts)
 	map = str(Settings.arg("map", Net.cfg.get("map", "centre")))
 	if not map in ["centre", "east"] or year == 1241 or ERAS.has(year):
 		map = "centre"
@@ -612,6 +613,7 @@ func _ground() -> void:
 		mat.set_shader_parameter("pic%d" % i, _map_pics[i])
 	mat.set_shader_parameter("rynek", 1.0 if new_rynek() else 0.0)
 	mat.set_shader_parameter("noise_tex", _noise)
+	mat.set_shader_parameter("normal_tex", Look.normal_texture())
 	mat.set_shader_parameter("half_size", half)
 	mat.set_shader_parameter("tropic", 1.0 if map == "haiti" else 0.0)
 	if house_book != "":                 # before asphalt: stone setts
@@ -688,6 +690,8 @@ func _houses() -> void:
 	var walls := _walls
 	walls.shader = preload("res://shaders/walls.gdshader")
 	walls.set_shader_parameter("noise_tex", _noise)
+	walls.set_shader_parameter("normal_tex", Look.normal_texture())
+	walls.set_shader_parameter("worn", {0: 0.12, 1648: 0.4, 1683: 0.4, 1794: 0.6, 1803: 0.5, 1920: 0.7, 1921: 0.7, 1943: 0.6, 1945: 1.0, 1981: 0.9, 1983: 0.8, 2027: 0.35, 2032: 0.9}.get(year, 0.3))
 	var roofs := _roofs
 	roofs.shader = preload("res://shaders/roofs.gdshader")
 	roofs.set_shader_parameter("noise_tex", _noise)

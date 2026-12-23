@@ -8,7 +8,7 @@ const Words := preload("res://scripts/data/words.gd")
 const GD := preload("res://scripts/data/game_data.gd")
 const Look := preload("res://scripts/battle/look.gd")
 const Made := preload("res://scripts/data/made.gd")
-const OWN := ["ground", "walls", "roofs", "folk", "foliage_leaves", "foliage_bark", "foliage_grass", "water_surface", "ground_1241", "ground_1648", "terrain_ground"]
+const OWN := ["ground", "walls", "roofs", "folk", "foliage_leaves", "foliage_bark", "foliage_grass", "water_surface", "ground_1241", "ground_1648", "terrain_ground", "built"]
 const FRONT := 2                  # (cull_mode: both sides are drawn)
 const KINDS := [
 	{}, {"cull_mode": FRONT}, {"tex": true}, {"cull_mode": FRONT, "tex": true}, {"vertex_color_use_as_albedo": true}, {"cull_mode": FRONT, "vertex_color_use_as_albedo": true},
