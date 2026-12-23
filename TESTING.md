@@ -24,6 +24,7 @@ You can also pick any phase from the list and start it straight away; nothing is
 - **Walking around:** a map opens with 28 places in the town and the country east of it. Click one and you're there. **M** brings the map back.
 - **Positions:** a flagpole with a yellow mark. Drive off whoever guards it and stand there until the flag is up. Watch your sides: some of them come round, and those who shoot hide behind corners.
 - **High ground:** a board that says WIEŻA ↑ is a tower you can climb with **F** (the Church of the Assumption, and the castle's yard). **A flash on a roof is a marksman aiming at you:** you have about two seconds to get behind something or run.
+- **Armoured cars, tanks and robots:** most guns bounce off, and the game tells you so. The scouts' report at the start of a stage says what's coming and what stops it: grenades (**G**), the "Ur", the Mauser, the UKM, or in 2027 and 2032 the **RPG-76 Komar** from the shops.
 - **The oath:** before a level's first stage, and again before its last, the people beside you say why they're standing there.
 - **Cut-scenes:** Space is the next picture, Esc skips them all.
 - **Easy, normal, hard:** on the first screen, or in *Settings* while you play alone. On easy you never have to eat.
@@ -71,6 +72,8 @@ Anything at all, in any words: "1794, the second bit, too hard" is plenty. These
 - **Too hard or too easy**, and which stage.
 - **Anything that looks wrong for Racibórz**: a building, a street, a view you know. Say which street.
 - **The Polish**: any line that sounds translated.
+- **The rocket launcher and the scouts' report** (new): is 45 złoty the right price for the RPG-76 Komar in 2027 and 2032, and does the report at the start of a stage say what you need, for long enough?
+- **The Polish voices** (new, made by a computer: `VOICES.md`): a wrong stress, a word that sounds foreign, a voice that doesn't suit somebody: say who and roughly what they said. Settings has their loudness.
 - **The music and the sounds**: I can measure them but not hear them. Too loud, too much of it, the wrong mood: say where. (Music has its own tick on the first screen.)
 - **What you wanted to do and couldn't.**
 
@@ -90,6 +93,5 @@ I've tested it with two copies on one Mac, over a pretend bad Wi-Fi as well. Onl
 - The Rynek's new look (summer and autumn of 2026) is built from the town's own pictures and the papers. **I found no fountain on it**: the big thing in the middle is Our Lady's column. If there is one now, tell me where it stands.
 - The insides of the churches and shops are partly made up: tell me what's wrong.
 - Nobody has played phases 1 to 9 all the way through by hand yet: only the computer has won them.
-- People don't have voices, only subtitles. (There is music now, and the sounds of each age.)
 - The pre-war town is today's real buildings with townhouses where the concrete blocks stand; which house looked like what in 1920 is a guess.
 - The ready-made apps (`tools/build_apps.sh`) aren't signed by Apple or Microsoft, so the first start needs a word with the computer: on a Mac, open it once, then System Settings > Privacy & Security > Open Anyway; on Windows, More info > Run anyway. The Windows and Linux ones haven't been tried on a real computer yet.

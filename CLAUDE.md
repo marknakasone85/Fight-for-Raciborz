@@ -73,6 +73,11 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - `tests/walkfrom.gd --pts="x,z>x,z"`: hold W where a computer player got stuck: is anything really in the way?
 - **Pierogi** (asked: seen in the hand, eaten by crowds, larger than life): `scripts/pierogi.gd`; folk.gd `snack()`, arms.gd `bite()`, level.gd `_crowd()`, `_crowd_at()` (nowhere in 1943 and Haiti, on purpose). `tests/feast.gd` (a window).
 - **Music and sounds**, all made in code: `scripts/audio/tunes.gd` (composed on a thread while you play), `music.gd`, `scripts/ambience.gd` (each age's own); tests `tunes`, `sound` (`--audio-driver Dummy --sound`).
+- **Polish voices** (asked: `VOICES.md`): `scripts/audio/voices.gd` (`Sfx.voices`) says whatever the screen shows, if there's a recording: `data/voices_<level>.bin`, a line's name is its English text. `tools/voices.py` (`--check` after changing any line or its Polish;
+  `--cast`: who has which voice, VOICES and WHO in it), `tools/voices_make.py` makes them (needs Chatterbox and Whisper, about 5 GB, outside the project). Cut-scenes and `level_story.gd` wait for the voice. Real people of today never speak (SILENT). `tests/voices.gd`.
+- **What's coming** (asked: recon before a fight, which vehicles come and what stops them): `scripts/data/recon.gd`: the scouts' report, 22 s as a stage begins (`level_hud.gd` `_draw_scouts()`, where the keys are) and on the mission page. Read out of PLAY, or BY_HAND for the
+  levels that aren't told that way (**change it there when their waves change**); STOPS: what stops whom. A weapon that bounces off a machine says so, and what gets through (`level.gd` `strike()`). `tests/recon.gd` prints them all.
+- **The rocket launcher** (asked: only shooting on and on stopped a car in 2027 and 2032): "komar" in arms.gd ("blast"), `level.gd` `rocket()` / `_c_rocket`, `shot.gd` "rocket". Two for an armoured car. `tests/komar.gd` counts shots against every machine.
 - **The very end** (asked): `scripts/ages.gd`, "level" `ages`, stage = chapter 1 to 8: every chapter loads the real town of that year behind a picture of the last one, which melts. After "pocket" (`next_level()`), and on the
   first screen. `--level=ages --stage=N`; `tests/ages.gd` (a picture), `tests/ages_all.gd --quick` (all of it).
 

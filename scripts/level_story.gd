@@ -255,7 +255,7 @@ func _story(dt: float) -> void:
 	if _lines.size() > 0 and _spoke <= 0.0:
 		var l: Array = _lines.pop_front()
 		_everyone(l[0], l[1])
-		_spoke = clampf(1.5 + float(str(l[1]).length()) * 0.035, 2.5, 7.0)
+		_spoke = maxf(clampf(1.5 + float(str(l[1]).length()) * 0.035, 2.5, 7.0), Sfx.voices.secs(l[1]) + 0.4)
 	if view["party"]:
 		if int(_t / 3.4) != int((_t - 0.017) / 3.4) and _t < 60.0 and FEAST.get("bells", true):
 			_hear("bell", Vector3(40, 30, -10))

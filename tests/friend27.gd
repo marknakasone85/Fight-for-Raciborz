@@ -55,6 +55,27 @@ func _ready() -> void:
 			await get_tree().create_timer(0.1).timeout
 		say(await until(func() -> bool: return not is_instance_valid(foe) or foe.down, 6), "my rifle knocked him down")
 		say(await until(func() -> bool: return town.gold >= 29, 6), "the host paid me for it (%d)" % town.gold)
+	var komar: int = lv._index("komar")
+	say(await until(func() -> bool: return lv.kit["arms"].has(komar), 10), "I've been given the launcher")
+	w.arms.take(komar)
+	var cars: Array[Node3D] = []
+	await until(func() -> bool:
+		for f: Node3D in lv.fighters.values():
+			if f.kind == "scout" and not f.down:
+				cars.append(f)
+		return cars.size() > 0, 10)
+	say(cars.size() > 0, "an armoured car")
+	var fired := 0
+	for i in 300:
+		if cars.is_empty() or not is_instance_valid(cars[0]) or cars[0].down:
+			break
+		var to: Vector3 = cars[0].heart() - w.cam.global_position
+		w.rotation.y = atan2(-to.x, -to.z)
+		w.cam.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
+		fired += int(w.arms.busy <= 0.0)
+		w.arms.use()
+		await get_tree().create_timer(0.06).timeout
+	say(fired > 0 and fired <= 4, "%d rockets, and it's burning" % fired)
 	say(await until(func() -> bool: return lv.rage > 10.0, 10), "one of ours fell next to me, and I'm angry (rage %d)" % int(lv.rage))
 	say(await until(func() -> bool: return int(lv.view.get("fallback", 0)) == 1, 15), "we're falling back")
 	await get_tree().create_timer(0.5).timeout

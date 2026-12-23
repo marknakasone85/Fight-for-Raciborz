@@ -15,6 +15,7 @@ var _loops := {}
 var _mutex := Mutex.new()
 var _jobs: Array[int] = []
 var tunes: Node                    # the music: scripts/audio/tunes.gd
+var voices: Node                   # what people say out loud: scripts/audio/voices.gd
 var _hums := {}                    # loop -> [player, how loud it should be, 0..1]
 var _room: AudioEffectReverb
 
@@ -36,6 +37,8 @@ func _ready() -> void:
 		if nm == "World":
 			_room = r
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), -7.0)
+	voices = preload("res://scripts/audio/voices.gd").new()
+	add_child(voices)
 	if on:
 		Synth.init_noise()
 		tunes = preload("res://scripts/audio/tunes.gd").new()
@@ -195,6 +198,7 @@ func burn(n: Node3D, nm := "fire", far := 26.0, db := -11.0) -> void:
 
 
 func quiet() -> void:
+	voices.hush()
 	for nm: String in _hums:
 		_hums[nm][1] = 0.0
 	room(0.0)

@@ -214,6 +214,11 @@ func _play(c: Dictionary) -> void:
 	var secs := 15.0 if last else 11.0
 	if Settings.has_arg("quick"):
 		secs = 2.5
+	var one: float = Sfx.voices.secs(c["title"])                       # the headline out loud, then the rest of it
+	var two: float = Sfx.voices.secs(c["text"])
+	if one + two > 0.0:
+		secs = maxf(secs, 1.6 + one + 0.5 + two + 1.6)
+	var said := 0
 	var year: int = c["year"] if c["year"] != 0 else int(Time.get_date_dict_from_system()["year"])
 	var curtain := get_tree().root.get_node_or_null("AgesCurtain")
 	var from := _was if curtain else year
@@ -235,12 +240,19 @@ func _play(c: Dictionary) -> void:
 		_date.text = str(int(lerpf(from, year, smoothstep(0.0, 1.8, t))))
 		_title.modulate.a = smoothstep(1.2, 2.4, t)
 		_text.modulate.a = smoothstep(3.0, 4.4, t)
+		if said == 0 and t > 1.6:
+			said = 1
+			Sfx.voices.say(c["title"])
+		elif said == 1 and t > 2.1 + one:
+			said = 2
+			Sfx.voices.say(c["text"])
 		if t > 2.0 and not rung:
 			rung = true
 			if c.has("sound"):
 				Sfx.near(c["sound"], -6.0)
 		_look(n + minf(1.0, t / secs))
 		await get_tree().process_frame
+	Sfx.voices.hush()
 	if curtain:
 		curtain.queue_free()
 	if last:

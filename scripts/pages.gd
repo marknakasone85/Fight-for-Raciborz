@@ -62,6 +62,12 @@ static func mission(town: Node3D) -> Control:
 	if str(lv.view["note"]) != "":
 		v.add_child(text(str(lv.view["note"]), 18, Color(1, 0.86, 0.55)))
 	v.add_child(text("The gold diamond on the screen and on the small map shows where. The number under it is how many metres it is.", 16, Color(1, 1, 1, 0.65)))
+	var scouts: Array = preload("res://scripts/data/recon.gd").lines(lv, s)
+	if not scouts.is_empty():
+		v.add_child(_gap(2))
+		v.add_child(text("THE SCOUTS' REPORT", 16, GOLD))
+		for q: Array in scouts.slice(0, 4):
+			v.add_child(text(q[0] + ("" if q[1].strip_edges() == "" else ".  " + q[1]), 17))
 	v.add_child(_gap(4))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 40)
@@ -278,6 +284,7 @@ static func settings() -> Control:
 	v.add_child(whole)
 	v.add_child(_slider("How quickly the mouse turns you", "mouse", 0.3, 2.5))
 	v.add_child(_slider("How loud everything is", "volume", 0.0, 1.0))
+	v.add_child(_slider("How loud the voices are (Polish)", "voices", 0.0, 1.0))
 	v.add_child(_tick("Music", "music"))
 	v.add_child(_tick("Blood", "blood"))
 	v.add_child(_tick("Red arrows over enemies", "arrows"))

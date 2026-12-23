@@ -36,6 +36,7 @@ const LIST := [
 	{"id": "charleville", "name": "Charleville musket", "year": 1777, "kind": "shot", "dmg": 110, "reach": 150.0, "every": 4.6, "pierce": true, "info": "What the French gave the Polish Legions, bayonet and all. Bite the cartridge, ram it down, fire."},
 	{"id": "machete", "name": "Machete", "year": 1803, "kind": "cut", "dmg": 52, "reach": 2.2, "every": 0.5, "info": "It was made to cut somebody else's sugar cane. Somebody handed it to you."},
 	{"id": "lanca", "name": "Lancer's lance", "year": 1803, "kind": "stab", "dmg": 90, "reach": 4.0, "every": 1.1, "info": "Ash wood, a steel point and a white and red pennant. The Polish lancers made it so feared that every army in Europe copied it. Best from a horse."},
+	{"id": "komar", "name": "RPG-76 Komar", "year": 1976, "kind": "shot", "dmg": 470, "reach": 260.0, "every": 5.0, "pierce": true, "blast": 4.5, "info": "Komar means mosquito. A small Polish rocket launcher, for armoured cars and robots."},
 ]
 
 ## Looking down the sights (asked): the right button, or Z to keep it up. y: how high the line of sight is above the grip; z: how far from your eye; zoom; glass: "scope" (the wheel
@@ -47,10 +48,12 @@ const SIGHTS := {
 	"grot": {"y": 0.10, "z": -0.30, "zoom": 2.5, "loose": 11.0, "glass": "dot"}, "hunting": {"y": 0.072, "z": -0.30, "zoom": 4.0, "loose": 14.0, "glass": "scope", "most": 10.0},
 	"ukm": {"y": 0.100, "z": -0.30, "zoom": 1.7, "loose": 16.0}, "wz28": {"y": 0.066, "z": -0.30, "zoom": 1.6, "loose": 16.0}, "wz29": {"y": 0.054, "z": -0.26, "zoom": 1.8, "loose": 13.0},
 	"ur": {"y": 0.056, "z": -0.26, "zoom": 1.9, "loose": 15.0}, "musket": {"y": 0.047, "z": -0.26, "zoom": 1.5, "loose": 18.0}, "charleville": {"y": 0.047, "z": -0.26, "zoom": 1.5, "loose": 17.0},
+	"komar": {"y": 0.098, "z": -0.30, "zoom": 1.8, "loose": 12.0},
 }
 const IRON := {                   # the post at the front and the notch at the back of each: [where the post is, where the notch is, how high they stand on]
 	"vis100": [-0.165, 0.005, 0.046], "revolver": [-0.21, 0.01, 0.043], "pistol": [-0.34, 0.0, 0.034], "blyskawica": [-0.49, 0.05, 0.040], "ukm": [-0.84, -0.08, 0.045],
-	"wz28": [-0.88, 0.02, 0.026], "wz29": [-0.84, -0.12, 0.034], "ur": [-1.30, -0.10, 0.036], "musket": [-0.90, -0.10, 0.036], "charleville": [-0.84, -0.10, 0.036], "vis": [-0.170, 0.005, 0.046], "crossbow": [-0.62, 0.10, 0.030]}
+	"wz28": [-0.88, 0.02, 0.026], "wz29": [-0.84, -0.12, 0.034], "ur": [-1.30, -0.10, 0.036], "musket": [-0.90, -0.10, 0.036], "charleville": [-0.84, -0.10, 0.036], "vis": [-0.170, 0.005, 0.046], "crossbow": [-0.62, 0.10, 0.030],
+	"komar": [-0.34, 0.04, 0.026]}
 ## What a weapon can do, for the meters (asked): [name, 0 to 1, in figures] for damage, range and speed
 static func meters(w: Dictionary) -> Array:
 	var each := 60.0 / float(w["every"])
@@ -298,7 +301,7 @@ func use() -> void:
 			t.tween_callback(_strike.bind(w))
 		_:
 			if town.level != null:
-				town.level.sound({"bolt": "twang", "shot": "musket" if w["id"] in ["musket", "charleville", "pistol"] else ("pistol" if w["id"] in ["vis", "vis100", "revolver"] else "rifle"), "auto": "mg" if w["id"] in ["ukm", "wz28"] else "rifle"}[w["kind"]], cam.global_position)
+				town.level.sound("rocket" if w.has("blast") else {"bolt": "twang", "shot": "musket" if w["id"] in ["musket", "charleville", "pistol"] else ("pistol" if w["id"] in ["vis", "vis100", "revolver"] else "rifle"), "auto": "mg" if w["id"] in ["ukm", "wz28"] else "rifle"}[w["kind"]], cam.global_position)
 				if w["id"] in ["musket", "charleville", "pistol"]:                # black powder: a cloud you can't see through
 					town.level.puff(cam.global_transform * Vector3(0.25, -0.1, -1.6), Color(0.88, 0.88, 0.86), 16 if w["id"] != "pistol" else 9)
 			_shoot(w)
@@ -355,12 +358,34 @@ func _shoot(w: Dictionary) -> void:
 		town.get_tree().create_timer(20.0).timeout.connect(b.queue_free)
 		_models[now].get_node("bolt").visible = false
 		get_tree().create_timer(float(w["every"]) * 0.7).timeout.connect(_reloaded.bind(now))
+	elif w.has("blast"):                                 # a rocket: you see it go, and what it does it does when it gets there
+		_flash.light_energy = 3.0
+		var head: Node3D = _models[now].get_node_or_null("head")
+		if head:
+			head.visible = false
+			get_tree().create_timer(float(w["every"]) * 0.7).timeout.connect(func() -> void: head.visible = true)
+		Shot.fire(town, muzzle, end, {"rocket": true, "hit": not r.is_empty(), "normal": r.get("normal", Vector3.UP), "flash": 1.1, "col": Color(1.0, 0.62, 0.25)})
+		town.walker.shake(0.25)
+		get_tree().create_timer(muzzle.distance_to(end) / Shot.ROCKET, false).timeout.connect(_rocket.bind(r, w, end))
 	else:
 		_flash.light_energy = 2.2
 		var o: Object = r["collider"] if r else null
 		var tip := cam.global_transform * Vector3(lerpf(0.14, 0.0, aim), lerpf(-0.10, -0.07, aim), {"pistol": -0.75, "vis": -0.7, "vis100": -0.7, "revolver": -0.7}.get(w["id"], -1.25))
 		Shot.fire(town, tip, end, {"hit": not r.is_empty(), "normal": r.get("normal", Vector3.UP), "body": is_instance_valid(o) and o.has_method("hit"), "flash": 0.42 if w["kind"] == "auto" else 0.6})
 		_land(r, w)
+
+
+func _rocket(r: Dictionary, w: Dictionary, end: Vector3) -> void:
+	if not is_inside_tree() or r.is_empty():
+		return
+	var o: Variant = r["collider"]                         # (whoever it was may be gone by now)
+	var hit_one: bool = is_instance_valid(o) and o.has_method("hit")
+	if hit_one:
+		o.hit(int(w.get("i", LIST.find(w))), (end - cam.global_position).normalized(), r["position"])
+	if town.level != null:
+		town.level.rocket(int(w["i"]), end - (end - cam.global_position).normalized() * 0.4, int(o.id) if hit_one and "id" in o else 0)
+	else:
+		Sfx.at("blast", end)
 
 
 func _reloaded(i: int) -> void:
@@ -414,7 +439,7 @@ func _mat(k: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	var d: Array = {"steel": [Color(0.56, 0.57, 0.58), 0.42, 0.75], "dark": [Color(0.075, 0.078, 0.085), 0.42, 0.6], "wood": [Color(0.33, 0.19, 0.10), 0.62, 0.0],
 		"ash": [Color(0.55, 0.40, 0.24), 0.7, 0.0], "leather": [Color(0.17, 0.09, 0.05), 0.8, 0.0], "brass": [Color(0.80, 0.58, 0.24), 0.3, 0.9], "tan": [Color(0.36, 0.31, 0.22), 0.7, 0.1],
-		"red": [Color(0.72, 0.05, 0.09), 0.85, 0.0], "white": [Color(0.9, 0.9, 0.88), 0.85, 0.0], "cord": [Color(0.75, 0.68, 0.52), 0.9, 0.0], "stone": [Color(0.55, 0.52, 0.47), 0.95, 0.0],
+		"red": [Color(0.72, 0.05, 0.09), 0.85, 0.0], "white": [Color(0.9, 0.9, 0.88), 0.85, 0.0], "cord": [Color(0.75, 0.68, 0.52), 0.9, 0.0], "stone": [Color(0.55, 0.52, 0.47), 0.95, 0.0], "olive": [Color(0.20, 0.23, 0.12), 0.7, 0.1],
 		"skin": [Color(0.72, 0.52, 0.42), 0.6, 0.0], "sleeve": [Color(0.20, 0.23, 0.20), 0.95, 0.0], "trace": [Color(1.0, 0.85, 0.5), 1.0, 0.0]}[k]
 	m.albedo_color = d[0]
 	m.roughness = d[1]
@@ -456,10 +481,10 @@ func _part(to: Node3D, shape: String, size: Vector3, at: Vector3, turn: Vector3,
 
 
 func _glove(m: Node3D, id: String) -> void:
-	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "lanca", "spear", "bow", "hunting", "ukm", "musket", "charleville", "hornbow", "wz29", "wz28", "ur"]
+	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "lanca", "spear", "bow", "hunting", "ukm", "musket", "charleville", "hornbow", "wz29", "wz28", "ur", "komar"]
 	for k in (2 if two else 1):
-		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "lanca": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "charleville": -0.42, "hornbow": -0.42, "wz29": -0.40, "wz28": -0.42, "ur": -0.45}[id])
-		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "charleville", "pistol", "wz29", "wz28", "ur", "revolver"] and k == 0:
+		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "lanca": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "charleville": -0.42, "hornbow": -0.42, "wz29": -0.40, "wz28": -0.42, "komar": -0.30, "ur": -0.45}[id])
+		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "charleville", "pistol", "wz29", "wz28", "ur", "revolver", "komar"] and k == 0:
 			g = Vector3(0, -0.075, 0.03)
 		# a fist: the palm, four fingers round the handle, a thumb across them
 		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "machete", "axe", "mace", "nadziak", "koncerz", "hockey", "baton"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "lanca", "kosa"] else Vector3(0, 0.98, -0.2))
@@ -901,6 +926,23 @@ func _make_ur(m: Node3D) -> void:
 	_part(m, "box", Vector3(0.024, 0.075, 0.060), Vector3(0, -0.065, -0.10), Vector3.ZERO, "dark")
 	for s: float in [-1.0, 1.0]:
 		_part(m, "cyl", Vector3(0.006, 0.28, 0.006), Vector3(0.045 * s, -0.11, -0.62), Vector3(0.1, 0, 0.35 * s), "dark")
+
+
+func _make_komar(m: Node3D) -> void:
+	_part(m, "cyl", Vector3(0.024, 0.74, 0.024), Vector3(0, 0.0, -0.10), Vector3(PI / 2, 0, 0), "olive")
+	for z: float in [-0.45, -0.12, 0.25]:
+		_part(m, "cyl", Vector3(0.027, 0.018, 0.027), Vector3(0, 0.0, z), Vector3(PI / 2, 0, 0), "dark")
+	_part(m, "box", Vector3(0.022, 0.085, 0.034), Vector3(0, -0.060, 0.02), Vector3(0.25, 0, 0), "dark")          # what you hold
+	_part(m, "box", Vector3(0.016, 0.014, 0.16), Vector3(0, 0.030, -0.12), Vector3.ZERO, "dark")
+	for s: float in [-1.0, 1.0]:                                                                                  # the wire stock, folded out behind
+		_part(m, "cyl", Vector3(0.005, 0.24, 0.005), Vector3(0.018 * s, -0.030, 0.36), Vector3(PI / 2 - 0.18, 0, 0), "dark")
+	_part(m, "box", Vector3(0.050, 0.10, 0.010), Vector3(0, -0.055, 0.48), Vector3.ZERO, "dark")
+	var h := Node3D.new()                                                                                         # the rocket's fat head, in front of the tube
+	h.name = "head"
+	m.add_child(h)
+	_part(h, "cyl", Vector3(0.034, 0.16, 0.034), Vector3(0, 0, -0.56), Vector3(PI / 2, 0, 0), "olive")
+	_part(h, "cyl", Vector3(0.034, 0.11, 0.009), Vector3(0, 0, -0.695), Vector3(-PI / 2, 0, 0), "olive")
+	_part(h, "cyl", Vector3(0.0345, 0.012, 0.0345), Vector3(0, 0, -0.60), Vector3(PI / 2, 0, 0), "brass")
 
 
 func _make_hockey(m: Node3D) -> void:

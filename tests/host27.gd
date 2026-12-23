@@ -47,6 +47,23 @@ func _ready() -> void:
 	foe.d["dmg"] = 0
 	say(await until(func() -> bool: return lv._killed > before, 20), "they shot a soldier I put in front of them")
 	say(int(t._gold.get(pid, 0)) >= 29, "and got their gold for it (%d)" % int(t._gold.get(pid, 0)))
+	var komar: int = lv._index("komar")
+	var his: Dictionary = lv._kit_of(id)
+	his["arms"].append(komar)
+	lv._give(id, his, komar)
+	at = lv.place_of(id)
+	var way := Vector3(0, 0, -20)
+	for a in 16:                                      # where there's room for an armoured car
+		var d := Vector3(cos(TAU * a / 16.0), 0, sin(TAU * a / 16.0)) * 20.0
+		if lv.sees(at + Vector3.UP * 1.6, at + d + Vector3.UP * 1.4):
+			way = d
+	var car: Node3D = lv._spawn("scout", Vector2(at.x + way.x, at.z + way.z), 0.1)
+	car.d = car.d.duplicate()
+	car.d["dmg"] = 0
+	car.d["speed"] = 0.0
+	var whole: float = car.hp
+	say(await until(func() -> bool: return not is_instance_valid(car) or car.hp < whole - 300.0, 15), "their first rocket hit the armoured car")
+	say(await until(func() -> bool: return not is_instance_valid(car) or car.down, 15), "and the next ones stopped it")
 	at = lv.place_of(id)
 	var ours: Node3D = lv._spawn("trooper", Vector2(at.x + 3.0, at.z), 0.2)
 	lv._take(ours.id, 999.0, Vector3.RIGHT, 0)

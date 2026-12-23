@@ -104,6 +104,7 @@ func play(shots: Array) -> void:
 		return
 	playing = true
 	_stop = false
+	Sfx.voices.hush()
 	visible = true
 	_skip.text = Words.of("Space: the next picture      Esc: skip them all")
 	var w: Node3D = town.walker
@@ -141,6 +142,10 @@ func _shot(s: Dictionary) -> void:
 	secs = maxf(secs * 1.1, 3.2 + Words.of(s.get("text", "")).length() * 0.056)          # (long enough to read: asked)
 	if s.get("exact", false):
 		secs = s["secs"]
+	var line: String = s.get("vow", "") if s.get("vow", "") != "" else s.get("text", "")
+	var lead := 0.75 if s.get("vow", "") != "" else 0.45                                # (a moment of picture, then the voice)
+	if Sfx.voices.secs(line) > 0.0:
+		secs = maxf(secs, lead + Sfx.voices.secs(line) + 0.8)
 	if s.has("begin"):                                      # a scene with actors (show.gd)
 		s["begin"].call()
 	var vow: String = s.get("vow", "")
@@ -181,7 +186,11 @@ func _shot(s: Dictionary) -> void:
 			t += get_process_delta_time()
 	_lamp.visible = is_instance_valid(them)
 	t = 0.0
+	var said := false
 	while t < secs and not _stop and not _next:
+		if not said and t >= lead:
+			said = true
+			Sfx.voices.say(line)
 		var k := smoothstep(0.0, 1.0, t / secs)
 		if is_instance_valid(them):                         # from the side, round to the front, and a little nearer
 			var fwd := -Basis(Vector3.UP, them.yaw if "yaw" in them else them.rotation.y).z
@@ -201,6 +210,7 @@ func _shot(s: Dictionary) -> void:
 			_cam.look_at(l, Vector3.UP)
 		await get_tree().process_frame
 		t += get_process_delta_time()
+	Sfx.voices.hush()
 	if _tween and _tween.is_valid():
 		_tween.kill()
 

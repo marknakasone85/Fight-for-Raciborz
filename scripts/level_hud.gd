@@ -39,6 +39,11 @@ var _mark_red := false
 var _gain := Label.new()
 var _gain_k := 0.0
 var _edges := {}
+var _scouts := Control.new()      # what's coming, and what stops it (data/recon.gd): for a while as a stage begins
+var _scouts_t := 0.0
+var _scouts_of := -1
+var _report: Array = []
+const Recon := preload("res://scripts/data/recon.gd")
 
 
 func _ready() -> void:
@@ -101,6 +106,8 @@ func _ready() -> void:
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bars.draw.connect(_draw_bars)
 	_place(_bars, Control.PRESET_BOTTOM_LEFT, Vector2(36, -150), Vector2(800, 140))
+	_scouts.draw.connect(_draw_scouts)
+	_place(_scouts, Control.PRESET_TOP_LEFT, Vector2(36, 108), Vector2(470, 400))          # (where the keys are: they wait until it's gone, hud.gd)
 	_rank.draw.connect(_draw_rank)
 	_place(_rank, Control.PRESET_TOP_RIGHT, Vector2(-266, 306), Vector2(230, 44))
 	_gate_back.color = Color(0, 0, 0, 0.55)
@@ -157,7 +164,7 @@ func say(who: String, text: String) -> void:
 		log_.append([who, text])
 		if log_.size() > 12:
 			log_.pop_front()
-	if _queue.size() > 4:
+	if _queue.size() > 6:
 		_queue.pop_front()
 
 
@@ -258,12 +265,15 @@ func _process(dt: float) -> void:
 	for l: Label in [_title, _under]:
 		l.modulate.a = (clampf(_title_t, 0.0, 1.0) if level.town.walker.arms.glass() == "" else 0.0) if not level.down else 1.0          # (not in the telescope)
 	_say_t -= dt
-	if _say_t <= 0.0:
+	if _say_t <= 0.0 and not level.cut.playing:          # (whatever is said meanwhile waits for the end of the cut-scene)
 		if _queue.size() > 0:
 			var q: Array = _queue.pop_front()
 			_who.text = Words.of(q[0])
 			_text.text = Words.of(q[1])
 			_say_t = 2.2 + str(q[1]).length() * 0.045
+			var spoken: float = Sfx.voices.say(q[1])
+			if spoken > 0.0:
+				_say_t = maxf(spoken + 0.35, 2.0)
 		else:
 			_who.text = ""
 			_text.text = ""
@@ -272,6 +282,7 @@ func _process(dt: float) -> void:
 	_text.offset_left = -520.0 if level.shop == "" else -440.0
 	_who.offset_left = -600.0 if level.shop == "" else -440.0
 	_look_round(dt)
+	_tell_scouts(dt)
 	_bars.queue_redraw()
 	_rank.queue_redraw()
 	var g: float = v["gate"]
@@ -410,6 +421,47 @@ func _wear(what: String, m: Vector2, c: Color) -> void:
 
 
 ## The shop: a number to press, what it is, what it costs (red: not enough gold yet), what it does
+func _tell_scouts(dt: float) -> void:
+	var s: int = level.view["stage"]
+	if s != _scouts_of and not level.cut.playing and not level.view["party"]:
+		_scouts_of = s
+		_report = Recon.lines(level, s) if not Settings.has_arg("shots") or Settings.has_arg("hud") else []
+		_scouts_t = 0.0 if _report.is_empty() else 22.0
+	if _scouts_t > 0.0:
+		if int(_scouts_t) != int(_scouts_t - dt):                  # (you may have bought something meanwhile, or your things have only just come over the Wi-Fi)
+			_report = Recon.lines(level, s)
+		_scouts_t -= dt
+		if level.view["party"] or level.view["stage"] != _scouts_of:
+			_scouts_t = 0.0
+		_scouts.modulate.a = clampf(_scouts_t, 0.0, 1.0) * (0.0 if level.shop != "" or level.town.walker.arms.glass() == "scope" else 1.0)
+		_scouts.queue_redraw()
+
+
+func _draw_scouts() -> void:
+	if _scouts_t <= 0.0 or _report.is_empty():
+		return
+	var font := _scouts.get_theme_default_font()
+	var wide := 470.0
+	var tall := 46.0
+	for q: Array in _report:
+		tall += 26.0 + (font.get_multiline_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, wide - 40.0, 15).y + 4.0 if q[1].strip_edges() != "" else 0.0)
+	var b := StyleBoxFlat.new()
+	b.bg_color = Color(0.05, 0.04, 0.03, 0.78)
+	b.border_color = GOLD
+	b.border_width_left = 5
+	b.set_corner_radius_all(4)
+	_scouts.draw_style_box(b, Rect2(0, 0, wide, tall))
+	_scouts.draw_string(font, Vector2(20, 28), Words.of("THE SCOUTS' REPORT"), HORIZONTAL_ALIGNMENT_LEFT, wide - 40.0, 16, GOLD)
+	var y := 54.0
+	for q: Array in _report:
+		_scouts.draw_string(font, Vector2(20, y), q[0], HORIZONTAL_ALIGNMENT_LEFT, wide - 40.0, 18, Color(1, 1, 1))
+		y += 20.0
+		if q[1].strip_edges() != "":
+			_scouts.draw_multiline_string(font, Vector2(20, y), q[1], HORIZONTAL_ALIGNMENT_LEFT, wide - 40.0, 15, -1, Color(1.0, 0.90, 0.66, 0.95))
+			y += font.get_multiline_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, wide - 40.0, 15).y + 4.0
+		y += 6.0
+
+
 func _draw_shop() -> void:
 	if not level.SHOPS.has(level.shop):
 		return

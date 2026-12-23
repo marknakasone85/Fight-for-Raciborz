@@ -84,7 +84,7 @@ func _init() -> void:
 	GOODS = {
 		"pierogi": ["Pierogi", 6, "+45 food, +40 health"],
 		"vis100": ["VIS 100", 30, "the army's pistol"], "fireaxe": ["Fire axe", 10, "for doors, and close up"], "hunting": ["Hunting rifle", 35, "slow, far, through a vest"],
-		"ukm": ["UKM-2000", 60, "the machine gun"],
+		"ukm": ["UKM-2000", 60, "the machine gun"], "komar": ["RPG-76 Komar", 45, "rockets: two stop an armoured car"],
 		"hat": ["Helmet", 20, "14% less harm"], "mail": ["Plate vest", 40, "38% less harm"], "shield": ["Police riot shield", 25, "hold the right button behind it"],
 		"bread": ["Bread", 3, "+40 food, +22 health"], "soup": ["Żurek", 4, "sour rye soup with sausage: +45 food, +30 health"], "kabanosy": ["Kabanosy", 5, "thin dry sausages: +30 food, +30 health"],
 		"tea": ["Tea with lemon", 2, "+8 food, +10 health, warm hands"], "aid": ["First-aid kit", 10, "+80 health, no food"],
@@ -95,10 +95,10 @@ func _init() -> void:
 	TRAPS = ["garlic", "fence", "pitch"]
 	SHOPS = {
 		"church": {"name": "Soup at the church door", "at": Vector2(19.5, 116.5), "who": ["woman", 18.0, 118.5, 300.0], "say": "Eat. You're soaked. Everybody's soaked.", "goods": ["soup", "bread", "tea"], "from": 1, "to": 1},
-		"crate": {"name": "Sergeant Kowalczyk's crate", "at": Vector2(829.0, -299.0), "who": ["trooper", 826.5, -301.5, 60.0], "say": "Helmets, vests, plasters. Take what fits and pay what you can.", "goods": ["hat", "mail", "aid", "kabanosy", "garlic"], "from": 2, "to": 2},
+		"crate": {"name": "Sergeant Kowalczyk's crate", "at": Vector2(829.0, -299.0), "who": ["trooper", 826.5, -301.5, 60.0], "say": "Helmets, vests, plasters. Take what fits and pay what you can.", "goods": ["komar", "hat", "mail", "aid", "kabanosy", "garlic"], "from": 2, "to": 2},
 		"hunter": {"name": "Mr Wawrzyniec, the hunter", "at": Vector2(826.0, -284.0), "who": ["man", 823.5, -282.5, 120.0], "say": "Forty years I've shot boar on the Oder. Never thought I'd do this.", "goods": ["hunting", "fireaxe", "kabanosy", "tea"], "from": 2, "to": 2},
-		"truck": {"name": "The engineers' truck", "at": Vector2(209.0, -366.0), "who": ["trooper", 207.0, -368.5, 30.0], "say": "We've got wire and spikes. What we haven't got is time.", "goods": ["fence", "garlic", "aid", "hat", "mail"], "from": 3, "to": 3},
-		"armoury": {"name": "The castle armoury", "at": Vector2(62.6, -393.6), "who": ["trooper", 63.2, -389.6, 8.0], "say": "Wire, petrol, and what the police left behind.", "goods": ["fence", "pitch", "garlic", "shield", "hat", "mail"], "from": 4, "to": 4},
+		"truck": {"name": "The engineers' truck", "at": Vector2(209.0, -366.0), "who": ["trooper", 207.0, -368.5, 30.0], "say": "We've got wire and spikes. What we haven't got is time.", "goods": ["komar", "fence", "garlic", "aid", "hat", "mail"], "from": 3, "to": 3},
+		"armoury": {"name": "The castle armoury", "at": Vector2(62.6, -393.6), "who": ["trooper", 63.2, -389.6, 8.0], "say": "Wire, petrol, and what the police left behind.", "goods": ["komar", "fence", "pitch", "garlic", "shield", "hat", "mail"], "from": 4, "to": 4},
 		"kitchen": {"name": "The castle kitchen", "at": Vector2(71.6, -393.6), "who": ["woman", 72.2, -389.6, 8.0], "say": "Four hundred people and one stove. Eat quickly.", "goods": ["soup", "bread", "tea", "kabanosy"], "from": 4, "to": 4},
 	}
 

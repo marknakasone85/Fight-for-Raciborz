@@ -204,6 +204,8 @@ func rows() -> Array:
 
 
 func _draw_keys() -> void:
+	if town.level != null and town.level.screen and town.level.screen._scouts_t > 0.0 and town.level.shop == "":          # (the scouts' report is there first)
+		return
 	var font := _keys.get_theme_default_font()
 	panel = Rect2()
 	if (town.level != null and town.level.view["party"]) or _menu.visible:

@@ -42,13 +42,14 @@ func _init() -> void:
 		"pierogi": ["Pierogi", 4, "ruskie, with potato and cheese: +45 food, +35 health"], "bigos": ["Bigos", 5, "hunter's stew: +50 food, +30 health"],
 		"tea": ["Tea with lemon", 2, "+8 food, +10 health, warm hands"], "aid": ["First-aid kit", 10, "+80 health, no food"],
 		"hat": ["Helmet", 20, "14% less harm"], "mail": ["Plate vest", 40, "38% less harm"], "shield": ["Police riot shield", 25, "hold the right button behind it"],
+		"komar": ["RPG-76 Komar", 45, "rockets: for robots and armoured cars"],
 		"fence": ["Barbed wire", 12, "3 m of wire on stakes (G): nobody walks through"], "pitch": ["Petrol bottle", 10, "throw it (G): fire on the ground for ten seconds"],
 	}
 	FOOD = {"pierogi": [45.0, 35.0], "bigos": [50.0, 30.0], "tea": [8.0, 10.0], "aid": [0.0, 80.0]}
 	TRAPS = ["fence", "pitch"]
 	SHOPS = {
 		"kitchen": {"name": "The castle kitchen", "at": Vector2(71.6, -393.6), "who": ["woman", 72.2, -389.6, 8.0], "say": "Pierogi. There are always pierogi. That's what we're fighting for.", "goods": ["pierogi", "bigos", "tea", "aid"], "from": 1, "to": 3},
-		"armoury": {"name": "The castle armoury", "at": Vector2(62.6, -393.6), "who": ["trooper", 63.2, -389.6, 8.0], "say": "Everything that doesn't need a network. Wire, petrol, and the old things off the wall.", "goods": ["mail", "shield", "fence", "pitch"], "from": 1, "to": 3},
+		"armoury": {"name": "The castle armoury", "at": Vector2(62.6, -393.6), "who": ["trooper", 63.2, -389.6, 8.0], "say": "Everything that doesn't need a network. Wire, petrol, and the old things off the wall.", "goods": ["komar", "mail", "shield", "fence", "pitch"], "from": 1, "to": 3},
 	}
 	var V := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
 	CUTS = {

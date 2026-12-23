@@ -201,6 +201,11 @@ Built by `tools/build_map.py` from open data of the Polish national mapping agen
 ([geoportal.gov.pl](https://www.geoportal.gov.pl)): buildings, roads, water, trees and ground heights. These places were modelled by looking at photos on
 [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Racib%C3%B3rz); no photos are used in the game itself.
 
+## The voices
+
+Everybody speaks Polish, and no actor said these lines: a computer made them, with free programs
+([Chatterbox](https://github.com/resemble-ai/chatterbox), checked by [Whisper](https://github.com/openai/whisper)). Nobody's real voice is imitated. How it's done, and whom to thank: [VOICES.md](VOICES.md).
+
 ## Free to use
 
 A game for adults and teenagers, made for fun, still being built. The code is under the [MIT License](LICENSE): play it, change it, share it. The history is loose, the people are

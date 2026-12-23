@@ -876,6 +876,14 @@ func strike(id: int, arm: int, from: Vector3, head: bool) -> void:
 		if iron and _tip_t <= 0.0 and f.kind == "heavy":
 			_tip_t = 40.0
 			screen.say("", "Iron! A mace or a crossbow goes through it; a blade mostly doesn't.")
+		if iron and _tip_t <= 0.0 and (f.kind in Fighter.WHEELS or f.kind == "robot"):          # (asked: people went on shooting at it with whatever they had)
+			_tip_t = 12.0
+			var how: Array = preload("res://scripts/data/recon.gd").stops(self, f.kind, int(view["stage"]))
+			if how.is_empty():
+				screen.say("", "It's bouncing off! Get behind something and let it pass, or keep shooting: a little gets through.")
+			else:
+				var names: Array = how.slice(0, 2).map(func(q: Array) -> String: return Tag.Words.of(q[0]) + ("" if q[1] == "" else " (%s)" % Tag.Words.of(q[1])))
+				screen.say("", "It's bouncing off! This gets through: %s." % ", ".join(names))
 	if _host():
 		_strike(1, id, arm, from, head)
 	else:
@@ -1287,6 +1295,42 @@ func boom(at: Vector3, dmg: float, far: float) -> void:
 	for id: int in fighters.keys():
 		if fighters.has(id) and not fighters[id].down and not fighters[id].kind in Fighter.BEASTS and not fighters[id].kind in Fighter.WHEELS and fighters[id].kind != "fieldgun" and fighters[id].global_position.distance_to(at) < far * 0.7:
 			_take(id, dmg, at.direction_to(fighters[id].global_position), 0)
+
+
+## A rocket has gone off at that spot (arms.gd). direct: who it went into, and has already been hurt by it (_strike)
+func rocket(arm: int, at: Vector3, direct: int) -> void:
+	if _host():
+		_rocket(1, arm, at, direct)
+	else:
+		_c_rocket.rpc_id(1, arm, at, direct)
+
+
+func _rocket(who: int, arm: int, at: Vector3, direct: int) -> void:
+	var far := float(Arms.LIST[arm]["blast"])
+	for fid: int in fighters.keys():
+		var f: Fighter = fighters.get(fid)
+		if f == null or f.down or fid == direct or int(f.d["side"]) != 1 or f.kind in ["chief", "smok"]:
+			continue
+		var d := f.global_position.distance_to(at)
+		if f.kind in Fighter.WHEELS:
+			if d < 3.2:                                    # (a near miss shakes it, no more)
+				_take(fid, 200.0, at.direction_to(f.global_position), who)
+		elif d < far:
+			_blasted[fid] = Time.get_ticks_msec()
+			_take(fid, 120.0 * (1.15 - d / (far * 1.3)), at.direction_to(f.global_position), who)
+	boom(at, 35.0, far)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _c_rocket(arm: int, at: Vector3, direct: int) -> void:
+	if not is_inside_tree() or not multiplayer.is_server():
+		return
+	var who := multiplayer.get_remote_sender_id()
+	if not _ok(who) or arm < 0 or arm >= Arms.LIST.size() or not Arms.LIST[arm].has("blast") or not at.is_finite() or _downs.has(who) or not _kit_of(who)["arms"].has(arm):
+		return
+	if place_of(who).distance_to(at) > float(tuned(arm, _kit_of(who))["reach"]) + 6.0 or not town.together.often(who, "rocket", 2.0, 0.35):
+		return
+	_rocket(who, arm, at, direct)
 
 
 func _boom(at: Vector3) -> void:
