@@ -139,8 +139,8 @@ Poland has been divided again, and Racibórz is one of the last pockets still Po
 forces in combat (asked).**
 - **The President of the USA, Hakeem Al-Marylandi** (made up) **(asked)**, at the head of the American troops. His wife Halina is Polish **(asked)**, which is where his love for Poland comes from; a devout Muslim *(filled in)*.
 - **The Prime Minister of Japan, Yoshi Nakasone** (made up) **(asked)**.
-- **The Prime Minister of Poland, Karol Nawrocki (asked)**, and **the Prime Minister of the UK, Dominik Tarczyński (asked)**: real public figures, named with
-  the owner's OK (22 December 2026). Today one is Poland's President and the other a member of the European Parliament; in 2032 they hold the owner's titles.
+- **The President of Poland, Karol Nawrocki (asked)**, and **the Prime Minister of the UK, Dominik Tarczyński (asked)**: real public figures, named with
+  the owner's OK (22 December 2026). The first is Poland's President today too (asked, 23 December 2026); the other is a member of the European Parliament, and his title in 2032 is the owner's.
 - **Poland's leader fights hand to hand (asked):** strong enough to punch soldiers down, and light armoured vehicles too, to break walls with bare
   hands, and with **wings on his back (asked)**. *(filled in: a hero you fight beside in phase 9, and play for one stage.)*
 
@@ -292,7 +292,7 @@ what you're good at that day.** Every place you free gives an ingredient, so the
 | 8 | Alive, and on his way | They open the sky, once you've opened the ground |
 | 9 | By then it's somebody new and made up, not the real one | Far away, and slow to decide. You're on your own |
 
-**About the President** *(filled in)*: he's on your side, he's heard on the radio and shown only as text and a seal. He's called just "the President" and never
+**About the President** (the voice on the radio, 2027; in 2032 he's Karol Nawrocki, asked) *(filled in)*: he's on your side, he's heard on the radio and shown only as text and a seal. He's called just "the President" and never
 named, and the game doesn't copy anybody's real voice or face. Every word is made up, says nothing about real party politics, and the opening screen says it's fiction.
 
 ## Lines we don't cross *(filled in)*

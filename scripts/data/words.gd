@@ -549,7 +549,7 @@ const PL := {
 	"On your side": "Po twojej stronie",
 	"One of ours: don't shoot": "To swój: nie strzelaj",
 	"Point at somebody: red brackets and a red name are an enemy. Everybody on your side wears white and red.": "Wyceluj w kogoś: czerwone ramki i czerwona nazwa to wróg. Wszyscy po twojej stronie noszą biel i czerwień.",
-	"Prime Minister of Poland": "Premier Polski",
+	"President of Poland": "Prezydent Polski",
 	"President of the United States": "Prezydent Stanów Zjednoczonych",
 	"Prime Minister of the United Kingdom": "Premier Wielkiej Brytanii",
 	"Prime Minister of Japan": "Premier Japonii",
@@ -888,8 +888,8 @@ const PL := {
 		"Polskę znowu podzielono. Traktat, tymczasowy zarząd, a pewnego ranka ktoś z daleka wyłączył prąd, telefony i pieniądze. Racibórz to jeden z ostatnich skrawków, które są jeszcze polskie.",
 	"On the north bank, past ul. Bosacka, they've put up wire. The people they took from the villages are in there. The castle can see it from its windows.":
 		"Na północnym brzegu, za ulicą Bosacką, postawili druty. Są tam ludzie zabrani z wiosek. Z okien zamku to widać.",
-	"The Prime Minister of Poland": "Premier Polski",
-	"Karol Nawrocki, Prime Minister of Poland": "Karol Nawrocki, premier Polski", "Prime Minister Karol Nawrocki": "Premier Karol Nawrocki",
+	"The President of Poland": "Prezydent Polski",
+	"Karol Nawrocki, President of Poland": "Karol Nawrocki, prezydent Polski", "President Karol Nawrocki": "Prezydent Karol Nawrocki",
 	"Prime Minister Dominik Tarczyński, on the radio": "Premier Dominik Tarczyński, przez radio",
 	"London is with Racibórz. Our lads are on the bridge, and half of them have a Polish grandmother.": "Londyn jest z Raciborzem. Nasi chłopcy są na moście, a połowa z nich ma polską babcię.",
 	"The British Prime Minister, Dominik Tarczyński, sends his soldiers: in England Polish is the most spoken language after English, and Britain remembers the Polish pilots of 303 Squadron. Japan's Prime Minister, Yoshi Nakasone, sends weapons, soldiers and doctors.":
@@ -918,7 +918,7 @@ const PL := {
 	"They've got four hundred of ours behind that wire, and they think we're too scared to come out. Bring them home.": "Mają za tymi drutami czterystu naszych i myślą, że boimy się wyjść. Przyprowadź ich do domu.",
 	"I'm told this is the last castle. Then this is where we stop running.": "Mówią, że to ostatni zamek. To tutaj przestajemy uciekać.",
 	"The President of the United States": "Prezydent Stanów Zjednoczonych",
-	"Mr Prime Minister. We'd have been here sooner, but the pierogi line at O'Hare was very long.": "Panie Premierze. Bylibyśmy wcześniej, ale kolejka po pierogi na lotnisku O'Hare była bardzo długa.",
+	"Mr President. We'd have been here sooner, but the pierogi line at O'Hare was very long.": "Panie Prezydencie. Bylibyśmy wcześniej, ale kolejka po pierogi na lotnisku O'Hare była bardzo długa.",
 	"F   Cut the chain on the camp gate": "F   Przetnij łańcuch na bramie obozu", "Free the people in the camp north of the castle": "Uwolnij ludzi z obozu na północ od zamku",
 	"Cut the chain on the gate": "Przetnij łańcuch na bramie", "A woman from the camp": "Kobieta z obozu",
 	"We heard you shooting and we didn't dare hope. ... Which way? Which way is home?": "Słyszeliśmy strzały i baliśmy się mieć nadzieję. ... Którędy? Którędy do domu?",

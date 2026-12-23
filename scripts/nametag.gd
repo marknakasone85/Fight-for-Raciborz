@@ -4,7 +4,7 @@ extends Node3D
 
 const Words := preload("res://scripts/data/words.gd")
 const TAGS := {
-	"hero": ["Karol Nawrocki", "Prime Minister of Poland", "pl"], "leader": ["Hakeem Al-Marylandi", "President of the United States", "us"],
+	"hero": ["Karol Nawrocki", "President of Poland", "pl"], "leader": ["Hakeem Al-Marylandi", "President of the United States", "us"],
 	"pmuk": ["Dominik Tarczyński", "Prime Minister of the United Kingdom", "gb"], "pmjp": ["Yoshi Nakasone", "Prime Minister of Japan", "jp"],
 	"capois": ["François Capois", "General of the free army of Haiti", "ht"], "pope": ["John Paul II", "", "va"],
 	"captain": ["The captain", "of the castle", "pl"], "chief": ["The Mongol chief", "", ""], "ataman": ["The ataman", "", ""], "pasha": ["The Pasha", "", ""], "kruk": ["\"Kruk\"", "the band's leader", ""], "colonel": ["The colonel", "", ""],

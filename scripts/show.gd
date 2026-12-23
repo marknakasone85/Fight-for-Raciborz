@@ -394,7 +394,7 @@ func _finale() -> Array:
 	out.append(_leader(["Hakeem Al-Marylandi", "President of the United States", "leader", "us", "gun"], "Halina told him not to come home until it was done.", _rapid))
 	out.append(_leader(["Dominik Tarczyński", "Prime Minister of the United Kingdom", "pmuk", "gb", "cut"], "He came with a sabre. In London they'd asked him to bring an umbrella.", _sabre))
 	out.append(_leader(["Yoshi Nakasone", "Prime Minister of Japan", "pmjp", "jp", "cut"], "One breath. One step. One line.", _one_line))
-	out.append(_leader(["Karol Nawrocki", "Prime Minister of Poland", "hero", "pl", "punch"], "And then ours came down.", _from_above))
+	out.append(_leader(["Karol Nawrocki", "President of Poland", "hero", "pl", "punch"], "And then ours came down.", _from_above))
 	out.append(_all_together())
 	out.append(_victory())
 	return out
@@ -574,7 +574,7 @@ func _ours(back: float, cheer: float) -> void:
 	for h: Array in HEROES:
 		all.append([h[2], h[0], h[1], h[3], h[4]])
 	for h: Array in [["leader", "Hakeem Al-Marylandi", "President of the United States", "us", "gun"], ["pmuk", "Dominik Tarczyński", "Prime Minister of the United Kingdom", "gb", "cut"],
-			["hero", "Karol Nawrocki", "Prime Minister of Poland", "pl", "punch"], ["pmjp", "Yoshi Nakasone", "Prime Minister of Japan", "jp", "cut"]]:
+			["hero", "Karol Nawrocki", "President of Poland", "pl", "punch"], ["pmjp", "Yoshi Nakasone", "Prime Minister of Japan", "jp", "cut"]]:
 		all.insert(3 + 2 * (all.size() - HEROES.size()), h)
 	for i in all.size():
 		var q: Array = all[i]

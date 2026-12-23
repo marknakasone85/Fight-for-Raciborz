@@ -31,14 +31,14 @@ ul. Ogrodowa, where a patrol is going hut to hut. Then dig, plant and cook, and 
 ## 2032 (phase 9)
 
 Poland divided again, and Racibórz one of the last Polish pockets. Free the people from a camp in the snow north of the castle; hold the castle against
-drones and walking machines beside Poland's Prime Minister, who comes down on white wings and fights with his fists; and in the summer, with the
+drones and walking machines beside the President of Poland, who comes down on white wings and fights with his fists; and in the summer, with the
 Americans, the British and the Japanese, take the burned town back. Then 15 August, and the Poles who changed the world. In full in [LEVEL-2032.md](LEVEL-2032.md).
 
 | | |
 |---|---|
-| ![The camp](previews/2032-the-camp.jpg) | ![The Prime Minister of Poland](previews/2032-the-prime-minister.jpg) |
+| ![The camp](previews/2032-the-camp.jpg) | ![The President of Poland](previews/2032-the-president-of-poland.jpg) |
 
-![Today's people: the soldiers with no flag, the Polish army, the priest, the allies, the President, the Prime Minister, the strzyga and the noon lady](previews/people-today.jpg)
+![Today's people: the soldiers with no flag, the Polish army, the priest, the allies, the President of the United States, the President of Poland, the strzyga and the noon lady](previews/people-today.jpg)
 
 **And then the ending**, eight hundred years on one square: the camera stays over the Rynek while the ages change round it, from the smoke of 1241 to today's children running across it. What they suffered,
 and what they kept: their faith, their language, their songs, Christmas Eve, and pierogi the size of a cushion.

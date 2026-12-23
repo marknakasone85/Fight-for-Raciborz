@@ -613,7 +613,7 @@ static func parts(k: String, n: int, army_ := "") -> Dictionary:
 	return out
 
 
-## The Prime Minister of Poland's wings (asked): two great white wings, an eagle's, on his back
+## The President of Poland's wings (asked): two great white wings, an eagle's, on his back
 func _wings() -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.95, 0.94, 0.90)

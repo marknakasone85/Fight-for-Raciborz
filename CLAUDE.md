@@ -32,7 +32,7 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - The note before the first screen (`menu.gd` `_note()`, asked): it's a game, loosely based on history. `--no-note` leaves it out.
 - A level with its own map: `OLD_BOOKS` names it after the map, so `town.old` is `town.head`; see "haiti" and "volhynia" in town.gd for the eight places that need to know.
 - **2032** (`LEVEL-2032.md`, phase 9): `scripts/level_pocket.gd`; war_town.gd's camp(), ruin()/rebuild() and table_at(). Fighters drone (flies:
-  fighter `_hover`), robot, hero (fists, wings), leader, ally (American, British, Japanese by id % 3). Karol Nawrocki (Poland's PM in 2032) and Dominik Tarczyński (the UK's PM in 2032) are named with the owner's OK.
+  fighter `_hover`), robot, hero (fists, wings), leader, ally (American, British, Japanese by id % 3). Karol Nawrocki (Poland's President in 2032) and Dominik Tarczyński (the UK's PM in 2032) are named with the owner's OK.
   `town.gd` LEVELS: name -> [year, script] ("fall", "allotment", "1241", "1648", "pocket"); `--level=allotment` (or just `--year=`, for its first level);
   `net.gd` `_clean_cfg` lets the names and years through.
 - **The Fall, 2027** (`LEVEL-FALL.md`, phase 0): `scripts/level_fall.gd`, and `scripts/war_town.gd` (/root/Town/WarTown, extends old_town.gd) for the town at
@@ -174,4 +174,4 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - Credit when released: GUGiK (Polish national mapping agency) data, and OpenStreetMap if any of it is used.
 
 ## The repo is public (MIT)
-No private details: no addresses, exact places that belong to somebody, emails, network names or saves. The President is never named. Commits use the GitHub noreply address.
+No private details: no addresses, exact places that belong to somebody, emails, network names or saves. The President on the radio in 2027 (phase 0) is never named; the one in 2032 is, with the owner's OK. Commits use the GitHub noreply address.

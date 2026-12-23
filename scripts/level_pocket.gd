@@ -1,7 +1,7 @@
 extends "res://scripts/level.gd"
 ## Phase 9, 2032: the last Polish pocket (asked). Poland is divided again and Racibórz is one of the last pockets still Polish.
 ## Three stages: the camp north of the castle in winter (free the people held there); the machines at the castle, where the
-## Prime Minister of Poland, Karol Nawrocki, comes down on wings and fights beside you; and the counter-attack in summer with the Americans,
+## President of Poland, Karol Nawrocki, comes down on wings and fights beside you; and the counter-attack in summer with the Americans,
 ## the British and the Japanese, over the bridge to the bombed Rynek. Then 15 August, the town rebuilt, and what Poles gave
 ## the world. The leaders are the owner's (STORY.md): real public figures named with the owner's OK (22 December 2026), made-up ones otherwise.
 
@@ -56,7 +56,7 @@ func _init() -> void:
 			"text": "Poland has been divided again. A treaty, a temporary administration, and one morning the lights, the phones and the money were switched off from far away. Racibórz is one of the last pockets still Polish."},
 			{"from": V.call(420, 60, -520), "to": V.call(360, 35, -560), "look": V.call(300, 2, -600), "secs": 8.0, "title": "The camp",
 			"text": "On the north bank, past ul. Bosacka, they've put up wire. The people they took from the villages are in there. The castle can see it from its windows."}],
-		2: [{"who": "hero", "from": V.call(180, 90, -300), "to": V.call(140, 40, -380), "look": V.call(100, 12, -420), "secs": 8.0, "title": "Karol Nawrocki, Prime Minister of Poland",
+		2: [{"who": "hero", "from": V.call(180, 90, -300), "to": V.call(140, 40, -380), "look": V.call(100, 12, -420), "secs": 8.0, "title": "Karol Nawrocki, President of Poland",
 			"text": "He came down out of the sky over the castle, on white wings, in a dark suit and the white and red sash. He doesn't carry a gun. He doesn't need one."},
 			{"from": V.call(500, 40, -330), "to": V.call(400, 25, -380), "look": V.call(250, 5, -400), "secs": 7.0, "title": "The machines",
 			"text": "Drones by the hundred, and things that walk. Very few soldiers. What beats them is what doesn't need a network: stone walls, bells, bread, and the old weapons on the castle wall."}],
@@ -195,7 +195,7 @@ func _stage(s: int) -> void:
 				_spawn("trooper", q, 0.5).post = Vector3(q.x, 0, q.y)
 			var h := _spawn("hero", Vector2(110, -417), 0.5)
 			_hero = h.id
-			_everyone("Prime Minister Karol Nawrocki", "I'm told this is the last castle. Then this is where we stop running.")
+			_everyone("President Karol Nawrocki", "I'm told this is the last castle. Then this is where we stop running.")
 		3:
 			_show({"ruins": true})
 			var i_ := 0                                    # the four of them in a row, so that you can see who's come (asked)
@@ -209,7 +209,7 @@ func _stage(s: int) -> void:
 				i_ += 1
 			for i in 12:
 				_spawn("ally", YARD + Vector2(randf_range(17, 26), randf_range(-11, 11)), 1.0).yaw = PI * 0.5
-			_everyone("The President of the United States", "Mr Prime Minister. We'd have been here sooner, but the pierogi line at O'Hare was very long.")
+			_everyone("The President of the United States", "Mr President. We'd have been here sooner, but the pierogi line at O'Hare was very long.")
 			_everyone("The President of the United States", "My wife's family is from Tarnów. She told me: go and help them, or sleep in the Oval Office. I would have come anyway. I love this country.")
 			_everyone("A letter, in with the American flour", "From Cazale, in Haiti. \"Our great-great-grandfather was one of yours. He did what was right when it was hard. We hear it's your turn. Here is some flour. Save us some soup.\"")
 			_everyone("Prime Minister Dominik Tarczyński", "London is with Racibórz. Our lads are on the bridge, and half of them have a Polish grandmother.")
@@ -350,7 +350,7 @@ func _machines(_dt: float) -> void:
 		_t = 0.0
 		_show({"wall": 1, "goal": "They've walled off ul. Zamkowa. Hold on", "mark": [WALL.x, WALL.y]})
 		paths.add(WALL_CELLS, true)
-		_everyone("Prime Minister Karol Nawrocki", "A wall? On a Polish street? ... Stand back.")
+		_everyone("President Karol Nawrocki", "A wall? On a Polish street? ... Stand back.")
 		_wave({"robot": 1, "soldier": 5}, WALL + Vector2(0, -60), 8.0)
 		_spawn("scout", BOSACKA, 2.0)
 		_wave({"drone": 3}, BOSACKA + Vector2(-60, 0), 8.0)
@@ -368,7 +368,7 @@ func _machines(_dt: float) -> void:
 			_step = 3
 			_t = 0.0
 			_purse(25, "The castle holds")
-			_everyone("Prime Minister Karol Nawrocki", "Spring's coming. And in the summer we're taking the town back.")
+			_everyone("President Karol Nawrocki", "Spring's coming. And in the summer we're taking the town back.")
 			_show({"goal": "", "mark": null})
 	elif _step == 3 and _t > 9.0:
 		_begin(3)
