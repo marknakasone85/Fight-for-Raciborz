@@ -24,7 +24,7 @@ var _world := Node3D.new()
 
 
 static func _key() -> String:
-	return "%s, %s, %s" % [GD.GAME_VERSION, Engine.get_version_info()["string"], RenderingServer.get_video_adapter_name()]
+	return "%s, %s, %s, %s" % [GD.GAME_VERSION, "low" if Settings.quality == 0 else "high", Engine.get_version_info()["string"], RenderingServer.get_video_adapter_name()]
 
 
 static func needed() -> bool:

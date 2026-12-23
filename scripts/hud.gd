@@ -59,6 +59,10 @@ func _ready() -> void:
 		q[0].offset_left = -900
 		q[0].offset_right = -36
 		q[0].offset_top = q[2]
+	_fact.offset_top = 514                             # over the weapon's meters, growing upwards, and narrow enough to stay out of what people say
+	_fact.offset_bottom = 684
+	_fact.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_fact.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_gold.add_theme_color_override("font_color", Color(1.0, 0.82, 0.32))
 	gold(0)
 	var dot := Label.new()
@@ -163,6 +167,7 @@ func show_arm(w: Dictionary) -> void:
 	_arm.text = Words.of(w["name"]) if town.level_name != "" else Words.of("%s  (a weapon of %d)" % [w["name"], w["year"]])
 	_fact.text = Words.of(w["info"])
 	_fact_arm = true
+	_fact.offset_left = -300
 	_fact_t = 9.0                            # (what it is, for as long as it takes to read)
 
 
@@ -250,6 +255,7 @@ func _draw_prompt() -> void:
 ## A line about something you've bought or read, on the free walk
 func tell(text: String) -> void:
 	_fact_arm = false
+	_fact.offset_left = -560
 	_fact.text = Words.of(text)
 	_fact_t = 14.0
 

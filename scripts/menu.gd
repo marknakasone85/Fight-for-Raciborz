@@ -51,6 +51,7 @@ func _ready() -> void:
 		if Settings.has_arg(a) and not Settings.has_arg("host") and not Settings.has_arg("join") and not Settings.has_arg("find"):
 			Net.start_offline({})
 			return
+	Settings.window(bool(Profile.data["full"]), true)
 	_build()
 	if Getting.needed():                      # (once on every computer: before anybody can host or join, or the first town stands still for a minute, and the Wi-Fi with it)
 		var g := Getting.new()

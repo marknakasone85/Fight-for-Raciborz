@@ -556,6 +556,37 @@ func _light() -> void:
 	sun = DirectionalLight3D.new()
 	add_child(sun)
 	Look.setup_sun(sun, biome(), Settings.quality)
+	_shadows()
+	Trees.again()
+	Settings.changed.connect(_picture)
+
+
+## In a town there's always a house in the way: shadows don't have to reach as far as in open country, except in the sharpest picture
+func _shadows() -> void:
+	if Settings.quality == 1:
+		sun.directional_shadow_max_distance = 300.0
+		sun.directional_shadow_split_1 = 0.08
+		sun.directional_shadow_split_2 = 0.22
+		sun.directional_shadow_split_3 = 0.50
+		sun.directional_shadow_blend_splits = false
+
+
+## Another picture chosen in the settings, in the middle of a game: the light's extras, the shadows, the trees. The hour stays as it is.
+func _picture() -> void:
+	var q: int = Settings.quality
+	var env := _env.environment
+	env.ssao_enabled = q >= 1
+	env.ssil_enabled = q >= 2
+	env.volumetric_fog_enabled = q >= 1
+	env.volumetric_fog_length = 220.0 if q >= 2 else 128.0
+	var was := [sun.rotation, sun.light_color, sun.light_energy, sun.shadow_enabled]
+	Look.setup_sun(sun, biome(), q)
+	_shadows()
+	sun.rotation = was[0]
+	sun.light_color = was[1]
+	sun.light_energy = was[2]
+	sun.shadow_enabled = was[3]
+	Trees.again()
 
 
 func biome() -> String:
@@ -920,6 +951,7 @@ func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colou
 
 
 # ------------------------------------------------------------------ trees and allotment huts
+var TREE_TILE := float(Settings.args.get("tree-tile", "100"))          # a square of trees gets simpler all at once (props_trees.gd _finish): small squares, so that far ones do
 func _plants() -> void:
 	var by := [[], [], []]
 	for t in (head if old_book == "" else old)["trees"]:
@@ -940,7 +972,7 @@ func _plants() -> void:
 			far = 110.0
 		if map == "haiti":                   # (the forest up in the hills the same; the palms are few)
 			far = 90.0 if k == 2 else 420.0
-		for q: Array in _many(Trees.tree_mesh(biome(), k), spots, 200.0, far):
+		for q: Array in _many(Trees.tree_mesh(biome(), k), spots, TREE_TILE if far > 400.0 else 200.0, far):
 			groups[q[0]] = true
 		_tree_groups.append(groups.keys())
 		if map in ["east", "volhynia"] or (map == "haiti" and k == 2):

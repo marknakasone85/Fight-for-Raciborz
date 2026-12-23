@@ -76,9 +76,9 @@ func _fill() -> void:
 					"after": [[BARTEK, "Out! It went out! With my cap! ... My mother made that cap."]]},
 				{"do": "use", "goal": "Turn the guns round", "spots": [[GUNS[0] + Vector2(-1.6, 0.6), "F   Put your shoulder to the wheel", 4.0], [GUNS[1] + Vector2(-1.6, 0.6), "F   Put your shoulder to the wheel", 4.0]]},
 				{"do": "hold", "at": Vector2(12, 14), "r": 34.0, "secs": 95.0, "goal": "Hold the Rynek", "call": "_our_guns",
-					"waves": [[4.0, {"grenadier": 4}, Vector2(104, -4)], [32.0, {"prussian": 4}, Vector2(-82, -34)], [62.0, {"grenadier": 3, "prussian": 3}, Vector2(-12, 112)]],
+					"waves": [[4.0, {"grenadier": 4}, Vector2(104, -4)], [34.0, {"prussian": 3}, Vector2(-82, -34)], [66.0, {"grenadier": 2, "prussian": 2}, Vector2(-12, 112)]],
 					"say": [[TERESA, "Here they all come. Together! They haven't agreed on anything in years."]]},
-				{"do": "points", "max": 420.0, "goal": "Two of their posts are left. Take them", "points": [[Vector2(14, -34), "St James's", {"prussian": 3}], [Vector2(-58, -24), "The west gate", {"grenadier": 3}]]},
+				{"do": "points", "max": 420.0, "goal": "Two of their posts are left. Take them", "points": [[Vector2(14, -34), "St James's", {"prussian": 3}], [Vector2(-58, -24), "The west gate", {"grenadier": 2}]]},
 				{"do": "fight", "left": 1, "min": 3.0, "max": 90.0, "goal": "Finish it", "pay": [40, "The town is one town"],
 					"after": [["The Prussian colonel", "This wasn't in the treaty."], [BARTEK, "It was in ours."]]},
 				{"do": "wait", "secs": 9.0, "goal": "Pull the barricade down. Somebody's bringing the wreath"}]}]

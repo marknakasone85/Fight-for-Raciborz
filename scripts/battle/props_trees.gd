@@ -27,6 +27,7 @@ class MB:
 	var custom := PackedFloat32Array()
 	var use_custom := false
 	var cc := Vector4.ZERO      # CUSTOM0 for the next vertices: the card's centre and its LOD rank
+	var tubes: Array = []       # every tube: [its first vertex, rings, sides, how thick] (for the simpler ones further off)
 
 	func add(p: Vector3, nn: Vector3, tex: Vector2, tex2: Vector2, col: Color, tan: Vector3 = Vector3.RIGHT) -> int:
 		if use_custom:
@@ -113,6 +114,7 @@ static func tube(m: MB, pts: Array, radii: Array, sides: int, tree_h: float, u_r
 			var p: Vector3 = pts[k] + dir * r
 			var td := -nref * sin(a) + bn * cos(a)
 			m.add(p, dir, Vector2(float(s) / sides * u_rep, acc), Vector2(sway(p.y, tree_h), 0.0), Color(ao, 0.5, 0.0, 1.0), td)
+	m.tubes.append([base, count, sides, float(radii.max())])
 	for k in count - 1:
 		for s in sides:
 			var a := base + k * (sides + 1) + s
@@ -194,13 +196,75 @@ static func strip(m: MB, path: Array, sides: Array, lift: Array, crown: Vector3,
 		m.raw_tri(a + 2, a + 4, a + 5)
 
 
+## Simpler versions for further off (23 December 2026: the shader already hid most of a far tree's leaves, but the graphics card went through them all the same, a third of its time).
+## The same corners, fewer triangles: {how far off, as Godot counts it: which corners}. From 90 m the branches are less round, further on the thin ones go; the leaves go as
+## foliage_leaves.gdshader hides them anyway, so nothing jumps.
+const LOD_M := 619.0              # metres for 1.0 of Godot's "edge length", at 72 degrees and 1600 across (settings.gd keeps it so on every screen)
+static func _bark_lods(m: MB, leafy: bool) -> Dictionary:
+	var out := {}
+	var thick := 0.0
+	for q: Array in m.tubes:
+		thick = maxf(thick, q[3])
+	var covered := 0
+	for q: Array in m.tubes:
+		covered += (int(q[1]) - 1) * int(q[2]) * 6
+	if m.tubes.is_empty() or covered != m.i.size():          # (something in it besides tubes: coconuts)
+		return out
+	for lv: Array in [[60.0, 5, 0.0, 99], [130.0, 3, 0.10 if leafy else 0.0, 99], [290.0, 3, 0.55 if leafy else 0.12, 3]]:
+		var ids := PackedInt32Array()
+		for q: Array in m.tubes:
+			if q[3] < thick * float(lv[2]):
+				continue
+			var n: int = q[2]
+			var k: int = mini(n, int(lv[1]) if n > 5 else 3)
+			var rings: Array = []
+			var want: int = mini(int(q[1]), int(lv[3]))
+			for r in want:
+				rings.append(roundi(float(r) * (int(q[1]) - 1) / maxf(want - 1, 1)))
+			for r in want - 1:
+				for j in k:
+					var s0: int = roundi(float(j) * n / k)
+					var s1: int = roundi(float(j + 1) * n / k)
+					var lo: int = int(q[0]) + int(rings[r]) * (n + 1)
+					var hi: int = int(q[0]) + int(rings[r + 1]) * (n + 1)
+					for t: Array in [[lo + s0, lo + s1, hi + s0], [lo + s1, hi + s1, hi + s0]]:
+						var g := (m.v[t[2]] - m.v[t[0]]).cross(m.v[t[1]] - m.v[t[0]])
+						ids.append_array([t[0], t[2], t[1]] if g.dot(m.n[t[0]] + m.n[t[1]] + m.n[t[2]]) < 0.0 else [t[0], t[1], t[2]])
+		out[float(lv[0]) / LOD_M] = ids
+	return out
+
+
+static func _leaf_lods(m: MB, mat: Material) -> Dictionary:
+	var out := {}
+	var keep := 0.35
+	if mat is ShaderMaterial and mat.get_shader_parameter("lod_keep") != null:
+		keep = mat.get_shader_parameter("lod_keep")
+	var far := false
+	for w in range(3, m.custom.size(), 4):
+		if m.custom[w] < 0.0:
+			far = true
+			break
+	for lv: Array in [[100.0, 0.70], [130.0, 0.50], [160.0, 0.26], [215.0, 0.02], [290.0, -1.0]]:          # (how far, and how many of the leaves that come and go are still there: ULTRA in _apply_quality)
+		if lv[1] < 0.0 and not far:
+			continue
+		var most: float = keep + (1.0 - keep) * float(lv[1]) if lv[1] >= 0.0 else 0.22          # (the last: one big card, and a few leaves for its shadow)
+		var ids := PackedInt32Array()
+		for i in range(0, m.i.size(), 3):
+			if m.custom[m.i[i] * 4 + 3] <= most:
+				ids.append_array([m.i[i], m.i[i + 1], m.i[i + 2]])
+		if ids.size() > 0 and ids.size() < m.i.size():
+			out[float(lv[0]) / LOD_M] = ids
+	return out
+
+
 static func _finish(bark: MB, leaves: MB, bark_mat: Material, leaf_mat: Material) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
+	var leafy := leaves != null and leaves.i.size() > 0
 	if bark != null and bark.i.size() > 0:
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bark.arrays())
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bark.arrays(), [], _bark_lods(bark, leafy))
 		mesh.surface_set_material(mesh.get_surface_count() - 1, bark_mat)
-	if leaves != null and leaves.i.size() > 0:
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, leaves.arrays(), [], {}, leaves.flags())
+	if leafy:
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, leaves.arrays(), [], _leaf_lods(leaves, leaf_mat) if leaves.use_custom else {}, leaves.flags())
 		mesh.surface_set_material(mesh.get_surface_count() - 1, leaf_mat)
 	return mesh
 
@@ -626,6 +690,13 @@ static func leaf_material(kind: String, tint: Color, snow: float, translucency: 
 
 
 ## Foliage distance LOD by the player's quality setting (Settings autoload, if there is one): low thins sooner.
+## Somebody chose another picture in the settings: the trees that are already made, too
+static func again() -> void:
+	for k: String in _mats:
+		if k.begins_with("leaf|"):
+			_apply_quality(_mats[k])
+
+
 static func _apply_quality(m: ShaderMaterial) -> void:
 	var q := 2
 	var tree := Engine.get_main_loop() as SceneTree
@@ -640,12 +711,17 @@ static func _apply_quality(m: ShaderMaterial) -> void:
 			m.set_shader_parameter("imp_near", 120.0)
 			m.set_shader_parameter("imp_far", 170.0)
 		1:
-			m.set_shader_parameter("lod_near", 25.0)
-			m.set_shader_parameter("lod_far", 180.0)
+			m.set_shader_parameter("lod_near", 20.0)
+			m.set_shader_parameter("lod_far", 145.0)
 			m.set_shader_parameter("lod_keep", 0.33)
 			m.set_shader_parameter("shadow_keep", 0.45)
-			m.set_shader_parameter("imp_near", 160.0)
-			m.set_shader_parameter("imp_far", 230.0)
+			m.set_shader_parameter("imp_near", 135.0)
+			m.set_shader_parameter("imp_far", 193.0)
+		_:
+			for q2: Array in [["lod_near", 30.0], ["lod_far", 220.0], ["lod_keep", 0.35], ["shadow_keep", 0.5], ["imp_near", 210.0], ["imp_far", 290.0]]:
+				m.set_shader_parameter(q2[0], q2[1])
+	if m.has_meta("keep"):
+		m.set_shader_parameter("lod_keep", m.get_meta("keep"))
 
 
 static func bark_material(style: int, a: Color, b: Color, moss: float, snow: float) -> ShaderMaterial:
@@ -846,7 +922,8 @@ static func _broadleaf(rng: RandomNumberGenerator, p: Dictionary) -> ArrayMesh:
 		var fr := _random_frame(rng, rel + Vector3(0, 0.6 * cr.y, 0), 0.9)
 		var ao := clampf(0.25 + depth * 0.75 + (rel.y / cr.y) * 0.15, 0.2, 1.0)
 		card(leaves, pos, fr[0] * s, fr[1] * s, cc, H, ao, rng.randf())
-	impostor(leaves, cc + Vector3(0, cr.y * 0.1, 0), cr.x * 2.6, cr.y * 2.6, H)
+	if count > 0:                                           # (a bare tree stays bare far off too)
+		impostor(leaves, cc + Vector3(0, cr.y * 0.1, 0), cr.x * 2.6, cr.y * 2.6, H)
 	var leaf_mat := leaf_material(p["leaf"], p["tint"], 0.0)
 	var bark_mat := bark_material(p["bark"], p["bark_a"], p["bark_b"], p.get("moss", 0.0), 0.0)
 	return _finish(bark, leaves, bark_mat, leaf_mat)
@@ -918,6 +995,7 @@ static func _conifer(rng: RandomNumberGenerator, p: Dictionary) -> ArrayMesh:
 	impostor(leaves, Vector3(0, (base + H) * 0.5 - 0.2, 0), max_len * 2.0 + 0.9, H - base + 0.6, H)
 	var leaf_mat := leaf_material("needle", p["tint"], snow, 0.35, 0.25)
 	leaf_mat.set_shader_parameter("lod_keep", 0.45)
+	leaf_mat.set_meta("keep", 0.45)
 	leaf_mat.set_shader_parameter("lod_grow", 1.25)
 	var bark_mat := bark_material(0, Color(0.36, 0.30, 0.26), Color(0.17, 0.14, 0.12), 0.2 if snow == 0.0 else 0.0, snow)
 	return _finish(bark, leaves, bark_mat, leaf_mat)
@@ -1387,7 +1465,13 @@ static func grass_mesh(biome: String) -> Mesh:
 	mat.set_shader_parameter("grass_dark", t["grass_dark"])
 	mat.set_shader_parameter("dryness", t["dryness"])
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.arrays())
+	var lods := {}                                           # (further off: straight blades, and then fewer of them)
+	for lv: Array in [[13.0, 7], [26.0, 5]]:
+		var ids := PackedInt32Array()
+		for k in int(lv[1]):
+			ids.append_array([k * 6, k * 6 + 4, k * 6 + 1, k * 6 + 1, k * 6 + 4, k * 6 + 5])
+		lods[float(lv[0]) / LOD_M] = ids
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.arrays(), [], lods)
 	mesh.surface_set_material(0, mat)
 	mesh.custom_aabb = AABB(Vector3(-1.5, -0.2, -1.5), Vector3(3.0, 2.0, 3.0))
 	_meshes[key] = mesh

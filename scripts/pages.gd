@@ -250,6 +250,32 @@ static func settings() -> Control:
 		v.add_child(text("How hard it is", 20))
 		v.add_child(row)
 		v.add_child(says)
+	v.add_child(text("The picture", 20))
+	var pics := HBoxContainer.new()
+	pics.add_theme_constant_override("separation", 8)
+	var tells := text("", 16, Color(1, 1, 1, 0.8), 700)
+	for q: Array in [["low", "Low", "For slow computers: less light and shade, fewer leaves."], ["high", "High", "Sharp and smooth: best for most computers."], ["ultra", "Ultra", "The sharpest, with all the light. For strong graphics cards."]]:
+		var b := Button.new()
+		b.text = q[1]
+		b.custom_minimum_size = Vector2(150, 46)
+		b.add_theme_font_size_override("font_size", 20)
+		b.toggle_mode = true
+		b.button_pressed = str(Profile.data["picture"]) == q[0]
+		if b.button_pressed:
+			tells.text = q[2]
+		b.pressed.connect(func() -> void:
+			Profile.data["picture"] = q[0]
+			Profile.save()
+			Settings.apply()
+			tells.text = q[2]
+			for o: Button in pics.get_children():
+				o.set_pressed_no_signal(o == b))
+		pics.add_child(b)
+	v.add_child(pics)
+	v.add_child(tells)
+	var whole := _tick("Fill the whole screen", "full")
+	whole.toggled.connect(func(on: bool) -> void: Settings.window(on))
+	v.add_child(whole)
 	v.add_child(_slider("How quickly the mouse turns you", "mouse", 0.3, 2.5))
 	v.add_child(_slider("How loud everything is", "volume", 0.0, 1.0))
 	v.add_child(_tick("Music", "music"))

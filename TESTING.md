@@ -28,7 +28,7 @@ You can also pick any phase from the list and start it straight away; nothing is
 - **The first time on a computer** the game gets itself ready for about a minute, with a bar. Only then can you host or join: that's what went wrong between the two Macs.
 - **Pale dots on the small map:** food lying about. **F** takes it, and it costs nothing.
 - **Caught somewhere?** F if it says so, or **Esc**, *I'm stuck: get me out*.
-- **Tab** (or **Esc**): the mission in full, what people said, *How to play* and *Settings* (language, mouse, loudness, music, blood). On your own the game stops while you read.
+- **Tab** (or **Esc**): the mission in full, what people said, *How to play* and *Settings* (language, **the picture: Low, High or Ultra**, full screen, mouse, loudness, music, blood). On your own the game stops while you read.
 
 *How to play* and *Settings* are on the first screen too, and it tells you what each phase is about before you press Play.
 

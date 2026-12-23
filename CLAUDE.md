@@ -118,6 +118,12 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
   A new function or variable in level.gd must not have a name that a level already uses: load them all (`--test=words` does).
 - **Escorts** (level_story.gd `_escort`): people follow within 26 m of a player, or 90 m once somebody's being led; those left further behind wait, are counted on the screen, and the marker goes to the nearest of them.
 
+- **The picture: sharp first, fancy light second** (asked, 23 December 2026: it looked soft beside Goat War Front, and ran at 31 to 36 on an M3 in full screen): `autoload/settings.gd` PICTURES (low, high, ultra; Profile "picture", "high" unless chosen),
+  `draw_size()` whenever the window changes, `_process()` steps the sharpness down when the graphics card can't keep up and back again (not in tests, unless `--auto`), `window()` (full screen, or most of the screen).
+  High has no MSAA (5 ms) but SMAA, and draws 1200 lines: 51 to 76 in full screen on the M3, 58 to 60 with the step down. FSR 1, not 2: the second smears leaves in the wind.
+  Trees and grass have simpler versions for further off inside the mesh (`props_trees.gd` `_bark_lods`, `_leaf_lods`, LOD_M; `mesh_lod_threshold` keeps the distances the same on every screen), in squares of TREE_TILE: a square gets simpler all at once.
+  Measure with nothing else running: `tests/fps.gd` (`--old`: as it was up to 0.9.6), `tests/cost.gd` (what each effect costs; `--parts` each part of the town; `--add` one after another), both with `--disable-vsync` before the `--`. `tests/picture.gd`: choosing another one in a game.
+
 ## Playing together
 - `autoload/net.gd` comes from Fog Apocalypse (hosting, finding, joining, codes, rejoining; read that project's CLAUDE.md for what was learnt). There's no lobby: the host goes
   straight in and friends drop in. `scripts/together.gd` (/root/Town/Together) is what happens in the town: friends send `_c_*`, the host decides and answers `_s_*`.
