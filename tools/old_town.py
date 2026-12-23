@@ -18,6 +18,10 @@ THATCH = [(0.55, 0.46, 0.30), (0.48, 0.40, 0.28), (0.60, 0.50, 0.33)]
 SHINGLE = [(0.36, 0.28, 0.22), (0.31, 0.25, 0.21), (0.42, 0.33, 0.26)]
 
 
+# Big churches that weren't there yet (asked: "in the past it was just at the city centre"): St Nicholas in Stara Wieś is from 1901-02, St John's in Ostróg from 1856-66
+LATER = {"1EFC", "F2CE"}
+
+
 def in_oval(x, z, k=1.0):
     return ((x - OVAL[0]) / OVAL[2]) ** 2 + ((z - OVAL[1]) / OVAL[3]) ** 2 < k * k
 
@@ -257,9 +261,27 @@ def build(c, spec=None):
         if wide_busy[int(z + HALF), int(x + HALF)] or at(x, z) < c["low"] + 1.2: continue
         trees.append([round(x, 1), round(z, 1), round(r.uniform(0.55, 1.15), 2), r.choice([0, 0, 1, 2])])
     trees = [t for t in trees if not (-20 < t[0] < 125 and -515 < t[1] < -375) and not (125 < t[0] < 235 and -440 < t[1] < -230) and not wide_busy[min(S - 1, int(t[1] + HALF)), min(S - 1, int(t[0] + HALF))]]
+    # ---- the big churches of the 1800s and 1900s go; in Ostróg a small wooden one stands instead (one is written of in 1307, and burnt and built again in 1637)
+    small = []
+    for gid, fs in B:
+        if gid in kept and gid[9:13] in LATER:
+            pts = [(v[0], v[2]) for kd, p in fs if kd == "G" for v in p]
+            for kd, p in fs:
+                if kd == "G": sd.polygon(px([(v[0], v[2]) for v in p]), fill=0)
+            if gid[9:13] == "F2CE":
+                ctr, hu, hv, d = best_box(pts)
+                a = math.atan2(d[0], d[1])
+                for along, w, l, eave, steep in ((0.0, 8.4, 15.0, 4.8, 1.45), (-9.6, 4.6, 4.4, 10.5, 2.3), (10.2, 5.6, 5.6, 4.0, 1.5)):          # the nave, the tower, the choir
+                    q = ctr + d * along
+                    small.append((float(q[0]), float(q[1]), w, l, a, at(float(q[0]), float(q[1])), eave, steep))
+                    sd.polygon(px(corners(float(q[0]), float(q[1]), w, l, a)), fill=255)
     # ---- meshes
     out = collections.defaultdict(lambda: {"wall": [], "roof": []})
+    for x, z, w, l, a, y, eave, steep in small:
+        cottage(out[(int((x + HALF) // CHUNK), int((z + HALF) // CHUNK))], random.Random(1307), x, z, w, l, a, y, eave, False, {"daub": 0.0, "thatch": 0.0, "rise": (steep, steep)})
     for gid, ck, kd, lo, hi in c["slices"]:
+        if gid[9:13] in LATER:
+            continue
         rows = chunks[ck][kd][lo:hi]
         if kd == "roof":                                               # no sheet metal in 1241
             rows = [v[:10] + ((*SHINGLE[int(abs(v[0]) + abs(v[2])) // 9 % 3], 0.12) if v[13] in (0.12, 0.25, 0.5) or v[13] == 0.0 else v[10:]) for v in rows]

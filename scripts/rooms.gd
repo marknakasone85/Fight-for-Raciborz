@@ -6,6 +6,8 @@ extends Node3D
 
 const Folk := preload("res://scripts/folk.gd")
 const Words := preload("res://scripts/data/words.gd")
+const Chapel := preload("res://scripts/chapel.gd")          # the castle's chapel of St Thomas
+const PASSAGE := 0.6                                       # (how far in its doorway goes)
 ## o: the middle of the front wall inside, x: straight in. nave: [how long, left, right, how high]; choir: [from, to, left, right, how high]; door: [where in the outer wall, wide, high]
 const CHURCHES := {
 	"church_james": {"name": "St James's church", "o": Vector2(34.75, -37.55), "x": Vector2(0.991, 0.134), "nave": [30.6, -7.6, 7.3, 14.6], "choir": [35.0, 58.0, -4.3, 5.7, 15.5],
@@ -68,6 +70,8 @@ static func holes(year: int) -> Array:
 	for k: String in CHURCHES:
 		var c: Dictionary = CHURCHES[k]
 		out.append([c["door"][0], Vector2(-c["x"].y, c["x"].x), c["door"][1], c["door"][2]])
+	if Chapel.stands(year):
+		out.append(Chapel.hole())
 	if shops_open(year):
 		for k: String in SHOPS:
 			var c := shop_plan(k)
@@ -231,6 +235,8 @@ func inside(p: Vector3) -> String:
 		var v: float = q.dot(Vector2(-c["x"].y, c["x"].x))
 		if (u > -0.2 and u < float(c["nave"][0]) + 0.6 and v > c["nave"][1] and v < c["nave"][2]) or (u > float(c["nave"][0]) and u < c["choir"][1] and v > c["choir"][2] and v < c["choir"][3]):
 			return k
+	if Chapel.stands(town.year) and Chapel.holds(p):
+		return "church_thomas"
 	if shops_open(town.year):
 		for k: String in SHOPS:
 			var c := shop_plan(k)
@@ -243,6 +249,8 @@ func inside(p: Vector3) -> String:
 
 
 func name_of(k: String) -> String:
+	if k == "church_thomas":
+		return "The chapel of St Thomas"
 	return str(BREWERY["name"]) if k == "shop_brewery" else str(CHURCHES[k]["name"]) if CHURCHES.has(k) else (str(SHOPS[k.substr(5)]["name"]) if k.begins_with("shop_") else "")
 
 
@@ -799,7 +807,7 @@ func _furniture(c: Dictionary) -> void:
 
 
 ## Two leaves in the doorway, hung on its sides, and a pointed stone frame outside
-func _build_door(o: Vector3, wide: float, high: float, foot: float) -> void:
+func _build_door(o: Vector3, wide: float, high: float, foot: float, frame := true) -> void:
 	var h := high - 0.05
 	var y := foot
 	var body := StaticBody3D.new()
@@ -836,6 +844,8 @@ func _build_door(o: Vector3, wide: float, high: float, foot: float) -> void:
 		hold.rotation.y = -1.75 if s < 0.0 else 1.75
 		leaves.append(hold)
 	_doors.append([body, leaves[0], leaves[1], o + Vector3.UP * 1.2, 1.0])
+	if not frame:
+		return
 	for s: float in [-1.0, 1.0]:                                # the frame
 		for k in 3:
 			var p := o - _x * (0.10 + 0.12 * k) + _z * s * (wide * 0.5 + 0.12 + 0.16 * k)
@@ -869,7 +879,7 @@ func _begin() -> void:
 		_st[k] = s
 
 
-func _finish(nm: String) -> void:
+func _finish(nm: String, far := 160.0) -> void:
 	for k: String in _st:
 		var s: SurfaceTool = _st[k]
 		s.generate_normals()
@@ -901,7 +911,7 @@ func _finish(nm: String) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "%s_%s" % [nm, k]
 		mi.mesh = mesh
-		mi.visibility_range_end = 160.0
+		mi.visibility_range_end = far
 		add_child(mi)
 		if k in ["stone", "pane"]:
 			var body := StaticBody3D.new()
@@ -920,6 +930,14 @@ func build() -> void:
 		_begin()
 		_church(k)
 		_finish(k)
+	if Chapel.stands(town.year):
+		_begin()
+		Chapel.inside(self)
+		_build_door(at(-0.30, 0.0, 0.0), 1.56, 2.56, 0.0, false)
+		_finish("chapel")
+		_begin()
+		Chapel.front(self)
+		_finish("chapel_front", 1200.0)                       # (you see its spire from the bridge)
 	if shops_open(town.year):
 		_begin()
 		for k: String in SHOPS:

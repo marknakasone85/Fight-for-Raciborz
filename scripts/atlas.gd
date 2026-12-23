@@ -12,7 +12,7 @@ const SPOTS := [
 	["centre", "ul. Długa", -128.0, 30.0, -68.0, "The street of shops, from the Rynek to the old town gate."],
 	["centre", "The museum", -207.0, -122.0, -32.0, "In the old Dominican nuns' church, with the dukes' tombs and a mummy."],
 	["centre", "The Zamkowy bridge", 172.0, -248.0, 25.0, "The bridge to the castle. It's blown up and saved in half of the levels."],
-	["centre", "The Piast castle", 48.0, -392.0, 8.0, "The dukes' yard, the well, and the chapel of St Thomas, the pearl of Silesian Gothic."],
+	["centre", "The Piast castle", 48.0, -392.0, 8.0, "The dukes' yard, the well, and the chapel of St Thomas, the pearl of Silesian Gothic. Its door is open: go in."],
 	["centre", "The castle brewery", 44.5, -450.5, -30.0, "In the castle's north wing: copper kettles, open vats, and a bar. On record since 1567. Go in: F at the bar."],
 	["centre", "The old open-air theatre", -34.4, -355.2, 75.0, "A forgotten little amphitheatre by the Oder, grown over."],
 	["centre", "The station", 401.0, 241.0, 58.0, "The station as it is since 2024. The hall and the terrace are open."],
@@ -22,6 +22,9 @@ const SPOTS := [
 	["centre", "The Strzecha", -690.0, -470.0, 65.0, "The house of culture on ul. Londzina, where Racibórz's Poles used to meet."],
 	["centre", "The prison", -386.0, 1032.0, 194.0, "The gatehouse on ul. Eichendorffa. Here the townspeople stand in 1983."],
 	["centre", "The water tower", -48.0, 1172.0, 116.0, "Eight sides of brick on ul. 1 Maja."],
+	["centre", "St Nicholas's church, Stara Wieś", -664.0, -618.0, -43.0, "Red brick and one tall tower, from 1902. In the older levels there are only fields here."],
+	["centre", "St John the Baptist's, Ostróg", 296.0, -616.0, -41.0, "The big church over the river, from the 1860s. Until then a much smaller one stood here."],
+	["centre", "The Sacred Heart church", -826.0, 994.0, -122.0, "A round church with a dome and a square tower, from 1935: the newest of the big ones."],
 	["east", "The long bridge over the Ulga canal", -545.0, -1265.0, 99.0, "The canal takes the Oder's floods round the town. In 1648 this is where it all begins."],
 	["east", "Obora", -155.5, -1141.0, 120.0, "The forest quarter: the way to the arboretum and the springs."],
 	["east", "The canal allotments", -500.0, 280.0, -135.0, "Huts, beans, and somebody's uncle."],
@@ -95,10 +98,12 @@ func _spot_at(i: int) -> Vector2:
 
 
 func _row(i: int) -> Rect2:
-	var first := 0 if SPOTS[i][0] == "centre" else 15
+	var first := 0
+	while SPOTS[first][0] != SPOTS[i][0]:
+		first += 1
 	var n := i - first
-	var tall := 8 if first == 0 else 5
-	return Rect2(LEFT[SPOTS[i][0]].x + 284.0 * (n / tall), 690.0 + 21.0 * (n % tall), 280.0, 21.0)
+	var tall := 10 if first == 0 else 5
+	return Rect2(LEFT[SPOTS[i][0]].x + 284.0 * (n / tall), 688.0 + 17.5 * (n % tall), 280.0, 17.5)
 
 
 func can(i: int) -> bool:
@@ -187,8 +192,8 @@ class Pins extends Control:
 			var q: Rect2 = atlas._row(i)
 			if on:
 				draw_rect(q, Color(1.0, 0.80, 0.22, 0.22))
-			draw_string(font, q.position + Vector2(0, 16), "%d" % (i + 1), HORIZONTAL_ALIGNMENT_RIGHT, 22, 15, Color(1.0, 0.80, 0.22, 1.0 if ok else 0.4))
-			draw_string(font, q.position + Vector2(30, 16), W.of(atlas.SPOTS[i][1]), HORIZONTAL_ALIGNMENT_LEFT, 250, 15, Color(1, 1, 1, 1.0 if ok else 0.4))
+			draw_string(font, q.position + Vector2(0, 14), "%d" % (i + 1), HORIZONTAL_ALIGNMENT_RIGHT, 22, 14, Color(1.0, 0.80, 0.22, 1.0 if ok else 0.4))
+			draw_string(font, q.position + Vector2(30, 14), W.of(atlas.SPOTS[i][1]), HORIZONTAL_ALIGNMENT_LEFT, 250, 14, Color(1, 1, 1, 1.0 if ok else 0.4))
 		if atlas.town.map in atlas.LEFT:                         # you, now
 			var w: Node3D = atlas.town.walker
 			var me: Vector2 = atlas.LEFT[atlas.town.map] + (Vector2(w.global_position.x, w.global_position.z) / (atlas.HALF[atlas.town.map] * 2.0) + Vector2.ONE * 0.5) * atlas.BOX

@@ -79,6 +79,16 @@ func _ready() -> void:
 		say(r.inside(p) == k and Vector2(p.x, p.z).distance_to(door) > 20.0, "%s: walked in, %.0f m from the door, floor %.2f m over the ground" % [c["name"], Vector2(p.x, p.z).distance_to(door), p.y - town.height(p.x, p.z)])
 		p = await walk(door + x * 6.0, door - x * 4.0, 6.0)
 		say(r.inside(p) == "" and Vector2(p.x, p.z).distance_to(door - x * 4.0) < 1.2, "and out again")
+	if r.Chapel.stands(town.year):                                # the castle's chapel, and not through the wall beside its door
+		var x: Vector2 = r.Chapel.X.normalized()
+		var o: Vector2 = r.Chapel.O
+		var z := Vector2(-x.y, x.x)
+		var p := await walk(o - x * 6.0, o + x * 10.0 + z * 0.2, 7.0)
+		say(r.inside(p) == "church_thomas" and Vector2(p.x, p.z).distance_to(o) > 8.0, "the castle's chapel: walked in, %.0f m from the door" % Vector2(p.x, p.z).distance_to(o))
+		p = await walk(o + x * 4.6, o - x * 5.0, 6.0)
+		say(r.inside(p) == "" and Vector2(p.x, p.z).distance_to(o - x * 5.0) < 1.2, "and out again")
+		p = await walk(o - x * 4.0 + z * 2.8, o + x * 5.0 + z * 2.8, 2.5)
+		say(r.inside(p) == "", "   and not through its wall")
 	if r.shops_open(town.year):
 		town.gold = 20
 		for k: String in r.SHOPS:

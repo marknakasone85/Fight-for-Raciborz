@@ -125,6 +125,7 @@ You can **go inside** St James's and the Church of the Assumption, and the shops
 
 | | |
 |---|---|
+| ![The chapel of St Thomas, inside](previews/castle-chapel.jpg) | ![St Nicholas's church in Stara Wieś](previews/st-nicholas.jpg) |
 | ![The castle courtyard](previews/town-castle.jpg) | ![The old town](previews/town-roofs.jpg) |
 | ![The prison tower and the old town wall](previews/town-tower.jpg) | ![The Holy Spirit church, now the museum](previews/town-museum.jpg) |
 | ![The station as it is since 2024](previews/town-station.jpg) | ![The station's wall of plants](previews/town-station-south.jpg) |
@@ -187,6 +188,7 @@ The bus stops have their real names and places. Everywhere else the plaster, win
 ## What's coming
 
 - More monster hunts: the leszy of the woods, the bies, and the Wawel dragon (three hunts are in: [LEVEL-HUNT.md](LEVEL-HUNT.md), [LEVEL-BEASTS.md](LEVEL-BEASTS.md), [LEVEL-BREWERY.md](LEVEL-BREWERY.md))
+- High ground: marksmen in church towers and upper windows, theirs and yours
 - The real colours, windows and doors of more streets
 
 The plans are in [ERAS.md](ERAS.md), [STORY.md](STORY.md) and [DESIGN.md](DESIGN.md).

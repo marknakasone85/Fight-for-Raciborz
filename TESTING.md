@@ -21,7 +21,7 @@ You can also pick any phase from the list and start it straight away; nothing is
 - **Right button or Z:** look down the sights. The hunting rifle has a telescope (the wheel makes it stronger), the Grot a red dot. From the hip, far shots go wide.
 - **Over your weapons:** three meters for the one in your hand: damage, range and speed. In a shop you can compare, and **U** makes yours better, up to three times.
 - **Who's who:** every army has its own colour, bands on both arms and flags (Russian, German and EU in 2027 and 2032). Your side wears white and red. **A red arrow over somebody's head is an enemy** (hollow: he hasn't seen you yet). No arrow: leave them be. Settings can switch the arrows off.
-- **Walking around:** a map opens with 25 places in the town and the country east of it. Click one and you're there. **M** brings the map back.
+- **Walking around:** a map opens with 28 places in the town and the country east of it. Click one and you're there. **M** brings the map back.
 - **Positions:** a flagpole with a yellow mark. Drive off whoever guards it and stand there until the flag is up. Watch your sides: some of them come round, and those who shoot hide behind corners.
 - **The oath:** before a level's first stage, and again before its last, the people beside you say why they're standing there.
 - **Cut-scenes:** Space is the next picture, Esc skips them all.

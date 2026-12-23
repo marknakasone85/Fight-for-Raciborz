@@ -61,7 +61,7 @@ func _init() -> void:
 			"text": "The castle bridge. In 1945, on Good Friday before dawn, the retreating army blew it up. The town built it again. It has always been built again."}],
 		4: [{"from": V.call(200, 70, -330), "to": V.call(130, 40, -380), "look": V.call(60, 12, -430), "secs": 8.0, "title": "The castle of Racibórz",
 			"text": "The seat of the Piast dukes of Racibórz since the 1200s, on what was an island in the Oder. It has thrown back armies before: the Mongols broke their teeth on it, eight hundred years ago."},
-			{"from": V.call(22, 24, -378), "to": V.call(42, 17, -398), "look": V.call(55, 14, -470), "secs": 8.0, "title": "The chapel of St Thomas",
+			{"from": V.call(22, 24, -378), "to": V.call(42, 17, -398), "look": V.call(71, 20, -429), "secs": 8.0, "title": "The chapel of St Thomas",
 			"text": "Built around 1290 by Duke Przemysław, after he sheltered the Bishop of Wrocław here. They call it the pearl of Silesian Gothic. Tonight it's the field hospital."}],
 		"end": [{"from": V.call(170, 50, -470), "to": V.call(128, 38, -440), "look": V.call(93, 25, -417), "secs": 8.0, "title": "Dawn",
 			"text": "There was no Polish flag in the castle. A white tablecloth from the brewery and a red banner from the chapel, sewn together, go up on the gatehouse."},
