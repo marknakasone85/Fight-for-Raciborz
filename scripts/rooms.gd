@@ -1278,7 +1278,7 @@ var _bays := {}                       # level -> in front of its place on the wa
 var _with_mark: Label3D
 var _bay_mark := {}
 
-## Fifteen places along the walls, one for each age of the story: the thing you found there under glass, the weapon you brought home over it. The more ages you've finished, the more of a home it is
+## Sixteen places along the walls, one for each age of the story: the thing you found there under glass, the weapon you brought home over it. The more ages you've finished, the more of a home it is
 func _my_house(sign_: float, half: float, deep: float, dv: float, high: float, wood: Color) -> void:
 	var ages: Array = Relics.OF.keys()
 	var won: int = ages.filter(func(k: String) -> bool: return (Profile.data["levels"].get(k, {}) as Dictionary).has("won")).size()
@@ -1290,22 +1290,22 @@ func _my_house(sign_: float, half: float, deep: float, dv: float, high: float, w
 		_box(0.9 + i * 2.1, 0, 3.32, 0.20, half * 2.0, 0.22, wood)
 	for i in ages.size():
 		var k: String = ages[i]
-		var u := 2.55 + 1.55 * float(i % 5)                       # five down one side, five along the back, five up the other
+		var u := 2.20 + 1.45 * float(i % 5)                       # five down one side, five along the back, five up the other
 		var v := (half - 0.42) * sign_ * (1.0 if i < 5 else -1.0)
 		var out := Vector2(0, -signf(v))                          # which way the place looks: [into the room, along u; along v]
-		if i >= 5 and i < 10:
+		if i >= 5 and i < 11:
 			u = deep - 0.42
-			v = (half - 2.15) * sign_ * (1.0 - 0.5 * float(i - 5))
+			v = (half - 1.95) * sign_ * (1.0 - 0.4 * float(i - 5))
 			out = Vector2(-1, 0)
-		elif i >= 10:
-			u = 2.55 + 1.55 * float(14 - i)
+		elif i >= 11:
+			u = 2.20 + 1.45 * float(15 - i)
 		var back := out * -0.36
 		var year: String = str(town.LEVELS[k][0]) if town.LEVELS.has(k) else ""
 		var got: bool = Relics.found().has(k)
 		var done: bool = (Profile.data["levels"].get(k, {}) as Dictionary).has("won")
 		_box(u, v, 0.0, 0.50, 0.50, 0.90, wood.lightened(0.10))
 		_box(u, v, 0.90, 0.58, 0.58, 0.05, wood.lightened(0.24) if got else wood)
-		_box(u + back.x, v + back.y, 1.62, 0.05 if out.x != 0.0 else 1.30, 1.30 if out.x != 0.0 else 0.05, 0.92, Color(0.52, 0.12, 0.13) if done else Color(0.42, 0.37, 0.30))          # a board on the wall: red cloth once you've been there and won
+		_box(u + back.x, v + back.y, 1.62, 0.05 if out.x != 0.0 else 1.30, 1.10 if out.x != 0.0 else 0.05, 0.92, Color(0.52, 0.12, 0.13) if done else Color(0.42, 0.37, 0.30))          # a board on the wall: red cloth once you've been there and won
 		var turn := atan2(-_x.x * out.x - _z.x * out.y, -_x.z * out.x - _z.z * out.y) + PI
 		var l := _sign_at(year, at(u + back.x + out.x * 0.05, v + back.y + out.y * 0.05, 2.38), 0.0034, Color(1.0, 0.86, 0.50) if done else Color(0.75, 0.70, 0.62), turn)
 		l.outline_size = 6

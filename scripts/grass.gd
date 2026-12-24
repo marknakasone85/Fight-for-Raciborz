@@ -46,6 +46,8 @@ func _grow(k: Vector2i) -> MultiMeshInstance3D:
 		var z := (k.y + rng.randf()) * TILE
 		if absf(x) > town.half - 5.0 or absf(z) > town.half - 5.0:
 			continue
+		if town.map == "grom" and (z > 0.0 or town.height(x, z) < town.river + 1.0):          # (no grass on the terminal, nor in the dust of the valley)
+			continue
 		if town.lodges != null and town.lodges.covers(x, z):
 			continue
 		var jx := x + rng.randf_range(-0.55, 0.55)

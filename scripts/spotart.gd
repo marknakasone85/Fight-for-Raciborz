@@ -17,7 +17,9 @@ const WHAT := {"Beat out the fire": "fire", "Slip it under the baker's door": "b
 	"Out of the fountain": "tubwheel", "Tighten the nuts": "bus", "All together: push!": "gate", "Tighten the bolts": "bolts", "Look at the footprint": "print", "Put the pot of pierogi down": "pot",
 	"Shoulder a sack of malt": "sack", "Take a comb of honey": "honey", "Open the old brewmaster's chest": "chest", "Plant the oak": "hole", "Pour the salt": "salt", "Put the sheep down": "stake",
 	"Pick up the book in the ashes": "ashes", "Look into the hut": "bundle", "Spring the snare": "snare", "Cut the ropes": "ropes", "Hold the cup for him": "cot", "Dig out the clay": "clay", "Uncouple the wagons": "coupling",
-	"Open the boiler door": "boiler", "Get the gunners out": "hatch", "Look under the operator's seat": "seat"}
+	"Open the boiler door": "boiler", "Get the gunners out": "hatch", "Look under the operator's seat": "seat",
+	"Carry the crate of medicine": "chest", "Start the generator": "press", "Open the water main": "lever", "Hand out the pierogi": "pot", "Turn the signpost round": "stake", "Cut the telephone wire": "pole", "Let the air out of the tyre": "vanwheel",
+	"Cut the wires on the charge": "charge", "Boil the pierogi": "pot", "Cut the padlock": "gate"}
 const WALLS := ["bakery", "letterbox", "cell"]          # these belong on the nearest wall, if there's one
 
 var st := SurfaceTool.new()

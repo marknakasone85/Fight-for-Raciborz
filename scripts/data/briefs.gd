@@ -30,6 +30,8 @@ const OF := {
 		"Print the leaflets and spread them, bring food to the strikers, and stand up to the riot police's shields."],
 	"1983": ["Be not afraid", "Racibórz, June 1983", "The Pope is coming home to Poland. A bus wants to go and see him, and somebody doesn't want it to arrive.",
 		"Get the bus on the road, stand together at the prison gate, and wait for a helicopter that isn't in the programme."],
+	"grom": ["GROM", "1994 to 2013", "Poland is free, and it builds an army of its own again. Its special unit, GROM, goes where its allies go: to Haiti, to the Balkans, to the Gulf, to the mountains of Afghanistan.",
+		"Four short missions beside the Americans and the British: help, arrest, protect, bring people home. And feed everybody."],
 	"pocket": ["The last Polish pocket", "Racibórz, 2032", "Five years after the Fall, Racibórz is the last free place in Poland. But help is on its way from America, Britain and Japan.",
 		"Free the people in the camp, stop the machines, and take your country back."],
 	"ages": ["From 1241 to today", "One square, eight hundred years", "The same place, through every age you've fought in. There's nothing to do but look.", "Watch. Space goes on to the next one."],

@@ -17,7 +17,7 @@ const SIDES := {
 	"1241": [["bowman", "guard", "man", "smith"], ["raider", "raider", "heavy", "archer"]], "1648": [["hajduk", "man", "hajduk", "man"], ["cossack", "cossack", "tatar", "musketeer"]],
 	"1683": [["hussar", "king", "hajduk", "hussar"], ["janissary", "akinji", "janissary", "sipahi"]], "1794": [["kosynier", "kosynier", "man", "kosynier"], ["prussian", "grenadier"]],
 	"haiti": [["polonais", "hwoman", "haitian", "polonais"], ["french", "french", "frofficer"]], "1920": [["legion", "legion", "woman", "legion"], ["bolshevik"]],
-	"1921": [["insurgent", "insurgent", "woman", "insurgent"], ["freikorps"]], "1945": [["partisan", "partisan", "woman", "partisan"], ["wehr", "soviet"]], "fall": [["trooper", "today", "trooper", "today_w"], ["soldier"]],
+	"1921": [["insurgent", "insurgent", "woman", "insurgent"], ["freikorps"]], "grom": [["operator", "seal", "operator", "marine"], ["gunman", "guardsman"]], "1945": [["partisan", "partisan", "woman", "partisan"], ["wehr", "soviet"]], "fall": [["trooper", "today", "trooper", "today_w"], ["soldier"]],
 }
 ## A hero of every age: [name, year, kind, flag, how they fight, what's said]
 const HEROES := [

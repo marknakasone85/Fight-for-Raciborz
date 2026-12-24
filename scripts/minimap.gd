@@ -30,7 +30,7 @@ void fragment() {
 		c = mix(c, vec3(0.80, 0.78, 0.72), max(b.r * 0.8, max(smoothstep(0.2, 0.6, a.r), smoothstep(0.2, 0.6, a.g)))); c = mix(c, vec3(0.72, 0.62, 0.46), a.b); c = mix(c, vec3(0.30, 0.22, 0.20), e.b);
 	}
 	c = mix(c, vec3(0.24, 0.42, 0.62), smoothstep(0.3, 0.6, texture(water, uv).r));
-	c = mix(c, vec3(0.36, 0.20, 0.16), smoothstep(0.3, 0.6, texture(solid, uv).r));
+	c = mix(c, vec3(0.36, 0.20, 0.16), smoothstep(0.3, 0.6, texture(solid, uv).r) * (1.0 - smoothstep(0.3, 0.6, texture(water, uv).r)));          // (the sea on the made-up maps is \"solid\" too: nobody walks there)
 	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) c = vec3(0.12);
 	float ring = smoothstep(0.955, 0.965, r);
 	COLOR = flat_ ? vec4(c, 1.0) : vec4(mix(c, vec3(0.93, 0.90, 0.82), ring), (1.0 - smoothstep(0.985, 1.0, r)) * 0.93);          // (flat: the whole map, square, for atlas.gd)

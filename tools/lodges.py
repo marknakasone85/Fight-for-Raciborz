@@ -32,7 +32,7 @@ for lv in found:
         if g[0] == "inn":
             g[4], g[5] = 1, 9
     out[lv] = got
-order = "fall allotment 1241 1648 maze 1683 1794 haiti 1920 1921 1943 1945 1981 1983 pocket hunt beasts dragon brewery".split()
+order = "fall allotment 1241 1648 maze 1683 1794 haiti 1920 1921 1943 1945 1981 1983 grom pocket hunt beasts dragon brewery".split()
 with open(R + "/scripts/data/lodges.gd", "w") as f:
     f.write("extends RefCounted\n## Where the armouries and inns stand (scripts/lodges.gd): [what, x, z, which way the door faces, first stage, last stage]. Written by tests/lodges.sh: run it again after changing a map, or where a stage begins.\nconst OF := {\n")
     for lv in order:

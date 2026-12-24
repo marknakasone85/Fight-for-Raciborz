@@ -5,7 +5,7 @@ const Arms := preload("res://scripts/arms.gd")
 const COATS := [Color(0.23, 0.27, 0.36), Color(0.40, 0.16, 0.14), Color(0.24, 0.32, 0.20), Color(0.42, 0.33, 0.20)]
 
 ## Who a friend is in each story; anywhere else, somebody of today
-const AGES := {"1920": "legion", "1921": "insurgent", "1943": "partisan", "1945": "partisan", "1981": "striker", "1983": "striker", "fall": "trooper", "allotment": "trooper", "pocket": "trooper", "teams": "trooper"}
+const AGES := {"1920": "legion", "1921": "insurgent", "1943": "partisan", "1945": "partisan", "1981": "striker", "1983": "striker", "grom": "operator", "fall": "trooper", "allotment": "trooper", "pocket": "trooper", "teams": "trooper"}
 
 var town: Node3D
 var folk: Node3D                 # in 1241: somebody of that time

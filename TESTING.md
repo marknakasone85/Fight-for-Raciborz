@@ -86,7 +86,9 @@ Anything at all, in any words: "1794, the second bit, too hard" is plenty. These
 - **Too hard or too easy**, and which stage.
 - **Anything that looks wrong for Racibórz**: a building, a street, a view you know. Say which street.
 - **The Polish**: any line that sounds translated.
-- **The four new things** (new): is a side job worth the walk (30 złotych)? Are the caskets too hard to find, or too easy? Is anything in your house in the way?
+- **GROM, 1994 to 2013** (new, between 1983 and 2032): four short missions. Is the first one, without any shooting, nice or slow? Is it clear in Slavonia that you mustn't be seen? Did you ever fall off the terminal?
+- **The replay when you go down** (new): too long, too short, does it show what you wanted to know?
+- **The four new things**: is a side job worth the walk (30 złotych)? Are the caskets too hard to find, or too easy? Is anything in your house in the way?
 - **The armoury, the money and the number of enemies**: can you buy what you want by the end of a level, without being able to buy everything at once? Is there enough to do on the walks now?
 - **The rocket launcher and the scouts' report**: is 45 złoty the right price for the RPG-76 Komar in 2027 and 2032, and does the report at the start of a stage say what you need, for long enough?
 - **The Polish voices** (made by a computer: `VOICES.md`): a wrong stress, a word that sounds foreign, a voice that doesn't suit somebody: say who and roughly what they said. Settings has their loudness.

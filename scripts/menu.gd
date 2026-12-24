@@ -35,6 +35,7 @@ const LEVELS := [["Phase 0:  The Fall.  Racibórz today", 2027, "fall", ["", "th
 	["Phase 7:  1945.  Fire from both sides", 1945, "1945", ["", "the cellars", "the prison", "the Hour"]],
 	["Phase 8:  1981.  Solidarity", 1981, "1981", ["", "the leaflets", "the strike", "the shields"]],
 	["Phase 8:  1983.  Be not afraid", 1983, "1983", ["", "the wheels of the bus", "the gate", "the helicopter"]],
+	["Phase 8:  1994 to 2013.  GROM", 2003, "grom", ["", "Haiti", "the sealed paper", "the terminal", "twenty people"]],
 	["Phase 9:  2032.  The last Polish pocket", 2032, "pocket", ["", "the camp", "the machines", "the counter-attack"]],
 	["The ending:  from 1241 to today", 0, "ages", ["", "eight hundred years on one square"]],
 	["Monster hunt:  the drowned, the strzyga and the noon lady", 2027, "hunt", ["", "the drowned", "the strzyga", "the noon lady"]],

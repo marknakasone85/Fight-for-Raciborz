@@ -7,7 +7,7 @@ const Arms := preload("res://scripts/arms.gd")
 ## What somebody who falls was holding, if it's any use to you (asked: to pick things up from them): kind -> weapons, one of them. The last ones here are rare
 const CARRIED := {"raider": ["szabla"], "archer": ["bow"], "heavy": ["mace"], "rider": ["spear", "szabla"], "cossack": ["szabla"], "musketeer": ["musket"], "tatar": ["hornbow"], "ataman": ["nadziak"],
 	"janissary": ["musket"], "akinji": ["szabla"], "sipahi": ["spear"], "pasha": ["koncerz"], "grenadier": ["musket"], "prussian": ["musket"], "french": ["charleville"], "frofficer": ["szabla"],
-	"bolshevik": ["wz29", "revolver"], "freikorps": ["wz29", "revolver"], "wehr": ["wz29", "vis"], "soviet": ["wz29", "revolver"], "soldier": ["ak"]}
+	"bolshevik": ["wz29", "revolver"], "freikorps": ["wz29", "revolver"], "wehr": ["wz29", "vis"], "soviet": ["wz29", "revolver"], "soldier": ["ak"], "guardsman": ["ak"], "gunman": ["ak"], "bodyguard": ["vis"], "kingpin": ["ak"]}
 
 
 static func node(kind: String, town: Node3D) -> Node3D:

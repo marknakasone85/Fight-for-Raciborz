@@ -78,6 +78,14 @@ const OF := {
 		2: [["Ala", "a printer", "today_w", "", "Her brother's behind that wall. She's brought four thousand people to sing to him."]],
 		3: [["Father Stefan", "of the parish", "priest", "", "He was told to expect a helicopter. He told the bishop, the bishop laughed, and then they both heard it."]],
 		"end": [["Ala", "a printer", "today_w", "", "\"Do not be afraid,\" he'd said. She looks round the square. Nobody is."]]},
+	"grom": {
+		1: [["Major \"Borsuk\"", "of GROM", "operator", "pl", "In 1981 he printed leaflets in a cellar in Racibórz. In 1990 somebody asked him whether he'd like to build an army unit out of nothing. He asked when he could start."],
+			["Doctor Ania", "with the aid convoy", "today_w", "", "She was supposed to stay for three weeks. She has already told the ministry that she can't hear them, the line's so bad."]],
+		2: [["The lady from The Hague", "who has the paper", "today_w", "", "She has spent two years talking to widows. She carries the paper herself. She wouldn't let anybody else."]],
+		3: [["Mike", "of the US Navy SEALs", "seal", "us", "From Nebraska, a thousand miles from any sea. He has trained with the Poles on the Baltic in January. He says the Gulf is a bath."],
+			["Corporal Owen", "of the Royal Marines", "marine", "gb", "He'll be here with the first boat in the morning. He's been promised breakfast, and he hasn't been told what it is."]],
+		4: [["The old man", "who walked eleven hours", "man", "", "One of the nurses sat up four nights with his granddaughter. He doesn't call it being brave. He calls it paying a debt."]],
+		"end": [["Major \"Borsuk\"", "of GROM", "operator", "pl", "Twenty out of twenty. He counted them twice on the way out and once more at the table. Then he sat down, and he slept with a fork in his hand."]]},
 	"hunt": {
 		1: [["Grandmother Ela", "who remembers", "woman", "", "Everybody stopped believing her stories about sixty years ago. Tonight there's a queue at her door."]]},
 	"beasts": {

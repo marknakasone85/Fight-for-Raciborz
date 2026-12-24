@@ -17,6 +17,7 @@ const OF := {
 	"1945": ["A brick from the Rynek", "1945", "When the front had passed, about four in five of the houses round the column were in ruins. Our Lady stood in the middle of it. The Rynek you know was built round her again."],
 	"1981": ["A resistor", "1981", "Under martial law people wore a small electrical resistor on their coats. In Polish it's called an opornik, and opór means resistance. You could be stopped for wearing one."],
 	"1983": ["A pilgrim's badge", "1983", "On 21 June 1983 John Paul II came to St Anne's Mountain, not far from Racibórz, and hundreds of thousands of Silesians came to pray with him. In the game he comes to Racibórz itself. He didn't."],
+	"grom": ["A paratrooper's badge", "1941", "A diving eagle with a wreath in its claws. More than three hundred Cichociemni, the Silent Unseen, jumped into occupied Poland to fight for it, and over a hundred of them died. GROM has carried their name and their traditions since 1995."],
 	"pocket": ["The town's old seal", "Middle Ages", "Half an eagle and half a wheel: those are the arms of Racibórz. They've outlived every army that ever marched in here."],
 }
 

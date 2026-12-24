@@ -21,16 +21,16 @@ const Street := preload("res://scripts/street.gd")
 const OldTown := preload("res://scripts/old_town.gd")
 const Era1648 := preload("res://scripts/era_1648.gd")
 ## The ages with their own book of old houses (tools/old_town.py, tools/old_east.py): today's houses, streets and lamps are left out
-const OLD_BOOKS := {1241: "1241", 1648: "1648", 1683: "1700", 1794: "1700", 1803: "haiti", 1943: "volhynia"}
+const OLD_BOOKS := {1241: "1241", 1648: "1648", 1683: "1700", 1794: "1700", 1803: "haiti", 1943: "volhynia", 2003: "grom"}
 ## 1920 to 1945: today's map with the houses that stood before the war where the concrete blocks are now (tools/later_towns.py)
 const HOUSE_BOOKS := {1920: "1920", 1921: "1920", 1945: "1920"}
 const ERAS := {1683: ["Era1700", "res://scripts/era_1700.gd"], 1794: ["Era1700", "res://scripts/era_1700.gd"], 1920: ["WarTown", "res://scripts/era_1900.gd"], 1921: ["WarTown", "res://scripts/era_1900.gd"],
-	1803: ["EraHaiti", "res://scripts/era_haiti.gd"], 1943: ["EraVolhynia", "res://scripts/era_volhynia.gd"], 1945: ["WarTown", "res://scripts/era_1900.gd"], 1981: ["WarTown", "res://scripts/era_1900.gd"], 2026: ["Wilds", "res://scripts/era_wilds.gd"], 1983: ["WarTown", "res://scripts/era_1900.gd"]}
+	1803: ["EraHaiti", "res://scripts/era_haiti.gd"], 1943: ["EraVolhynia", "res://scripts/era_volhynia.gd"], 2003: ["EraGrom", "res://scripts/era_grom.gd"], 1945: ["WarTown", "res://scripts/era_1900.gd"], 1981: ["WarTown", "res://scripts/era_1900.gd"], 2026: ["Wilds", "res://scripts/era_wilds.gd"], 1983: ["WarTown", "res://scripts/era_1900.gd"]}
 const WarTown := preload("res://scripts/war_town.gd")
 ## The levels: name -> [the year it's played in, its script]. (Year 0 is today's town, to walk round.)
 const LEVELS := {"fall": [2027, "res://scripts/level_fall.gd"], "allotment": [2027, "res://scripts/level_allotment.gd"], "1241": [1241, "res://scripts/level_1241.gd"],
 	"1648": [1648, "res://scripts/level_1648.gd"], "maze": [1648, "res://scripts/level_maze.gd"], "1683": [1683, "res://scripts/level_1683.gd"], "1794": [1794, "res://scripts/level_1794.gd"],
-	"haiti": [1803, "res://scripts/level_haiti.gd"], "1920": [1920, "res://scripts/level_1920.gd"], "1921": [1921, "res://scripts/level_1921.gd"], "1943": [1943, "res://scripts/level_1943.gd"], "1945": [1945, "res://scripts/level_1945.gd"], "1981": [1981, "res://scripts/level_1981.gd"], "1983": [1983, "res://scripts/level_1983.gd"],
+	"haiti": [1803, "res://scripts/level_haiti.gd"], "1920": [1920, "res://scripts/level_1920.gd"], "1921": [1921, "res://scripts/level_1921.gd"], "1943": [1943, "res://scripts/level_1943.gd"], "1945": [1945, "res://scripts/level_1945.gd"], "1981": [1981, "res://scripts/level_1981.gd"], "1983": [1983, "res://scripts/level_1983.gd"], "grom": [2003, "res://scripts/level_grom.gd"],
 	 "pocket": [2032, "res://scripts/level_pocket.gd"], "hunt": [2027, "res://scripts/level_hunt.gd"],
 	"beasts": [2026, "res://scripts/level_beasts.gd"], "brewery": [2026, "res://scripts/level_brewery.gd"], "dragon": [2026, "res://scripts/level_dragon.gd"],
 	"teams": [2027, "res://scripts/level_teams.gd"]}
@@ -116,6 +116,8 @@ func _ready() -> void:
 		map = "haiti"
 	if year == 1943:                    # (Volhynia, tools/volhynia.py)
 		map = "volhynia"
+	if year == 2003:                    # (GROM's four missions, tools/grom.py)
+		map = "grom"
 	old_book = OLD_BOOKS.get(year, "")
 	_read()
 	_tick("_read()")
@@ -514,6 +516,8 @@ func _walk_decks() -> void:
 	if map == "haiti":                   # the jetty
 		_floors = [[head["decks"][0], Rect2(-4.0, -394.0, 8.0, 80.0)]]
 		return
+	if map == "grom":
+		return
 	if map == "volhynia":                # the bridge over the Bug
 		_floors = [[head["decks"][0], Rect2(-472.0, 34.0, 84.0, 12.0)]]
 		return
@@ -618,7 +622,7 @@ var _ground_mat: ShaderMaterial
 func _ground() -> void:
 	var mat := ShaderMaterial.new()
 	_ground_mat = mat
-	mat.shader = {"": preload("res://shaders/ground.gdshader"), "1241": preload("res://shaders/ground_1241.gdshader"), "1648": preload("res://shaders/ground_1648.gdshader"), "1700": preload("res://shaders/ground_1648.gdshader"), "haiti": preload("res://shaders/ground_1648.gdshader"), "volhynia": preload("res://shaders/ground_1648.gdshader")}[old_book]
+	mat.shader = {"": preload("res://shaders/ground.gdshader"), "1241": preload("res://shaders/ground_1241.gdshader"), "1648": preload("res://shaders/ground_1648.gdshader"), "1700": preload("res://shaders/ground_1648.gdshader"), "haiti": preload("res://shaders/ground_1648.gdshader"), "volhynia": preload("res://shaders/ground_1648.gdshader"), "grom": preload("res://shaders/ground_1648.gdshader")}[old_book]
 	if old_book != "":
 		WorkerThreadPool.wait_for_task_completion(_old_pic)
 		_map_pics = [ImageTexture.create_from_image(_old_tex)]
@@ -635,6 +639,7 @@ func _ground() -> void:
 	mat.set_shader_parameter("normal_tex", Look.normal_texture())
 	mat.set_shader_parameter("half_size", half)
 	mat.set_shader_parameter("tropic", 1.0 if map == "haiti" else 0.0)
+	mat.set_shader_parameter("places", 1.0 if map == "grom" else 0.0)
 	if house_book != "":                 # before asphalt: stone setts
 		mat.set_shader_parameter("old_streets", 1.0)
 	mat.set_shader_parameter("river", river)
@@ -818,7 +823,9 @@ func _bridges() -> void:
 	iron.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var decks: Array = head["decks"]
 	if old_book != "":                   # (in 1241 only the bridge to the castle; in 1648 the long bridge over the old river)
-		decks = head["decks"].slice(0, 1) if year in [1241, 1803, 1943] else (old["decks"] as Array).map(func(i: float) -> Dictionary: return head["decks"][int(i)])
+		decks = head["decks"].slice(0, 1) if year in [1241, 1803, 1943, 2003] else (old["decks"] as Array).map(func(i: float) -> Dictionary: return head["decks"][int(i)])
+	if decks.is_empty():
+		return
 	for d in decks:
 		var pts: Array[Vector3] = []
 		for p in d["pts"]:
@@ -1434,6 +1441,9 @@ func _shots(folder: String) -> void:
 	]
 	if year == 1983 and Settings.has_arg("heli"):
 		list = [["heli", -2.0, 38.0, 1.8, -42, 2]]
+	if map == "grom":
+		list = [["g_quay", -452, -300, 3.0, -115, 2], ["g_street", -412, -330, 1.7, -90, 2], ["g_hospital", -262, -332, 1.7, -25, 4], ["g_cazale", -228, -462, 1.7, -40, 3], ["g_air", -460, -210, 60.0, -50, -22], ["g_road", 200, -322, 1.7, -90, 1], ["g_car", 318, -318, 1.7, -45, 0], ["g_farms", 230, -240, 30.0, -60, -14],
+			["g_deck", -474, 324, 11.0, -98, -4], ["g_pipes", -404, 322, 10.7, -80, 0], ["g_term", -520, 420, 46.0, -50, -18], ["g_heli", 210, 452, 1.7, -50, 4], ["g_gate", 350, 366, 1.7, 0, 3], ["g_yard", 340, 312, 1.7, -35, 2], ["g_valley", 200, 500, 45.0, -40, -14]]
 	if map == "volhynia":
 		list = [["v_air", 230, 60, 70.0, 20, -30], ["v_street", 262, -34, 1.7, 48, 0], ["v_church", 124, 72, 1.7, 165, 6], ["v_farm", 308, 132, 1.7, 140, 0], ["v_gate", -128, -118, 1.7, 0, 2], ["v_dabrowa", -120, -172, 1.7, -15, 0], ["v_bridge", -372, 46, 2.2, -97, 0], ["v_river", -340, 90, 14.0, -65, -8], ["v_wood", -76, -20, 1.7, 0, 0]]
 	if map == "haiti":

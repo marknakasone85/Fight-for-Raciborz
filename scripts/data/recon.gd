@@ -20,6 +20,7 @@ const STOPS := {
 	"fieldgun": [[], "Go for the men round it, not the gun."],
 	"ram": [[], "Shoot the men who push it."],
 	"roofs": [[], "When you see a glint up there, move."],
+	"kingpin": [["carbine", "mp5"], "He wears a vest: aim for the head."],
 	"ataman": [["musket", "nadziak"], "He wears armour: a blade glances off."],
 	"pasha": [["musket", "nadziak", "koncerz"], "He wears armour: a blade glances off."],
 	"heavy": [["mace", "crossbow"], "In iron from head to foot: a blade glances off."],

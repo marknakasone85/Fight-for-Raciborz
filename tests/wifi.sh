@@ -24,10 +24,11 @@ code() {
   run 0host --host --code=1234 --port=$((B+9)) --profile=t_hostc --name=Boss &
   sleep 3
   run 0wrong --join=127.0.0.1 --code=9999 --port=$((B+9)) --profile=t_wrong --name=Guess &
-  sleep 8; pkill -f -- "--port=$((B+9)) "; wait 2>/dev/null
+  for i in {1..60}; do grep -q "Wrong code\|TOWN ready" "$OUT/w_0wrong.log" 2>/dev/null && break; sleep 0.5; done; sleep 1; pkill -f -- "--port=$((B+9)) "; wait 2>/dev/null
 }
 one & four & code & wait
 grep -hE "^(ok  |BAD |RESULT|FOUND)|SCRIPT ERROR|Parse Error" "$OUT"/w_[14]*.log
 if grep -q "Wrong code" "$OUT/w_0wrong.log"; then echo "ok   a wrong code is turned away"; else echo "BAD  the wrong code wasn't turned away"; fi
+grep -q "TOWN ready" "$OUT/w_0wrong.log" && { echo "BAD  somebody with a wrong code got in"; exit 1; }
 good=$(grep -hE "^RESULT .*: 0 BAD" "$OUT"/w_[14]*.log | wc -l)
 if [[ $good -eq 7 ]] && grep -q "Wrong code" "$OUT/w_0wrong.log" && ! grep -qE "SCRIPT ERROR" "$OUT"/w_[014]*.log; then echo "ALL GOOD"; else echo "SOMETHING IS WRONG ($good of 7 finished clean)"; exit 1; fi

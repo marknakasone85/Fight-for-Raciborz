@@ -29,6 +29,8 @@ owner's; *(filled in)* are suggestions. History is loose on purpose; real places
 - **Volhynia, July 1943** (`LEVEL-1943.md`, asked): `tools/volhynia.py` -> `data/volhynia.bin` (made up; `town.map` "volhynia"), `scripts/era_volhynia.gd`, `level_1943.gd`. Told with care: the killing is
   never shown, you win by bringing people out, the enemy is a band and not a nation, and Petro, a Ukrainian, helps. Keep it so.
 - **June 1983** (`LEVEL-1983.md`, asked): `level_1983.gd`, John Paul II (kind "pope": nobody goes for him), the helicopter. No blood, like 1981.
+- **GROM, 1994 to 2013** (`LEVEL-GROM.md`, asked, after "1983" in STORY): `tools/grom.py` -> `data/grom.bin` (made up; `town.map` "grom", year 2003), `scripts/era_grom.gd`, `level_grom.gd`: Haiti, Slavonia, the Gulf, Afghanistan, four corners of one map. The enemy is never a nation or a faith. In an era's build() finish
+  what you've drawn before calling `flag()` or `_fire()`: they start a new mesh.
 - The note before the first screen (`menu.gd` `_note()`, asked): it's a game, loosely based on history. `--no-note` leaves it out.
 - A level with its own map: `OLD_BOOKS` names it after the map, so `town.old` is `town.head`; see "haiti" and "volhynia" in town.gd for the eight places that need to know.
 - **2032** (`LEVEL-2032.md`, phase 9): `scripts/level_pocket.gd`; war_town.gd's camp(), ruin()/rebuild() and table_at(). Fighters drone (flies:

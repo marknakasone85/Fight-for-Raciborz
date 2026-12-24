@@ -4,7 +4,7 @@ extends "res://scripts/level.gd"
 ##
 ## A stage: {"name", "sub", "hour", "season", "home": where you start and get up, "arms": [what everybody has from now on], "cut": [shots], "drums",
 ##   "area", "cell": its own piece of the map for the paths and how big a square is, "people": [who's there from the start], "gate": the castle's gate is shut, "steps": [...]}
-## Somebody: [kind, where, {"n": how many, "spread", "tag", "hold": keeps to that spot and shoots, "calm": hasn't noticed you yet, "walk": [round it goes],
+## Somebody: [kind, where, {"n": how many, "spread", "tag", "hold": keeps to that spot and shoots, "calm": hasn't noticed you yet, "asleep": and won't, "walk": [round it goes],
 ##   "stay": doesn't go looking for you}]
 ## A step: {"do": what ends it, "goal", "say": [[who, what], ...], "mark": where, "wave": [[{kind: how many}, where], ...], "people", "hour", "max": seconds, "pay": [gold, why],
 ##   "after": [[who, what]] once it's done, "shell": [every, how near, harm]: guns far off, while it lasts, "give": [arms]}
@@ -193,6 +193,8 @@ func _bring(q: Array) -> void:
 			f.hunt = false
 		if o.get("calm", false):
 			f.set_meta("calm", true)
+			if o.get("asleep", false):
+				f.set_meta("asleep", true)
 			f.hunt = false
 		if o.has("walk"):
 			_rounds[f.id] = [o["walk"], i % (o["walk"] as Array).size()]
@@ -596,7 +598,7 @@ func _watch(dt: float) -> void:
 				_seen_for.erase(id)
 			continue
 		var f: Fighter = fighters[id]
-		if not f.has_meta("calm") or f.down:
+		if not f.has_meta("calm") or f.down or f.has_meta("asleep"):          # (asleep on his feet: he hears an alarm, he sees nothing)
 			continue
 		if f.hp < float(_full[id]) - 0.5:
 			_alarm(w)

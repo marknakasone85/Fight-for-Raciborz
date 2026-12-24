@@ -51,7 +51,7 @@ func _fill() -> void:
 				"text": "Built in the nineteenth century, and seldom empty since. Poles from half of Silesia have been through that gate. The dogs are inside tonight, because of the cold."}],
 			"watch": {"sight": 28.0, "after": 3.0, "wave": {"wehr": 4}, "at": Vector2(-500, 1020), "say": [["A guard", "Alarm! Alarm!"]]},
 			"people": [["wehr", Vector2(-400, 1064), {"calm": true, "walk": [Vector2(-392, 1064), Vector2(-440, 1052)]}], ["wehr", Vector2(-470, 1044), {"calm": true, "walk": [Vector2(-476, 1040), Vector2(-446, 1050)]}],
-				["wehr", Vector2(-372, 1030), {"calm": true}], ["wehr", Vector2(-340, 1088), {"calm": true, "walk": [Vector2(-336, 1090), Vector2(-370, 1074)]}], ["partisan", Vector2(-350, 1000), {"n": 3}]],
+				["wehr", Vector2(-372, 1030), {"calm": true, "asleep": true}], ["wehr", Vector2(-340, 1088), {"calm": true, "walk": [Vector2(-336, 1090), Vector2(-370, 1074)]}], ["partisan", Vector2(-350, 1000), {"n": 3}]],
 			"steps": [
 				{"do": "use", "goal": "Open the side gate without waking them. They see what's in front of them", "max": 300.0, "spots": [[Vector2(-384, 1041), "F   Cut the chain", 4.0]], "say": [[MAJOR, "Four outside. The one at the gate is asleep on his feet. Bolt cutters, and not a sound."]]},
 				{"do": "use", "goal": "Get the cell doors open", "max": 420.0, "spots": [[Vector2(-378, 1068), "F   Open the cells", 5.0], [Vector2(-420, 1058), "F   Open the cells", 5.0], [Vector2(-468, 1044), "F   Open the cells", 5.0]], "pay": [20, "The doors are open"]},

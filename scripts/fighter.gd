@@ -90,6 +90,14 @@ const KINDS := {
 	"upa": {"side": 1, "hp": 80, "speed": 3.9, "dmg": 11, "reach": 55.0, "every": 2.2, "how": "gun", "gold": 3},
 	"kruk": {"side": 1, "hp": 620, "speed": 4.0, "dmg": 12, "reach": 48.0, "every": 1.1, "how": "gun", "gold": 40, "armour": 0.2},
 	# ---- 1981: the riot police, and the strikers. Nobody dies here: they go down and are dragged away
+	# ---- GROM and its allies, 1994 to 2013 (level_grom.gd), and who they meet: a tyrant's guards, kidnappers, an accused man's bodyguards
+	"operator": {"side": 0, "hp": 240, "speed": 4.1, "dmg": 20, "reach": 60.0, "every": 1.2, "how": "gun", "gold": 0},
+	"seal": {"side": 0, "hp": 230, "speed": 4.0, "dmg": 20, "reach": 62.0, "every": 1.3, "how": "gun", "gold": 0},
+	"marine": {"side": 0, "hp": 200, "speed": 3.9, "dmg": 18, "reach": 62.0, "every": 1.4, "how": "gun", "gold": 0},
+	"guardsman": {"side": 1, "hp": 85, "speed": 3.8, "dmg": 9, "reach": 55.0, "every": 1.8, "how": "gun", "gold": 4},
+	"gunman": {"side": 1, "hp": 80, "speed": 4.0, "dmg": 9, "reach": 55.0, "every": 1.9, "how": "gun", "gold": 4},
+	"bodyguard": {"side": 1, "hp": 60, "speed": 4.0, "dmg": 6, "reach": 40.0, "every": 1.4, "how": "gun", "gold": 3, "sound": "pistol"},
+	"kingpin": {"side": 1, "hp": 560, "speed": 3.9, "dmg": 11, "reach": 50.0, "every": 1.1, "how": "gun", "gold": 40, "armour": 0.25},
 	"zomo": {"side": 1, "hp": 75, "speed": 3.7, "dmg": 8, "reach": 1.9, "every": 1.3, "how": "cut", "gold": 2, "wind": 0.55},
 	"colonel": {"side": 1, "hp": 520, "speed": 3.9, "dmg": 14, "reach": 2.0, "every": 1.1, "how": "cut", "gold": 40, "armour": 0.2, "wind": 0.5},
 	"pope": {"side": 0, "hp": 9000, "speed": 2.4, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},          # (1983: nobody on either side raises a hand to him: level_1983.gd)
@@ -104,7 +112,7 @@ const KINDS := {
 	"goat": {"side": 0, "hp": 9999, "speed": 3.0, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 	"fieldgun": {"side": 1, "hp": 420, "speed": 0.0, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 15, "armour": 0.4},
 }
-const NAMES := ["raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest",
+const NAMES := ["operator", "seal", "marine", "guardsman", "gunman", "bodyguard", "kingpin", "raider", "archer", "heavy", "rider", "utopek", "chief", "guard", "bowman", "captain", "man", "woman", "ram", "horse", "cart", "soldier", "scout", "trooper", "priest",
 	"drone", "robot", "hero", "leader", "ally", "strzyga", "poludnica", "cossack", "musketeer", "tatar", "ataman", "hajduk",
 	"janissary", "akinji", "sipahi", "pasha", "hussar", "grenadier", "prussian", "kosynier", "bolshevik", "legion", "freikorps", "insurgent", "wehr", "soviet", "partisan", "zomo", "striker", "armcar", "tank", "hydrant", "fieldgun", "today", "today_w", "deer", "goat", "french", "frofficer", "polonais", "indigene", "maroon", "capois", "hman", "hwoman", "francais", "upa", "kruk", "colonel", "pope", "pmuk", "pmjp", "mothman", "witch", "babajaga", "bigfoot", "bear", "wolf", "skrzat", "basilisk", "mothgone", "bigfriend", "leszy", "leszyfriend", "bies", "smok"]
 const BEASTS := ["deer", "goat"]                                              # nobody's enemy
@@ -113,7 +121,7 @@ const MACHINES := ["ram", "horse", "cart", "scout", "drone", "robot", "armcar", 
 const WHEELS := ["scout", "armcar", "tank", "hydrant"]                        # they drive, and burn where they stop
 const SOFT := ["zomo", "hydrant", "striker", "colonel", "pope"]                                  # 1981: no blood, nobody blown apart
 const HORSEMEN := ["rider", "sipahi", "hussar"]                               # they ride through you, turn, and come again
-const QUIET := ["janissary", "soldier", "scout", "wehr", "soviet", "freikorps", "bolshevik", "zomo", "armcar", "tank", "hydrant", "fieldgun", "grenadier", "prussian", "french", "upa"]
+const QUIET := ["guardsman", "gunman", "bodyguard", "janissary", "soldier", "scout", "wehr", "soviet", "freikorps", "bolshevik", "zomo", "armcar", "tank", "hydrant", "fieldgun", "grenadier", "prussian", "french", "upa"]
 const FLIES := 14.0                # how high a drone keeps
 
 const CREATURES := ["mothman", "bigfoot", "bear", "wolf", "basilisk", "mothgone", "bigfriend", "leszy", "leszyfriend", "bies", "smok"]          # creature.gd

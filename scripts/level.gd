@@ -191,10 +191,10 @@ const LodgesAt := preload("res://scripts/data/lodges.gd")
 const RACKS := {"1241": ["smith", "spear", "bow", "mace", "sword"], "1648": ["hajduk", "szabla", "hornbow", "pistol", "musket", "nadziak"], "maze": ["hajduk", "szabla", "hornbow", "pistol", "musket", "nadziak"],
 	"1683": ["smith", "szabla", "hornbow", "pistol", "musket", "koncerz"], "1794": ["smith", "kosa", "szabla", "pistol", "musket"], "haiti": ["polonais", "machete", "szabla", "pistol", "charleville", "lanca"],
 	"1920": ["legion", "szabla", "lanca", "revolver", "wz29", "wz28"], "1921": ["insurgent", "axe", "revolver", "wz29", "wz28"], "1943": ["partisan", "vis", "wz29", "blyskawica"], "1945": ["partisan", "vis", "wz29", "blyskawica", "ur"],
-	"1981": ["striker"], "1983": ["striker"], "fall": ["trooper", "vis100", "fireaxe", "hunting", "ukm", "komar"], "allotment": ["trooper", "vis100", "fireaxe", "hunting", "grot"], "pocket": ["trooper", "vis100", "hunting", "grot", "ukm", "komar"],
+	"1981": ["striker"], "1983": ["striker"], "grom": ["operator", "mp5", "carbine", "komar"], "fall": ["trooper", "vis100", "fireaxe", "hunting", "ukm", "komar"], "allotment": ["trooper", "vis100", "fireaxe", "hunting", "grot"], "pocket": ["trooper", "vis100", "hunting", "grot", "ukm", "komar"],
 	"hunt": ["trooper", "vis100", "crossbow", "nadziak", "hunting"], "beasts": ["today", "vis100", "crossbow", "nadziak", "hunting"], "dragon": ["today", "vis100", "crossbow", "nadziak", "hunting"], "brewery": ["today", "szabla", "nadziak", "crossbow"]}
 const PRICE := {"axe": 15, "spear": 15, "kosa": 20, "machete": 25, "fireaxe": 10, "bow": 25, "szabla": 35, "mace": 35, "sword": 40, "hornbow": 40, "nadziak": 45, "koncerz": 55, "lanca": 45, "crossbow": 45, "pistol": 50, "revolver": 30, "vis": 45, "vis100": 30,
-	"musket": 60, "charleville": 60, "wz29": 50, "hunting": 40, "grot": 50, "blyskawica": 80, "wz28": 80, "ukm": 70, "komar": 45, "ur": 120}
+	"musket": 60, "charleville": 60, "wz29": 50, "hunting": 40, "grot": 50, "blyskawica": 80, "mp5": 45, "carbine": 70, "wz28": 80, "ukm": 70, "komar": 45, "ur": 120}
 
 
 ## Up to nine things, one for each number key
@@ -229,7 +229,7 @@ func _open_shops() -> void:
 		else:
 			var food: Array = FOOD.keys().filter(func(g: String) -> bool: return GOODS.has(g))
 			var p := o - x * 1.2 - z * 2.85
-			var who: String = "hwoman" if NAME == "haiti" else ("today_w" if town.year in [1981, 1983, 2026, 2027, 2032] else "woman")
+			var who: String = "hwoman" if NAME == "haiti" else ("today_w" if town.year in [1981, 1983, 2003, 2026, 2027, 2032] else "woman")
 			SHOPS["lodge_%d" % i] = {"name": "The inn", "at": o - x * 1.2 - z * 1.15, "who": [who, p.x, p.y, rad_to_deg(PI - float(q[3]))], "say": "Sit down, you look terrible. What'll it be?", "goods": food.slice(0, 9), "from": q[4], "to": q[5]}
 		i += 1
 
@@ -274,6 +274,11 @@ func _bring_cast(stage: Variant) -> void:
 			var a := look + (0.9 + 0.55 * i) * (1.0 if k % 2 == 0 else -1.0) + 0.35 * float(k / 2)
 			var at := paths.place(paths.nearest(home + Vector3(cos(a), 0, sin(a)) * (5.0 + 0.8 * float(k % 5))))
 			var free: bool = paths.open(at) and town.walker.fits(at) and at.distance_to(home) > 3.0 and not town.walker._wall_between(home + Vector3.UP * 1.2, at + Vector3.UP * 1.2)
+			if free:                             # and room for the camera in front of them (cutscene.gd "node"): not up against the armoury
+				var fwd := Vector3(home.x - at.x, 0, home.z - at.z).normalized()
+				var side := fwd.cross(Vector3.UP)
+				for c: Vector3 in [at + fwd * 3.3 + side * 1.7 + Vector3.UP * 1.35, at + fwd * 2.3 - side * 0.55 + Vector3.UP * 1.72]:
+					free = free and not town.walker._wall_between(c, at + Vector3.UP * 1.55)
 			for q: Array in _cast:
 				free = free and q[1].position.distance_to(at) > 2.2
 			for s: String in SHOPS:
@@ -928,7 +933,7 @@ func interact() -> void:
 
 
 ## The whole story, phase by phase
-const STORY := ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "haiti", "1920", "1921", "1943", "1945", "1981", "1983", "pocket"]
+const STORY := ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "haiti", "1920", "1921", "1943", "1945", "1981", "1983", "grom", "pocket"]
 func next_level() -> String:
 	var i := STORY.find(NAME)
 	return STORY[i + 1] if i >= 0 and i + 1 < STORY.size() else ""

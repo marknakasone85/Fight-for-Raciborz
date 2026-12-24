@@ -240,7 +240,7 @@ func seen() -> void:
 	match _job["kind"]:
 		"letter":
 			_thing = Folk.new()
-			_thing.setup("today_w" if town.year in [0, 1981, 1983, 2026, 2027, 2032] else ("hwoman" if level.NAME == "haiti" else "woman"), 17)
+			_thing.setup("today_w" if town.year in [0, 1981, 1983, 2003, 2026, 2027, 2032] else ("hwoman" if level.NAME == "haiti" else "woman"), 17)
 			_thing.hold("")
 			_thing.state = "talk"
 		"goat":

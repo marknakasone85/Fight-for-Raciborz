@@ -19,7 +19,7 @@ const LOOKS := {
 	"island": [Color(0.36, 0.60, 0.66), Color(0.90, 0.88, 0.80), Color(0.56, 0.47, 0.28), Color(0.50, 0.38, 0.24), false],
 	"army": [Color(0.30, 0.34, 0.24), Color(0.20, 0.23, 0.17), Color(0.24, 0.27, 0.20), Color(0.30, 0.29, 0.26), false]}
 const LOOK := {"1241": "logs", "1648": "logs", "maze": "logs", "1943": "logs", "beasts": "logs", "dragon": "logs", "1683": "frame", "1794": "frame", "haiti": "island", "1920": "brick", "1921": "brick", "1945": "brick",
-	"1981": "brick", "1983": "brick", "brewery": "brick", "hunt": "army", "fall": "army", "allotment": "army", "pocket": "army"}
+	"1981": "brick", "1983": "brick", "brewery": "brick", "grom": "army", "hunt": "army", "fall": "army", "allotment": "army", "pocket": "army"}
 const OAK := Color(0.34, 0.22, 0.13)
 const IRON := Color(0.16, 0.17, 0.18)
 
@@ -280,7 +280,7 @@ func _shell(k: Array) -> void:
 	box(0, s.y - 0.12, hd + 0.62, 4.6, 0.86, 0.09, Color(0.12, 0.09, 0.07))                               # its name: a board along the edge of the roof, lit from both sides
 	box(0, s.y - 0.17, hd + 0.62, 4.75, 0.06, 0.13, k[1])
 	box(0, s.y + 0.73, hd + 0.62, 4.75, 0.06, 0.13, k[1])
-	label({"arms": "ARMOURY", "inn": "INN"}[_h["what"]], P(0, s.y + 0.31, hd + 0.68), 0.0092, Color(1.0, 0.86, 0.46))
+	label({"arms": "ARMOURY", "inn": "INN" if level.NAME != "grom" else "MESS"}[_h["what"]], P(0, s.y + 0.31, hd + 0.68), 0.0092, Color(1.0, 0.86, 0.46))
 	if not k[4]:                              # plaster inside: only logs look the same from both sides
 		var pl := Color(0.84, 0.78, 0.66) if _h["what"] == "inn" else Color(0.70, 0.68, 0.60)
 		box(0, 0.0, -hd + t + 0.01, s.x - t * 2.0, s.y, 0.02, pl)

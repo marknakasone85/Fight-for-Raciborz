@@ -55,6 +55,13 @@ const UNI := {
 	"babajaga": {"coat": Color(0.34, 0.22, 0.16), "legs": Color(0.24, 0.18, 0.14), "hem": 0.30, "hat": "babushka", "arm": "mace", "sash": Color(0.62, 0.20, 0.14), "skin": Color(0.72, 0.62, 0.48, A_SKIN), "hair": Color(0.74, 0.73, 0.70, A_HAIR)},
 	"skrzat": {"coat": Color(0.20, 0.34, 0.18), "legs": Color(0.44, 0.30, 0.18), "hem": 0.62, "hat": "gnome", "arm": "", "belt": true, "skin": Color(0.80, 0.56, 0.42, A_SKIN), "hair": Color(0.86, 0.84, 0.80, A_HAIR), "beard": true, "grey": true},
 	"brewer": {"coat": Color(0.88, 0.86, 0.80), "legs": Color(0.24, 0.22, 0.22), "hem": 0.70, "hat": "cap", "arm": "", "belt": true, "tash": true},
+	"operator": {"coat": Color(0.25, 0.28, 0.21), "legs": Color(0.23, 0.26, 0.20), "hem": 0.84, "hat": "kevlar", "arm": "mp5", "gun": true, "belt": true},          # GROM, 1994 to 2013 (level_grom.gd)
+	"seal": {"coat": Color(0.52, 0.45, 0.33), "legs": Color(0.48, 0.42, 0.31), "hem": 0.84, "hat": "kevlar", "arm": "carbine", "gun": true, "belt": true},
+	"marine": {"coat": Color(0.40, 0.38, 0.27), "legs": Color(0.38, 0.36, 0.26), "hem": 0.84, "hat": "cap", "arm": "carbine", "gun": true, "belt": true},
+	"guardsman": {"coat": Color(0.16, 0.17, 0.15), "legs": Color(0.15, 0.16, 0.14), "hem": 0.82, "hat": "peaked", "arm": "ak", "gun": true, "belt": true, "tash": true},
+	"gunman": {"coat": Color(0.30, 0.24, 0.20), "legs": Color(0.20, 0.19, 0.18), "hem": 0.70, "hat": "cap", "arm": "ak", "gun": true, "belt": true},
+	"kingpin": {"coat": Color(0.12, 0.11, 0.11), "legs": Color(0.14, 0.13, 0.13), "hem": 0.56, "hat": "peaked", "arm": "ak", "gun": true, "belt": true, "tash": true},
+	"bodyguard": {"coat": Color(0.09, 0.09, 0.10), "legs": Color(0.09, 0.09, 0.10), "hem": 0.74, "hat": "", "arm": "vis", "gun": true},
 	"striker": {"legs": Color(0.17, 0.20, 0.30), "hem": 0.80, "hat": "hard", "arm": "", "band": true},
 }
 const DEEL := [Color(0.20, 0.27, 0.42), Color(0.42, 0.20, 0.14), Color(0.36, 0.28, 0.18), Color(0.24, 0.32, 0.22), Color(0.46, 0.36, 0.18)]
@@ -1427,6 +1434,12 @@ static func _uni_hat(h: SurfaceTool, k: String, coat: Color, hair: Color) -> voi
 			var g := Color(0.33, 0.35, 0.18)
 			_loft(h, _smooth([_y(0.150, 0.118, 0.130, g), _y(0.215, 0.110, 0.122, g), _y(0.285, 0.082, 0.092, g), _y(0.322, 0.030, 0.034, g), _y(0.330, 0.004, 0.004, g)], 2), 24)
 			Marks.star(h, Vector3(0, 0.222, -0.128), Vector3.LEFT, Vector3.UP, 0.034, Color(0.84, 0.05, 0.07))
+		"kevlar":                                        # a modern helmet with a cloth cover, down over the ears; goggles pushed up on it (GROM and the SEALs)
+			var g := coat.darkened(0.08)
+			_loft(h, _smooth([_y(0.182, 0.120, 0.130, g, 0, 0.010), _y(0.228, 0.121, 0.134, g, 0, 0.004), _y(0.290, 0.098, 0.112, g), _y(0.330, 0.050, 0.058, g), _y(0.340, 0.004, 0.004, g)], 2), 24)
+			_loft(h, _smooth([_y(0.236, 0.123, 0.137, Color(0.07, 0.07, 0.07), 0, 0.003), _y(0.254, 0.119, 0.133, Color(0.07, 0.07, 0.07), 0, 0.002)], 2), 24)
+			for s: float in [-1.0, 1.0]:
+				_ball(h, Vector3(0.038 * s, 0.258, -0.120), Vector3(0.036, 0.024, 0.016), Color(0.10, 0.13, 0.15), 8)
 		"cap":                                           # a flat cloth cap
 			var c := coat.darkened(0.30)
 			_loft(h, _smooth([_y(0.195, 0.100, 0.112, c), _y(0.235, 0.122, 0.136, c, 0, -0.008), _y(0.272, 0.096, 0.108, c, 0, -0.004), _y(0.282, 0.010, 0.012, c)], 2), 24)

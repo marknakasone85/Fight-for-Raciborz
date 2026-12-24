@@ -239,6 +239,8 @@ WHO = {
     "Colonel Ostap Hrycenko": "villain", "Captain Black Hryń": "villain", "The Pasha": "villain", "Commander \"Kruk\" of the UPA": "villain", "The Prussian colonel": "king",
     "The Freikorps colonel": "villain", "Colonel Wrona of the riot police": "villain", "Old Kuba": "old2", "Old Kuba, the headman": "old2", "Walenty the forester": "old2", "The Bee Man": "old",
     "Father Melchior": "priest", "Father Ludwik": "priest", "Father Stefan": "priest", "Father Jan": "priest", "The priest": "priest", "A priest with a storm lantern": "priest",
+    "Major \"Borsuk\" of GROM": "captain", "Mike, a US Navy SEAL": "soldier2", "Corporal Owen, Royal Marines": "young", "Doctor Ania": "woman", "A small boy": "girl", "The old man of Cazale": "old2", "A woman by the road": "woman2",
+    "One of his bodyguards": "villain", "A nurse": "woman", "A woman at the market": "woman2", "The kidnappers' leader": "villain",
     "John Paul II": "holy", "King Jan III Sobieski": "king", "The King's cook": "woman2", "Kasia, who picks berries": "girl", "Teresa, who prints things": "woman", "Bartek the reaper": "soldier3",
     "Cécile, who leads the camp": "woman2", "Captain Morel": "soldier2", "General Capois": "captain", "Kuba, from the next village": "young", "Lieutenant Jan Kowalewski, who breaks codes": "soldier2",
     "Hanka, telephone girl": "girl", "Rozalia, who knows the railway": "woman2", "Wojciech, a miner from Rybnik": "soldier3", "Franek, an engine driver from Racibórz": "sergeant",

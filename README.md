@@ -113,6 +113,13 @@ through the wood, take the bridge. Petro, their Ukrainian neighbour, has four ch
 
 **It's a game.** The story is made up, and only loosely based on history. After each level the last screen says what's really true.
 
+## GROM, 1994 to 2013
+
+Free Poland builds an army of its own again. Four short missions with its special unit, beside Americans and Britons, each with a real one behind it: Haiti in 1994, an arrest for The Hague in 1997, an oil terminal in the Gulf in 2003, and twenty hostages in the mountains of Afghanistan.
+As always, the end says what's true.
+
+![The helicopter in the valley](previews/grom.jpg)
+
 ## Racibórz today
 
 ![The Rynek as rebuilt in 2026: sandstone, young plane trees, the big curved seats and the Column of Our Lady](previews/town-rynek.jpg)

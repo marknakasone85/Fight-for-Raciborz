@@ -58,7 +58,7 @@ func _ready() -> void:
 	w.rotation.y = atan2(-x.x, -x.z)
 	await snap("in")
 	var full: bool = not (Profile.data["kept"] as Dictionary).is_empty()
-	say(r._bays.size() == (15 if full else 0), "%d places have something in them" % r._bays.size())
+	say(r._bays.size() == (16 if full else 0), "%d places have something in them" % r._bays.size())
 	var s := signf((door - o).dot(z))
 	var got := 0
 	for k: String in r._bays:

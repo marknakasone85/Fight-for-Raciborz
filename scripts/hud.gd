@@ -318,6 +318,6 @@ func _process(dt: float) -> void:
 	var nm: String = town.street_at(p.x, p.z)
 	if Vector2(p.x, p.z).length() < 48.0:
 		nm = "Rynek"
-	_street.text = str(nm if nm != "" else {"haiti": "Saint-Domingue", "volhynia": "Volhynia"}.get(town.map, "Racibórz")).replace("pl. Plac ", "pl. ")
+	_street.text = str(nm if nm != "" else {"haiti": "Saint-Domingue", "volhynia": "Volhynia", "grom": ("Haiti" if town.walker.global_position.x < 0.0 else "Slavonia") if town.walker.global_position.z < 0.0 else ("The Gulf" if town.walker.global_position.x < 0.0 else "Afghanistan")}.get(town.map, "Racibórz")).replace("pl. Plac ", "pl. ")
 	var a := fposmod(-rad_to_deg(town.walker.rotation.y), 360.0)
 	_way.text = Words.of("facing %s,  %d m above the sea" % [WAYS[int(roundf(a / 45.0)) % 8], int(p.y + town.head["h0"])])
