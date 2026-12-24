@@ -164,6 +164,11 @@ In today's town the parked cars can be driven (F by the driver's door), people w
 In the stories, every stage begins near an **armoury** you can walk into, with that age's weapons on the wall and their prices under them, and most have an **inn**: food, a fire to get well by, and a notice board that tells you something true
 about that year. Chests, haystacks, crates and cupboards along the way can be searched. On the Rynek there's a pub and a restaurant (both made up).
 
+You take one weapon home from every age and carry it into the next one that knows it. The notice board has side jobs, and each age hides something that belongs to Racibórz, with its true story: a medieval penny, an acorn from the King's oak,
+the label of an Egyptian mummy. It all ends up in **your own house on the Rynek**.
+
+![Your house on the Rynek](previews/your-house.jpg)
+
 | ![An armoury](previews/armoury.jpg) | ![The pub on the Rynek](previews/pub.jpg) |
 |---|---|
 

@@ -75,6 +75,8 @@ var shop := ""
 var bot_block := false
 var god := false                  # (for tests)
 
+var extras: Node3D
+var replay: Node3D                # how you went down, once more (replay.gd)
 var _kits := {}                   # the host: player's own id -> what they have
 var _downs := {}                  # the host: who's down -> seconds left
 var _next := 0
@@ -124,6 +126,16 @@ func _ready() -> void:
 	blood = bool(Profile.data.get("blood", true))
 	var c0 := Time.get_ticks_msec()
 	START_GOLD = roundi(START_GOLD * 1.8)            # (asked: there wasn't enough to buy anything with)
+	extras = preload("res://scripts/extras.gd").new()          # the weapon you bring, side jobs, the hidden thing
+	extras.name = "Extras"
+	extras.level = self
+	extras.town = town
+	add_child(extras)
+	replay = preload("res://scripts/replay.gd").new()
+	replay.name = "Replay"
+	replay.level = self
+	replay.town = town
+	add_child(replay)
 	town.lodges = Lodges.new()                      # the armouries and the inns: before the paths, which go round them
 	town.lodges.name = "Lodges"
 	_open_shops()
@@ -707,6 +719,7 @@ func hurt_me(dmg: float, from: Vector3, how: String) -> void:
 		k *= 0.12 if kit["shield"] else (0.55 if not far_ else 1.0)
 		sound("clang" if not far_ else "thunk", town.walker.cam.global_position + to.normalized() * 0.5)
 	hp -= dmg * k
+	replay.struck(from, how, dmg * k)
 	_calm = 0.0
 	if blood and dmg * k > 4.0:
 		bleed(town.walker.global_position + Vector3.UP * 1.0, -to, 6)
@@ -722,7 +735,10 @@ func hurt_me(dmg: float, from: Vector3, how: String) -> void:
 		shop = ""
 		town.walker.get_off()                  # (off the horse, if you were on one)
 		town.walker.lie_down(true)
-		screen.title("You're down", "Somebody will help you up")
+		replay.show_it()
+		screen.title("You're down", "")
+		screen._title.text = replay.words[0]
+		screen._under.text = replay.words[1]
 		if _host():
 			_down(1)
 		else:
@@ -730,6 +746,7 @@ func hurt_me(dmg: float, from: Vector3, how: String) -> void:
 
 
 func get_up(at: Vector3, health: float) -> void:
+	replay.stop()
 	if down:
 		screen.title("", "")
 	hp = full if health >= 100.0 else health
@@ -824,6 +841,13 @@ func offer() -> Array:
 		var f: Fighter = fighters[id]
 		if f.kind in ["horse", "cart"] and not f.down and p.distance_to(Vector2(f.global_position.x, f.global_position.z)) < (2.8 if f.kind == "horse" else 4.2):
 			return ["mount:%d" % id, "F   Ride the horse" if f.kind == "horse" else "F   Drive the wagon (people can ride in the back)"]
+	var errand: Array = extras.offer(p)
+	if not errand.is_empty():
+		return errand
+	if town.lodges:
+		var b: Array = town.lodges.offer(town.walker.global_position)
+		if not b.is_empty() and b[0] == "board":
+			return b
 	for k: String in SHOPS:
 		if s >= SHOPS[k]["from"] and s <= SHOPS[k]["to"] and p.distance_to(SHOPS[k]["at"]) < 3.2 and town.walker.global_position.y < town.height(p.x, p.y) + 2.0:
 			return ["shop:" + k, "F   " + SHOPS[k]["name"]]
@@ -857,6 +881,11 @@ func interact() -> void:
 		return
 	if o[0] == "board":
 		_read_board()
+		return
+	if str(o[0]).begins_with("home:"):
+		var said: String = town.rooms.at_home(str(o[0]).substr(5))
+		if said != "":
+			screen.say("", said)
 		return
 	if o[0] == "rest":
 		_rest_a_while()
@@ -922,7 +951,7 @@ func _go_on() -> void:
 
 
 func number(n: int) -> void:
-	if shop == "" and _number(n):           # (the level's own use for 1, 2, 3: answering a riddle)
+	if shop == "" and not view["party"] and _number(n):           # (the level's own use for 1, 2, 3: answering a riddle)
 		return
 	if shop == "":                          # the weapon with that number (weapon_bar.gd)
 		var arms: Node3D = town.walker.arms
@@ -1157,6 +1186,7 @@ func acted(id: int, how: String) -> void:
 
 
 func _act(id: int, how: String) -> void:
+	replay.acted(id, how)
 	if fighters.has(id) and is_instance_valid(fighters[id]):
 		fighters[id].act(how)
 		if how in ["cut", "stab"]:
@@ -1277,6 +1307,7 @@ func _tracer(a: Vector3, b: Vector3, loud: String) -> void:
 
 
 func _fly(a: Vector3, b: Vector3, secs: float) -> void:
+	replay.arrow(a, b, secs)
 	sound("twang", a)
 	var on := town.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(b, b + (b - a).normalized() * 40.0, 1, [town.walker.get_rid()]))
 	if not on.is_empty():                  # one that misses goes on until it sticks in something
@@ -1446,6 +1477,7 @@ func _c_rocket(arm: int, at: Vector3, direct: int) -> void:
 
 
 func _boom(at: Vector3) -> void:
+	replay.boom(at)
 	sound("blast", at)
 	for id: int in fighters:               # (who's in it: if they fall now, they come apart; on every computer)
 		if fighters[id].global_position.distance_to(at) < 4.9:
@@ -1705,8 +1737,10 @@ func _down(who: int) -> void:
 func _fallen(dt: float) -> void:
 	if _downs.is_empty():
 		return
+	if replay.playing and not Net.is_online():          # (alone it waits till you've seen how it happened)
+		return
 	if standing().is_empty():
-		_downs[0] = float(_downs.get(0, 4.5)) - dt
+		_downs[0] = float(_downs.get(0, 4.5 if not Net.is_online() else 7.0)) - dt
 		if _downs[0] <= 0.0:
 			_downs.clear()
 			if _helped < 2:                    # twice in a stage somebody pulls you out of it; then it starts again
@@ -2208,12 +2242,13 @@ func _begin(s: int) -> void:
 	_step = 0
 	_t = 0.0
 	_chief = 0
+	extras.new_stage()
 	_waves.clear()
 	_helped = 0
 	_gate = GATE_HP
 	_stage_start(s)
 	Profile.reached(NAME, s)
-	_show({"stage": s, "goal": "", "mark": null, "note": "", "gate": _gate / GATE_HP if _gated(s) else -1.0, "bell": false, "well": false, "party": false, "hour": HOURS[s], "downs": [], "end": {}, "found": [], "search": [], "work": [],
+	_show({"stage": s, "goal": "", "mark": null, "note": "", "gate": _gate / GATE_HP if _gated(s) else -1.0, "bell": false, "well": false, "party": false, "hour": HOURS[s], "downs": [], "end": {}, "found": [], "search": [], "job": {}, "work": [],
 		"season": SEASONS[s] if s < SEASONS.size() else "summer"})
 	_stable(s)
 	_stage(s)
@@ -2259,6 +2294,8 @@ func _seen(was: Dictionary) -> void:
 		_show_finds()
 	if view.get("search", []) != was.get("search", []):
 		_show_caches()
+	if view.get("job", {}) != was.get("job", {}):
+		extras.seen()
 	if view.get("work", []) != was.get("work", []):          # who's at work on what: hands, tools and all
 		_show_work()
 	if view.get("spots", []) != was.get("spots", []) or view["stage"] != was["stage"] or int(view.get("tries", 0)) != int(was.get("tries", 0)):          # what there is to do, to be seen
@@ -2430,6 +2467,9 @@ func _leave_food(at: Vector3, what := "") -> void:
 
 ## The host: F on something. Food that's lying about, or whatever this level has
 func _thing(who: int, what: String) -> void:
+	if what == "job":
+		extras.use(who)
+		return
 	if what.begins_with("search:"):
 		_begin_search(who, int(what.substr(7)))
 		return
@@ -2510,6 +2550,10 @@ func _hide_things() -> void:
 		if free:
 			_find_id += 1
 			out.append([_find_id, kinds[randi() % kinds.size()], snappedf(at.x, 0.01), snappedf(at.z, 0.01), 0])
+	var hid: Array = extras.hide_relic()
+	if not hid.is_empty():
+		_find_id += 1
+		out.append([_find_id, "relic", snappedf(hid[0], 0.01), snappedf(hid[1], 0.01), 0])
 	_show({"search": out})
 
 
@@ -2562,7 +2606,11 @@ func _tick_searches(dt: float) -> void:
 			it[4] = 1
 			_show({"search": l})
 			at_work(who)
-			_turn_up(who, Vector3(it[2], 0, it[3]))
+			if it[1] == "relic":
+				_hear("thunk", Vector3(it[2], 0.5, it[3]))
+				extras.found_relic()
+			else:
+				_turn_up(who, Vector3(it[2], 0, it[3]))
 
 
 ## What was in it: gold mostly; food, good ammunition, something to throw; now and then a weapon you haven't got, or a piece of armour; and sometimes only dust
@@ -2650,6 +2698,7 @@ func _read_board() -> void:
 	if not _told_where:
 		_told_where = true
 		screen.say("", "And in pencil underneath: where people have hidden things. It's all on your map now.")
+	extras.ask_job()
 	Sfx.near("tick")
 
 

@@ -188,6 +188,9 @@ def lines():
             add("show", "", plain(t[5]))
     for m in re.finditer(r'_leader\(\[[^\]]*\], ' + STR, show):
         add("show", "", plain(m[1]))
+    relics = bare(read("scripts/data/relics.gd"))                      # what's true about the things you find
+    for m in re.finditer(r'\t"\w+": \[' + STR + ", " + STR + ", " + STR + r'\]', relics):
+        add("show", "", plain(m[3]))
     ages = bare(read("scripts/ages.gd"))
     for m in re.finditer(r'"title": ' + STR + r', "text": ' + STR, ages):
         add("ages", "", plain(m[1]))
@@ -316,6 +319,7 @@ def spoken(pl):
     s = pl
     s = s.split(" Dalej, z menu:")[0]                                       # (that's for the screen)
     for a, b in [("św. Jacek", "święty Jacek"), ("św. Anny", "świętej Anny"), ("św. ", "świętego "), ("ul. ", "ulicy "), ("w XIX wieku", "w dziewiętnastym wieku"), ("w XIII wieku", "w trzynastym wieku"), ("XIX wieku", "dziewiętnastego wieku"), ("XIII wieku", "trzynastego wieku"), ("15 sierpnia", "Piętnasty sierpnia"),
+                 ("w latach 1725–1727", "od tysiąc siedemset dwudziestego piątego do tysiąc siedemset dwudziestego siódmego roku"), ("21 czerwca", "dwudziestego pierwszego czerwca"), ("sprzed około 2800 lat", "sprzed prawie trzech tysięcy lat"), ("Dżed-Amonet-ius-anch", "Dżed Amonet jus anch"),
                  ("lat 20", "lat dwadzieścia"), ("lat 9", "lat dziewięć"), ("Dywizjonu 303", "Dywizjonu trzysta trzy"), ("O'Hare", "Oher"), ("Jan III", "Jan Trzeci"), ("Jana III", "Jana Trzeciego"),
                  ("Jan Paweł II", "Jan Paweł Drugi"), ("Jana Pawła II", "Jana Pawła Drugiego")]:
         s = s.replace(a, b)

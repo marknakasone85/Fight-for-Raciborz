@@ -106,7 +106,7 @@ func _pause_menu() -> void:
 	_menu.add_child(box)
 	for q in [["Back to the game", func() -> void: pause(false)], ["Your mission", _open.bind("mission")], ["I'm stuck: get me out", func() -> void:
 				pause(false)
-				town.walker.get_out()], ["How to play", _open.bind("how")], ["Settings", _open.bind("settings")],
+				town.walker.get_out()], ["How to play", _open.bind("how")], ["What you've found", _open.bind("finds")], ["Settings", _open.bind("settings")],
 			["Leave, back to the first screen", func() -> void:
 				get_tree().paused = false
 				Net.leave()], ["Quit", func() -> void: get_tree().quit()]]:
@@ -139,7 +139,7 @@ func _open(what: String) -> void:
 	_page = Pages.panel()
 	_menu.add_child(_page)
 	_page.position = Vector2(450, 34)
-	var inside: Control = {"mission": Pages.mission.bind(town), "how": Pages.how, "settings": Pages.settings}[what].call()
+	var inside: Control = {"mission": Pages.mission.bind(town), "how": Pages.how, "finds": Pages.finds, "settings": Pages.settings}[what].call()
 	_page.get_child(0).add_child(inside)
 
 

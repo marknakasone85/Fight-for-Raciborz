@@ -34,6 +34,9 @@ const SHOPS := {
 		"goods": ["beer", "honeybeer", "pierogi", "bigos", "bread"], "price": 3, "say": "First one to talk politics buys a round. So: what's new?", "treat": "A half-litre with a finger of foam, and a plate of bread and dripping with gherkins. That's supper."},
 	"restaurant": {"name": "The restaurant", "sign": "RESTAURACJA", "wall": [Vector2(-16.6, 60.4), Vector2(-27.9, 57.3)], "arches": 0, "door": 0, "deep": 10.4, "tiles": false, "wall_col": Color(0.60, 0.20, 0.16), "wood": Color(0.34, 0.19, 0.10), "awning": Color(0.55, 0.10, 0.12),
 		"goods": ["pierogi", "soup", "bigos", "tea", "bread", "aid"], "price": 5, "say": "A table by the window? They're all by the window till somebody shoots it out.", "treat": "Silesian roulade with dumplings and red cabbage: Sunday dinner, whatever day it is."},
+	# (asked: a house of your own that fills up with every age you finish: _my_house(). The front's real, the rest is yours)
+	"home": {"name": "Your house", "sign": "MÓJ DOM", "wall": [Vector2(-39.6, 33.5), Vector2(-37.5, 23.4)], "arches": 0, "door": 1, "deep": 10.4, "tiles": false, "wall_col": Color(0.80, 0.74, 0.60), "wood": Color(0.32, 0.19, 0.11), "awning": Color(0.52, 0.12, 0.14),
+		"goods": [], "price": 0, "say": "", "treat": ""},
 }
 ## The castle brewery (asked): in the castle's north wing, where it really is. On record since 1567, rebuilt as a steam brewery after the fire of 1858, its cellars deep in the castle hill. The door and the hall
 ## behind it are made up; the copper kettles, the open vats and the oak barrels are how it was done there.
@@ -1185,11 +1188,14 @@ func _shop(k: String) -> void:
 	# its name, over the arches; and a striped awning over the window
 	_box(-0.09, 0, 3.38, 0.10, float(c["step"]) * 1.5, 0.50, (h["awning"] as Color).darkened(0.55))
 	_label(h["sign"], at(-0.16, 0, 3.63), 0.0062, Color(1.0, 0.88, 0.55), 64)
-	if town.year != 1981:
+	if town.year != 1981 and k != "home":
 		for i in 10:
 			var v0 := -dv + (i - 5) * 0.29
 			_quad(at(-0.05, v0, 3.2), at(-0.05, v0 + 0.29, 3.2), at(-1.05, v0 + 0.29, 2.62), at(-1.05, v0, 2.62), h["awning"] if i % 2 == 0 else Color(0.94, 0.92, 0.88))
 			_quad(at(-1.05, v0, 2.62), at(-1.05, v0 + 0.29, 2.62), at(-1.05, v0 + 0.29, 2.44), at(-1.05, v0, 2.44), h["awning"] if i % 2 == 0 else Color(0.94, 0.92, 0.88))
+	if k == "home":
+		_my_house(sign_, half, deep, dv, high, wood)
+		return
 	# the counter, with somebody behind it
 	var cu := deep - 2.4
 	_box(cu, sign_ * 0.45, 0.0, 0.7, half * 2.0 - 0.95, 0.95, wood)
@@ -1262,6 +1268,181 @@ func _shop(k: String) -> void:
 	_lamp(3.4, 0, high - 0.8, Color(1.0, 0.86, 0.66), 1.7, 8.0)
 	if deep > 8.0:
 		_lamp(7.6, 0, high - 0.8, Color(1.0, 0.82, 0.58), 1.7, 8.0)
+
+
+# ------------------------------------------------------------------ your house
+const Relics := preload("res://scripts/data/relics.gd")
+const Extras := preload("res://scripts/extras.gd")
+const Arms := preload("res://scripts/arms.gd")
+var _bays := {}                       # level -> in front of its place on the wall
+var _with_mark: Label3D
+var _bay_mark := {}
+
+## Fifteen places along the walls, one for each age of the story: the thing you found there under glass, the weapon you brought home over it. The more ages you've finished, the more of a home it is
+func _my_house(sign_: float, half: float, deep: float, dv: float, high: float, wood: Color) -> void:
+	var ages: Array = Relics.OF.keys()
+	var won: int = ages.filter(func(k: String) -> bool: return (Profile.data["levels"].get(k, {}) as Dictionary).has("won")).size()
+	var cream := Color(0.93, 0.90, 0.82)
+	for v: float in [-half + 0.03, half - 0.03]:
+		_box(deep * 0.5 + 0.2, v, 0.0, deep - 0.6, 0.05, 1.05, wood)
+	_box(deep - 0.03, 0, 0.0, 0.05, half * 2.0, 1.05, wood)
+	for i in 5:
+		_box(0.9 + i * 2.1, 0, 3.32, 0.20, half * 2.0, 0.22, wood)
+	for i in ages.size():
+		var k: String = ages[i]
+		var u := 2.55 + 1.55 * float(i % 5)                       # five down one side, five along the back, five up the other
+		var v := (half - 0.42) * sign_ * (1.0 if i < 5 else -1.0)
+		var out := Vector2(0, -signf(v))                          # which way the place looks: [into the room, along u; along v]
+		if i >= 5 and i < 10:
+			u = deep - 0.42
+			v = (half - 2.15) * sign_ * (1.0 - 0.5 * float(i - 5))
+			out = Vector2(-1, 0)
+		elif i >= 10:
+			u = 2.55 + 1.55 * float(14 - i)
+		var back := out * -0.36
+		var year: String = str(town.LEVELS[k][0]) if town.LEVELS.has(k) else ""
+		var got: bool = Relics.found().has(k)
+		var done: bool = (Profile.data["levels"].get(k, {}) as Dictionary).has("won")
+		_box(u, v, 0.0, 0.50, 0.50, 0.90, wood.lightened(0.10))
+		_box(u, v, 0.90, 0.58, 0.58, 0.05, wood.lightened(0.24) if got else wood)
+		_box(u + back.x, v + back.y, 1.62, 0.05 if out.x != 0.0 else 1.30, 1.30 if out.x != 0.0 else 0.05, 0.92, Color(0.52, 0.12, 0.13) if done else Color(0.42, 0.37, 0.30))          # a board on the wall: red cloth once you've been there and won
+		var turn := atan2(-_x.x * out.x - _z.x * out.y, -_x.z * out.x - _z.z * out.y) + PI
+		var l := _sign_at(year, at(u + back.x + out.x * 0.05, v + back.y + out.y * 0.05, 2.38), 0.0034, Color(1.0, 0.86, 0.50) if done else Color(0.75, 0.70, 0.62), turn)
+		l.outline_size = 6
+		if got:
+			var m: Node3D = preload("res://scripts/relics.gd").model(k)
+			add_child(m)
+			m.position = at(u, v, 0.955)
+			m.rotation.y = turn
+			for s: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:                     # under glass
+				var a := s * 0.27
+				var b := Vector2(-s.y, s.x) * 0.27
+				_quad(at(u + a.x - b.x, v + a.y - b.y, 0.95), at(u + a.x + b.x, v + a.y + b.y, 0.95), at(u + a.x + b.x, v + a.y + b.y, 1.45), at(u + a.x - b.x, v + a.y - b.y, 1.45), Color(0.75, 0.88, 0.92, 0.10), "pane")
+		var kept: Variant = Profile.data["kept"].get(k)
+		if typeof(kept) == TYPE_DICTIONARY and Extras.index(str(kept.get("id", ""))) >= 0:
+			_hang(str(kept["id"]), at(u + back.x + out.x * 0.10, v + back.y + out.y * 0.10, 1.98), (_x * out.y - _z * out.x) * -1.0, _x * out.x + _z * out.y)
+			var mark := _sign_at(Words.of("GOES WITH YOU"), at(u + back.x + out.x * 0.12, v + back.y + out.y * 0.12, 1.70), 0.0022, Color(1.0, 0.92, 0.62), turn)
+			mark.outline_size = 8
+			mark.visible = str(Profile.data["with"]) == k
+			_bay_mark[k] = mark
+		if got or typeof(kept) == TYPE_DICTIONARY:
+			_bays[k] = at(u + out.x * 0.95, v + out.y * 0.95, 0.0)
+	for i in 3:                                                   # lamps along the middle
+		var u := 2.4 + i * 3.0
+		_round(u, 0, high - 0.72, 0.26, 0.20, Color(0.86, 0.70, 0.42), "stone", 10, 0.07)
+		_bar(at(u, 0, high - 0.55), at(u, 0, high), 0.012, Color(0.1, 0.1, 0.1))
+		_ball(u, 0, high - 0.72, 0.07, Color(1.0, 0.86, 0.60), "glow")
+	_lamp(3.0, 0, high - 0.85, Color(1.0, 0.87, 0.68), 1.7, 8.5)
+	_lamp(7.6, 0, high - 0.85, Color(1.0, 0.87, 0.68), 1.7, 8.5)
+	# and in the middle, as you go on
+	var pu := 5.4
+	if won >= 1:                                                  # a rug
+		_box(pu, 0, 0.0, 4.2, 2.6, 0.012, Color(0.50, 0.10, 0.12))
+		_box(pu, 0, 0.012, 3.8, 2.2, 0.004, Color(0.82, 0.70, 0.46))
+		_box(pu, 0, 0.016, 3.6, 2.0, 0.004, Color(0.36, 0.09, 0.13))
+	if won >= 2:                                                  # a table, chairs, supper
+		_box(pu, 0, 0.72, 2.2, 0.95, 0.06, wood.lightened(0.2))
+		for q: Vector2 in [Vector2(-0.95, -0.36), Vector2(0.95, -0.36), Vector2(-0.95, 0.36), Vector2(0.95, 0.36)]:
+			_box(pu + q.x, q.y, 0.0, 0.08, 0.08, 0.72, wood)
+		for q: Vector2 in [Vector2(-0.55, -0.85), Vector2(0.55, -0.85), Vector2(-0.55, 0.85), Vector2(0.55, 0.85)]:
+			_box(pu + q.x, q.y, 0.42, 0.42, 0.42, 0.05, wood.lightened(0.1))
+			_box(pu + q.x, q.y + signf(q.y) * 0.20, 0.47, 0.42, 0.05, 0.55, wood.lightened(0.05))
+			for f: Vector2 in [Vector2(-0.17, -0.17), Vector2(0.17, -0.17), Vector2(-0.17, 0.17), Vector2(0.17, 0.17)]:
+				_box(pu + q.x + f.x, q.y + f.y, 0.0, 0.05, 0.05, 0.42, wood)
+		_round(pu - 0.5, 0, 0.78, 0.13, 0.08, Color(0.62, 0.36, 0.15), "stone", 10, 0.09)
+	if won >= 4:                                                  # pierogi, candles, mugs
+		for i in 2:
+			_round(pu + 0.15 + 0.5 * i, 0, 0.78, 0.045, 0.03, GOLD, "gold", 8)
+			_round(pu + 0.15 + 0.5 * i, 0, 0.81, 0.018, 0.22, cream, "stone", 6)
+			_ball(pu + 0.15 + 0.5 * i, 0, 1.055, 0.022, Color(1.0, 0.80, 0.42), "glow")
+			_mug(pu - 0.9 + 1.7 * i, 0.28, 0.78)
+		_round(pu + 0.40, 0.25, 0.78, 0.20, 0.02, Color(0.95, 0.95, 0.93), "stone", 12, 0.23)
+		for q in 7:
+			_ball(pu + 0.40 + cos(q * 0.9) * 0.11, 0.25 + sin(q * 0.9) * 0.11, 0.825, 0.05, Color(0.93, 0.87, 0.70))
+	if won >= 6:                                                  # company
+		_sits("today_w", pu - 0.55, 0.83, PI * 0.5, 0.47).snack()
+		_sits("today", pu + 0.55, -0.83, -PI * 0.5, 0.47)
+	if won >= 8:                                                  # flowers by the window, a flag by the door
+		_box(1.0, -dv, 0.62, 0.7, 1.7, 0.10, Color(0.45, 0.28, 0.17))
+		for i in 6:
+			_flowers(0.9 + 0.15 * float(i % 2), -dv - 0.65 + 0.26 * i, 0.72)
+		_bar(at(0.62, 0.0, 0.0), at(0.62, 0.0, 2.9), 0.022, GOLD, "gold")
+		_box(1.05, 0.0, 2.40, 0.80, 0.02, 0.24, Color(0.96, 0.96, 0.95))
+		_box(1.05, 0.0, 2.16, 0.80, 0.02, 0.24, Color(0.80, 0.08, 0.15))
+	if won >= 11:                                                 # more company
+		_sits("today", pu + 0.55, 0.83, PI * 0.5, 0.47).snack()
+		_sits("today_w", pu - 0.55, -0.83, -PI * 0.5, 0.47).snack()
+	if won >= ages.size():                                        # all of it: gold round the back wall, and a wreath over the middle
+		_box(deep - 0.05, 0, 2.62, 0.05, half * 1.9, 0.07, GOLD, "gold")
+		for i in 16:
+			_ball(deep - 0.12, cos(TAU * i / 16.0) * 0.24, 2.96 + sin(TAU * i / 16.0) * 0.24, 0.055, GOLD if i % 2 == 0 else Color(0.20, 0.40, 0.18), "gold" if i % 2 == 0 else "stone")
+
+
+func _sign_at(text: String, p: Vector3, px: float, col: Color, turn: float) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	l.font_size = 64
+	l.pixel_size = px
+	l.modulate = col
+	l.outline_modulate = Color(0.05, 0.03, 0.02, 0.85)
+	l.shaded = false
+	l.position = p
+	l.rotation.y = turn
+	l.visibility_range_end = 30.0
+	add_child(l)
+	return l
+
+
+## A weapon flat on the wall: its length goes along the wall
+func _hang(id: String, p: Vector3, along: Vector3, out: Vector3) -> void:
+	var mesh: Mesh = Arms.welded(id)
+	var b := mesh.get_aabb()
+	var k := clampf(1.15 / maxf(maxf(b.size.x, maxf(b.size.y, b.size.z)), 0.1), 0.3, 1.9)
+	var up := Vector3.UP
+	var flat := Basis(out, up, along) if b.size.z >= b.size.y else Basis(up.cross(along) * -1.0, along, up)
+	if flat.determinant() < 0.0:
+		flat = Basis(-flat.x, flat.y, flat.z)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.transform = Transform3D(flat.scaled(Vector3.ONE * k), p - flat * (b.get_center() * k))
+	mi.visibility_range_end = 40.0
+	add_child(mi)
+
+
+## By which age's place somebody's standing ("" by none)
+func _bay(p: Vector3) -> String:
+	var best := ""
+	var far := 0.85
+	for k: String in _bays:
+		var d := Vector2(p.x - _bays[k].x, p.z - _bays[k].z).length()
+		if d < far:
+			far = d
+			best = k
+	return best
+
+
+func _home_words(k: String) -> String:
+	var kept: Variant = Profile.data["kept"].get(k)
+	if typeof(kept) == TYPE_DICTIONARY and str(Profile.data["with"]) != k:
+		return Words.of("Take it with you: %s" % str(Arms.LIST[Extras.index(str(kept["id"]))]["name"]))
+	return Words.of(Relics.OF[k][0]) if Relics.found().has(k) else ""
+
+
+## F in your house: the weapon over it goes with you into the next age, and the thing under the glass has a story. What to say
+func at_home(k: String) -> String:
+	var out := ""
+	var kept: Variant = Profile.data["kept"].get(k)
+	if typeof(kept) == TYPE_DICTIONARY and str(Profile.data["with"]) != k:
+		Profile.data["with"] = k
+		Profile.save()
+		for q: String in _bay_mark:
+			_bay_mark[q].visible = q == k
+		Sfx.near("coin")
+		out = Words.of("%s goes with you into the next age that knows it." % str(Arms.LIST[Extras.index(str(kept["id"]))]["name"]))
+	elif Relics.found().has(k):
+		Extras.card(self, k, false)
+	return out
 
 
 var _fires: Array[Vector3] = []       # by the fire in the pub, and in the restaurant
@@ -1384,6 +1565,9 @@ func _disc(p: Vector3, out: Vector3, r: float, col: Color) -> void:
 
 ## In a level: what F does by the fire or the notice board, like an inn's (lodges.gd offer())
 func comfort(p: Vector3, tired: bool) -> Array:
+	var mine := _bay(p)
+	if mine != "" and _home_words(mine) != "":
+		return ["home:" + mine, "F   " + _home_words(mine)]
 	for b in _boards:
 		if p.distance_to(b) < 1.5:
 			return ["board", "F   Read the notice board"]
@@ -1529,6 +1713,8 @@ func offer() -> String:
 			return k if town.walker.global_position.distance_to(_counter(k)) < 3.6 else ""
 		var c := shop_plan(k)
 		var p: Vector3 = town.walker.global_position
+		if k == "home":
+			return "home" if _bay(p) != "" and _home_words(_bay(p)) != "" else ""
 		if not comfort(p, false).is_empty():
 			return "books"
 		if (Vector2(p.x, p.z) - c["o"]).dot(c["x"]) > float(c["deep"]) - 5.0:
@@ -1540,12 +1726,18 @@ func hint() -> String:
 	var k := offer()
 	if k == "":
 		return ""
+	if k == "home":
+		return "F  " + _home_words(_bay(town.walker.global_position))
 	return "F  " + (Words.of(what(k)["name"]) if k != "books" else Words.of("open a book" if inside(town.walker.global_position) == "shop_books" else "Read the notice board")) + ("" if k == "books" else "  (%d zł)" % what(k)["price"])
 
 
 func use() -> void:
 	var k := offer()
-	if k == "books":
+	if k == "home":
+		var said := at_home(_bay(town.walker.global_position))
+		if said != "":
+			town.hud.tell(said)
+	elif k == "books":
 		_page = (_page + 1) % FACTS.size()
 		town.hud.tell(FACTS[_page])
 	elif k != "":

@@ -41,6 +41,28 @@ static func _column(gap := 8) -> VBoxContainer:
 	return v
 
 
+# ------------------------------------------------------------------ what you've found: one thing from every age (data/relics.gd)
+static func finds() -> Control:
+	var Relics := preload("res://scripts/data/relics.gd")
+	var v := _column(8)
+	v.add_child(text(Words.of("What you've found") + "   ·   " + Words.of("%d of %d" % [Relics.count(), Relics.OF.size()]), 32))
+	v.add_child(text("Every age of the story hides one thing that belongs to Racibórz, in an iron casket off the way. The notice board in an inn puts it on your map as a gold star. They all stand in your house on the Rynek.", 16, Color(1, 1, 1, 0.75)))
+	v.add_child(_gap(2))
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 24)
+	g.add_theme_constant_override("v_separation", 10)
+	v.add_child(g)
+	for k: String in Relics.OF:
+		var c := _column(1)
+		g.add_child(c)
+		var got: bool = Relics.found().has(k)
+		var b: Array = Briefs.of(k)
+		c.add_child(text(Relics.OF[k][0] if got else "?", 15, GOLD if got else Color(1, 1, 1, 0.45), 330))
+		c.add_child(text(Relics.OF[k][2] if got else ("Still hidden:" if b.is_empty() else str(b[0])), 12, Color(1, 1, 1, 0.88 if got else 0.45), 330))
+	return v
+
+
 # ------------------------------------------------------------------ your mission
 static func mission(town: Node3D) -> Control:
 	var v := _column(9)
@@ -156,6 +178,8 @@ static func how() -> Control:
 	_dot(r, "dot", Color(0.86, 0.50, 1.0), "what an enemy dropped: F takes it", W)
 	_dot(r, "dot", Color(1.0, 0.93, 0.72), "free food: F takes it", W)
 	_dot(r, "dot", Color(0.80, 0.52, 0.24), "a chest, a crate, a cupboard: F searches it", W)
+	_dot(r, "diamond", Color(0.35, 0.86, 1.0), "a side job, from the notice board in an inn", W)
+	_dot(r, "diamond", Color(1.0, 0.84, 0.30), "a star: the thing hidden in this age", W)
 	_part(g, "GOOD TO KNOW", W)
 	g.add_child(text("Every enemy you stop pays gold złoty, and there's some in chests and cupboards. Spend it in the armoury, the inn and the shops.", 15, Color.WHITE, W))
 	g.add_child(text("A red arrow over somebody's head: an enemy (hollow: he hasn't noticed you). Everybody on your side wears white and red.", 15, Color.WHITE, W))
@@ -290,6 +314,7 @@ static func settings() -> Control:
 	v.add_child(_tick("Music", "music"))
 	v.add_child(_tick("Blood", "blood"))
 	v.add_child(_tick("Red arrows over enemies", "arrows"))
+	v.add_child(_tick("How you went down: show it again", "replay"))
 	v.add_child(_tick("Show the keys on the screen (H)", "keys"))
 	return v
 

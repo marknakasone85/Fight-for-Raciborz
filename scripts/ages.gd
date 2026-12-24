@@ -349,7 +349,7 @@ func _finish() -> void:
 	w.process_mode = Node.PROCESS_MODE_INHERIT
 	w.arms.visible = true
 	town.hud.visible = true
-	town.hud.tell("The town's yours. The churches and the shops are open.")
+	town.hud.tell("The town's yours. Your house is on the west side of the Rynek, with everything you've brought home. The door's open.")
 	await fade.finished
 	visible = false
 

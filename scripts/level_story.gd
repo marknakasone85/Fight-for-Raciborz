@@ -391,7 +391,7 @@ func _is_done(dt: float) -> bool:
 					return true
 		"buy":
 			for k: String in _kits:
-				if _t > 8.0 and (_kits[k]["mail"] or _kits[k]["hat"] or _kits[k]["arms"].size() > (START_KIT["arms"] as Array).size() + (PLAY[int(view["stage"])].get("arms", []) as Array).size()):
+				if _t > 8.0 and (_kits[k]["mail"] or _kits[k]["hat"] or _kits[k]["arms"].size() - int(_kits[k].get("kept", 0)) > (START_KIT["arms"] as Array).size() + (PLAY[int(view["stage"])].get("arms", []) as Array).size()):
 					return true
 			return _t > float(_st.get("max", 45.0))
 		"fight":

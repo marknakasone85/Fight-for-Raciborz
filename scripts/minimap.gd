@@ -122,7 +122,11 @@ func _draw() -> void:
 				draw_circle(at, 2.4 * k, Color(0.86, 0.50, 1.0) if str(q[1]) == "ammo" or ":" in str(q[1]) else Color(1.0, 0.93, 0.72))
 		for q: Array in lv.view.get("search", []):            # something to look into: near you, or all of them once you've read the notice board in an inn
 			var at := _to(Vector3(q[2], 0, q[3]))
-			if int(q[4]) == 0 and _in(at) and (lv._told_where or Vector2(q[2], q[3]).distance_to(Vector2(town.walker.global_position.x, town.walker.global_position.z)) < 28.0):
+			if int(q[4]) == 0 and str(q[1]) == "relic":            # the thing hidden in this age: a gold star, at the edge when you've been told
+				var away := Vector2(q[2], q[3]).distance_to(Vector2(town.walker.global_position.x, town.walker.global_position.z))
+				if lv._told_where or away < 34.0:
+					_star(at if _in(at) else mid + (at - mid).normalized() * (size.x * 0.5 - 9.0), 8.0 * k)
+			elif int(q[4]) == 0 and _in(at) and (lv._told_where or Vector2(q[2], q[3]).distance_to(Vector2(town.walker.global_position.x, town.walker.global_position.z)) < 28.0):
 				draw_rect(Rect2(at - Vector2.ONE * 4.0 * k, Vector2.ONE * 8.0 * k), Color(0.1, 0.08, 0.02))
 				draw_rect(Rect2(at - Vector2.ONE * 2.8 * k, Vector2.ONE * 5.6 * k), Color(0.80, 0.52, 0.24))
 		for id: int in lv.fighters:
@@ -161,6 +165,14 @@ func _draw() -> void:
 	var n := mid + Vector2(0, -1).rotated(-_turn()) * (size.x * 0.5 - 12.0)
 	draw_circle(n, 8.0, Color(0, 0, 0, 0.55))
 	draw_string(_font, n + Vector2(-5, 5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1))
+
+
+func _star(q: Vector2, r: float) -> void:
+	for o: Array in [[r + 2.4, Color(0.08, 0.05, 0.0)], [r, Color(1.0, 0.84, 0.30)]]:
+		var l := PackedVector2Array()
+		for i in 10:
+			l.append(q + Vector2.UP.rotated(TAU * i / 10.0) * (o[0] if i % 2 == 0 else o[0] * 0.48))
+		draw_colored_polygon(l, o[1])
 
 
 func _diamond(q: Vector2, r: float, c: Color) -> void:

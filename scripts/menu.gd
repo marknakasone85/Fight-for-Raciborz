@@ -219,7 +219,7 @@ func _build() -> void:
 	foot.position = Vector2(760, 812)                    # (on the right: the left side needs its room when there are stages to choose from)
 	foot.custom_minimum_size = Vector2(700, 0)
 	add_child(foot)
-	for q: Array in [["How to play", _open.bind("how")], ["Settings", _open.bind("settings")], ["Quit", func() -> void: get_tree().quit()]]:
+	for q: Array in [["How to play", _open.bind("how")], ["What you've found", _open.bind("finds")], ["Settings", _open.bind("settings")], ["Quit", func() -> void: get_tree().quit()]]:
 		var b := _button(q[0], q[1])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		foot.add_child(b)
@@ -272,7 +272,7 @@ func _open(what: String) -> void:
 	mid.add_child(box)
 	var p := Pages.panel()
 	box.add_child(p)
-	p.get_child(0).add_child(Pages.how() if what == "how" else Pages.settings())
+	p.get_child(0).add_child(Pages.how() if what == "how" else Pages.finds() if what == "finds" else Pages.settings())
 	var b := _button("Back", _close)
 	box.add_child(b)
 	b.grab_focus.call_deferred()

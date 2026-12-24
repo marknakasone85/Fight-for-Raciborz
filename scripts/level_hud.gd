@@ -613,6 +613,10 @@ func _where() -> String:
 
 
 func targets() -> Array:
+	return _story_targets() + level.extras.targets()
+
+
+func _story_targets() -> Array:
 	var v: Dictionary = level.view
 	var t: Node3D = level.town
 	var out: Array = []

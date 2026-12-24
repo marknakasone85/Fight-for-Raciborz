@@ -297,7 +297,7 @@ func _bridge(dt: float) -> void:
 	elif _step == 1:
 		var bought := false
 		for k: String in _kits:
-			bought = bought or _kits[k]["arms"].size() > 1 or _kits[k]["mail"] or _kits[k]["hat"]
+			bought = bought or _kits[k]["arms"].size() - int(_kits[k].get("kept", 0)) > 1 or _kits[k]["mail"] or _kits[k]["hat"]
 		var gone := false                          # (you needn't buy anything: walking on is enough)
 		for k in standing():
 			var p := place_of(k)

@@ -9,6 +9,7 @@ const SPOTS := [
 	["centre", "The Rynek", -6.0, 44.0, 0.0, "The market square, with the column of Our Lady of 1727 and the new trees and seats."],
 	["centre", "St James's church", 22.0, -39.0, 80.0, "The Dominicans' old church on the Rynek. The door's open: go in."],
 	["centre", "Church of the Assumption", 12.0, 104.0, 100.0, "The parish church, the oldest in the town. You can go in here too."],
+	["centre", "Your house", -33.6, 28.8, -78.0, "On the west side of the Rynek. What you find and what you bring home from every age ends up here. Go in."],
 	["centre", "ul. Długa", -128.0, 30.0, -68.0, "The street of shops, from the Rynek to the old town gate."],
 	["centre", "The museum", -207.0, -122.0, -32.0, "In the old Dominican nuns' church, with the dukes' tombs and a mummy."],
 	["centre", "The Zamkowy bridge", 172.0, -248.0, 25.0, "The bridge to the castle. It's blown up and saved in half of the levels."],

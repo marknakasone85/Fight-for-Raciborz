@@ -174,7 +174,7 @@ func _market() -> void:
 	elif _step == 1:
 		var bought := false
 		for k: String in _kits:
-			bought = bought or _kits[k]["arms"].size() > 1 or _kits[k]["shield"] or _kits[k]["mail"] or _kits[k]["hat"]
+			bought = bought or _kits[k]["arms"].size() - int(_kits[k].get("kept", 0)) > 1 or _kits[k]["shield"] or _kits[k]["mail"] or _kits[k]["hat"]
 		if (bought and _t > 16.0) or _t > 70.0:
 			_step = 2
 			_t = 0.0

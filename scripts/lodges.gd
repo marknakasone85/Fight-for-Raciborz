@@ -339,6 +339,12 @@ func _armoury() -> void:
 			_round(x, 0.64, -hd + 0.32, 0.12, 0.16, IRON.lightened(0.12))
 	for e: float in [-1.0, 1.0]:                                                                         # crates and barrels by the windows
 		_round(e * (hw - 0.62), 0.0, hd - 0.75, 0.30, 0.85, OAK.lightened(0.05), true)
+		if e < 0.0 and level.NAME == "1921":                                                             # (no inn anywhere in this story: the notice board hangs here)
+			box(-hw + 0.22, 1.05, hd - 2.0, 0.05, 1.05, 1.3, OAK.lightened(0.22))
+			for i in 6:
+				box(-hw + 0.255, 1.15 + 0.46 * float(i / 3), hd - 2.42 + 0.42 * float(i % 3), 0.012, 0.36, 0.28, Color(0.93, 0.90, 0.80).darkened(0.06 * float(i % 3)))
+			_h["board"] = P(-hw + 0.95, 0, hd - 2.0)
+			continue
 		box(e * (hw - 0.60), 0.0, hd - 1.75, 0.75, 0.55, 0.6, OAK.lightened(0.10), true)
 		for i in 5:                                                                                      # spears, staves, rifles stood in the barrel
 			bar(P(e * (hw - 0.62) + 0.08 * (i - 2), 0.5, hd - 0.75), P(e * (hw - 0.62) + 0.16 * (i - 2), 2.0 + 0.1 * (i % 3), hd - 0.70 + 0.05 * (i % 2)), 0.018, OAK.lightened(0.2))
@@ -425,11 +431,11 @@ func _inn() -> void:
 # ------------------------------------------------------------------ what F does in here: [what, words] or []
 func offer(p: Vector3) -> Array:
 	var i := inside(p)
-	if i < 0 or houses[i]["what"] != "inn":
+	if i < 0 or not houses[i].has("board"):
 		return []
 	var h: Dictionary = houses[i]
-	if p.distance_to(h["board"]) < 1.7:
+	if p.distance_to(h["board"]) < (1.7 if h["what"] == "inn" else 1.1):
 		return ["board", "F   Read the notice board"]
-	if p.distance_to(h["fire"]) < 1.8 and level.hp < level.full - 1.0:
+	if h.has("fire") and p.distance_to(h["fire"]) < 1.8 and level.hp < level.full - 1.0:
 		return ["rest", "F   Warm yourself by the fire"]
 	return []

@@ -8,12 +8,13 @@ const IRON := Color(0.17, 0.18, 0.19)
 const OLD := ["chest", "barrel", "haystack", "sacks"]
 const NEW := ["crate", "bin", "suitcase", "cupboard"]
 const NAMES := {"chest": "F   Search the chest", "barrel": "F   Look into the barrel", "haystack": "F   Search the haystack", "sacks": "F   Search the sacks", "crate": "F   Open the crate", "bin": "F   Look into the bin",
-	"suitcase": "F   Open the suitcase", "cupboard": "F   Search the cupboard"}
+	"relic": "F   Open the iron casket", "suitcase": "F   Open the suitcase", "cupboard": "F   Search the cupboard"}
 
 var town: Node3D
 var kind := "chest"
 var _shut: Node3D
 var _open: Node3D
+var _glint: Light3D
 var st := SurfaceTool.new()
 
 
@@ -30,6 +31,9 @@ func _ready() -> void:
 func empty() -> void:
 	_shut.visible = false
 	_open.visible = true
+	if _glint:
+		_glint.queue_free()
+		_glint = null
 
 
 func box(x: float, y: float, z: float, w: float, h: float, d: float, c: Color, lean := 0.0, turn := 0.0) -> void:
@@ -120,6 +124,26 @@ func _make(o: bool) -> Node3D:
 				tub(0.50, 0.15, [[0.32, 0.0], [0.30, 0.06], [0.05, 0.12]], g.darkened(0.15), true)
 			else:
 				tub(0, 0, [[0.32, 0.80], [0.30, 0.86], [0.05, 0.92]], g.darkened(0.15), true)
+		"relic":                                              # an iron casket with gold bands: something that belongs to Racibórz (extras.gd)
+			box(0, 0, 0, 0.95, 0.16, 0.70, Color(0.58, 0.56, 0.52))                       # on a flat stone, out of the grass
+			box(0, 0.16, 0, 0.62, 0.30, 0.42, IRON.lightened(0.06))
+			for x: float in [-0.24, 0.0, 0.24]:
+				box(x, 0.16, 0, 0.05, 0.31, 0.44, Color(0.86, 0.66, 0.26))
+			if o:
+				box(0, 0.46, 0, 0.54, 0.01, 0.34, Color(0.45, 0.08, 0.10))
+				box(0, 0.45, -0.22, 0.64, 0.42, 0.10, IRON.lightened(0.06), -0.30)
+			else:
+				box(0, 0.46, 0, 0.64, 0.10, 0.44, IRON.lightened(0.10))
+				box(0, 0.4, 0.22, 0.10, 0.12, 0.03, Color(0.86, 0.66, 0.26))
+				var l := OmniLight3D.new()
+				l.light_color = Color(1.0, 0.80, 0.36)
+				l.light_energy = 1.1
+				l.omni_range = 3.2
+				l.position.y = 0.9
+				l.distance_fade_enabled = true
+				l.distance_fade_begin = 40.0
+				add_child(l)
+				_glint = l
 		"suitcase":
 			var b := Color(0.36, 0.20, 0.12)
 			box(0, 0, 0, 0.78, 0.13 if o else 0.24, 0.52, b)

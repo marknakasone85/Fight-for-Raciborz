@@ -21,7 +21,7 @@ You can also pick any phase from the list and start it straight away; nothing is
 - **Right button or Z:** look down the sights. The hunting rifle has a telescope (the wheel makes it stronger), the Grot a red dot. From the hip, far shots go wide.
 - **Over your weapons:** three meters for the one in your hand: damage, range and speed. In a shop you can compare, and **U** makes yours better, up to three times.
 - **Who's who:** every army has its own colour, bands on both arms and flags (Russian, German and EU in 2027 and 2032). Your side wears white and red. **A red arrow over somebody's head is an enemy** (hollow: he hasn't seen you yet). No arrow: leave them be. Settings can switch the arrows off.
-- **Walking around:** a map opens with 28 places in the town and the country east of it. Click one and you're there. **M** brings the map back.
+- **Walking around:** a map opens with 29 places in the town and the country east of it. Click one and you're there. **M** brings the map back.
 - **Positions:** a flagpole with a yellow mark. Drive off whoever guards it and stand there until the flag is up. Watch your sides: some of them come round, and those who shoot hide behind corners.
 - **High ground:** a board that says WIEŻA ↑ is a tower you can climb with **F** (the Church of the Assumption, and the castle's yard). **A flash on a roof is a marksman aiming at you:** you have about two seconds to get behind something or run.
 - **Armoured cars, tanks and robots:** most guns bounce off, and the game tells you so. The scouts' report at the start of a stage says what's coming and what stops it: grenades (**G**), the "Ur", the Mauser, the UKM, or in 2027 and 2032 the **RPG-76 Komar** from the shops.
@@ -33,9 +33,14 @@ You can also pick any phase from the list and start it straight away; nothing is
 - **Changing weapons:** the number keys work at any time; a gun you put away goes on loading.
 - **Doing something with F:** press it once and stay close. The gold ring shows how far you've got; the fire button brings your weapon up at once.
 - **Green signs:** somebody who sells things. The picture says what: a bowl is food, swords are weapons, a shield is armour, a bomb is something to throw, a cross is medicine. The same signs are on the small map.
+- **When you go down** you see how it happened: the last three seconds from behind whoever did it, the way the bullet came, and in words who, with what, from how far and from which side. **Space** skips it; *Settings* can switch it off.
 - **The armoury (ZBROJOWNIA):** a house with a big sign near where nearly every stage begins. Walk in: the weapons of that age hang on the wall with their prices. You start with nearly twice the gold there used to be.
 - **The inn (KARCZMA)** in most stories, and **a pub and a restaurant on the south side of the Rynek** in today's town: food, a fire that makes you well once in every stage, and a notice board: a true thing about that year, and everything there is to search comes on your map.
 - **Chests, barrels, haystacks, crates, cupboards** (brown squares on the small map when you're near): **F** searches them. Gold mostly; sometimes ammunition, food, a grenade, a weapon. New ones in every stage.
+- **The weapon you keep:** at the end of an age, the last weapon you had in your hand goes home with you, improvements and all (**1 to 9** at the feast: another one). You have it in the next age that knows such a weapon: a rifle waits until 1920.
+- **Side jobs:** the notice board has one in every stage: a letter to carry, a runaway goat, stolen flour. A **blue diamond** shows where, and everybody gets paid.
+- **An iron casket in every age**, off the way, with something that belongs to Racibórz and its true story. The notice board puts it on your map as a **gold star**. *What you've found* is in both menus.
+- **Your house** is on the west side of the Rynek (sign MÓJ DOM; it's on the map you click on too). Every age you finish has its place there: what you found under glass, your weapon over it. **F** takes that weapon with you. The more ages you finish, the more of a home it becomes.
 - **More enemies**, and twos and threes of them on the long walks. How many more goes with easy, normal and hard.
 - **Violet dots, and a violet light in the street:** what an enemy dropped: his weapon, something to throw, or good ammunition (your next 20 hits go through armour). **F** takes it.
 - **Pale dots on the small map:** food lying about. **F** takes it, and it costs nothing.
@@ -81,7 +86,8 @@ Anything at all, in any words: "1794, the second bit, too hard" is plenty. These
 - **Too hard or too easy**, and which stage.
 - **Anything that looks wrong for Racibórz**: a building, a street, a view you know. Say which street.
 - **The Polish**: any line that sounds translated.
-- **The armoury, the money and the number of enemies** (new): can you buy what you want by the end of a level, without being able to buy everything at once? Is there enough to do on the walks now?
+- **The four new things** (new): is a side job worth the walk (30 złotych)? Are the caskets too hard to find, or too easy? Is anything in your house in the way?
+- **The armoury, the money and the number of enemies**: can you buy what you want by the end of a level, without being able to buy everything at once? Is there enough to do on the walks now?
 - **The rocket launcher and the scouts' report**: is 45 złoty the right price for the RPG-76 Komar in 2027 and 2032, and does the report at the start of a stage say what you need, for long enough?
 - **The Polish voices** (made by a computer: `VOICES.md`): a wrong stress, a word that sounds foreign, a voice that doesn't suit somebody: say who and roughly what they said. Settings has their loudness.
 - **The music and the sounds**: I can measure them but not hear them. Too loud, too much of it, the wrong mood: say where. (Music has its own tick on the first screen.)

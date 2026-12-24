@@ -21,6 +21,11 @@ static var _marks: Array[Node3D] = []
 
 
 static func fire(town: Node3D, from: Vector3, to: Vector3, o := {}) -> void:
+	var lv: Node = town.level if "level" in town else null
+	if lv != null and "replay" in lv and lv.replay != null and not o.has("again"):          # (how you went down: replay.gd)
+		if lv.replay.playing and lv.replay._ui.visible:
+			return
+		lv.replay.shot(from, to, o)
 	var s: Node3D = load("res://scripts/shot.gd").new()
 	s._from = from
 	s._to = to
