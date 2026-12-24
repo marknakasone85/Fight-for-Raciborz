@@ -24,7 +24,7 @@ func _ready() -> void:
 	say(town.year == 1648 and town.map == "east", "the host's game took me to 1648, east of the town (%d, %s)" % [town.year, town.map])
 	say(await until(func() -> bool: return int(lv.view["stage"]) == 1, 20), "I'm told it's stage 1")
 	say(await until(func() -> bool: return lv.fighters.size() >= 6, 15), "I see the lookouts and the Cossacks at the carts (%d)" % lv.fighters.size())
-	say(await until(func() -> bool: return town.gold == 50, 10), "I've got my 50 gold złoty")
+	say(await until(func() -> bool: return town.gold == lv.START_GOLD and town.gold > 50, 10), "I've got my %d gold złoty" % lv.START_GOLD)
 	var shop: Vector2 = lv.SHOPS["sutler"]["at"]
 	town.walker.place(Vector3(shop.x, town.floor_at(shop.x, shop.y) + 0.3, shop.y), 0.0)
 	await get_tree().create_timer(0.8).timeout
@@ -32,7 +32,7 @@ func _ready() -> void:
 	say(lv.shop == "sutler", "F at the sutler's wagon opens her shop")
 	var bow: int = lv._index("hornbow")
 	lv.number((lv.SHOPS["sutler"]["goods"] as Array).find("hornbow") + 1)
-	say(await until(func() -> bool: return lv.kit["arms"].has(bow) and town.gold == 10, 10), "I bought a horn bow for 40 (%d left)" % town.gold)
+	say(await until(func() -> bool: return lv.kit["arms"].has(bow) and town.gold == lv.START_GOLD - 40, 10), "I bought a horn bow for 40 (%d left)" % town.gold)
 	lv.shop = ""
 	town.walker.arms.take(bow)
 	var found: Array[Node3D] = []

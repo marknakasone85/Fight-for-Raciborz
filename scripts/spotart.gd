@@ -260,7 +260,7 @@ func flames(n: Node3D, at: Vector3, big: float) -> void:
 	g.colors = PackedColorArray([Color(1.0, 0.78, 0.35, 0.9), Color(1.0, 0.38, 0.08, 0.7), Color(0.25, 0.08, 0.04, 0.0)])
 	g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
 	p.color_ramp = g
-	p.mesh = town.era._puff(0.5, true)
+	p.mesh = preload("res://scripts/old_town.gd")._puff(0.5, true)
 	p.position = at
 	n.add_child(p)
 	var l := OmniLight3D.new()
@@ -287,7 +287,7 @@ func smoke(n: Node3D, at: Vector3, thick: float) -> void:
 	g.colors = PackedColorArray([Color(0.16, 0.15, 0.14, 0.0), Color(0.18, 0.17, 0.16, thick), Color(0.40, 0.40, 0.41, 0.0)])
 	g.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
 	p.color_ramp = g
-	p.mesh = town.era._puff(1.5, false)
+	p.mesh = preload("res://scripts/old_town.gd")._puff(1.5, false)
 	p.position = at
 	n.add_child(p)
 

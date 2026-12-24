@@ -25,7 +25,7 @@ func _ready() -> void:
 	say(town.year == 2027, "the host's game took me to the Fall")
 	say(await until(func() -> bool: return int(lv.view["stage"]) == 1, 20), "I'm told it's stage 1")
 	say(await until(func() -> bool: return lv.fighters.size() >= 10, 15), "I see the people off the train (%d)" % lv.fighters.size())
-	say(await until(func() -> bool: return town.gold == 25, 10), "I've got my 25 gold złoty")
+	say(await until(func() -> bool: return town.gold == lv.START_GOLD and town.gold > 25, 10), "I've got my %d gold złoty" % lv.START_GOLD)
 	say(not lv.can_fight(), "I've got nothing to fight with yet")
 	var c: Node3D = lv._crates[0]
 	w.place(c.position + Vector3(0.6, 0.3, 0), 0.0)

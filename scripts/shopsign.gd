@@ -13,7 +13,7 @@ var _lv: Node
 static func sells(lv: Node, k: String) -> Array:
 	var n := {}
 	for g: String in lv.SHOPS[k]["goods"]:
-		var w := "aid" if g in ["aid", "herbs"] else ("arms" if lv._index(g) >= 0 else ("armour" if lv.ARMOUR.has(g) or g == "shield" else ("throw" if g in lv.TRAPS else ("food" if lv.FOOD.has(g) else ""))))
+		var w := "aid" if g in ["aid", "herbs"] else ("arms" if lv._index(g) >= 0 or g == "ammo" else ("armour" if lv.ARMOUR.has(g) or g == "shield" else ("throw" if g in lv.TRAPS else ("food" if lv.FOOD.has(g) else ""))))
 		if w != "":
 			n[w] = int(n.get(w, 0)) + 1
 	var out: Array = n.keys()

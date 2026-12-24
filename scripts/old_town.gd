@@ -528,7 +528,7 @@ func _fire(at: Vector3, big: bool, strength := 1.0) -> void:
 	blocks.append([at.x, at.z, 0.9 if big else 0.3])
 
 
-func _puff(size: float, glow: bool) -> Mesh:
+static func _puff(size: float, glow: bool) -> Mesh:
 	var q := QuadMesh.new()
 	q.size = Vector2(size, size)
 	var m := StandardMaterial3D.new()

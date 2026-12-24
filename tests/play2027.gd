@@ -38,7 +38,7 @@ func _ready() -> void:
 	var places := {"the church door": lv.DOOR, "ul. Bosacka at the railway": Vector2(826, -292), "the ambulance": Vector2(706, -312), "the bridge": Vector2(198, -318),
 		"the castle yard": Vector2(60, -405), "the gate, from outside": Vector2(112, -417), "the gate's passage": Vector2(92, -417.4), "where they come from in the east": lv.EAST, "the roundabout": lv.RONDO}
 	for k: String in lv.SHOPS:
-		if k.begins_with("in_"):
+		if k.begins_with("in_") or k.begins_with("lodge_"):             # (you go in by the door: tests/rooms.gd, tests/lodgecheck.gd)
 			continue
 		places[lv.SHOPS[k]["name"]] = lv.SHOPS[k]["at"]
 	for k: String in places:

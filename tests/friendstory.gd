@@ -25,6 +25,10 @@ func _ready() -> void:
 	reparent(get_tree().root)
 	var lv: Node = town.level
 	say(town.year == 1794, "the host's game took me to 1794 (%d)" % town.year)
+	if town.year != 1794:                                    # (the computer was so busy that the host had gone on: nothing here can be looked at)
+		print("RESULT friend story: too late")
+		get_tree().quit()
+		return
 	say(await until(func() -> bool: return int(lv.view["stage"]) == 2 and (lv.view.get("spots", []) as Array).size() == 2, 40), "stage 2: two things to do at the forge")
 	var q: Array = lv.view["spots"][0]
 	town.walker.place(Vector3(q[1] + 0.6, town.floor_at(q[1] + 0.6, q[2]) + 0.3, q[2]), 0.0)

@@ -37,11 +37,13 @@ if [[ -n "$ONLY" ]]; then            # ONLY="find late" tests/badwifi.sh: those,
       ages) pair ages $((B+8)) "--level=ages --stage=4 --quick --test=linkhost --case=ages" "--quick --test=linkfriend --case=ages" "3 40";;
       find) find_ find $((B+14));;
       ask) find_ ask $((B+18)) --no-bcast;;
+      play) pair play $B "--level=1241 --stage=1 --god --test=host41" "--test=friend41" "6 90";;
+      story) pair story $((B+2)) "--level=1794 --stage=1 --god --test=hoststory" "--test=friendstory" "6 90";;
       deaf) find_ deaf $((B+22)) "" --no-ask;;
       late) late $((B+26));;
     esac
     case $c in
-      stall|ages) r=$(for w in host friend; do grep -qE "^RESULT .*: 0 BAD" "$OUT/x_$c.$w.log" || echo "FAILED ($w)"; done);;
+      stall|ages|play|story) r=$(for w in host friend; do grep -qE "^RESULT .*: 0 BAD" "$OUT/x_$c.$w.log" || echo "FAILED ($w)"; done);;
       deaf) r=$(grep -q "can hear Boss.s town but can.t reach it" "$OUT/x_deaf.friend.log" || echo FAILED);;
       *) r=$(grep -q "TOWN ready" "$OUT/x_$c.friend.log" && grep -q "The host let me in\|Joining" "$OUT/x_$c.friend.log" || echo FAILED);;
     esac

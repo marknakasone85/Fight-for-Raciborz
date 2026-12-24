@@ -476,6 +476,8 @@ func floor_at(x: float, z: float) -> float:
 	var y := height(x, z)
 	if rooms != null and x > 25.0 and x < 60.0 and z < -445.0 and z > -482.0:          # (the brewery's hall)
 		y = maxf(y, rooms.floor_in(x, z))
+	if lodges != null:                                                                    # (the armoury, the inn)
+		y = maxf(y, lodges.floor_in(x, z))
 	for f: Array in _floors:                # (bridges people walk over: the town's to the castle; out east, the long one over the canal)
 		if not (f[1] as Rect2).has_point(Vector2(x, z)):
 			continue
@@ -542,8 +544,11 @@ func pixel(p: int, x: float, z: float) -> Color:
 ## What your footsteps sound like here
 var high: Node3D                    # towers you can climb (highground.gd), or null
 var rooms: Node3D                   # the buildings you can go into (rooms.gd), or null
+var lodges: Node3D                  # and those of our own: a level's armouries and inns (lodges.gd), or null
 func underfoot() -> String:
 	var p: Vector3 = walker.global_position
+	if lodges != null and lodges.inside(p) >= 0:
+		return "step_wood"
 	var room: String = rooms.inside(p) if rooms != null else ""
 	if room != "":
 		return "step_hall" if room.begins_with("church") else "step_wood"
@@ -1422,7 +1427,7 @@ func _shots(folder: String) -> void:
 		["i_james_door", 24, -39, 1.7, 80, 6], ["i_james", 37, -37.2, 1.7, 98, 8], ["i_james2", 58, -34, 1.7, 98, 6], ["i_james3", 62, -33.5, 1.7, 278, 12], ["i_james4", 78, -31.5, 1.7, 98, 8],
 		["i_farny_door", 17, 102, 1.7, 102, 8], ["i_farny", 31, 104.5, 1.7, 101, 6], ["i_farny2", 62, 111, 1.7, 101, 6], ["i_farny3", 62, 111, 1.7, 281, 10],
 		["p_bar", -23, -3.4, 1.6, -100, -3], ["p_near", -27.2, -4.6, 1.6, -30, -3], ["i_shops", -14, 0, 1.7, -74, 5], ["i_shops2", -9, -36, 1.7, -60, 5], ["k_mik", -664.0, -618.0, 1.7, -43, 18], ["k_ost", 296.0, -616.0, 1.7, -41, 16], ["k_serce", -826.0, 994.0, 1.7, -122, 12], ["k_sky", 60.0, 60.0, 45.0, -15, -4], ["ch_front", 53.0, -413.5, 1.7, 51, 17], ["ch_yard", 38.0, -424.0, 1.7, 80, 9], ["ch_door", 66.8, -427.1, 1.6, 71, 14], ["ch_top", 40.0, -400.0, 20.0, 48, 4], ["ch_in", 73.4, -429.1, 1.6, 71, 12], ["ch_back", 83.6, -430.4, 1.6, 246, 16], ["ch_wall", 79.0, -429.6, 1.7, 20, 24],
-		["br_front", 46.5, -444.0, 1.7, -26, 7], ["br_in", 42.3, -457.4, 1.7, -30, 6], ["br_bar", 41.5, -459.5, 1.6, 42, -2], ["br_kettle", 40.0, -462.0, 1.7, -78, 6], ["br_vats", 45.6, -459.4, 1.7, -110, -4], ["i_bakery", -33.9, 9.1, 1.6, -60, -4], ["i_milkbar", -30.2, -2.0, 1.6, -62, -4], ["i_pharmacy", -25.0, -20.7, 1.6, -90, -4], ["i_deli", -22.7, -29.2, 1.6, -90, -4], ["i_books", -36.0, 17.5, 1.6, -90, -4], ["i_army", -20.6, -37.5, 1.6, -60, -4],
+		["pub_front", -7.8, 53.4, 1.7, 166, 6], ["pub_in", -10.8, 62.8, 1.6, -169, -4], ["pub_back", -9.7, 69.4, 1.6, 14, -4], ["rest_front", -19.4, 50.3, 1.7, 165, 6], ["rest_in", -21.0, 61.2, 1.6, 168, -4], ["rest_back", -22.8, 66.0, 1.6, -42, -4], ["br_front", 46.5, -444.0, 1.7, -26, 7], ["br_in", 42.3, -457.4, 1.7, -30, 6], ["br_bar", 41.5, -459.5, 1.6, 42, -2], ["br_kettle", 40.0, -462.0, 1.7, -78, 6], ["br_vats", 45.6, -459.4, 1.7, -110, -4], ["i_bakery", -33.9, 9.1, 1.6, -60, -4], ["i_milkbar", -30.2, -2.0, 1.6, -62, -4], ["i_pharmacy", -25.0, -20.7, 1.6, -90, -4], ["i_deli", -22.7, -29.2, 1.6, -90, -4], ["i_books", -36.0, 17.5, 1.6, -90, -4], ["i_army", -20.6, -37.5, 1.6, -60, -4],
 		["i_james_old", 37, -37.2, 1.7, 98, 6], ["i_james_old2", 62, -33.5, 1.7, 98, 4],
 		["friends", -6, 41.2, 1.6, 180, -4], ["arm0", -14, 34, 1.66, 12, -2, 0], ["arm1", -14, 34, 1.66, 12, -2, 1], ["arm2", -14, 34, 1.66, 12, -2, 2], ["arm3", -14, 34, 1.66, 12, -2, 3],
 		["arm4", -14, 34, 1.66, 12, -2, 4], ["arm5", -14, 34, 1.66, 12, -2, 5], ["arm6", -14, 34, 1.66, 12, -2, 6], ["arm7", -14, 34, 1.66, 12, -2, 7],

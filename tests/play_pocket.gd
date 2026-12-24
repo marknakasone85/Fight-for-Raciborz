@@ -37,7 +37,7 @@ func _ready() -> void:
 	lv.paths.finish()
 	var places := {"the camp gate": lv.CAMP + Vector2(0, lv.CAMP_D * 0.5 + 2.0), "the castle yard": lv.YARD, "the Rynek": lv.RYNEK, "ul. Bosacka": lv.BOSACKA, "the wall": lv.WALL + Vector2(0, 4)}
 	for k: String in lv.SHOPS:
-		if k.begins_with("in_"):
+		if k.begins_with("in_") or k.begins_with("lodge_"):             # (you go in by the door: tests/rooms.gd, tests/lodgecheck.gd)
 			continue
 		places[lv.SHOPS[k]["name"]] = lv.SHOPS[k]["at"]
 	for k: String in places:

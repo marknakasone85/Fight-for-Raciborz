@@ -47,7 +47,7 @@ static func mission(town: Node3D) -> Control:
 	var lv: Node = town.level
 	if lv == null:
 		v.add_child(text("A walk round the town", 34))
-		v.add_child(text("There's no mission here: look round. The churches and the shops on the west side of the Rynek are open, you can drive the parked cars, and there are straw men on the Rynek to practise on. Every one you knock down pays gold.", 20))
+		v.add_child(text("There's no mission here: look round. The churches, the shops on the west side of the Rynek and the pub and the restaurant on its south side are open, you can drive the parked cars, and there are straw men on the Rynek to practise on. Every one you knock down pays gold.", 20))
 		v.add_child(text("The keys 1 to 9 take you to the best-known places. For a mission, go back to the first screen and choose one.", 20))
 		return v
 	var b: Array = Briefs.of(lv.NAME)
@@ -155,8 +155,9 @@ static func how() -> Control:
 	_dot(r, "dot", Color(0.20, 0.62, 0.30), "somebody who sells things: the green sign says what", W)
 	_dot(r, "dot", Color(0.86, 0.50, 1.0), "what an enemy dropped: F takes it", W)
 	_dot(r, "dot", Color(1.0, 0.93, 0.72), "free food: F takes it", W)
+	_dot(r, "dot", Color(0.80, 0.52, 0.24), "a chest, a crate, a cupboard: F searches it", W)
 	_part(g, "GOOD TO KNOW", W)
-	g.add_child(text("Every enemy you stop pays gold złoty. Spend it in the shops: weapons, armour, food and traps.", 15, Color.WHITE, W))
+	g.add_child(text("Every enemy you stop pays gold złoty, and there's some in chests and cupboards. Spend it in the armoury, the inn and the shops.", 15, Color.WHITE, W))
 	g.add_child(text("A red arrow over somebody's head: an enemy (hollow: he hasn't noticed you). Everybody on your side wears white and red.", 15, Color.WHITE, W))
 	g.add_child(text("The three meters over your weapons are its damage, its range and its speed. In a shop the white line is the weapon you're holding, so you can compare.", 15, Color.WHITE, W))
 	g.add_child(text("Armour is the row of pictures over your health: a helmet, a coat, a shield. Buy each, then buy the stronger one. It says how much less a blow hurts.", 15, Color.WHITE, W))

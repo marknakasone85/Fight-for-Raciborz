@@ -187,6 +187,8 @@ func step_down(wide: float, long: float) -> void:
 
 ## Shut in: walls all the way round, and not anywhere people walk
 func shut_in() -> bool:
+	if town.lodges and town.lodges.inside(global_position) >= 0:
+		return false
 	if town.rooms and town.rooms.inside(global_position) != "" or town.high and town.high.up(global_position):
 		return false
 	var lv: Node = town.level

@@ -29,6 +29,11 @@ const SHOPS := {
 		"goods": [], "price": 0, "say": "", "treat": ""},
 	"army": {"name": "The army surplus shop", "sign": "MILITARIA", "wall": [Vector2(-22.07, -31.47), Vector2(-17.70, -46.85)], "arches": 1, "door": 0, "tiles": false, "wall_col": Color(0.66, 0.66, 0.56), "wood": Color(0.26, 0.24, 0.18), "awning": Color(0.28, 0.32, 0.18),
 		"goods": ["hat", "mail", "shield", "garlic", "fence", "pitch"], "price": 1, "say": "Everything in here has been to more places than you have.", "treat": "An army mess tin with a dent in it. The dent has a story. Everybody in here has a story."},
+	# (asked: a pub and a restaurant; on the south side of the Rynek. Both made up: neither has the name of a real one)
+	"pub": {"name": "The pub", "sign": "PIWIARNIA", "wall": [Vector2(-4.5, 63.5), Vector2(-16.6, 60.4)], "arches": 0, "door": 1, "deep": 10.4, "tiles": false, "wall_col": Color(0.62, 0.52, 0.38), "wood": Color(0.24, 0.13, 0.07), "awning": Color(0.12, 0.26, 0.16),
+		"goods": ["beer", "honeybeer", "pierogi", "bigos", "bread"], "price": 3, "say": "First one to talk politics buys a round. So: what's new?", "treat": "A half-litre with a finger of foam, and a plate of bread and dripping with gherkins. That's supper."},
+	"restaurant": {"name": "The restaurant", "sign": "RESTAURACJA", "wall": [Vector2(-16.6, 60.4), Vector2(-27.9, 57.3)], "arches": 0, "door": 0, "deep": 10.4, "tiles": false, "wall_col": Color(0.60, 0.20, 0.16), "wood": Color(0.34, 0.19, 0.10), "awning": Color(0.55, 0.10, 0.12),
+		"goods": ["pierogi", "soup", "bigos", "tea", "bread", "aid"], "price": 5, "say": "A table by the window? They're all by the window till somebody shoots it out.", "treat": "Silesian roulade with dumplings and red cabbage: Sunday dinner, whatever day it is."},
 }
 ## The castle brewery (asked): in the castle's north wing, where it really is. On record since 1567, rebuilt as a steam brewery after the fire of 1858, its cellars deep in the castle hill. The door and the hall
 ## behind it are made up; the copper kettles, the open vats and the oak barrels are how it was done there.
@@ -241,7 +246,7 @@ func inside(p: Vector3) -> String:
 		for k: String in SHOPS:
 			var c := shop_plan(k)
 			var q: Vector2 = Vector2(p.x, p.z) - c["o"]
-			if absf(q.dot(c["al"])) < float(c["step"]) - 0.2 and q.dot(c["x"]) > 0.0 and q.dot(c["x"]) < 7.3:
+			if absf(q.dot(c["al"])) < float(c["step"]) - 0.2 and q.dot(c["x"]) > 0.0 and q.dot(c["x"]) < float(c["deep"]):
 				return "shop_" + k
 		if floor_in(p.x, p.z) > -90.0:
 			return "shop_brewery"
@@ -450,6 +455,12 @@ func _lamp(u: float, v: float, y: float, col: Color, energy: float, far: float) 
 
 
 ## Somebody or something that doesn't move, for the look of the place
+func _sits(kind: String, u: float, v: float, turn: float, seat: float) -> Node3D:
+	var f := _person(kind, u, v, turn)
+	f.sit_at(seat)
+	return f
+
+
 func _person(kind: String, u: float, v: float, turn: float, y := 0.0) -> Node3D:
 	var f := Folk.new()
 	f.setup(kind, absi(hash([u, v])))
@@ -1094,7 +1105,7 @@ static func shop_plan(k: String) -> Dictionary:
 	var al := (b - a).normalized()
 	var step := a.distance_to(b) / maxf(1.0, floorf(a.distance_to(b) / 3.7))
 	var i: int = h["arches"]
-	return {"o": a + al * step * (i + 1), "al": al, "x": Vector2(al.y, -al.x), "step": step, "door": a + al * step * (i + 0.5 + float(h["door"])), "window": a + al * step * (i + 1.5 - float(h["door"]))}
+	return {"deep": float(h.get("deep", 7.3)), "o": a + al * step * (i + 1), "al": al, "x": Vector2(al.y, -al.x), "step": step, "door": a + al * step * (i + 0.5 + float(h["door"])), "window": a + al * step * (i + 1.5 - float(h["door"]))}
 
 
 static func shops_open(year: int) -> bool:
@@ -1107,18 +1118,18 @@ func _shop(k: String) -> void:
 	_x = Vector3(c["x"].x, 0, c["x"].y)
 	_z = Vector3(-_x.z, 0, _x.x)
 	var o2: Vector2 = c["o"]
-	var half: float = float(c["step"]) - (0.75 if k == "pharmacy" else 0.2)          # (the pharmacy's house gets narrower at the back)
+	var half: float = float(c["step"]) - (0.75 if k in ["pharmacy", "restaurant"] else 0.2)          # (the pharmacy's house gets narrower at the back)
 	var sign_ := 1.0 if (c["door"] - o2).dot(Vector2(_z.x, _z.z)) > 0.0 else -1.0
 	var dv: float = sign_ * float(c["step"]) * 0.5                 # the door's arch, and the window's
 	var y := -99.0
 	for i in 6:
 		for j in 5:
-			var p: Vector3 = _x * (0.2 + i * 1.4) + _z * lerpf(-half, half, j / 4.0)
+			var p: Vector3 = _x * (0.2 + i * (float(c["deep"]) - 0.3) * 0.2) + _z * lerpf(-half, half, j / 4.0)
 			y = maxf(y, town.height(o2.x + p.x, o2.y + p.z))
 	_o = Vector3(o2.x, y + 0.03, o2.y)
 	var bare: bool = town.year == 1981                        # martial law: the shelves are empty, but for vinegar
 	var high := 3.55
-	var deep := 7.3
+	var deep: float = c["deep"]
 	var wall: Color = h["wall_col"]
 	var wood: Color = h["wood"]
 	var plaster := Color(0.80, 0.74, 0.62)
@@ -1180,7 +1191,7 @@ func _shop(k: String) -> void:
 			_quad(at(-0.05, v0, 3.2), at(-0.05, v0 + 0.29, 3.2), at(-1.05, v0 + 0.29, 2.62), at(-1.05, v0, 2.62), h["awning"] if i % 2 == 0 else Color(0.94, 0.92, 0.88))
 			_quad(at(-1.05, v0, 2.62), at(-1.05, v0 + 0.29, 2.62), at(-1.05, v0 + 0.29, 2.44), at(-1.05, v0, 2.44), h["awning"] if i % 2 == 0 else Color(0.94, 0.92, 0.88))
 	# the counter, with somebody behind it
-	var cu := 4.9
+	var cu := deep - 2.4
 	_box(cu, sign_ * 0.45, 0.0, 0.7, half * 2.0 - 0.95, 0.95, wood)
 	_box(cu, sign_ * 0.45, 0.95, 0.82, half * 2.0 - 0.85, 0.06, wood.lightened(0.18))
 	for i in 6:
@@ -1190,7 +1201,7 @@ func _shop(k: String) -> void:
 	for i in 7:
 		if not bare:
 			_ware(k, cu, -dv + (i - 3) * 0.33, 1.01, i + 40)
-	_person("today_w" if hash(k) % 2 == 0 else "today", cu + 1.0, 0.2 * sign_, PI)
+	_person("today_w" if k in ["bakery", "milkbar", "pharmacy", "restaurant"] else "today", cu + 1.0, 0.2 * sign_, PI)
 	# shelves behind the counter
 	for b in 4:
 		var yy := 0.75 + b * 0.62
@@ -1215,12 +1226,14 @@ func _shop(k: String) -> void:
 				_round(q[0], q[1] + e, 0.0, 0.03, 0.44, Color(0.25, 0.25, 0.27))
 				_round(q[0], q[1] + e, 0.44, 0.17, 0.05, wood.lightened(0.2))
 		if town.year == 0:
-			_person("today_w", 2.0, -dv * 1.15 + 0.98, PI * 0.5).snack()
-			_person("today", 2.0, -dv * 1.15 - 0.98, -PI * 0.5).snack()
-			_person("today_w", 3.5, -dv * 1.15 + 0.98, PI * 0.5).snack()
-			_person("today", 2.9, dv * 0.35 - 0.98, -PI * 0.5).snack()
+			_sits("today_w", 2.0, -dv * 1.15 + 0.64, PI * 0.5, 0.49).snack()
+			_sits("today", 2.0, -dv * 1.15 - 0.64, -PI * 0.5, 0.49).snack()
+			_sits("today_w", 3.5, -dv * 1.15 + 0.64, PI * 0.5, 0.49).snack()
+			_sits("today", 2.9, dv * 0.35 - 0.64, -PI * 0.5, 0.49).snack()
 			for i in 12:                                       # and those who couldn't get a table, out on the square
 				_person("today" if i % 2 == 0 else "today_w", -2.6 - 1.15 * float(i % 3), -dv * 0.4 + (i - 5.5) * 0.62, PI * 0.5 * float(i % 4) + 0.4, -1.0).snack()
+	elif k in ["pub", "restaurant"]:
+		_tavern(k, sign_, half, deep, dv, wood, bare)
 	else:
 		for b in 4:
 			var yy := 0.35 + b * 0.62
@@ -1242,11 +1255,142 @@ func _shop(k: String) -> void:
 			_bar(at(u, side + sign_ * 0.62, 0.0), at(u, side + sign_ * 0.62, 1.75), 0.02, Color(0.3, 0.3, 0.32), "gold")
 		for i in 9:
 			_round(1.65 + i * 0.25, side + sign_ * 0.62, 0.75, 0.13, 0.95, [Color(0.27, 0.30, 0.18), Color(0.34, 0.32, 0.22), Color(0.22, 0.24, 0.20)][i % 3], "stone", 6, 0.08)
-	for v: float in [-half * 0.5, half * 0.5]:
+	for v: float in [-half * 0.5, half * 0.5] if not k in ["pub", "restaurant"] else []:
 		_round(2.9, v, high - 0.55, 0.22, 0.18, Color(0.95, 0.93, 0.88), "stone", 10, 0.06)
 		_bar(at(2.9, v, high - 0.4), at(2.9, v, high), 0.012, Color(0.1, 0.1, 0.1))
 		_ball(2.9, v, high - 0.58, 0.07, Color(1.0, 0.86, 0.60), "glow")
 	_lamp(3.4, 0, high - 0.8, Color(1.0, 0.86, 0.66), 1.7, 8.0)
+	if deep > 8.0:
+		_lamp(7.6, 0, high - 0.8, Color(1.0, 0.82, 0.58), 1.7, 8.0)
+
+
+var _fires: Array[Vector3] = []       # by the fire in the pub, and in the restaurant
+var _boards: Array[Vector3] = []      # in front of the notice boards
+
+## Inside the pub and the restaurant: tables, people, a fire, the notice board
+func _tavern(k: String, sign_: float, half: float, deep: float, dv: float, wood: Color, bare: bool) -> void:
+	var pub := k == "pub"
+	var cream := Color(0.93, 0.90, 0.82)
+	var wall := sign_ * (half - 0.03)                             # the wall on the door's side: the board, then the fire
+	for v: float in [-half + 0.03, half - 0.03]:                  # panels half way up
+		_box(deep * 0.5 + 0.2, v, 0.0, deep - 0.6, 0.05, 1.15, wood)
+		_box(deep * 0.5 + 0.2, v, 1.15, deep - 0.6, 0.09, 0.06, wood.lightened(0.15))
+	for i in 5:                                                   # beams
+		_box(0.9 + i * 2.1, 0, 3.32, 0.20, half * 2.0, 0.22, wood)
+	_box(2.75, wall - sign_ * 0.05, 1.22, 1.5, 0.05, 1.05, OAK.lightened(0.22))
+	for i in 6:
+		_box(2.27 + 0.48 * float(i % 3), wall - sign_ * 0.09, 1.32 + 0.46 * float(i / 3), 0.30, 0.012, 0.36, cream.darkened(0.06 * float(i % 3)))
+	_boards.append(at(2.75, wall - sign_ * 0.8, 0))
+	# the fire: brick, a hood, logs
+	var fu := 5.6
+	_box(fu, wall - sign_ * 0.20, 0.0, 1.9, 0.44, 3.32, Color(0.50, 0.27, 0.20))
+	_box(fu, wall - sign_ * 0.60, 0.0, 1.7, 0.42, 0.22, Color(0.44, 0.42, 0.39))
+	_box(fu, wall - sign_ * 0.45, 1.45, 1.9, 0.72, 0.22, Color(0.42, 0.22, 0.16))
+	for i in 4:
+		_bar(at(fu - 0.5 + 0.2 * i, wall - sign_ * 0.72, 0.28 + 0.05 * (i % 2)), at(fu - 0.2 + 0.2 * i, wall - sign_ * 0.52, 0.32), 0.055, Color(0.10, 0.07, 0.05))
+	var art: Node3D = preload("res://scripts/spotart.gd").new()
+	art.town = town
+	var n := Node3D.new()
+	add_child(n)
+	art.flames(n, at(fu, wall - sign_ * 0.62, 0.36), 0.45)
+	art.free()
+	Sfx.burn(n, "fire", 10.0, -14.0)
+	_fires.append(at(fu, wall - sign_ * 1.6, 0))
+	# tables down the window's side
+	var tv := -sign_ * (half - 1.75)
+	for t in 3:
+		var u := 2.35 + t * 1.95
+		if pub:
+			_box(u, tv, 0.72, 1.0, 1.9, 0.06, wood.lightened(0.18))
+			for e: float in [-0.75, 0.75]:
+				_box(u, tv + e, 0.0, 0.7, 0.10, 0.72, wood)
+			for e: float in [-0.70, 0.70]:
+				_box(u + e, tv, 0.42, 0.28, 1.8, 0.05, wood.lightened(0.08))
+				for f: float in [-0.7, 0.7]:
+					_box(u + e, tv + f, 0.0, 0.24, 0.08, 0.42, wood)
+			for i in 4 if not bare else 1:
+				_mug(u - 0.25 + 0.5 * float(i % 2), tv - 0.6 + 0.36 * i, 0.78)
+		else:
+			_round(u, tv, 0.0, 0.07, 0.72, Color(0.20, 0.18, 0.17))
+			_round(u, tv, 0.30, 0.78, 0.44, cream, "stone", 16, 0.66)
+			_round(u, tv, 0.735, 0.67, 0.012, Color(0.98, 0.97, 0.94), "stone", 16)
+			_round(u, tv, 0.75, 0.045, 0.03, GOLD, "gold", 8)
+			_round(u, tv, 0.78, 0.018, 0.20, cream, "stone", 6)
+			_ball(u, tv, 1.0, 0.022, Color(1.0, 0.80, 0.42), "glow")
+			for e: float in [-1.0, 1.0]:
+				_round(u, tv + e * 0.42, 0.75, 0.13, 0.018, Color(0.96, 0.96, 0.95), "stone", 12, 0.15)
+				_box(u - 0.20, tv + e * 0.42, 0.75, 0.02, 0.18, 0.006, Color(0.78, 0.78, 0.80), "gold")
+				_box(u + 0.20, tv + e * 0.42, 0.75, 0.02, 0.18, 0.006, Color(0.78, 0.78, 0.80), "gold")
+				_round(u + 0.24, tv + e * 0.24, 0.75, 0.032, 0.14, Color(0.55, 0.10, 0.14), "stone", 8)
+				if not bare:                                      # a roulade, dumplings, red cabbage
+					_bar(at(u - 0.05, tv + e * 0.42, 0.80), at(u + 0.05, tv + e * 0.44, 0.80), 0.035, Color(0.34, 0.17, 0.09))
+					for q in 3:
+						_ball(u - 0.05 + 0.05 * q, tv + e * 0.35, 0.785, 0.026, Color(0.95, 0.92, 0.80))
+					_ball(u + 0.0, tv + e * 0.50, 0.78, 0.04, Color(0.42, 0.10, 0.32))
+				_box(u, tv + e * 1.10, 0.42, 0.42, 0.42, 0.05, wood.lightened(0.1))
+				_box(u, tv + e * 1.30, 0.47, 0.42, 0.05, 0.55, wood.lightened(0.05))
+				for f: Vector2 in [Vector2(-0.17, -0.17), Vector2(0.17, -0.17), Vector2(-0.17, 0.17), Vector2(0.17, 0.17)]:
+					_box(u + f.x, tv + e * 1.10 + f.y, 0.0, 0.05, 0.05, 0.42, wood)
+		if town.year != 1981 and t < 2:
+			if pub:
+				_sits("today" if t == 0 else "today_w", u - 0.72, tv + 0.35, 0.0, 0.47).snack()
+				_sits("today_w" if t == 0 else "today", u + 0.72, tv - 0.35, PI, 0.47)
+			else:
+				_sits("today_w" if t == 0 else "today", u, tv + 1.10, PI * 0.5, 0.47).snack()
+				_sits("today" if t == 0 else "today_w", u, tv - 1.10, -PI * 0.5, 0.47)
+		_round(u, tv, 2.45, 0.24, 0.20, Color(0.14, 0.28, 0.18) if pub else Color(0.86, 0.70, 0.42), "stone", 10, 0.07)
+		_bar(at(u, tv, 2.6), at(u, tv, 3.4), 0.012, Color(0.1, 0.1, 0.1))
+		_ball(u, tv, 2.46, 0.07, Color(1.0, 0.84, 0.56), "glow")
+	var cu := deep - 2.4
+	if pub:
+		for i in 3:                                               # the taps
+			var v := -dv * 0.4 + (i - 1) * 0.26
+			_round(cu + 0.05, v, 1.01, 0.035, 0.34, GOLD, "gold", 8)
+			_bar(at(cu + 0.05, v, 1.30), at(cu - 0.14, v, 1.27), 0.018, GOLD, "gold")
+			_bar(at(cu + 0.05, v, 1.35), at(cu + 0.02, v, 1.55), 0.022, [Color(0.75, 0.10, 0.10), Color(0.10, 0.30, 0.14), cream][i])
+		for i in 4:
+			_round(cu - 0.85, -dv + (i - 1.5) * 0.75, 0.0, 0.035, 0.70, Color(0.2, 0.2, 0.22), "stone", 8)
+			_round(cu - 0.85, -dv + (i - 1.5) * 0.75, 0.0, 0.17, 0.03, Color(0.2, 0.2, 0.22), "stone", 10)
+			_round(cu - 0.85, -dv + (i - 1.5) * 0.75, 0.70, 0.18, 0.07, Color(0.42, 0.10, 0.08), "stone", 12)
+		for i in 3:                                               # a dartboard, rings one on another, on the wall over the tables
+			_disc(at(7.4, -sign_ * (half - 0.05 - 0.012 * i), 1.75), _z * sign_, 0.26 - 0.08 * i, [Color(0.08, 0.08, 0.08), Color(0.90, 0.86, 0.72), Color(0.70, 0.10, 0.10)][i])
+		_box(4.2, -sign_ * (half - 0.05), 1.55, 1.6, 0.03, 0.34, Color(0.95, 0.95, 0.93))            # a football scarf, white over red
+		_box(4.2, -sign_ * (half - 0.05), 1.38, 1.6, 0.03, 0.17, Color(0.78, 0.08, 0.14))
+	else:
+		for i in 3:                                               # pictures in gold frames: hills, a river, a red roof
+			var u := 2.35 + i * 1.95
+			_box(u, -sign_ * (half - 0.05), 1.50, 1.0, 0.05, 0.72, GOLD, "gold")
+			_box(u, -sign_ * (half - 0.085), 1.56, 0.88, 0.02, 0.60, Color(0.62, 0.74, 0.84))
+			_box(u, -sign_ * (half - 0.10), 1.56, 0.88, 0.02, 0.26, Color(0.34, 0.46, 0.24).darkened(0.1 * i))
+			_box(u + 0.1 * (i - 1), -sign_ * (half - 0.115), 1.70, 0.14, 0.02, 0.20, [Color(0.75, 0.30, 0.18), Color(0.45, 0.62, 0.76), Color(0.88, 0.82, 0.70)][i])
+	_box(deep - 0.5, dv * 0.9, 1.80, 0.05, 1.8, 1.45, Color(0.10, 0.13, 0.11))
+	_label(("PIWO JASNE\nPIWO MIODOWE\nPIEROGI\nCHLEB ZE SMALCEM" if pub else "ROLADA Z KLUSKAMI\nŻUREK\nPIEROGI\nSZARLOTKA") if not bare else "HERBATA", at(deep - 0.56, dv * 0.9, 2.52), 0.0036 if pub else 0.0028, Color(0.95, 0.95, 0.90), 48, 0.0)
+
+
+func _mug(u: float, v: float, y: float) -> void:
+	_round(u, v, y, 0.048, 0.13, Color(0.86, 0.60, 0.16), "stone", 9)
+	_round(u, v, y + 0.13, 0.052, 0.035, Color(0.97, 0.95, 0.88), "stone", 9, 0.045)
+	_box(u, v + 0.07, y + 0.03, 0.02, 0.05, 0.08, Color(0.85, 0.80, 0.62))
+
+
+func _disc(p: Vector3, out: Vector3, r: float, col: Color) -> void:
+	var a := out.cross(Vector3.UP).normalized() * r
+	for i in 9:
+		var b := TAU * i / 18.0 * 2.0
+		var c := TAU * (i + 1) / 18.0 * 2.0
+		var d := (b + c) * 0.5
+		_quad(p, p + a * cos(b) + Vector3.UP * r * sin(b), p + a * cos(d) + Vector3.UP * r * sin(d), p + a * cos(c) + Vector3.UP * r * sin(c), col)
+
+
+## In a level: what F does by the fire or the notice board, like an inn's (lodges.gd offer())
+func comfort(p: Vector3, tired: bool) -> Array:
+	for b in _boards:
+		if p.distance_to(b) < 1.5:
+			return ["board", "F   Read the notice board"]
+	for f in _fires:
+		if tired and p.distance_to(f) < 1.8:
+			return ["rest", "F   Warm yourself by the fire"]
+	return []
 
 
 func _label(text: String, p: Vector3, px: float, col: Color, size: int, turn := 0.0) -> void:
@@ -1294,6 +1438,22 @@ func _ware(k: String, u: float, v: float, y: float, i: int, sideways := false) -
 			else:
 				_round(u, v, y, 0.06, 0.15, [Color(0.60, 0.12, 0.10), Color(0.36, 0.46, 0.16), Color(0.75, 0.48, 0.12), Color(0.35, 0.08, 0.22)][r % 4], "stone", 8)
 				_round(u, v, y + 0.15, 0.062, 0.03, GOLD, "gold", 8)
+		"pub":
+			if r % 3 == 0:
+				_mug(u, v, y)
+			else:
+				_round(u, v, y, 0.038, 0.17, [Color(0.36, 0.18, 0.06), Color(0.12, 0.30, 0.14), Color(0.80, 0.82, 0.80), Color(0.52, 0.30, 0.10)][r % 4], "stone", 8)
+				_round(u, v, y + 0.17, 0.015, 0.08, [Color(0.36, 0.18, 0.06), Color(0.12, 0.30, 0.14), Color(0.80, 0.82, 0.80), Color(0.52, 0.30, 0.10)][r % 4], "stone", 6)
+		"restaurant":
+			if r % 3 == 0:
+				_round(u, v, y, 0.10, 0.02, Color(0.96, 0.96, 0.95), "stone", 10, 0.12)
+				_round(u, v, y + 0.02, 0.10, 0.02, Color(0.96, 0.96, 0.95), "stone", 10, 0.12)
+			elif r % 3 == 1:
+				_round(u, v, y, 0.038, 0.19, Color(0.10, 0.17, 0.10), "stone", 8)
+				_round(u, v, y + 0.19, 0.014, 0.09, Color(0.45, 0.08, 0.12), "stone", 6)
+			else:
+				_round(u, v, y, 0.008, 0.10, Color(0.85, 0.90, 0.92), "stone", 5)
+				_round(u, v, y + 0.10, 0.028, 0.08, Color(0.85, 0.90, 0.92), "stone", 8, 0.040)
 		"books":
 			var at_ := -0.12
 			while at_ < 0.12:
@@ -1327,21 +1487,22 @@ func _ware(k: String, u: float, v: float, y: float, i: int, sideways := false) -
 func stock(level: Node) -> void:
 	if not shops_open(town.year):
 		return
-	for k: String in SHOPS:
-		var goods: Array = []
-		for g: String in (SHOPS[k]["goods"] if town.year != 1981 else ["vinegar"]):
-			if level.GOODS.has(g):
-				goods.append(g)
-		if goods.is_empty() or (town.year == 1981 and k in ["books", "pharmacy"]):
-			continue
-		var p := _counter(k)
-		level.SHOPS["in_" + k] = {"name": SHOPS[k]["name"], "at": Vector2(p.x, p.z), "say": SHOPS[k]["say"] if town.year != 1981 else "There's vinegar. There's always vinegar. Next, please.", "goods": goods, "from": 1, "to": 99}
 	if town.year != 1981:                                      # beer from the castle, wherever a level can be played near it (in December 1981 there's none to be had)
 		for q: Array in [["beer", ["Castle beer", 4, "+10 food, and courage for a minute"], [10.0, 12.0]], ["honeybeer", ["Honey beer", 7, "the castle's own: +15 food, +35 health, and courage"], [15.0, 35.0]]]:
 			if not level.GOODS.has(q[0]):
 				level.GOODS[q[0]] = q[1]
 			if not level.FOOD.has(q[0]):
 				level.FOOD[q[0]] = q[2]
+	for k: String in SHOPS:
+		var goods: Array = []
+		for g: String in (SHOPS[k]["goods"] if town.year != 1981 else ["vinegar"]):
+			if level.GOODS.has(g):
+				goods.append(g)
+		if goods.is_empty() or (town.year == 1981 and k in ["books", "pharmacy", "pub", "restaurant"]):
+			continue
+		var p := _counter(k)
+		level.SHOPS["in_" + k] = {"name": SHOPS[k]["name"], "at": Vector2(p.x, p.z), "say": SHOPS[k]["say"] if town.year != 1981 else "There's vinegar. There's always vinegar. Next, please.", "goods": goods, "from": 1, "to": 99}
+	if town.year != 1981:
 		var p := _counter("brewery")
 		level.SHOPS["in_brewery"] = {"name": BREWERY["name"], "at": Vector2(p.x, p.z), "say": BREWERY["say"], "goods": (BREWERY["goods"] as Array).filter(func(g: String) -> bool: return level.GOODS.has(g)), "from": 1, "to": 99}
 
@@ -1353,7 +1514,7 @@ func _counter(k: String) -> Vector3:
 		var q: Vector2 = b["o"] + b["x"] * 2.1 + b["al"] * 5.6
 		return Vector3(q.x, town.height(q.x, q.y), q.y)
 	var c := shop_plan(k)
-	var p: Vector2 = c["o"] + c["x"] * 3.9
+	var p: Vector2 = c["o"] + c["x"] * (float(c["deep"]) - 3.4)
 	return Vector3(p.x, town.height(p.x, p.y), p.y)
 
 
@@ -1368,7 +1529,9 @@ func offer() -> String:
 			return k if town.walker.global_position.distance_to(_counter(k)) < 3.6 else ""
 		var c := shop_plan(k)
 		var p: Vector3 = town.walker.global_position
-		if (Vector2(p.x, p.z) - c["o"]).dot(c["x"]) > 2.3:
+		if not comfort(p, false).is_empty():
+			return "books"
+		if (Vector2(p.x, p.z) - c["o"]).dot(c["x"]) > float(c["deep"]) - 5.0:
 			return k
 	return ""
 
@@ -1377,7 +1540,7 @@ func hint() -> String:
 	var k := offer()
 	if k == "":
 		return ""
-	return "F  " + (Words.of(what(k)["name"]) if k != "books" else Words.of("open a book")) + ("" if k == "books" else "  (%d zł)" % what(k)["price"])
+	return "F  " + (Words.of(what(k)["name"]) if k != "books" else Words.of("open a book" if inside(town.walker.global_position) == "shop_books" else "Read the notice board")) + ("" if k == "books" else "  (%d zł)" % what(k)["price"])
 
 
 func use() -> void:

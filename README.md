@@ -161,6 +161,12 @@ All of this is on the screen as well, and under *How to play* on the first scree
 
 In today's town the parked cars can be driven (F by the driver's door), people walk the pavements, and the straw men on the Rynek are there to be hit. Each one you knock down is worth a gold złoty.
 
+In the stories, every stage begins near an **armoury** you can walk into, with that age's weapons on the wall and their prices under them, and most have an **inn**: food, a fire to get well by, and a notice board that tells you something true
+about that year. Chests, haystacks, crates and cupboards along the way can be searched. On the Rynek there's a pub and a restaurant (both made up).
+
+| ![An armoury](previews/armoury.jpg) | ![The pub on the Rynek](previews/pub.jpg) |
+|---|---|
+
 **Together, up to four:** everybody on the same Wi-Fi. One person presses *Open my town to friends on this Wi-Fi*; the others see it in their list and press
 *Join*. On a Mac, press **Allow** if it asks about your local network. If the Wi-Fi drops, *Join ...'s town again* gives you your gold back.
 

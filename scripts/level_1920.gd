@@ -68,7 +68,7 @@ func _fill() -> void:
 					"say": [[JAN, "Now send this. Slowly, he has a slow hand. \"To all. Second Army turn north at dawn.\" That leaves a gap you could drive a wedding through."]], "pay": [20, "The Second Army is marching the wrong way"]},
 				{"do": "go", "at": Vector2(129, -209), "r": 14.0, "max": 200.0, "goal": "Back over the bridge", "wave": [[{"bolshevik": 4}, Vector2(330, -400)]], "say": [[SERGEANT, "Somebody's found the truck. Run!"]]},
 				{"do": "fight", "min": 2.0, "left": 1, "max": 60.0, "goal": "Hold the bridge end"}, {"do": "wait", "secs": 8.0, "goal": "Two hours' sleep"}]},
-		{"name": "The Gap", "sub": "15 August 1920", "season": "summer", "hour": "dawn", "home": TOWN_END, "arms": ["wz29", "revolver", "wz28"], "drums": true,
+		{"name": "The Gap", "sub": "15 August 1920", "ease": 0.78, "season": "summer", "hour": "dawn", "home": TOWN_END, "arms": ["wz29", "revolver", "wz28"], "drums": true,
 			"cut": [{"from": V(70, 40, -140), "to": V(95, 20, -170), "look": V(160, 4, -260), "secs": 8.0, "title": "The Assumption",
 				"text": "15 August, the feast of Our Lady of the Herbs. Everybody in church this morning is holding a bunch of flowers. Everybody not in church is behind a sandbag."}],
 			"people": [["legion", Vector2(112, -201)], ["legion", Vector2(117, -197)], ["legion", Vector2(129, -188)], ["legion", Vector2(104, -190), {"n": 2}]],

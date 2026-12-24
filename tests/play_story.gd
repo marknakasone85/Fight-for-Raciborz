@@ -45,7 +45,7 @@ func _ready() -> void:
 		if not lv.paths.joined(from, p) or Vector2(n.x - p.x, n.z - p.z).length() > 4.0:
 			say(false, "there's no way to %s (%d, %d): nearest open %s" % [q[0], p.x, p.z, n.round()])
 	for k: String in lv.SHOPS:
-		if k.begins_with("in_"):
+		if k.begins_with("in_") or k.begins_with("lodge_"):             # (you go in by the door: tests/rooms.gd, tests/lodgecheck.gd)
 			continue
 		var h: Dictionary = lv.SHOPS[k]
 		if stage >= h["from"] and stage <= h["to"]:
@@ -198,7 +198,7 @@ func _shopping(dt: float) -> bool:
 	if lv._i > 1 or lv._raised_:
 		return false
 	for k: String in lv.SHOPS:
-		if k.begins_with("in_"):
+		if k.begins_with("in_") or k.begins_with("lodge_"):             # (you go in by the door: tests/rooms.gd, tests/lodgecheck.gd)
 			continue
 		var h: Dictionary = lv.SHOPS[k]
 		if stage < h["from"] or stage > h["to"]:

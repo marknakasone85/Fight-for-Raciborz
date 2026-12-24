@@ -158,6 +158,10 @@ def lines():
             w = who_of(m[1])
             if w and " " in m[3] and w in WHO:
                 add(lv, w, plain(m[3]))
+    rooms = bare(read("scripts/rooms.gd"))                            # the shops you go into, round the Rynek
+    for m in re.finditer(r'^(?:\t"(\w+)"|const BREWERY :?=)[: ]*\{"name": ' + STR + r'.*?"say": ' + STR, rooms, re.M | re.S):
+        add("level", "shop:%s:%s" % ("today_w" if m[1] in ("bakery", "milkbar", "pharmacy", "restaurant") else "man", plain(m[2])), plain(m[3]))
+    add("level", "shop:today_w:The milk bar", plain(re.search(r'else ' + STR + r', "goods"', rooms)[1]))
     cast = bare(read("scripts/data/cast.gd"))
     at = ""
     for ln in cast.split("\n"):
@@ -256,6 +260,8 @@ def voice_of(who):
         return WHO[who], None
     if who.startswith("shop:"):
         kind, name = who.split(":", 2)[1:]
+        if name == "The inn":
+            return "woman2", None
         if "Ela" in name:
             return "granny", None
         if kind in WOMEN:

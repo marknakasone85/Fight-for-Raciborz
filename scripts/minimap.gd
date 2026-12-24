@@ -120,6 +120,11 @@ func _draw() -> void:
 			if _in(at):
 				draw_circle(at, 3.4 * k, Color(0.1, 0.08, 0.02))
 				draw_circle(at, 2.4 * k, Color(0.86, 0.50, 1.0) if str(q[1]) == "ammo" or ":" in str(q[1]) else Color(1.0, 0.93, 0.72))
+		for q: Array in lv.view.get("search", []):            # something to look into: near you, or all of them once you've read the notice board in an inn
+			var at := _to(Vector3(q[2], 0, q[3]))
+			if int(q[4]) == 0 and _in(at) and (lv._told_where or Vector2(q[2], q[3]).distance_to(Vector2(town.walker.global_position.x, town.walker.global_position.z)) < 28.0):
+				draw_rect(Rect2(at - Vector2.ONE * 4.0 * k, Vector2.ONE * 8.0 * k), Color(0.1, 0.08, 0.02))
+				draw_rect(Rect2(at - Vector2.ONE * 2.8 * k, Vector2.ONE * 5.6 * k), Color(0.80, 0.52, 0.24))
 		for id: int in lv.fighters:
 			var f: Node3D = lv.fighters[id]
 			if not is_instance_valid(f) or f.down:

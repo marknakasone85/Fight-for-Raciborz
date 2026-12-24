@@ -67,6 +67,7 @@ static var _eagle: StandardMaterial3D
 var kind := ""
 var army := ""                   # a soldier of 2027 or 2032: "ru", "de" or "eu" (marks.gd)
 var pace := 0.0                  # metres a second
+var seated := false             # on a chair or a bench (put them HIP lower: `sit_at()`)
 var state := ""                  # "", "cheer", "talk", "sit", "down"
 var aim := 0.0                   # looking up or down
 var riding := false
@@ -187,6 +188,12 @@ func hold(id: String) -> void:
 
 ## A giant pieróg in both hands, and eating it (pierogi.gd)
 var _snack: MeshInstance3D
+## Sit down on something this high, where you've been put
+func sit_at(high: float) -> void:
+	seated = true
+	position.y += high + 0.09 - _leg[0].position.y
+
+
 func snack() -> void:
 	if _snack == null:
 		_snack = MeshInstance3D.new()
@@ -1140,6 +1147,11 @@ func _process(dt: float) -> void:
 		left += Vector3(sin(_step) * 0.55 * k, 0, 0)
 		_body.position.y = absf(cos(_step)) * 0.035 * k
 		_body.rotation = Vector3(-0.07 * k, 0, sin(_step) * 0.02 * k)
+	if seated:                                            # knees bent, feet under the table; whatever the hands are doing
+		for i in 2:
+			_leg[i].rotation = Vector3(1.48, 0, 0.10 - 0.20 * i)
+			_shin[i].rotation = Vector3(-1.44, 0, 0)
+		_body.position.y = 0.0
 	if dead:                                              # stooped, arms out, head on one side
 		_body.rotation = Vector3(-0.22 + sin(_t * 1.3) * 0.03, sin(_step) * 0.13 * k, sin(_t * 0.9) * 0.05 + sin(_step) * 0.07 * k)
 		right = Vector3(1.25 + sin(_t * 1.1) * 0.12, 0.15, 0.05)

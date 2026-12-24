@@ -182,6 +182,10 @@ func _stage(s: int) -> void:
 			_everyone(SERGEANT, "Every wagon in Brzezie, and a hundred of them coming. Stakes and caltrops in the gaps, and keep your head below the boards.")
 
 
+func _ease() -> float:                    # the wagon fort: they come from everywhere as it is
+	return 0.75 if int(view["stage"]) == 3 else 1.0
+
+
 func _home() -> Vector3:
 	var s: int = view["stage"]
 	var at: Vector2 = [Era.BRIDGE_W, Era.BRIDGE_W, Era.DOOR, Era.FORT][clampi(s, 0, 3)]

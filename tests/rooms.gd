@@ -95,7 +95,7 @@ func _ready() -> void:
 			var c: Dictionary = r.shop_plan(k)
 			var x: Vector2 = c["x"]
 			var door: Vector2 = c["door"]
-			var p := await walk(door - x * 3.0, door + x * 3.6, 5.0)
+			var p := await walk(door - x * 3.0, door + x * (float(c["deep"]) - 3.7), 5.0)
 			var in_shop: bool = r.inside(p) == "shop_" + k
 			var had: int = town.gold
 			if town.level == null:

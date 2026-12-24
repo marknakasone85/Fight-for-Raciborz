@@ -123,6 +123,13 @@ func _ready() -> void:
 	hp = full
 	blood = bool(Profile.data.get("blood", true))
 	var c0 := Time.get_ticks_msec()
+	START_GOLD = roundi(START_GOLD * 1.8)            # (asked: there wasn't enough to buy anything with)
+	town.lodges = Lodges.new()                      # the armouries and the inns: before the paths, which go round them
+	town.lodges.name = "Lodges"
+	_open_shops()
+	town.add_child(town.lodges)
+	town.lodges.build(self)
+	town.era.blocks.append_array(town.lodges.blocks())
 	_paths()
 	var c1 := Time.get_ticks_msec()
 	paths.shut_gate(false)
@@ -160,9 +167,66 @@ func _ready() -> void:
 	god = Settings.has_arg("god")
 	_dress()
 	if _host():
-		town.set_gold(int(Settings.arg("gold", str(START_GOLD))))
+		town.set_gold(int(Settings.arg("gold", str(START_GOLD + _from_the_well()))))
 		_begin(clampi(int(Settings.arg("stage", str(Net.cfg.get("stage", 1)))), 1, SPAWN_STAGE))
 	_ready_ = true
+
+
+# ------------------------------------------------------------------ the armoury and the inn (lodges.gd)
+const Lodges := preload("res://scripts/lodges.gd")
+const LodgesAt := preload("res://scripts/data/lodges.gd")
+## What hangs on the armoury's racks in each story, and who minds it; the rest (armour, something to throw, good ammunition) comes from the level's own GOODS
+const RACKS := {"1241": ["smith", "spear", "bow", "mace", "sword"], "1648": ["hajduk", "szabla", "hornbow", "pistol", "musket", "nadziak"], "maze": ["hajduk", "szabla", "hornbow", "pistol", "musket", "nadziak"],
+	"1683": ["smith", "szabla", "hornbow", "pistol", "musket", "koncerz"], "1794": ["smith", "kosa", "szabla", "pistol", "musket"], "haiti": ["polonais", "machete", "szabla", "pistol", "charleville", "lanca"],
+	"1920": ["legion", "szabla", "lanca", "revolver", "wz29", "wz28"], "1921": ["insurgent", "axe", "revolver", "wz29", "wz28"], "1943": ["partisan", "vis", "wz29", "blyskawica"], "1945": ["partisan", "vis", "wz29", "blyskawica", "ur"],
+	"1981": ["striker"], "1983": ["striker"], "fall": ["trooper", "vis100", "fireaxe", "hunting", "ukm", "komar"], "allotment": ["trooper", "vis100", "fireaxe", "hunting", "grot"], "pocket": ["trooper", "vis100", "hunting", "grot", "ukm", "komar"],
+	"hunt": ["trooper", "vis100", "crossbow", "nadziak", "hunting"], "beasts": ["today", "vis100", "crossbow", "nadziak", "hunting"], "dragon": ["today", "vis100", "crossbow", "nadziak", "hunting"], "brewery": ["today", "szabla", "nadziak", "crossbow"]}
+const PRICE := {"axe": 15, "spear": 15, "kosa": 20, "machete": 25, "fireaxe": 10, "bow": 25, "szabla": 35, "mace": 35, "sword": 40, "hornbow": 40, "nadziak": 45, "koncerz": 55, "lanca": 45, "crossbow": 45, "pistol": 50, "revolver": 30, "vis": 45, "vis100": 30,
+	"musket": 60, "charleville": 60, "wz29": 50, "hunting": 40, "grot": 50, "blyskawica": 80, "wz28": 80, "ukm": 70, "komar": 45, "ur": 120}
+
+
+## Up to nine things, one for each number key
+func armoury_goods() -> Array:
+	var out: Array = (RACKS.get(NAME, ["man"]) as Array).slice(1).filter(func(g: String) -> bool: return _index(g) >= 0)
+	for g: String in out:
+		if not GOODS.has(g):
+			GOODS[g] = [Arms.LIST[_index(g)]["name"], PRICE.get(g, 40), ""]
+	var guns: bool = out.any(func(g: String) -> bool: return _good_for(_index(g)))
+	for g: String in ["hat", "mail", "shield"]:
+		if GOODS.has(g):
+			out.append(g)
+	for g: String in ["grenade", "pitch", "garlic", "fence"]:
+		if g in TRAPS and GOODS.has(g) and out.size() < (8 if guns else 9):
+			out.append(g)
+	if guns:
+		GOODS["ammo"] = [ammo_name(), 12, "the next 20 hits go through armour, and hurt more"]
+		out = out.slice(0, 8) + ["ammo"]
+	return out.slice(0, 9)
+
+
+func _open_shops() -> void:
+	var i := 0
+	for q: Array in LodgesAt.OF.get(NAME, []):
+		var z := Vector2(sin(q[3]), cos(q[3]))
+		var x := Vector2(cos(q[3]), -sin(q[3]))
+		var o := Vector2(q[1], q[2])
+		if q[0] == "arms":
+			var p := o + x * 0.6 - z * 1.45
+			SHOPS["lodge_%d" % i] = {"name": "The armoury", "at": o + x * 0.6 + z * 0.55, "who": [RACKS.get(NAME, ["man"])[0], p.x, p.y, rad_to_deg(PI - float(q[3]))], "say": "Look round. Everything on the wall is for sale, and all of it works.",
+				"goods": armoury_goods(), "from": q[4], "to": q[5]}
+		else:
+			var food: Array = FOOD.keys().filter(func(g: String) -> bool: return GOODS.has(g))
+			var p := o - x * 1.2 - z * 2.85
+			var who: String = "hwoman" if NAME == "haiti" else ("today_w" if town.year in [1981, 1983, 2026, 2027, 2032] else "woman")
+			SHOPS["lodge_%d" % i] = {"name": "The inn", "at": o - x * 1.2 - z * 1.15, "who": [who, p.x, p.y, rad_to_deg(PI - float(q[3]))], "say": "Sit down, you look terrible. What'll it be?", "goods": food.slice(0, 9), "from": q[4], "to": q[5]}
+		i += 1
+
+
+## A little of what you left in the castle well is there when a new story begins (on your own)
+func _from_the_well() -> int:
+	if Net.is_online() or Settings.has_arg("test"):
+		return 0
+	return mini(60, int(float(Profile.data.get("bank", 0.0)) * 0.12))
 
 
 func _paths() -> void:                    # the way round things
@@ -438,7 +502,7 @@ func _process(dt: float) -> void:
 		for k: String in _signs:
 			if _signs[k].visible and _signs[k].global_position.distance_to(town.walker.global_position) < 30.0:
 				_shown_shops = true
-				screen.say("", "The green signs are over people who sell things: food, weapons, armour. Go up to them and press F.")
+				screen.say("", "The green signs are over people who sell things. The house that says ARMOURY has weapons and armour: go in and press F.")
 				break
 	_beat -= dt
 	if not down and hp < 35.0 and _beat <= 0.0:             # (Fog Apocalypse's heartbeat)
@@ -481,6 +545,7 @@ func _physics_process(dt: float) -> void:
 	var c0 := Time.get_ticks_usec()
 	_queue_up()
 	_tick_traps(dt)
+	_tick_searches(dt)
 	_carry()
 	_send_more(dt)
 	for id: int in fighters.keys():
@@ -519,7 +584,7 @@ func _send_fighters(dt: float) -> void:
 # ------------------------------------------------------------------ you: health, food, shops, the well, the bell
 ## Armour (asked: it should be clear, and get better): none, the first you buy, and a stronger one. How much of a blow gets through each.
 const ARMOUR := {"hat": [1.0, 0.86, 0.78], "mail": [1.0, 0.62, 0.50]}
-const PAY := 2.5                          # what an invader's worth, against what's written in fighter.gd (asked: more gold for each)
+const PAY := 3.0                          # what an invader's worth, against what's written in fighter.gd (asked: more gold for each)
 
 func less(what: String) -> float:
 	return float(ARMOUR[what][clampi(int(kit[what]), 0, 2)])
@@ -765,6 +830,17 @@ func offer() -> Array:
 	for q: Array in view.get("found", []):
 		if p.distance_to(Vector2(q[2], q[3])) < 1.9:
 			return ["find:%d" % q[0], "F   Take it: %s" % find_name(q[1])]
+	for q: Array in view.get("search", []):
+		if int(q[4]) == 0 and p.distance_to(Vector2(q[2], q[3])) < 2.0 and not _searched_now():
+			return ["search:%d" % q[0], Caches.NAMES.get(str(q[1]), "")]
+	if town.lodges:
+		var o: Array = town.lodges.offer(town.walker.global_position)
+		if not o.is_empty() and not (o[0] == "rest" and _rested == int(view["stage"])):
+			return o
+	if town.rooms:
+		var o: Array = town.rooms.comfort(town.walker.global_position, hp < full - 1.0 and _rested != int(view["stage"]))
+		if not o.is_empty():
+			return o
 	if view["well"] and p.distance_to(WELL) < 4.2:
 		return ["well", "F   Go down the well on the rope"]
 	if view["bell"] and p.distance_to(BELL) < 3.4:
@@ -778,6 +854,12 @@ func interact() -> void:
 		return
 	var o := offer()
 	if o.is_empty():
+		return
+	if o[0] == "board":
+		_read_board()
+		return
+	if o[0] == "rest":
+		_rest_a_while()
 		return
 	if o[0] == "climb":                      # (up a tower: every computer for itself, the others see where you are)
 		town.high.use()
@@ -1714,6 +1796,8 @@ func _buy(who: int, k: String, item: String) -> void:
 		mine["food"][item] = int(mine["food"].get(item, 0)) + 1
 	elif ARMOUR.has(item):
 		mine[item] = int(mine[item]) + 1
+	elif item == "ammo":
+		mine["good"] = mini(int(mine.get("good", 0)) + GOOD, GOOD * 5)
 	else:
 		mine[item] = true
 	_give(who, mine, arm)
@@ -1892,8 +1976,13 @@ var ONE_SIDE: Array = []           # stages where they only come from where they
 var _reserve: Array = []           # [kind, where, spread]: they come as the others fall, so that more of them is longer and not hopeless
 var _reserve_t := 0.0
 
+## Where there's somebody to protect, or one place to stand, more of them is worse than anywhere else: not so many more (level_story.gd)
+func _ease() -> float:
+	return 1.0
+
+
 func _at_once() -> int:
-	return mini(26, roundi(8.0 * float(_hard()["many"])) + 4 * (standing().size() - 1))
+	return mini(26, roundi(8.0 * float(_hard()["many"]) * _ease()) + 4 * (standing().size() - 1))
 
 
 func _fighting() -> int:
@@ -1925,10 +2014,10 @@ func _send_more(dt: float) -> void:
 
 var _waited := 0
 func _wave(who: Dictionary, at: Vector2, spread := 7.0) -> void:
-	var more := 1.3 * float(_hard()["many"]) + 0.55 * (standing().size() + _downs.keys().filter(func(k: int) -> bool: return k > 0 and (k == 1 or town.together._here.has(k))).size() - 1)
+	var more := 1.3 * float(_hard()["many"]) * _ease() + 0.55 * (standing().size() + _downs.keys().filter(func(k: int) -> bool: return k > 0 and (k == 1 or town.together._here.has(k))).size() - 1)
 	var all: Array[String] = []
 	for k: String in who:
-		for i in maxi(1, int(roundf(int(who[k]) * more))):
+		for i in maxi(1, int(roundf(int(who[k]) * (minf(more, 1.3) if k in Fighter.MACHINES and standing().size() < 2 else more)))):      # (more people, but not two armoured cars where there was one)
 			all.append(k)
 	var side := _other_side(at) if all.size() >= 5 and not int(view["stage"]) in ONE_SIDE else Vector2.INF
 	for i in all.size():
@@ -2124,14 +2213,16 @@ func _begin(s: int) -> void:
 	_gate = GATE_HP
 	_stage_start(s)
 	Profile.reached(NAME, s)
-	_show({"stage": s, "goal": "", "mark": null, "note": "", "gate": _gate / GATE_HP if _gated(s) else -1.0, "bell": false, "well": false, "party": false, "hour": HOURS[s], "downs": [], "end": {}, "found": [],
+	_show({"stage": s, "goal": "", "mark": null, "note": "", "gate": _gate / GATE_HP if _gated(s) else -1.0, "bell": false, "well": false, "party": false, "hour": HOURS[s], "downs": [], "end": {}, "found": [], "search": [], "work": [],
 		"season": SEASONS[s] if s < SEASONS.size() else "summer"})
 	_stable(s)
 	_stage(s)
 	var go := _tries
 	get_tree().create_timer(2.0, false, true).timeout.connect(func() -> void:          # (once the stage has said where to go)
 		if _tries == go and not view["party"]:
-			_scatter())
+			_scatter()
+			_hide_things()
+			_prowlers())
 	if s > 1 or _t == 0.0:
 		for k in [1] + town.together._here.keys():
 			_raise(k, 100.0)
@@ -2166,6 +2257,8 @@ func _seen(was: Dictionary) -> void:
 		_sweep()
 	if view.get("found", []) != was.get("found", []):
 		_show_finds()
+	if view.get("search", []) != was.get("search", []):
+		_show_caches()
 	if view.get("work", []) != was.get("work", []):          # who's at work on what: hands, tools and all
 		_show_work()
 	if view.get("spots", []) != was.get("spots", []) or view["stage"] != was["stage"] or int(view.get("tries", 0)) != int(was.get("tries", 0)):          # what there is to do, to be seen
@@ -2337,6 +2430,9 @@ func _leave_food(at: Vector3, what := "") -> void:
 
 ## The host: F on something. Food that's lying about, or whatever this level has
 func _thing(who: int, what: String) -> void:
+	if what.begins_with("search:"):
+		_begin_search(who, int(what.substr(7)))
+		return
 	if not what.begins_with("find:"):
 		_use(who, what)
 		return
@@ -2344,23 +2440,229 @@ func _thing(who: int, what: String) -> void:
 	for q: Array in l:
 		if int(q[0]) == int(what.substr(5)) and _is_find(q[1]) and _near(who, Vector2(q[2], q[3]), 4.0):
 			l.erase(q)
-			var mine := _kit_of(who)
-			var k: String = q[1]
-			var arm := _index(k.substr(4)) if k.begins_with("arm:") else -1
-			if k == "ammo":
-				mine["good"] = mini(int(mine.get("good", 0)) + GOOD, GOOD * 3)
-			elif k.begins_with("trap:"):
-				if not mine.has("traps"):
-					mine["traps"] = {}
-				mine["traps"][k.substr(5)] = int(mine["traps"].get(k.substr(5), 0)) + 2
-			elif arm < 0:
-				mine["food"][k] = int(mine["food"].get(k, 0)) + 1
-			elif not (mine["arms"] as Array).has(arm):
-				mine["arms"].append(arm)
-			_give(who, mine, arm)
-			_tell(who, "", "You found: %s" % find_name(k) if k != "ammo" else "Your next %d hits go through armour, and hurt more." % int(mine["good"]))
+			_pocket(who, q[1])
 			_show({"found": l})
 			return
+
+
+## Into somebody's bag, or hands: food, "arm:...", "trap:...", "ammo"
+func _pocket(who: int, k: String) -> void:
+	var mine := _kit_of(who)
+	var arm := _index(k.substr(4)) if k.begins_with("arm:") else -1
+	if k == "ammo":
+		mine["good"] = mini(int(mine.get("good", 0)) + GOOD, GOOD * 3)
+	elif k.begins_with("trap:"):
+		if not mine.has("traps"):
+			mine["traps"] = {}
+		mine["traps"][k.substr(5)] = int(mine["traps"].get(k.substr(5), 0)) + 2
+	elif arm < 0:
+		mine["food"][k] = int(mine["food"].get(k, 0)) + 1
+	elif not (mine["arms"] as Array).has(arm):
+		mine["arms"].append(arm)
+	_give(who, mine, arm)
+	_tell(who, "", "You found: %s" % find_name(k) if k != "ammo" else "Your next %d hits go through armour, and hurt more." % int(mine["good"]))
+
+
+# ------------------------------------------------------------------ places to search (caches.gd), patrols on the way, the inn
+const Caches := preload("res://scripts/caches.gd")
+var _cache_nodes := {}
+var _searches := {}               # the host: who -> [which, for how long]
+var _rested := 0                  # the last stage you sat by the fire in
+var _told_where := false          # you've read the notice board: everything there is to search is on your map
+
+func _searched_now() -> bool:
+	var d: Node3D = town.walker.arms.doing
+	return d != null and d.words != ""
+
+
+## The host, as a stage begins: by the walls on the way to where you're going, and near where you start
+func _hide_things() -> void:
+	var near: Array[Vector3] = [_home()]
+	if view["mark"] != null:
+		var way := paths.find(_home(), Vector3(view["mark"][0], 0, view["mark"][1]))
+		for i in 9:
+			if way.size() > 6:
+				near.append(way[int((way.size() - 1) * (i + 1) / 10.0)])
+	var want := 6 if not LOYAL or FINDS < 8 else 11
+	var kinds: Array = Caches.kinds(town.year)
+	var out: Array = []
+	for i in 1200:
+		if out.size() >= want:
+			break
+		var o: Vector3 = near[(out.size() + i / 120) % near.size()]
+		var a := Vector2.from_angle(randf() * TAU) * randf_range(4.0, 26.0 if i < 900 else 45.0)
+		var c := paths.cell(Vector3(o.x + a.x, 0, o.z + a.y))
+		if c.x < 2 or c.y < 2 or c.x > paths.W - 3 or c.y > paths.H - 3 or paths.grid.is_point_solid(c):
+			continue
+		var wall := false
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			wall = wall or paths.grid.is_point_solid(c + d)
+		var at := paths.place(c)
+		if (not wall and i < 700) or not paths.joined(at, _home()) or at.y < town.river + 0.4 or not town.walker.fits(at):
+			continue
+		var free := true
+		for q: Array in out:
+			free = free and Vector2(q[2], q[3]).distance_to(Vector2(at.x, at.z)) > 9.0
+		for q: Array in view.get("found", []) + view.get("spots", []).map(func(s: Array) -> Array: return [0, "", s[1], s[2]]):
+			free = free and Vector2(q[2], q[3]).distance_to(Vector2(at.x, at.z)) > 3.5
+		for k: String in SHOPS:
+			free = free and SHOPS[k]["at"].distance_to(Vector2(at.x, at.z)) > 4.5
+		if free:
+			_find_id += 1
+			out.append([_find_id, kinds[randi() % kinds.size()], snappedf(at.x, 0.01), snappedf(at.z, 0.01), 0])
+	_show({"search": out})
+
+
+func _show_caches() -> void:
+	var here := {}
+	for q: Variant in view.get("search", []):
+		if typeof(q) != TYPE_ARRAY or q.size() != 5 or not Caches.NAMES.has(str(q[1])) or here.size() > 30:
+			continue
+		var at := Vector2(float(q[2]), float(q[3]))
+		if not at.is_finite():
+			continue
+		var id := int(q[0])
+		here[id] = true
+		if not _cache_nodes.has(id):
+			var n := Caches.new()
+			n.town = town
+			n.kind = q[1]
+			add_child(n)
+			n.position = Vector3(at.x, town.floor_at(at.x, at.y), at.y)
+			n.rotation.y = float(id * 53 % 100) * 0.0628
+			_cache_nodes[id] = n
+		if int(q[4]) == 1:
+			_cache_nodes[id].empty()
+	for id: int in _cache_nodes.keys():
+		if not here.has(id):
+			_cache_nodes[id].queue_free()
+			_cache_nodes.erase(id)
+
+
+func _begin_search(who: int, id: int) -> void:
+	for q: Array in view.get("search", []):
+		if int(q[0]) == id and int(q[4]) == 0 and _near(who, Vector2(q[2], q[3]), 4.0) and not _searches.has(who):
+			_searches[who] = [id, 0.0]
+			at_work(who, Caches.NAMES[q[1]], 1.6, Vector2(q[2], q[3]))
+
+
+func _tick_searches(dt: float) -> void:
+	for who: int in _searches.keys():
+		_searches[who][1] += dt
+		var l: Array = (view.get("search", []) as Array).duplicate(true)
+		var it: Array = []
+		for q: Array in l:
+			if int(q[0]) == int(_searches[who][0]) and int(q[4]) == 0:
+				it = q
+		if it.is_empty() or _downs.has(who) or not _near(who, Vector2(it[2], it[3]), 5.0):
+			_searches.erase(who)
+			at_work(who)
+		elif _searches[who][1] >= 1.6:
+			_searches.erase(who)
+			it[4] = 1
+			_show({"search": l})
+			at_work(who)
+			_turn_up(who, Vector3(it[2], 0, it[3]))
+
+
+## What was in it: gold mostly; food, good ammunition, something to throw; now and then a weapon you haven't got, or a piece of armour; and sometimes only dust
+func _turn_up(who: int, at: Vector3) -> void:
+	var mine := _kit_of(who)
+	var r := randf()
+	_hear("thunk", at + Vector3.UP * 0.5)
+	if r < 0.40:
+		var n := roundi(randf_range(6.0, 18.0) * maxf(0.8, float(_hard()["pay"])))
+		town.together.pay(who, n)
+		_tell(who, "", "You found %d gold złoty." % n)
+		return
+	var fights: bool = LOYAL or NAME in ["beasts", "dragon", "brewery"]
+	if fights and r < 0.50 and (mine["arms"] as Array).any(func(a: Variant) -> bool: return _good_for(int(a))):
+		_find_into(who, "ammo")
+	elif fights and r < 0.61 and TRAPS.any(func(k: String) -> bool: return k in ["grenade", "pitch", "garlic"]):
+		_find_into(who, "trap:" + str(TRAPS.filter(func(k: String) -> bool: return k in ["grenade", "pitch", "garlic"]).pick_random()))
+	elif fights and r < 0.71:
+		var l: Array = (RACKS.get(NAME, ["man"]) as Array).slice(1).filter(func(g: String) -> bool: return _index(g) >= 0 and not (mine["arms"] as Array).has(_index(g)) and PRICE.get(g, 40) <= 60)
+		_find_into(who, "arm:" + str(l.pick_random()) if not l.is_empty() else _find_kind())
+	elif r < 0.75 and GOODS.has("hat") and int(mine["hat"]) == 0:
+		mine["hat"] = 1
+		_give(who, mine, -1)
+		_tell(who, "", "You found: %s" % GOODS["hat"][0])
+	elif r < 0.93:
+		_find_into(who, _find_kind())
+	else:
+		_tell(who, "", ["Dust, and a mousetrap. The mouse has had the cheese.", "Somebody's love letters. You put them back.", "One left glove."].pick_random())
+
+
+func _find_into(who: int, k: String) -> void:
+	if k == "":
+		_tell(who, "", "One left glove.")
+	else:
+		_pocket(who, k)
+
+
+## The host: people of theirs about the streets, on the long way to where you're going (asked: there's a lot of walking, and too little on the way). They stand in twos and threes till they see you
+func _prowlers() -> void:
+	if not LOYAL or view["mark"] == null or NAME in preload("res://scripts/data/recon.gd").NONE or not _prowl_here(int(view["stage"])):
+		return
+	var f: Dictionary = preload("res://scripts/data/recon.gd").foes(self, int(view["stage"]))
+	var kinds: Array = f.keys().filter(func(k: String) -> bool: return Fighter.KINDS.has(k) and not k in Fighter.MACHINES and not k in Fighter.WILD and float(Fighter.KINDS[k]["hp"]) < 140.0)
+	if kinds.is_empty():
+		return
+	kinds.sort_custom(func(a: String, b: String) -> bool: return int(f[a]) > int(f[b]))
+	var way := paths.find(_home(), Vector3(view["mark"][0], 0, view["mark"][1]))
+	var long := 0.0
+	for i in range(1, way.size()):
+		long += way[i].distance_to(way[i - 1])
+	if long < 70.0:
+		return
+	var groups := clampi(int(long / 75.0), 1, 4)
+	for g in groups:
+		var at := way[int((way.size() - 1) * (g + 1.0) / (groups + 1.0))]
+		var a := randf() * TAU
+		var p := paths.place(paths.nearest(at + Vector3(cos(a), 0, sin(a)) * randf_range(5.0, 12.0)))
+		if p.distance_to(_home()) < 38.0 or not paths.joined(p, _home()):
+			continue
+		for i in maxi(1, roundi(2.0 * float(_hard()["many"]))):
+			var who := _spawn(kinds[0] if i != 1 or kinds.size() < 2 else kinds[1], Vector2(p.x, p.z), 2.5)
+			who.hunt = false
+			who.post = who.global_position
+
+
+func _prowl_here(_s: int) -> bool:        # not where you mustn't be seen (level_story.gd), or where nobody of theirs has any business
+	return true
+
+
+## The notice board in the inn: a true thing about that year, and everything there is to search comes on your map
+func _read_board() -> void:
+	var s: String = Tag.Words.of(str(get("TRUE_"))) if "TRUE_" in self and str(get("TRUE_")) != "" else ""
+	if s == "":
+		var l: Array = []
+		for q: Array in CUTS.values():
+			for c: Dictionary in q:
+				if str(c.get("text", "")) != "":
+					l.append(Tag.Words.of(c["text"]))
+		s = str(l.pick_random()) if not l.is_empty() else ""
+	var bits: Array = []
+	for t: String in s.split(". "):
+		if t.length() > 25:
+			bits.append(t.strip_edges().trim_suffix(".") + ".")
+	screen.say("The notice board", str(bits.pick_random()) if not bits.is_empty() else s)
+	if not _told_where:
+		_told_where = true
+		screen.say("", "And in pencil underneath: where people have hidden things. It's all on your map now.")
+	Sfx.near("tick")
+
+
+func _rest_a_while() -> void:
+	if _searched_now():
+		return
+	_rested = int(view["stage"])
+	town.walker.arms.work("Warm yourself by the fire", 2.5)
+	await get_tree().create_timer(2.5).timeout
+	town.walker.arms.work("", 0.0)
+	if not down:
+		hp = full
+		screen.say("", "Warm hands, dry feet. You're as good as new.")
 
 
 ## On every computer: what's there now

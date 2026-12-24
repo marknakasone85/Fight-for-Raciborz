@@ -33,6 +33,10 @@ You can also pick any phase from the list and start it straight away; nothing is
 - **Changing weapons:** the number keys work at any time; a gun you put away goes on loading.
 - **Doing something with F:** press it once and stay close. The gold ring shows how far you've got; the fire button brings your weapon up at once.
 - **Green signs:** somebody who sells things. The picture says what: a bowl is food, swords are weapons, a shield is armour, a bomb is something to throw, a cross is medicine. The same signs are on the small map.
+- **The armoury (ZBROJOWNIA):** a house with a big sign near where nearly every stage begins. Walk in: the weapons of that age hang on the wall with their prices. You start with nearly twice the gold there used to be.
+- **The inn (KARCZMA)** in most stories, and **a pub and a restaurant on the south side of the Rynek** in today's town: food, a fire that makes you well once in every stage, and a notice board: a true thing about that year, and everything there is to search comes on your map.
+- **Chests, barrels, haystacks, crates, cupboards** (brown squares on the small map when you're near): **F** searches them. Gold mostly; sometimes ammunition, food, a grenade, a weapon. New ones in every stage.
+- **More enemies**, and twos and threes of them on the long walks. How many more goes with easy, normal and hard.
 - **Violet dots, and a violet light in the street:** what an enemy dropped: his weapon, something to throw, or good ammunition (your next 20 hits go through armour). **F** takes it.
 - **Pale dots on the small map:** food lying about. **F** takes it, and it costs nothing.
 - **Caught somewhere?** F if it says so, or **Esc**, *I'm stuck: get me out*.
@@ -77,8 +81,9 @@ Anything at all, in any words: "1794, the second bit, too hard" is plenty. These
 - **Too hard or too easy**, and which stage.
 - **Anything that looks wrong for Racibórz**: a building, a street, a view you know. Say which street.
 - **The Polish**: any line that sounds translated.
-- **The rocket launcher and the scouts' report** (new): is 45 złoty the right price for the RPG-76 Komar in 2027 and 2032, and does the report at the start of a stage say what you need, for long enough?
-- **The Polish voices** (new, made by a computer: `VOICES.md`): a wrong stress, a word that sounds foreign, a voice that doesn't suit somebody: say who and roughly what they said. Settings has their loudness.
+- **The armoury, the money and the number of enemies** (new): can you buy what you want by the end of a level, without being able to buy everything at once? Is there enough to do on the walks now?
+- **The rocket launcher and the scouts' report**: is 45 złoty the right price for the RPG-76 Komar in 2027 and 2032, and does the report at the start of a stage say what you need, for long enough?
+- **The Polish voices** (made by a computer: `VOICES.md`): a wrong stress, a word that sounds foreign, a voice that doesn't suit somebody: say who and roughly what they said. Settings has their loudness.
 - **The music and the sounds**: I can measure them but not hear them. Too loud, too much of it, the wrong mood: say where. (Music has its own tick on the first screen.)
 - **What you wanted to do and couldn't.**
 

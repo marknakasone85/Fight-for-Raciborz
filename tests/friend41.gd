@@ -24,7 +24,7 @@ func _ready() -> void:
 	say(town.year == 1241, "the host's game took me to 1241")
 	say(await until(func() -> bool: return int(lv.view["stage"]) == 1, 20), "I'm told it's stage 1")
 	say(await until(func() -> bool: return lv.fighters.size() >= 10, 15), "I see the people of the town (%d)" % lv.fighters.size())
-	say(await until(func() -> bool: return town.gold == 40, 10), "I've got my 40 gold złoty")
+	say(await until(func() -> bool: return town.gold == lv.START_GOLD and town.gold > 40, 10), "I've got my %d gold złoty" % lv.START_GOLD)
 	say(await until(func() -> bool: return lv.brought_in > 0, 10), "the host put me at the start")
 	var shop: Vector2 = lv.SHOPS["smith"]["at"]
 	town.walker.place(Vector3(shop.x + 0.5, town.height(shop.x + 0.5, shop.y) + 0.3, shop.y), 0.0)
@@ -32,14 +32,15 @@ func _ready() -> void:
 	lv.interact()
 	say(lv.shop == "smith" and lv.brought_in == 1, "F at the smith opens his shop, and I wasn't snatched back to the start (%d, %s)" % [lv.brought_in, str(town.walker.global_position)])
 	lv.number(1)
-	say(await until(func() -> bool: return lv.kit["arms"].has(9) and town.gold == 25, 10), "I bought a spear for 15 (%d left)" % town.gold)
+	say(await until(func() -> bool: return lv.kit["arms"].has(9) and town.gold == lv.START_GOLD - 15, 10), "I bought a spear for 15 (%d left)" % town.gold)
 	town.walker.arms.take(9)
 	var found: Array[Node3D] = []                 # (a closure can't hand back a plain variable)
 	await until(func() -> bool:
 		for f: Node3D in lv.fighters.values():
 			if f.kind == "raider" and not f.down and f.global_position.distance_to(town.walker.global_position) < 6.0:
 				found.append(f)
-		return found.size() > 0, 15)
+		found.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(town.walker.global_position) < b.global_position.distance_to(town.walker.global_position))
+		return found.size() > 0 and found[0].global_position.distance_to(town.walker.global_position) < 3.2, 15)      # (the nearest: others may be about)
 	var foe: Node3D = found[0] if found.size() > 0 else null
 	say(foe != null, "a raider turned up in front of me")
 	if foe:
@@ -79,6 +80,25 @@ func _ready() -> void:
 		lv.interact()
 		say(await until(func() -> bool: return int(lv.kit["food"].get(q[1], 0)) == had + 1 and not lv._find_nodes.has(int(q[0])), 6), "I took the %s, the host agrees, and it's gone" % q[1])
 		break
+	var cache: Array = lv.view["search"][0]                    # a chest or a haystack: the host opens it for me, and everybody sees it open
+	town.walker.place(Vector3(cache[2] + 0.8, town.floor_at(cache[2], cache[3]) + 0.2, cache[3]), 0.0)
+	await get_tree().create_timer(0.8).timeout
+	var there: Array = lv.offer()
+	lv.interact()
+	say(there.size() > 0 and str(there[0]).begins_with("search:") and await until(func() -> bool: return lv.view["search"].any(func(q: Array) -> bool: return int(q[0]) == int(cache[0]) and int(q[4]) == 1), 8), "I searched the %s" % cache[1])
+	await get_tree().create_timer(0.5).timeout
+	for i in town.lodges.houses.size():                        # and the armoury sells to me too
+		var h: Dictionary = town.lodges.houses[i]
+		if h["what"] == "arms" and int(h["from"]) == 1:
+			var at: Vector2 = lv.SHOPS["lodge_%d" % i]["at"]
+			town.walker.place(Vector3(at.x, town.floor_at(at.x, at.y) + 0.1, at.y), 0.0)
+			await get_tree().create_timer(0.8).timeout
+			lv.interact()
+			var before := int(lv.kit.get("good", 0))
+			var had: int = town.gold
+			lv.number(9)
+			say(await until(func() -> bool: return int(lv.kit.get("good", 0)) > before and town.gold == had - 12, 8), "and bought iron points in the armoury (%s, %d left)" % [lv.shop, town.gold])
+			lv.shop = ""
 	var horse: Array[Node3D] = []
 	for f: Node3D in lv.fighters.values():
 		if f.kind == "horse":

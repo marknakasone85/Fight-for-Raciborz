@@ -198,6 +198,15 @@ func _bring(q: Array) -> void:
 			_rounds[f.id] = [o["walk"], i % (o["walk"] as Array).size()]
 
 
+func _prowl_here(s: int) -> bool:         # no patrols where you mustn't be seen, or where they'd go for the people you're leading
+	var st: Dictionary = PLAY[s]
+	return not st.has("watch") and not (st["steps"] as Array).any(func(q: Dictionary) -> bool: return q["do"] in ["escort", "hold"])
+
+
+func _ease() -> float:
+	return float({"escort": 0.78, "hold": 0.85, "boss": 0.8}.get(_st.get("do", ""), 1.0)) * float(PLAY[int(view["stage"])].get("ease", 1.0))
+
+
 func _home() -> Vector3:
 	return paths.place(paths.nearest(Vector3(_home_at.x, 0, _home_at.y)))
 

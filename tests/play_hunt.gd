@@ -35,9 +35,9 @@ func _ready() -> void:
 	if stage != 1:
 		return
 	lv.paths.finish()
-	var places := {"the bridge": lv.BRIDGE, "the old hospital": lv.HOSPITAL + Vector2(20, -40), "the field": lv.FIELD}
+	var places := {"the bridge": lv.BRIDGE, "the old hospital": lv.HOSPITAL + Vector2(8, -47), "the field": lv.FIELD}
 	for k: String in lv.SHOPS:
-		if k.begins_with("in_"):
+		if k.begins_with("in_") or k.begins_with("lodge_"):             # (you go in by the door: tests/rooms.gd, tests/lodgecheck.gd)
 			continue
 		places[lv.SHOPS[k]["name"]] = lv.SHOPS[k]["at"]
 	for k: String in places:
