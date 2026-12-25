@@ -1,6 +1,8 @@
 extends Node3D
 const Pierogi := preload("res://scripts/pierogi.gd")
 const Shot := preload("res://scripts/shot.gd")
+const Hands := preload("res://scripts/hands.gd")
+const NETTING := 16                 # highground.gd RAIL, era_grom.gd _net
 ## What you're holding: Polish weapons through the ages. Mouse wheel or Q / E changes, left click uses.
 ## Every model is made here out of simple shapes. Forward is -Z, the grip is at 0,0,0.
 
@@ -81,7 +83,6 @@ var _models: Array[Node3D] = []
 var _hand := Node3D.new()
 var _rest := Vector3(0.26, -0.27, -0.52)
 var _kick := 0.0
-var _mats := {}
 var _flash := OmniLight3D.new()
 var _last_bolt: Node3D
 
@@ -169,6 +170,11 @@ func take(i: int) -> void:
 	_hand.position = _rest + Vector3(0, -0.25, 0)
 	if town.hud:
 		town.hud.show_arm(LIST[now])
+	if town.level != null and is_visible_in_tree() and town.walker and town.walker.arms == self:
+		if LIST[now]["kind"] in ["cut", "stab"] and LIST[now]["id"] in ["sword", "szabla", "koncerz", "machete", "kosa"]:
+			Sfx.near("draw")                                  # out of its scabbard
+		elif LIST[now]["kind"] in ["shot", "auto"]:
+			Sfx.near("ready")
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -323,7 +329,7 @@ func use() -> void:
 			t.tween_callback(_strike.bind(w))
 		_:
 			if town.level != null:
-				town.level.sound("rocket" if w.has("blast") else {"bolt": "twang", "shot": "musket" if w["id"] in ["musket", "charleville", "pistol"] else ("pistol" if w["id"] in ["vis", "vis100", "revolver"] else "rifle"), "auto": "mg" if w["id"] in ["ukm", "wz28"] else "rifle"}[w["kind"]], cam.global_position)
+				town.level.sound(bang(w), cam.global_position)
 				if w["id"] in ["musket", "charleville", "pistol"]:                # black powder: a cloud you can't see through
 					town.level.puff(cam.global_transform * Vector3(0.25, -0.1, -1.6), Color(0.88, 0.88, 0.86), 16 if w["id"] != "pistol" else 9)
 			_shoot(w)
@@ -333,6 +339,7 @@ func _ray(reach: float, way: Vector3) -> Dictionary:
 	var a := cam.global_position
 	var q := PhysicsRayQueryParameters3D.create(a, a + way * reach)
 	q.exclude = [town.walker.get_rid()]
+	q.collision_mask = 0xFFFFFFFF & ~NETTING                 # (up a tower: the netting that keeps you from falling isn't there for bullets; until December 2026 they stuck in it)
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
 
@@ -358,6 +365,11 @@ func _strike(w: Dictionary) -> void:
 		var t := create_tween()                   # the blade stops in them for a moment
 		t.tween_property(_hand, "position", _hand.position, 0.06)
 		town.walker.shake(0.12 if w["id"] in ["mace", "axe"] else 0.05)
+
+
+## What it sounds like
+static func bang(w: Dictionary) -> String:
+	return "rocket" if w.has("blast") else {"bolt": "twang", "shot": "musket" if w["id"] in ["musket", "charleville", "pistol"] else ("pistol" if w["id"] in ["vis", "vis100", "revolver"] else "rifle"), "auto": "mg" if w["id"] in ["ukm", "wz28"] else "rifle"}.get(w["kind"], "swing")
 
 
 func _shoot(w: Dictionary) -> void:
@@ -393,8 +405,17 @@ func _shoot(w: Dictionary) -> void:
 		_flash.light_energy = 2.2
 		var o: Object = r["collider"] if r else null
 		var tip := cam.global_transform * Vector3(lerpf(0.14, 0.0, aim), lerpf(-0.10, -0.07, aim), {"pistol": -0.75, "vis": -0.7, "vis100": -0.7, "revolver": -0.7}.get(w["id"], -1.25))
-		Shot.fire(town, tip, end, {"hit": not r.is_empty(), "normal": r.get("normal", Vector3.UP), "body": is_instance_valid(o) and o.has_method("hit"), "flash": 0.42 if w["kind"] == "auto" else 0.6})
+		Shot.fire(town, tip, end, {"hit": not r.is_empty(), "normal": r.get("normal", Vector3.UP), "body": is_instance_valid(o) and o.has_method("hit") and not _iron_one(o), "metal": is_instance_valid(o) and _iron_one(o), "flash": 0.42 if w["kind"] == "auto" else 0.6})
+		if town.fx != null and town.year > 1900:              # the empty case
+			town.fx.brass(cam.global_transform * Vector3(lerpf(0.16, 0.05, aim), lerpf(-0.12, -0.10, aim), -0.55), cam.global_basis.x, town.walker.global_position.y + 0.02)
+			if randf() < 0.4:
+				get_tree().create_timer(randf_range(0.42, 0.6), false).timeout.connect(func() -> void: Sfx.near("case"))
 		_land(r, w)
+
+
+## Something made of iron: sparks, not dust
+func _iron_one(o: Object) -> bool:
+	return "kind" in o and str(o.kind) in ["ram", "scout", "drone", "robot", "armcar", "tank", "hydrant", "fieldgun"]
 
 
 func _rocket(r: Dictionary, w: Dictionary, end: Vector3) -> void:
@@ -455,21 +476,91 @@ static func held(id: String) -> Node3D:
 	return m
 
 
-func _mat(k: String) -> StandardMaterial3D:
+## Every weapon's materials, once for everybody (weapon.gdshader): [colour, how rough, how much metal, what it is: 1 wood, 2 metal, 3 leather and cloth]
+const STUFF := {"steel": [Color(0.56, 0.57, 0.58), 0.38, 0.80, 2], "dark": [Color(0.090, 0.093, 0.100), 0.40, 0.62, 2], "wood": [Color(0.36, 0.21, 0.11), 0.52, 0.0, 1],
+	"ash": [Color(0.58, 0.43, 0.26), 0.62, 0.0, 1], "leather": [Color(0.19, 0.10, 0.055), 0.72, 0.0, 3], "brass": [Color(0.80, 0.58, 0.24), 0.28, 0.9, 2], "tan": [Color(0.38, 0.33, 0.23), 0.62, 0.05, 0],
+	"red": [Color(0.72, 0.05, 0.09), 0.85, 0.0, 3], "white": [Color(0.9, 0.9, 0.88), 0.85, 0.0, 3], "cord": [Color(0.75, 0.68, 0.52), 0.9, 0.0, 3], "stone": [Color(0.55, 0.52, 0.47), 0.95, 0.0, 0], "olive": [Color(0.20, 0.23, 0.12), 0.62, 0.1, 0],
+	"skin": [Color(0.72, 0.52, 0.42), 0.6, 0.0, 0], "sleeve": [Color(0.20, 0.23, 0.20), 0.95, 0.0, 3]}
+static var _mats := {}
+static func _mat(k: String) -> Material:
 	if _mats.has(k):
 		return _mats[k]
-	var m := StandardMaterial3D.new()
-	var d: Array = {"steel": [Color(0.56, 0.57, 0.58), 0.42, 0.75], "dark": [Color(0.075, 0.078, 0.085), 0.42, 0.6], "wood": [Color(0.33, 0.19, 0.10), 0.62, 0.0],
-		"ash": [Color(0.55, 0.40, 0.24), 0.7, 0.0], "leather": [Color(0.17, 0.09, 0.05), 0.8, 0.0], "brass": [Color(0.80, 0.58, 0.24), 0.3, 0.9], "tan": [Color(0.36, 0.31, 0.22), 0.7, 0.1],
-		"red": [Color(0.72, 0.05, 0.09), 0.85, 0.0], "white": [Color(0.9, 0.9, 0.88), 0.85, 0.0], "cord": [Color(0.75, 0.68, 0.52), 0.9, 0.0], "stone": [Color(0.55, 0.52, 0.47), 0.95, 0.0], "olive": [Color(0.20, 0.23, 0.12), 0.7, 0.1],
-		"skin": [Color(0.72, 0.52, 0.42), 0.6, 0.0], "sleeve": [Color(0.20, 0.23, 0.20), 0.95, 0.0], "trace": [Color(1.0, 0.85, 0.5), 1.0, 0.0]}[k]
-	m.albedo_color = d[0]
-	m.roughness = d[1]
-	m.metallic = d[2]
-	if k == "trace":
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if k == "trace":                                         # red-hot, and other things that glow by themselves
+		var t := StandardMaterial3D.new()
+		t.albedo_color = Color(1.0, 0.85, 0.5)
+		t.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mats[k] = t
+		return t
+	var d: Array = STUFF[k]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/weapon.gdshader")
+	m.set_shader_parameter("noise_tex", preload("res://scripts/battle/look.gd").noise_texture())
+	m.set_shader_parameter("colour", Vector3(d[0].r, d[0].g, d[0].b))
+	m.set_shader_parameter("rough", d[1])
+	m.set_shader_parameter("metal", d[2])
+	m.set_shader_parameter("kind", d[3])
 	_mats[k] = m
 	return m
+
+
+## A box with its edges taken off, so that they catch the light. Boxes thinner than a few millimetres stay as they are.
+static var _boxes := {}
+static func bevelled(size: Vector3) -> Mesh:
+	var key := size.snappedf(0.0002)
+	if _boxes.has(key):
+		return _boxes[key]
+	var c := minf(0.0055, minf(size.x, minf(size.y, size.z)) * 0.17)
+	if c < 0.0009:
+		var b := BoxMesh.new()
+		b.size = size
+		_boxes[key] = b
+		return b
+	var h := size * 0.5
+	var i := h - Vector3.ONE * c
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quad := func(p: Array) -> void:
+		var n: Vector3 = (p[1] - p[0]).cross(p[2] - p[0]).normalized()
+		if n.dot(p[0] + p[2]) < 0.0:                      # (always looking out)
+			p = [p[0], p[3], p[2], p[1]]
+			n = -n
+		st.set_normal(n)
+		for k: int in [0, 2, 1, 0, 3, 2]:
+			st.add_vertex(p[k])
+	for ax in 3:
+		var u := (ax + 1) % 3
+		var v := (ax + 2) % 3
+		for s: float in [-1.0, 1.0]:
+			var p := []
+			for q: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
+				var w := Vector3.ZERO
+				w[ax] = h[ax] * s
+				w[u] = i[u] * q[0]
+				w[v] = i[v] * q[1]
+				p.append(w)
+			quad.call(p)
+		for s: float in [-1.0, 1.0]:                          # the twelve edges
+			for t: float in [-1.0, 1.0]:
+				var a := Vector3.ZERO
+				a[ax] = h[ax] * s
+				a[u] = i[u] * t
+				var b := Vector3.ZERO
+				b[ax] = i[ax] * s
+				b[u] = h[u] * t
+				var d := Vector3.ZERO
+				d[v] = i[v]
+				quad.call([a - d, a + d, b + d, b - d])
+	for sx: float in [-1.0, 1.0]:                             # and the eight corners
+		for sy: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				var a := Vector3(h.x * sx, i.y * sy, i.z * sz)
+				var b := Vector3(i.x * sx, h.y * sy, i.z * sz)
+				var d := Vector3(i.x * sx, i.y * sy, h.z * sz)
+				st.set_normal(Vector3(sx, sy, sz).normalized())
+				for q: Vector3 in ([a, b, d] if sx * sy * sz < 0.0 else [a, d, b]):
+					st.add_vertex(q)
+	_boxes[key] = st.commit()
+	return _boxes[key]
 
 
 ## shape: box, cyl (radius, length, radius at the top), ball. Cylinders lie along Y until turned.
@@ -477,15 +568,13 @@ func _part(to: Node3D, shape: String, size: Vector3, at: Vector3, turn: Vector3,
 	var mi := MeshInstance3D.new()
 	match shape:
 		"box":
-			var b := BoxMesh.new()
-			b.size = size
-			mi.mesh = b
+			mi.mesh = bevelled(size)
 		"cyl":
 			var c := CylinderMesh.new()
 			c.bottom_radius = size.x
 			c.height = size.y
 			c.top_radius = size.z
-			c.radial_segments = 14
+			c.radial_segments = 18
 			c.rings = 1
 			mi.mesh = c
 		"ball":
@@ -508,19 +597,47 @@ func _glove(m: Node3D, id: String) -> void:
 		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "lanca": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "charleville": -0.42, "hornbow": -0.42, "wz29": -0.40, "wz28": -0.42, "komar": -0.30, "ak": -0.40, "mp5": -0.30, "carbine": -0.36, "ur": -0.45}[id])
 		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "charleville", "pistol", "wz29", "wz28", "ur", "revolver", "komar", "ak", "mp5", "carbine"] and k == 0:
 			g = Vector3(0, -0.075, 0.03)
-		# a fist: the palm, four fingers round the handle, a thumb across them
-		var up := Vector3(0, 0.81, -0.58) if id in ["sword", "szabla", "machete", "axe", "mace", "nadziak", "koncerz", "hockey", "baton"] else (Vector3(0, 0.2, -0.98) if id in ["spear", "kopia", "lanca", "kosa"] else Vector3(0, 0.98, -0.2))
-		if k == 1 and not id in ["bow", "hornbow"]:
-			up = Vector3(0, 0.1, -0.99)
-		var out := up.cross(Vector3.RIGHT).normalized()
-		_part(m, "ball", Vector3(0.036, 0.040, 0.043), g + Vector3(0.012, 0, 0) - out * 0.004, Vector3.ZERO, "skin")
-		for i in 4:
-			var at := g + up * (0.031 - i * 0.0205)
-			_part(m, "ball", Vector3(0.0135, 0.0120, 0.0190), at + Vector3(-0.006, 0, 0) + out * 0.026, Vector3.ZERO, "skin")
-			_part(m, "ball", Vector3(0.0130, 0.0115, 0.0180), at + Vector3(-0.027, 0, 0) + out * 0.008, Vector3.ZERO, "skin")
-		_part(m, "ball", Vector3(0.0130, 0.0130, 0.0230), g + up * 0.040 + Vector3(-0.012, 0, 0) - out * 0.010, Vector3.ZERO, "skin")
-		var arm := _part(m, "cyl", Vector3(0.062, 0.42, 0.042), g + (Vector3(0.05, -0.12, 0.20) if k == 0 else Vector3(-0.13, -0.14, 0.17)), Vector3(-1.05, 0.0, 0.0), "sleeve")
-		arm.rotation.y = 0.22 if k == 0 else -0.62
+		var blade := id in ["sword", "szabla", "machete", "axe", "mace", "nadziak", "koncerz", "hockey", "baton"]
+		var pole := id in ["spear", "kopia", "lanca", "kosa"]
+		var bow := id in ["bow", "hornbow"]
+		var up := Vector3(0, 0.81, -0.58) if blade else (Vector3(0, 0.2, -0.98) if pole else Vector3(0, 0.98, -0.2))          # along the handle, the thumb's end
+		var palm := Vector3(1, 0, 0) if blade or pole else Vector3(0.80, 0.0, 0.60)                                                 # which side of it the palm's on
+		if k == 1 and not bow:                                   # the other hand holds it from below
+			up = Vector3(0, 0.05, -1.0)
+			palm = Vector3(-0.42, -0.90, 0.0)
+		elif k == 1:
+			palm = Vector3(-0.75, 0.0, 0.66)
+		if k == 1:                                               # and round it, not beside it
+			var tip: Vector3 = {"spear": Vector3(0.06, 0.06, 0), "kopia": Vector3(0.035, 0.045, 0), "lanca": Vector3(0.035, 0.045, 0), "kosa": Vector3(0.50, 0.30, 0)}.get(id, Vector3.ZERO)
+			g = Basis.from_euler(tip) * Vector3(0, 0, g.z) + (Vector3(0.02, 0.03, 0) if id in ["kopia", "lanca"] else Vector3.ZERO)
+			up = Basis.from_euler(tip) * up
+			if bow:
+				g = Vector3(-0.10, 0.02, -0.42)
+				up = Vector3(sin(0.35), cos(0.35), 0)
+			elif not pole:
+				g.y = {"komar": 0.02, "blyskawica": 0.02, "ukm": 0.028}.get(id, 0.002)
+		up = up.normalized()
+		palm = (palm - up * palm.dot(up)).normalized()
+		var side := 1.0 if k == 0 else -1.0
+		var thick: float = 0.017 if k == 0 or bow or pole else {"komar": 0.036, "blyskawica": 0.021}.get(id, 0.026)
+		var f := MeshInstance3D.new()
+		f.mesh = Hands.fist(side, _worn()[1], thick)
+		f.transform = Transform3D(Basis(palm, up, palm.cross(up)), g)
+		m.add_child(f)
+		var wrist := g + palm * 0.030 - up * 0.030
+		var elbow := g + (Vector3(0.13, -0.24, 0.36) if k == 0 else Vector3(-0.21, -0.25, 0.30) * (2.0 if pole else 1.0))
+		wrist += (elbow - wrist).normalized() * 0.012
+		var a := MeshInstance3D.new()
+		a.mesh = Hands.sleeve(_worn()[0], _worn()[1])
+		a.transform = Hands.between(elbow, wrist)
+		m.add_child(a)
+
+
+var _wear: Array = []
+func _worn() -> Array:
+	if _wear.is_empty():
+		_wear = Hands.dressed(town)
+	return _wear
 
 
 func _make_sword(m: Node3D) -> void:

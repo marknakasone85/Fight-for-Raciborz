@@ -433,6 +433,7 @@ func _arrow_stage() -> void:
 func _feast() -> void:
 	Sfx.loop("drums", false)
 	Sfx.loop("feast", true)
+	Sfx.loop("crowd", true)
 	Sfx.near("cheer")
 	town.era.feast()
 	_granny.position = Vector3(56.0, town.height(56.0, -399.0), -399.0)

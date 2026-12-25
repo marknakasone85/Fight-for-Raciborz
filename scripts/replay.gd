@@ -497,7 +497,8 @@ func _play(run: int) -> void:
 				_me.fall(dir)
 				Sfx.near("hurt", -6.0)
 				if how == "blast":
-					level.puff(from + Vector3.UP * 0.3, Color(0.18, 0.16, 0.14), 26)
+					if level.town.fx != null:
+						level.town.fx.blast(from)
 			look = mine + Vector3.UP * lerpf(1.25, 0.45, smoothstep(0.0, 0.7, over))
 			if ranged:
 				pos = _clear(chest, chest - dir * 3.0 + out * 1.3 + Vector3.UP * 0.55)

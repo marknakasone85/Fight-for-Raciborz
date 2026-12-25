@@ -679,6 +679,8 @@ func _party() -> void:
 func _feast() -> void:
 	Sfx.loop("drums", false)
 	Sfx.loop("feast", true)
+	if NAME != "1943":
+		Sfx.loop("crowd", true)
 	Sfx.near("cheer")
 	town.era.feast_at(FEAST["at"], float(FEAST.get("turn", 0.0)))
 	screen.title(FEAST["title"], FEAST["sub"])
@@ -718,4 +720,4 @@ func _view_changed(was: Dictionary) -> void:
 func end_words(e: Dictionary) -> String:
 	var W := preload("res://scripts/data/words.gd")
 	return (W.of(ENDING % [e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0)]) + "\n\n" + W.of("WHAT'S TRUE") + "\n" + W.of(TRUE_) + "\n\n"
-		+ W.of("Esc to leave." if next_level() == "" else ("F: on to the next phase. Esc to leave." if _host() else "Your host can take everybody on to the next phase. Esc to leave.")))
+		+ W.of("Esc to leave." if next_level() == "" else (("F: on to the next phase. Esc to leave." if not NAME in MONSTERS else "F: on to the next quest. Esc to leave.") if _host() else ("Your host can take everybody on to the next phase. Esc to leave." if not NAME in MONSTERS else "Your host can take everybody on to the next quest. Esc to leave."))))

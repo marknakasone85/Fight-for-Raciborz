@@ -156,6 +156,9 @@ func _smoke(p: Vector3, box: Vector3) -> CPUParticles3D:
 	g.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
 	e.color_ramp = g
 	e.mesh = town.era._puff(4.2, false) if town.era != null and town.era.has_method("_puff") else null
+	e.anim_offset_max = 1.0
+	e.angle_min = -180.0
+	e.angle_max = 180.0
 	e.position = p
 	add_child(e)
 	return e

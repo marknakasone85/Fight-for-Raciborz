@@ -74,6 +74,7 @@ var men: Array[Node3D] = []       # the straw men
 var together := Together.new()
 var _books := {}                 # map file -> [its bytes, where the numbers start]
 var _env: WorldEnvironment
+var fx: Node3D                    # fire, smoke, bullets, holes (fx.gd); null without a window
 var _old_pic := -1
 var _old_tex: Image
 var _walls := ShaderMaterial.new()
@@ -119,6 +120,11 @@ func _ready() -> void:
 	if year == 2003:                    # (GROM's four missions, tools/grom.py)
 		map = "grom"
 	old_book = OLD_BOOKS.get(year, "")
+	if DisplayServer.get_name() != "headless":
+		fx = load("res://scripts/fx.gd").new()
+		fx.town = self
+		add_child(fx)
+		_tick("fx")
 	_read()
 	_tick("_read()")
 	_start_ground()
@@ -569,11 +575,11 @@ func underfoot() -> String:
 
 # ------------------------------------------------------------------ light and sky
 func _light() -> void:
-	Look.sky_override = {"sun_elev": float(Settings.args.get("sun", "34")), "sun_az": 128.0, "clouds": 0.40, "fog": 0.00022, "vol": 0.00025, "haze": 0.35, "saturation": 1.02, "contrast": 1.05, "ambient": 0.85}
+	Look.sky_override = {"sun_elev": float(Settings.args.get("sun", "34")), "sun_az": 128.0, "clouds": 0.40, "fog": 0.00022, "vol": 0.00025, "haze": 0.35, "saturation": 1.14, "contrast": 1.05, "exposure": 1.05, "ambient": 0.85}
 	var we := WorldEnvironment.new()
 	_env = we
 	if year == 1241:
-		Look.sky_override = {"sun_elev": 17.0, "sun_az": 128.0, "fog": 0.0011, "vol": 0.0009, "clouds": 0.62, "overcast": 0.35, "ambient": 0.80}
+		Look.sky_override = {"sun_elev": 17.0, "sun_az": 128.0, "fog": 0.0011, "vol": 0.0009, "clouds": 0.62, "overcast": 0.35, "ambient": 0.80, "saturation": 1.08}
 	we.environment = Look.make_environment(biome(), Settings.quality)
 	we.environment.ssr_enabled = false
 	add_child(we)

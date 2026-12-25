@@ -510,6 +510,9 @@ func _fire(at: Vector3, big: bool, strength := 1.0) -> void:
 	g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
 	p.color_ramp = g
 	p.mesh = _puff(0.42, true)
+	p.anim_offset_max = 1.0
+	p.angle_min = -180.0
+	p.angle_max = 180.0
 	p.position = o
 	p.visibility_range_end = 260.0
 	add_child(p)
@@ -532,7 +535,12 @@ static func _puff(size: float, glow: bool) -> Mesh:
 	var q := QuadMesh.new()
 	q.size = Vector2(size, size)
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = _soft()
+	if size > 0.2:                                        # billows and tongues, four of each, instead of round spots (December 2026)
+		m.albedo_texture = preload("res://scripts/battle/effects_gen.gd").tex("flames" if glow else "puffs")
+		m.particles_anim_h_frames = 2
+		m.particles_anim_v_frames = 2
+	else:
+		m.albedo_texture = _soft()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -586,6 +594,9 @@ func _smoke() -> void:
 		g.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
 		p.color_ramp = g
 		p.mesh = _puff(2.6, false)
+		p.anim_offset_max = 1.0
+		p.angle_min = -180.0
+		p.angle_max = 180.0
 		p.position = Vector3(h[0], float(h[5]) + float(h[6]) + float(h[2]) * 0.62, h[1])
 		p.visibility_range_end = 420.0
 		add_child(p)

@@ -92,11 +92,19 @@ func prepare() -> void:
 		_flat.append(q)
 	for nm: String in Sounds.LIST:
 		for v in Sounds.LIST[nm][0]:
+			if nm in Sounds.RECORDED:                      # (a recording: data/sounds)
+				var p := "res://data/sounds/%s_%d.%s" % [nm, v, "mp3" if nm in Sounds.CROWDS else "wav"]
+				if ResourceLoader.exists(p):
+					var w: AudioStream = load(p)
+					if nm in Sounds.LOOPS and w is AudioStreamMP3:
+						w.loop = true
+					_have["%s%d" % [nm, v]] = w
+				continue
 			_jobs.append(WorkerThreadPool.add_task(_make.bind(nm, v), false, "sound"))
 
 
 func _make(nm: String, v: int) -> void:
-	var w := Sounds.make(nm, v)
+	var w: AudioStream = Sounds.make(nm, v)
 	_mutex.lock()
 	_have["%s%d" % [nm, v]] = w
 	_mutex.unlock()
@@ -108,9 +116,9 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(j)
 
 
-func _get_one(nm: String) -> AudioStreamWAV:
+func _get_one(nm: String) -> AudioStream:
 	_mutex.lock()
-	var w: AudioStreamWAV = _have.get("%s%d" % [nm, randi() % int(Sounds.LIST[nm][0])])
+	var w: AudioStream = _have.get("%s%d" % [nm, randi() % int(Sounds.LIST[nm][0])])
 	_mutex.unlock()
 	return w
 
@@ -122,7 +130,7 @@ func at(nm: String, place: Vector3, db := 0.0) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(place) > float(s[3]):
 		return
-	var w: AudioStreamWAV = _get_one(nm)
+	var w: AudioStream = _get_one(nm)
 	if w == null:
 		return
 	var best := _voices[0]
@@ -139,12 +147,14 @@ func at(nm: String, place: Vector3, db := 0.0) -> void:
 	best.volume_db = float(s[1]) + db
 	best.pitch_scale = randf_range(0.94, 1.06)
 	best.play()
+	if Sounds.WITH.has(nm):                                # (an explosion, and what comes down after it)
+		at(Sounds.WITH[nm], place, db)
 
 
 func near(nm: String, db := 0.0) -> void:
 	if not _asked or not Sounds.LIST.has(nm):
 		return
-	var w: AudioStreamWAV = _get_one(nm)
+	var w: AudioStream = _get_one(nm)
 	for p in _flat:
 		if w and not p.playing:
 			p.stream = w

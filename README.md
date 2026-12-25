@@ -9,7 +9,7 @@ hasn't happened yet. You walk its real streets and fight with the weapons of eac
 war scythe, the Vis, the Błyskawica, the Grot.
 
 Made with [Godot](https://godotengine.org) 4.8. **It's early days:** the whole story can be played from beginning to end, ten phases and forty-seven stages,
-alone or with friends: **today**, **1241**, **1648**, **1683**, **1794**, **1802**, **1920**, **1921**, **1943**, **1945**, **1981**, **1983** and **2032**. Trying it out? See [TESTING.md](TESTING.md). There are four monster hunts, team fights, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
+alone or with friends: **today**, **1241**, **1648**, **1683**, **1794**, **1802**, **1920**, **1921**, **1943**, **1945**, **1981**, **1983** and **2032**. Trying it out? See [TESTING.md](TESTING.md). The monsters of Polish folk tales have a campaign of their own, four quests long; there are team fights, and today's town to walk around in. In Polish, or English if you choose it on the first screen.
 
 ![Racibórz in January 1241: the town, the river and the bridge to the castle](previews/1241-castle.jpg)
 
@@ -184,7 +184,15 @@ the label of an Egyptian mummy. It all ends up in **your own house on the Rynek*
 
 ![Friends on the Rynek](previews/town-friends.jpg)
 
-## Monster hunts, and the castle brewery
+## People you can believe in (December 2026)
+
+Everybody has elbows and knees now, holds a rifle with both hands and shoots from one knee; camouflage, checked shirts and long coats that go with the legs; fireballs and black smoke, bullets you can see and the holes they leave. All of it made in code, like the rest.
+
+![This morning, and now](previews/people-before-and-after.jpg)
+
+## Monster quests, and the castle brewery
+
+A campaign of its own, with its own button on the first screen: this part isn't history, it's folk tales.
 
 Something with red eyes flies over the canal bridge, something with very big feet lives in the Obora forest, and Baba Jaga is cooking on the Widok hill. And in the castle's brewery (it's real, and it's still there) a
 basilisk is sitting on the old brewmaster's recipe. In full in [LEVEL-BEASTS.md](LEVEL-BEASTS.md) and [LEVEL-BREWERY.md](LEVEL-BREWERY.md).

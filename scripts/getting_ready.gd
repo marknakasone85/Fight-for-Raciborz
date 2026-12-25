@@ -8,7 +8,7 @@ const Words := preload("res://scripts/data/words.gd")
 const GD := preload("res://scripts/data/game_data.gd")
 const Look := preload("res://scripts/battle/look.gd")
 const Made := preload("res://scripts/data/made.gd")
-const OWN := ["ground", "walls", "roofs", "folk", "foliage_leaves", "foliage_bark", "foliage_grass", "water_surface", "ground_1241", "ground_1648", "terrain_ground", "built"]
+const OWN := ["ground", "walls", "roofs", "folk", "foliage_leaves", "foliage_bark", "foliage_grass", "water_surface", "ground_1241", "ground_1648", "terrain_ground", "built", "weapon"]
 const FRONT := 2                  # (cull_mode: both sides are drawn)
 const KINDS := [
 	{}, {"cull_mode": FRONT}, {"tex": true}, {"cull_mode": FRONT, "tex": true}, {"vertex_color_use_as_albedo": true}, {"cull_mode": FRONT, "vertex_color_use_as_albedo": true},
@@ -115,6 +115,15 @@ func _go() -> void:
 		var pole: Node3D = load("res://scripts/level.gd").pole("pl")
 		_world.add_child(pole)
 		pole.position = Vector3(0, -2.0, 0))
+	steps.append(func() -> void:                         # an explosion, a shot, sparks and a hole in the wall (fx.gd)
+		var fx := preload("res://scripts/fx.gd").new()
+		_world.add_child(fx)
+		fx.explosion(Vector3(0, -0.5, -1.0), Vector3.UP, 0.8, "he", "dirt")
+		fx.shoot(Vector3(-1.5, 0.5, 0), Vector3(3.0, 1.0, -3.0), {"flash": 0.6})
+		fx.impact(Vector3(0.6, 0.4, 0), Vector3.BACK, "metal", 0.5)
+		fx.wreck_fire(Vector3(-0.8, -0.5, 0), 0.8, 2.0)
+		fx._bullet_hole(Vector3(0, 0, 0), Vector3.BACK))
+	steps.append(func() -> void: pass)
 	var worst := 0
 	for i in steps.size():
 		var t := Time.get_ticks_msec()

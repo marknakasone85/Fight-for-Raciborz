@@ -38,11 +38,21 @@ const LEVELS := [["Phase 0:  The Fall.  Racibórz today", 2027, "fall", ["", "th
 	["Phase 8:  1994 to 2013.  GROM", 2003, "grom", ["", "Haiti", "the sealed paper", "the terminal", "twenty people"]],
 	["Phase 9:  2032.  The last Polish pocket", 2032, "pocket", ["", "the camp", "the machines", "the counter-attack"]],
 	["The ending:  from 1241 to today", 0, "ages", ["", "eight hundred years on one square"]],
-	["Monster hunt:  the drowned, the strzyga and the noon lady", 2027, "hunt", ["", "the drowned", "the strzyga", "the noon lady"]],
-	["Monster hunt:  the moth man, Bigfoot and Baba Jaga", 2026, "beasts", ["", "the moth man", "the forest", "the bald hill"]],
-	["Monster hunt:  the leszy, the bies and the Wawel dragon", 2026, "dragon", ["", "the lord of the forest", "the bies", "the dragon"]],
-	["Monster hunt:  the castle brewery", 2026, "brewery", ["", "the first barrel", "the basilisk"]],
+	["Quest 1:  the drowned, the strzyga and the noon lady", 2027, "hunt", ["", "the drowned", "the strzyga", "the noon lady"]],
+	["Quest 2:  the moth man, Bigfoot and Baba Jaga", 2026, "beasts", ["", "the moth man", "the forest", "the bald hill"]],
+	["Quest 3:  the leszy, the bies and the Wawel dragon", 2026, "dragon", ["", "the lord of the forest", "the bies", "the dragon"]],
+	["Quest 4:  the castle brewery", 2026, "brewery", ["", "the first barrel", "the basilisk"]],
 	["Team fight:  the castle against the Rynek", 2027, "teams", ["", "team fight"]]]
+## Three things to play, each with its own button (asked, 25 December 2026: the monsters aren't history, so they don't belong in the middle of the story): [the button, which levels, a line about it]
+const Level := preload("res://scripts/level.gd")
+const SIDES := {"story": ["The story", "The history of one town and one country, more or less as it was, from 1241 to 2032. What's true about it, you hear at the end of every phase."],
+	"monsters": ["Monster quests", "Not history: a campaign of its own. Creatures from Polish folk tales, and a few guests from further away, in the Racibórz of today."],
+	"teams": ["Team fight", "Friends against friends on this Wi-Fi: the castle against the Rynek."]}
+static var _side := "story"
+var _sides: HBoxContainer
+var _side_says := Label.new()
+var _back: TextureRect
+var _shown: Array[int] = []             # which of LEVELS are in the list now
 
 
 func _ready() -> void:
@@ -98,6 +108,8 @@ func _ready() -> void:
 			_note()
 	if Settings.has_arg("menu-shot"):
 		await get_tree().create_timer(1.0).timeout
+		if Settings.has_arg("side"):
+			_choose(Settings.arg("side"))
 		if Settings.has_arg("page"):
 			_open(Settings.arg("page"))
 		await get_tree().create_timer(1.0).timeout
@@ -107,6 +119,7 @@ func _ready() -> void:
 
 func _build() -> void:
 	var pic := TextureRect.new()
+	_back = pic
 	pic.texture = load("res://art/menu.jpg")
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -145,13 +158,16 @@ func _build() -> void:
 		var b := _button(q[0], _lang.bind(q[1]))
 		b.toggle_mode = true
 		b.button_pressed = Words.lang() == q[1]
-		b.custom_minimum_size = Vector2(150, 0)
+		b.custom_minimum_size = Vector2(104, 44)
+		b.add_theme_font_size_override("font_size", 19)
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		b.name = q[1]
 		langs.add_child(b)
 	_langs = langs
-	left.add_child(langs)
-	left.add_child(_text("Your name", 18))
+	var first := HBoxContainer.new()                     # your name and the language, in one row: the rest needs the room
+	first.add_theme_constant_override("separation", 8)
+	left.add_child(first)
+	first.add_child(_text("Your name", 18))
 	_name.text = str(Profile.data["name"])
 	_name.placeholder_text = "Friend"
 	_name.max_length = 16
@@ -159,15 +175,33 @@ func _build() -> void:
 	_name.text_changed.connect(func(x: String) -> void:
 		Profile.data["name"] = x
 		Profile.save())
-	left.add_child(_name)
-	for q: Array in LEVELS:
-		_which.add_item(q[0])
+	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	first.add_child(_name)
+	first.add_child(langs)
+	_sides = HBoxContainer.new()
+	_sides.add_theme_constant_override("separation", 8)
+	for k: String in SIDES:
+		var b := _button(SIDES[k][0], _choose.bind(k))
+		b.name = k
+		b.toggle_mode = true
+		b.add_theme_font_size_override("font_size", 19)
+		var on := StyleBoxFlat.new()                      # (the one that's chosen is red)
+		on.bg_color = Color(0.62, 0.06, 0.12, 0.95)
+		on.set_corner_radius_all(4)
+		on.set_content_margin_all(6)
+		b.add_theme_stylebox_override("pressed", on)
+		b.add_theme_stylebox_override("hover_pressed", on)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_sides.add_child(b)
+	left.add_child(_sides)
+	_side_says.add_theme_font_size_override("font_size", 14)
+	_side_says.modulate = Color(1, 1, 1, 0.8)
+	_side_says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_side_says.custom_minimum_size = Vector2(480, 0)
+	left.add_child(_side_says)
 	_which.add_theme_font_size_override("font_size", 19)
 	_which.item_selected.connect(func(_i: int) -> void: _stages())
-	for i in LEVELS.size():                        # the story goes on where you left it: the first phase you haven't won
-		if LEVELS[i][2] in preload("res://scripts/level.gd").STORY and int(Profile.data["levels"].get(LEVELS[i][2], {}).get("won", 0)) == 0:
-			_which.select(i)
-			break
+	_fill()
 	left.add_child(_which)
 	var big := _button("Play", func() -> void: Net.start_offline(_level()))
 	big.custom_minimum_size = Vector2(0, 60)
@@ -196,7 +230,6 @@ func _build() -> void:
 	_won.modulate = Color(1, 0.86, 0.5)
 	left.add_child(_won)
 	_stages()
-	left.add_child(_text("Racibórz today", 18))
 	var walks := HBoxContainer.new()                 # the town, or the country to the east, side by side
 	walks.add_theme_constant_override("separation", 8)
 	for q: Array in [["Walk around: choose a place on the map", func() -> void: Net.start_offline({})]]:
@@ -364,9 +397,41 @@ func _lang(l: String) -> void:
 	_stages()
 
 
+## The story, the monsters or a team fight
+func _choose(side: String) -> void:
+	_side = side
+	_fill()
+	_stages()
+
+
+## The levels of the side that's chosen; each goes on where you left it: the first one you haven't won
+func _fill() -> void:
+	_shown.clear()
+	_which.clear()
+	for i in LEVELS.size():
+		var k: String = LEVELS[i][2]
+		if _side == ("monsters" if k in Level.MONSTERS else ("teams" if k == "teams" else "story")):
+			_shown.append(i)
+			_which.add_item(LEVELS[i][0])
+	for n in _shown.size():
+		var k: String = LEVELS[_shown[n]][2]
+		if (k in Level.STORY or k in Level.MONSTERS) and int(Profile.data["levels"].get(k, {}).get("won", 0)) == 0:
+			_which.select(n)
+			break
+	for b: Button in _sides.get_children():
+		b.button_pressed = b.name == _side
+	_side_says.text = SIDES[_side][1]
+	_back.texture = load("res://art/menu.jpg" if _side != "monsters" else "res://art/menu_monsters.jpg")
+
+
+## The one that's chosen, out of LEVELS
+func _chosen() -> Array:
+	return LEVELS[_shown[clampi(_which.selected, 0, _shown.size() - 1)]]
+
+
 ## The stages you can start at, for the level that's chosen: the ones you've reached
 func _stages() -> void:
-	var q: Array = LEVELS[maxi(0, _which.selected)]
+	var q := _chosen()
 	var l: Dictionary = Profile.data["levels"].get(q[2], {})
 	_from.clear()
 	_from.visible = int(l.get("stage", 1)) > 1
@@ -388,7 +453,7 @@ func _stages() -> void:
 
 
 func _level() -> Dictionary:
-	return {"year": LEVELS[maxi(0, _which.selected)][1], "level": LEVELS[maxi(0, _which.selected)][2], "stage": _from.get_selected_id() if _from.visible and _from.item_count > 0 else 1, "difficulty": _hard.get_item_metadata(maxi(0, _hard.selected))}
+	return {"year": _chosen()[1], "level": _chosen()[2], "stage": _from.get_selected_id() if _from.visible and _from.item_count > 0 else 1, "difficulty": _hard.get_item_metadata(maxi(0, _hard.selected))}
 
 
 func _host(c := {}) -> void:

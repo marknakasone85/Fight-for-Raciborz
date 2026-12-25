@@ -7,9 +7,15 @@ const Pierogi := preload("res://scripts/pierogi.gd")
 const Look := preload("res://scripts/battle/look.gd")
 const Marks := preload("res://scripts/marks.gd")
 const Face := preload("res://scripts/face.gd")
+const Limbs := preload("res://scripts/limbs.gd")
+const Hair := preload("res://scripts/hair.gd")
+const CAMO := ["soldier", "trooper", "ally", "operator", "seal", "marine"]          # who wears camouflage
 const SUITS := ["leader", "pmuk", "pmjp"]          # 2032: the President of the United States, the Prime Ministers of Britain and Japan
 ## What it's made of is in the colour's alpha (folk.gdshader): 1 cloth, 0.965 hair and fur, 0.90 skin, 0.85 leather, 0.75 bands and flags, 0.57 mail, 0.5 plate, 0.25 wet
 const A_HAIR := 0.965
+const A_CAMO := 253.3 / 255.0     # blotches of three colours (253, 254 and 252 once they are bytes)
+const A_PLAID := 254.3 / 255.0
+const A_KNIT := 252.3 / 255.0
 const A_SKIN := 0.90
 const A_HIDE := 0.85
 const SKIN := Color(0.78, 0.58, 0.46, A_SKIN)
@@ -85,6 +91,26 @@ var _head := Node3D.new()
 var _arm: Array[Node3D] = []
 var _leg: Array[Node3D] = []
 var _shin: Array[Node3D] = []
+var _elbow: Array[Node3D] = []
+var _foot: Array[Node3D] = []
+var low := false                 # down on one knee
+var _low := 0.0
+var _grip := ""                  # how he carries what he holds (limbs.gd hold())
+var _grip_l := 0.0               # where the other hand goes on it
+var _raise := 0.0                # the gun: carried (0) or up at the shoulder (1)
+var _raise_t := 0.0
+var _kick := 0.0
+var _gait := 0.0
+var _go := 0.0
+var _longest := 0.36             # half a stride at most (less in a long skirt)
+var _way := Vector2(0, -1)       # which way he's going, as he sees it
+var _was := Vector3.INF
+var _late := 0.0
+var _still := 0.0
+var _gun := Transform3D()
+var _coat := false
+var _shielded := false
+var _snap := true                # (the first time: straight into place)
 var _hand := Node3D.new()
 var _held: MeshInstance3D
 var _parts: Array[MeshInstance3D] = []
@@ -112,27 +138,40 @@ func setup(k: String, n: int, army_ := "") -> void:
 	var m := parts(k, _n, army)
 	add_child(_body)
 	_torso = _put(_body, m["torso"], Vector3.ZERO)
-	_head.position = Vector3(0, 1.50, 0)
+	_head.position = Vector3(0, 1.488, 0)
 	_body.add_child(_head)
 	_put(_head, m["head"], Vector3.ZERO)
+	var wide: float = m.get("wide", 0.205)
+	_longest = m.get("stride", 0.36)
+	_coat = m.get("cloth", false)
 	for s in 2:
 		var a := Node3D.new()
-		a.position = Vector3(0.205 if s == 0 else -0.205, 1.375, 0)
+		a.position = Vector3(wide if s == 0 else -wide, 1.375, 0)
 		_body.add_child(a)
 		_put(a, m["arm" if s == 0 else "arm_l"], Vector3.ZERO)
 		_arm.append(a)
+		var e := Node3D.new()                             # (made where it hangs, so its mesh goes back by as much)
+		e.position = Limbs.ELBOW
+		a.add_child(e)
+		_put(e, m["fore" if s == 0 else "fore_l"], -Limbs.ELBOW)
+		_elbow.append(e)
 		var l := Node3D.new()
-		l.position = Vector3(0.095 if s == 0 else -0.095, 0.90, 0)
+		l.position = Vector3(0.095 if s == 0 else -0.095, Limbs.HIP, 0)
 		_body.add_child(l)
 		_put(l, m["thigh"], Vector3.ZERO)
 		_leg.append(l)
 		var h := Node3D.new()
-		h.position = Vector3(0, -0.43, 0)
+		h.position = Limbs.KNEE
 		l.add_child(h)
 		_put(h, m["shin"], Vector3.ZERO)
 		_shin.append(h)
-	_hand.position = Vector3(0, -0.56, -0.13)
-	_arm[0].add_child(_hand)
+		var f := Node3D.new()
+		f.position = Limbs.ANKLE
+		h.add_child(f)
+		_put(f, m["foot"], -Limbs.ANKLE)
+		_foot.append(f)
+	_hand.position = Limbs.FIST - Limbs.ELBOW
+	_elbow[0].add_child(_hand)
 	match k:
 		"raider", "cossack": hold("szabla")
 		"archer", "bowman", "tatar": hold("bow")
@@ -174,6 +213,7 @@ func _put(to: Node3D, mesh: Mesh, at: Vector3) -> MeshInstance3D:
 	mi.mesh = mesh
 	mi.position = at
 	mi.visibility_range_end = 340.0
+	mi.layers = 4                                         # (holes and scorch marks are for walls: effects.gd DECAL_CULL)
 	to.add_child(mi)
 	_parts.append(mi)
 	return mi
@@ -183,13 +223,14 @@ func hold(id: String) -> void:
 	if _held:
 		_held.queue_free()
 	_held = null
+	_grip = Limbs.hold(id) if id != "lantern" else "lamp"
+	_grip_l = Limbs.LONG.get(id, -0.34)
 	if id == "":
 		return
 	_held = MeshInstance3D.new()
 	_held.mesh = Arms.welded(id)
 	_held.visibility_range_end = 160.0
-	if id == "bow":
-		_held.position = Vector3(0.10, 0.02, 0.38)
+	_held.layers = 4
 	_hand.add_child(_held)
 
 
@@ -207,10 +248,13 @@ func snack() -> void:
 		_snack.mesh = Pierogi.mesh(0)
 		_snack.visibility_range_end = 120.0
 		_body.add_child(_snack)
+	if _held:                                             # (both hands full)
+		_held.visible = false
 	state = "eat"
 
 
 func shield(eagle: bool) -> void:
+	_shielded = true
 	var mi := MeshInstance3D.new()
 	mi.visibility_range_end = 200.0
 	if eagle:
@@ -218,9 +262,9 @@ func shield(eagle: bool) -> void:
 		mi.material_override = eagle_paint()
 	else:
 		mi.mesh = parts("shield", 0)["round"]
-	mi.position = Vector3(-0.06, -0.42, -0.17)
+	mi.position = Vector3(-0.06, -0.42, -0.17) - Limbs.ELBOW
 	mi.rotation = Vector3(-0.35, 0.35, 0)
-	_arm[1].add_child(mi)
+	_elbow[1].add_child(mi)
 
 
 # ------------------------------------------------------------------ making the meshes
@@ -239,8 +283,14 @@ static func _next(st: SurfaceTool) -> void:
 
 
 ## A tube through rings: [middle, half axis, other half axis, colour]
+static var _sq := 2.0            # 2: round; more: squarer (a chest isn't a pipe)
+static var _on_body := false      # what goes round the body (22 corners) is as square as the body is
+static var _cloth := false       # a coat or a skirt: it goes with the legs (UV.y, and the knees from _legs())
+static var _mud := Vector3.ZERO  # from how high up, down to where, how much: mud on boots and hems (the shader has it in UV.x)
 static func _loft(st: SurfaceTool, rings: Array, sides := 10, cap := true, waves := 0.0) -> void:
 	_next(st)
+	var sq := maxf(_sq, 2.45 if _on_body and sides == 22 else 2.0)
+	var p2 := 2.0 / sq
 	var wave: float = 0.0
 	if waves > 0.0:
 		sides = 32
@@ -251,33 +301,83 @@ static func _loft(st: SurfaceTool, rings: Array, sides := 10, cap := true, waves
 			var m := [((rings[i][0] as Vector3) + rings[i + 1][0]) * 0.5, ((rings[i][1] as Vector3) + rings[i + 1][1]) * 0.5, ((rings[i][2] as Vector3) + rings[i + 1][2]) * 0.5]
 			all.append(m + [rings[i][3]])
 			all.append(m + [rings[i + 1][3]])
-	for i in all.size() - 1:
-		var p: Array = all[i]
-		var q: Array = all[i + 1]
-		if p[0] == q[0] and p[1] == q[1]:
-			continue
-		for k in sides:
-			var a0 := TAU * k / sides
-			var a1 := TAU * (k + 1) / sides
-			var c := [[p, a0], [p, a1], [q, a1], [p, a0], [q, a1], [q, a0]]
-			for v: Array in c:
-				st.set_color(v[0][3])
-				if waves > 0.0:                               # a skirt or a long coat falls in folds, deeper towards the hem
-					wave = 1.0 + waves * clampf((0.95 - v[0][0].y) / 0.7, 0.0, 1.0) * (sin(v[1] * 8.0) + 0.5 * sin(v[1] * 5.0 + 1.3))
-					st.add_vertex(v[0][0] + (v[0][1] * cos(v[1]) + v[0][2] * sin(v[1])) * wave)
-				else:
-					st.add_vertex(v[0][0] + v[0][1] * cos(v[1]) + v[0][2] * sin(v[1]))
+	# every ring's points once (they were worked out six times over: half the time a level took to load its people)
+	var ca := PackedFloat32Array()
+	var sa := PackedFloat32Array()
+	for k in sides + 1:
+		var x := cos(TAU * k / sides)
+		var z := sin(TAU * k / sides)
+		ca.append(x if sq <= 2.0 else signf(x) * pow(absf(x), p2))
+		sa.append(z if sq <= 2.0 else signf(z) * pow(absf(z), p2))
+	var fold := PackedFloat32Array()
+	if waves > 0.0:                                       # a skirt or a long coat falls in folds, deeper towards the hem
+		for k in sides + 1:
+			var a := TAU * k / sides
+			fold.append(sin(a * 8.0) + 0.5 * sin(a * 5.0 + 1.3))
+	var marked := _mud.z > 0.0 or _cloth
+	var last := PackedVector3Array()
+	for i in all.size():
+		var r: Array = all[i]
+		var o: Vector3 = r[0]
+		var u: Vector3 = r[1]
+		var w: Vector3 = r[2]
+		var now := PackedVector3Array()
+		now.resize(sides + 1)
+		if waves > 0.0:
+			wave = waves * clampf((0.95 - o.y) / 0.7, 0.0, 1.0)
+			for k in sides + 1:
+				now[k] = o + (u * ca[k] + w * sa[k]) * (1.0 + wave * fold[k])
+		else:
+			for k in sides + 1:
+				now[k] = o + u * ca[k] + w * sa[k]
+		if i > 0:
+			var p: Array = all[i - 1]
+			if not (p[0] == o and p[1] == u):
+				var c0: Color = p[3]
+				var c1: Color = r[3]
+				var m0 := Vector2.ZERO
+				var m1 := Vector2.ZERO
+				if marked:
+					var y0: float = p[0].y
+					m0 = Vector2(clampf((_mud.x - y0) / maxf(_mud.x - _mud.y, 0.001), 0.0, 1.0) * _mud.z, smoothstep(0.94, 0.50, y0) if _cloth else 0.0)
+					m1 = Vector2(clampf((_mud.x - o.y) / maxf(_mud.x - _mud.y, 0.001), 0.0, 1.0) * _mud.z, smoothstep(0.94, 0.50, o.y) if _cloth else 0.0)
+				for k in sides:
+					var a := last[k]
+					var d := now[k + 1]
+					if marked:
+						st.set_uv(m0)
+					st.set_color(c0)
+					st.add_vertex(a)
+					st.add_vertex(last[k + 1])
+					if marked:
+						st.set_uv(m1)
+					st.set_color(c1)
+					st.add_vertex(d)
+					if marked:
+						st.set_uv(m0)
+					st.set_color(c0)
+					st.add_vertex(a)
+					if marked:
+						st.set_uv(m1)
+					st.set_color(c1)
+					st.add_vertex(d)
+					st.add_vertex(now[k])
+		last = now
 	if cap:
 		for e in 2:
 			var r: Array = rings[0] if e == 0 else rings[-1]
 			_next(st)
 			st.set_color(r[3])
+			if _cloth:
+				st.set_uv(Vector2(0.0, smoothstep(0.94, 0.50, r[0].y)))
 			for k in sides:
 				var a0 := TAU * k / sides
 				var a1 := TAU * (k + 1) / sides
 				st.add_vertex(r[0])
 				st.add_vertex(r[0] + r[1] * cos(a1 if e == 0 else a0) + r[2] * sin(a1 if e == 0 else a0))
 				st.add_vertex(r[0] + r[1] * cos(a0 if e == 0 else a1) + r[2] * sin(a0 if e == 0 else a1))
+	if _cloth or _mud.z > 0.0:
+		st.set_uv(Vector2.ZERO)
 
 
 ## The same tube, rounder: rings in between on a curve. waves: folds going down it (how deep at each ring); creases: where it's crumpled, [how high, how far round there, how deep]
@@ -307,11 +407,17 @@ static func _smooth(rings: Array, times := 3, creases: Array = []) -> Array:
 
 
 static func _apart(p: Color, q: Color) -> bool:
-	return absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) > 0.10 or absf(p.a - q.a) > 0.02
+	return absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) > 0.10 or absf(p.a - q.a) > 0.003
 
 
 static func _y(y: float, rx: float, rz: float, c: Color, x := 0.0, z := 0.0) -> Array:
 	return [Vector3(x, y, z), Vector3(rx, 0, 0), Vector3(0, 0, -rz), c]
+
+
+## A ring higher in front than behind
+static func _tip(ring: Array, by: float) -> Array:
+	ring[2] += Vector3(0, by, 0)
+	return ring
 
 
 static func _z(z: float, rx: float, ry: float, c: Color, y := 0.0, x := 0.0) -> Array:
@@ -321,6 +427,7 @@ static func _z(z: float, rx: float, ry: float, c: Color, y := 0.0, x := 0.0) -> 
 static func _new() -> SurfaceTool:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_uv(Vector2.ZERO)
 	return st
 
 
@@ -430,7 +537,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 		coat = Color(0.52, 0.44, 0.34)
 	if k == "bowman":
 		coat = Color(0.40, 0.42, 0.26)
-	var war := k in ["soldier", "trooper", "ally"]
+	var war := k in CAMO
 	if k == "soldier":                                    # each army its own colour (asked), faces covered
 		coat = (Marks.ARMY[army_][0] if Marks.ARMY.has(army_) else Color(0.27, 0.29, 0.25)).darkened(0.03 * v)
 		legs = coat.darkened(0.08)
@@ -455,6 +562,11 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 			skin = Color(0.62, 0.43, 0.30, A_SKIN)
 		elif k == "pmjp":
 			skin = Color(0.82, 0.65, 0.50, A_SKIN)
+	if war:
+		coat.a = A_CAMO
+		legs.a = A_CAMO
+	if now_ and k == "today" and v in [1, 3]:              # a checked shirt; a knitted jumper
+		coat.a = A_PLAID if v == 1 else A_KNIT
 	if k == "player":
 		coat = [Color(0.23, 0.30, 0.46), Color(0.46, 0.18, 0.15), Color(0.26, 0.38, 0.22), Color(0.48, 0.38, 0.20), Color(0.35, 0.25, 0.4)][v]
 	# ---- the body
@@ -462,6 +574,8 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 	var belt := Color(0.22, 0.13, 0.08, A_HIDE)
 	if cossack or k == "hajduk":                          # a sash of coloured silk
 		belt = [Color(0.78, 0.60, 0.20), Color(0.28, 0.46, 0.30), Color(0.70, 0.12, 0.12)][v % 3]
+	if now_ or war or k in SUITS:
+		belt = coat
 	var hem: float = {"woman": 0.10, "monk": 0.12, "priest": 0.08, "poludnica": 0.04, "strzyga": 0.30, "guard": 0.52, "captain": 0.48, "heavy": 0.42, "today": 0.84, "today_w": 0.50, "soldier": 0.82, "trooper": 0.82,
 		"ally": 0.82, "hero": 0.90, "leader": 0.74, "pmuk": 0.76, "pmjp": 0.78, "hajduk": 0.55, "ataman": 0.40}.get(k, UNI[k]["hem"] if UNI.has(k) else (0.50 if mongol else 0.60))
 	var flare := 0.30 if k in ["woman", "monk", "hwoman"] else 0.22 if k == "pope" else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader", "pmuk", "pmjp"] else (0.24 if k == "priest" else 0.225))
@@ -476,12 +590,34 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 	elif k in ["heavy", "chief"]:
 		chest = IRON.darkened(0.15)
 		skirt = IRON.darkened(0.28)
+	if k == "hero":
+		skirt = legs
 	var folds := 0.0 if mongol or k in ["guard", "captain", "chief", "heavy"] or hem > 0.75 else (0.040 if hem < 0.35 else 0.022)          # (what has a trim or a mail skirt under it stays smooth)
-	_loft(t, _smooth([_y(hem, flare, flare * 0.86, skirt), _y(0.80, 0.197 + maxf(0.0, flare - 0.225) * 0.42, 0.152 + maxf(0.0, flare - 0.225) * 0.40, skirt), _y(0.91, 0.192, 0.143, skirt), _y(0.985, 0.170, 0.127, chest), _y(1.02, 0.170, 0.128, belt), _y(1.06, 0.170, 0.128, belt), _y(1.10, 0.178, 0.132, chest),
-		_y(1.24, 0.200, 0.142, chest), _y(1.36, 0.204, 0.128, chest), _y(1.41, 0.180, 0.110, chest), _y(1.448, 0.125, 0.088, chest), _y(1.49, 0.068, 0.066, skin)], 3, [[1.13, 0.06, 0.010]]), 22, true, folds)
+	var she := k in ["woman", "today_w", "hwoman", "poludnica", "witch", "babajaga"]
+	var nar := 0.90 if she else 1.0                          # (a woman: narrower shoulders and waist, hips and a bust)
+	out["wide"] = 0.186 if she else 0.205
+	out["stride"] = 0.16 if hem < 0.14 else (0.24 if hem < 0.36 else (0.31 if hem < 0.56 else 0.36))
+	var body := _smooth([_y(hem, flare, flare * 0.86, skirt), _y(0.80, (0.197 if not she else 0.196) + maxf(0.0, flare - 0.225) * 0.42, 0.152 + maxf(0.0, flare - 0.225) * 0.40, skirt), _y(0.91, 0.190 if not she else 0.188, 0.143, skirt), _y(0.985, 0.170 * nar, 0.127, chest), _y(1.02, 0.169 * nar, 0.127 * nar, belt), _y(1.06, 0.169 * nar, 0.127 * nar, belt), _y(1.10, 0.176 * nar, 0.131 * nar, chest),
+		_y(1.17, 0.184 * nar, 0.137 * nar, chest, 0, -0.002), _y(1.25, 0.194 * nar, (0.141 if not she else 0.150), chest, 0, -0.003 if not she else -0.012), _y(1.32, 0.196 * nar, 0.134 if not she else 0.137, chest, 0, 0.0 if not she else -0.006), _y(1.375, 0.187 * nar, 0.116, chest, 0, 0.004), _y(1.415, 0.160 * nar, 0.097, chest, 0, 0.007), _y(1.445, 0.118 * nar, 0.080, chest, 0, 0.009), _y(1.468, 0.083, 0.070, chest, 0, 0.007), _y(1.492, 0.062, 0.062, skin, 0, 0.004)], 3, [[1.13, 0.06, 0.012], [0.96, 0.04, 0.008]])
+	_front_of = body
+	_front_folds = folds
+	_on_body = true
+	_sq = 2.45 if not she else 2.2
+	if hem < 0.7:
+		_mud = Vector3(hem + 0.22, hem, 0.45)
+	_cloth = hem < 0.76
+	out["cloth"] = _cloth
+	_loft(t, body, 28, true, folds)
+	_mud = Vector3.ZERO
+	_sq = 2.0
 	if not k in ["heavy", "chief", "captain", "guard"]:   # the round of the shoulder, so that the arms grow out of him
 		for s: float in [-1.0, 1.0]:
-			_ball(t, Vector3(0.172 * s, 1.374, 0.0), Vector3(0.072, 0.062, 0.066), chest, 14)
+			_ball(t, Vector3(0.158 * s * nar, 1.366, 0.004), Vector3(0.082, 0.056, 0.068), chest, 14)
+	if hem > 0.55:                                        # the seat of the trousers, so there's no daylight between the legs
+		_sq = 2.3
+		_loft(t, _smooth([_y(0.735, 0.030, 0.060, legs), _y(0.765, 0.095, 0.088, legs), _y(0.81, 0.158, 0.112, legs), _y(0.93, 0.172, 0.128, legs)], 2), 20)
+		_sq = 2.0
+	_dress(t, k, v, coat, chest, legs, hem, she)
 	if k == "guard":                                      # mail under the blue, and a gold cross of trim
 		_loft(t, [_y(0.40, 0.215, 0.185, MAIL), _y(0.60, 0.205, 0.175, MAIL)], 22, false)
 		_loft(t, [_y(1.33, 0.212, 0.134, MAIL), _y(1.42, 0.165, 0.112, MAIL), _y(1.50, 0.085, 0.082, MAIL)], 22, false)
@@ -503,7 +639,13 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 			_loft(t, [[Vector3(0.03 + 0.015 * i, 1.34, 0.14 + 0.01 * i), Vector3(0.012, 0, 0), Vector3(0, 0, 0.012), Color(0.8, 0.78, 0.7)], [Vector3(0.07 + 0.018 * i, 1.47, 0.15 + 0.01 * i), Vector3(0.016, 0, 0), Vector3(0, 0, 0.016), Color(0.62, 0.16, 0.12)]], 5)
 	if war:                                               # a vest of plates and pouches
 		var vc := coat.darkened(0.22)
-		_loft(t, [_y(0.98, 0.190, 0.150, vc), _y(1.06, 0.196, 0.156, vc), _y(1.30, 0.212, 0.150, vc), _y(1.38, 0.190, 0.130, vc)], 22, false)
+		vc.a = 1.0
+		_sq = 2.6
+		_loft(t, _smooth([_y(0.985, 0.178, 0.138, vc.darkened(0.2)), _y(0.995, 0.188, 0.150, vc), _y(1.08, 0.194, 0.156, vc), _y(1.30, 0.206, 0.153, vc), _y(1.365, 0.184, 0.134, vc), _y(1.378, 0.172, 0.118, vc.darkened(0.2))], 2), 28, false)
+		for q in 5:                                      # rows of webbing
+			var wy := 1.075 + 0.055 * q
+			_loft(t, [_y(wy, 0.1965 + 0.0022 * q, 0.1575 - 0.0004 * q, vc.darkened(0.16)), _y(wy + 0.022, 0.1970 + 0.0022 * q, 0.1575 - 0.0004 * q, vc.darkened(0.16))], 28, false)
+		_sq = 2.0
 		for s: float in [-0.09, 0.0, 0.09]:
 			_loft(t, [[Vector3(s, 1.02, -0.165), Vector3(0.036, 0, 0), Vector3(0, 0, -0.03), vc.darkened(0.15)], [Vector3(s, 1.14, -0.168), Vector3(0.036, 0, 0), Vector3(0, 0, -0.03), vc.darkened(0.1)]], 6)
 		var pk := vc.darkened(0.10)                      # a pack on the back, its lid, two pouches and the straps over the shoulders
@@ -514,7 +656,6 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 				[Vector3(0.120 * s, 1.435, -0.02), Vector3(0.018, 0, 0), Vector3(0, 0.01, -0.01), pk.darkened(0.2)], [Vector3(0.115 * s, 1.36, 0.150), Vector3(0.018, 0, 0), Vector3(0, 0, 0.01), pk.darkened(0.2)]], 6)
 		_loft(t, [_y(1.20, 0.020, 0.016, Color(0.05, 0.05, 0.05), 0.155, -0.120), _y(1.33, 0.020, 0.016, Color(0.05, 0.05, 0.05), 0.158, -0.105), _y(1.335, 0.004, 0.004, Color(0.05, 0.05, 0.05), 0.158, -0.105), _y(1.56, 0.003, 0.003, Color(0.05, 0.05, 0.05), 0.170, -0.090)], 6)
 		_loft(t, [_y(0.72, 0.030, 0.050, Color(0.06, 0.06, 0.06), 0.190, -0.01), _y(0.88, 0.034, 0.045, Color(0.06, 0.06, 0.06), 0.195, -0.01)], 6)          # a holster
-		_loft(t, [_y(0.79, 0.150, 0.105, legs), _y(0.93, 0.172, 0.130, legs)], 12)          # the seat of his trousers
 		if mark != "":
 			var own: String = mark if k != "ally" else ["us", "gb", "jp"][n % 3]          # (the allies: white and red on the arm, their own flag on the chest and back)
 			Marks.flag(t, own, Vector3(-0.075, 1.265, -0.172), Vector3.LEFT, Vector3.UP, Vector3.FORWARD, 0.115, 0.080)
@@ -541,7 +682,9 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 			Marks.flag(t, mark, Vector3(-0.112, 1.285, -0.165), Vector3.LEFT, Vector3.UP, Vector3.FORWARD, 0.066, 0.043)
 			_loft(t, [_y(1.22, 0.034, 0.010, shirt, 0.108, -0.158), _y(1.245, 0.034, 0.010, shirt, 0.108, -0.158)], 5)          # a handkerchief
 	if k == "priest":                                     # the white collar
-		_loft(t, [_y(1.44, 0.150, 0.100, Color(0.92, 0.92, 0.90)), _y(1.47, 0.110, 0.090, Color(0.92, 0.92, 0.90))], 12, false)
+		_loft(t, _smooth([_y(1.445, 0.100, 0.082, coat, 0, 0.007), _y(1.478, 0.078, 0.073, coat, 0, 0.006), _y(1.490, 0.0745, 0.0715, coat, 0, 0.007)], 2), 20, false)
+		_loft(t, [_y(1.478, 0.0750, 0.0710, Color(0.94, 0.94, 0.92), 0, 0.006), _y(1.503, 0.0715, 0.0695, Color(0.94, 0.94, 0.92), 0, 0.007)], 20, false)
+		_buttons(t, 0.50, 1.40, 14, Color(0.10, 0.10, 0.11), 0.0, 0.006)
 	if k == "smith":
 		_loft(t, [_y(0.50, 0.17, 0.03, Color(0.24, 0.15, 0.09), 0, -0.185), _y(1.28, 0.12, 0.03, Color(0.27, 0.17, 0.10), 0, -0.13)], 8)
 	if dead:                                              # weed from the river
@@ -550,10 +693,11 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 			_loft(t, [[Vector3(cos(a) * 0.19, 1.38, sin(a) * 0.12), Vector3(0.018, 0, 0), Vector3(0, 0, 0.012), Color(0.16, 0.24, 0.10, 0.25)], [Vector3(cos(a) * 0.24, 0.85 - 0.06 * float(i % 3), sin(a) * 0.19), Vector3(0.012, 0, 0), Vector3(0, 0, 0.010), Color(0.13, 0.20, 0.09, 0.25)]], 4)
 	if UNI.has(k):
 		_uni_body(t, k, coat)
+	_cloth = false
+	_on_body = false
 	out["torso"] = _done(t)
 	# ---- the head: chin, cheeks, brow; nose, eyes, ears, hair
 	var h := _new()
-	var she := k in ["woman", "today_w", "hwoman", "poludnica", "witch", "babajaga"]
 	var eye := Color(0.85, 0.88, 0.70, 0.25) if k != "strzyga" else Color(0.9, 0.05, 0.03, 0.25)
 	if dead:
 		_loft(h, [_y(-0.03, 0.058, 0.060, skin), _y(0.03, 0.055, 0.062, skin, 0, -0.012), _y(0.065, 0.066, 0.080, skin, 0, -0.018), _y(0.115, 0.080, 0.096, skin, 0, -0.010), _y(0.165, 0.084, 0.100, skin, 0, -0.004), _y(0.215, 0.078, 0.094, skin), _y(0.255, 0.052, 0.064, skin), _y(0.272, 0.012, 0.014, skin)], 14)
@@ -592,11 +736,12 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 		for s: float in [-1.0, 1.0]:
 			_loft(h, [[Vector3(0.004 * s, 0.104, -0.106), Vector3(0, 0.006, 0), Vector3(0, 0, -0.005), hair], [Vector3(0.042 * s, 0.080, -0.090), Vector3(0, 0.004, 0), Vector3(0, 0, -0.004), hair]], 5)
 			_loft(h, [[Vector3(0.080 * s, 0.13, 0.03), Vector3(0.014, 0, 0), Vector3(0, 0, 0.014), hair], [Vector3(0.105 * s, -0.10, 0.02), Vector3(0.010, 0, 0), Vector3(0, 0, 0.010), hair]], 6)
-	elif k == "today_w":                                 # long hair
-		_loft(h, _smooth([_y(0.10, 0.082, 0.070, hair, 0, 0.040), _y(0.17, 0.094, 0.094, hair, 0, 0.022), _y(0.235, 0.088, 0.098, hair, 0, 0.010), _y(0.282, 0.050, 0.060, hair, 0, 0.006), _y(0.292, 0.010, 0.012, hair)], 2), 24)
-		_loft(h, [_y(0.20, 0.090, 0.050, hair, 0, 0.060), _y(0.02, 0.095, 0.050, hair, 0, 0.075), _y(-0.14, 0.080, 0.040, hair, 0, 0.070)], 10)
+	elif k in ["today_w", "poludnica", "witch"]:           # long hair, or put up
+		Hair.grow(h, "bun" if k == "today_w" and v in [1, 4] else "long", hair, 0.013, v, k == "witch")
 	elif not (k in ["woman", "guard", "soldier"]) and not cossack:
-		_loft(h, _smooth([_y(0.10, 0.082, 0.070, hair, 0, 0.040), _y(0.17, 0.092, 0.092, hair, 0, 0.024), _y(0.235, 0.086, 0.096, hair, 0, 0.010), _y(0.278, 0.050, 0.060, hair, 0, 0.006), _y(0.290, 0.010, 0.012, hair)], 2), 24)
+		var hat: bool = (UNI.has(k) and UNI[k]["hat"] != "") or war or k in ["hajduk", "bowman"] or (k in ["man", "player"] and v % 2 == 1) or (k == "today" and v % 3 == 0)
+		var how: String = {"hero": "short", "leader": "short", "pmuk": "back", "pmjp": "thin", "monk": "thin", "captain": "back", "pope": "thin"}.get(k, ["short", "short", "back", "short", "thin"][v])
+		Hair.grow(h, how, hair, 0.0065 if hat else (0.0125 if v != 1 or k in SUITS else 0.0055), v if k != "hero" else 0, hat)
 		if k == "today" and v % 3 == 0:                  # a woolly hat
 			var c := coat.lightened(0.25)
 			_loft(h, _smooth([_y(0.17, 0.094, 0.104, c), _y(0.25, 0.088, 0.098, c), _y(0.30, 0.050, 0.058, c), _y(0.315, 0.012, 0.012, c)], 2), 24)
@@ -672,40 +817,64 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 	var glove: Color = Color(0.09, 0.09, 0.09, A_HIDE) if war or k in ["zomo", "colonel"] else skin
 	for side: float in [1.0, -1.0]:                       # (the right one, and the left)
 		var ar := _new()
-		_loft(ar, _smooth([_y(0.054, 0.018, 0.024, sl, -0.022 * side), _y(0.038, 0.044, 0.048, sl, -0.012 * side), _y(0.0, 0.060, 0.065, sl, -0.003 * side), _y(-0.05, 0.063, 0.067, sl), _y(-0.10, 0.060, 0.064, sl), _y(-0.27, 0.050, 0.054, sl), _y(-0.32, 0.048, 0.052, sl, 0, -0.012), _y(-0.44, 0.044, 0.046, cuff, 0, -0.060), _y(-0.50, 0.040 if k != "monk" else 0.075, 0.042, cuff, 0, -0.092)], 5, [[-0.30, 0.10, 0.028], [-0.43, 0.05, 0.022]]), 14)
-		Face.hand(ar, side, glove)
-		_loft(ar, [_y(-0.445, 0.049, 0.051, cuff.darkened(0.1), 0, -0.062), _y(-0.480, 0.046, 0.048, cuff.darkened(0.1), 0, -0.078)], 10, false)          # the edge of the sleeve
+		var fo := _new()                                      # (the forearm: an own mesh, made where it hangs, a little bent)
+		_loft(ar, _smooth([_y(0.044, 0.016, 0.022, sl, -0.026 * side), _y(0.030, 0.041, 0.046, sl, -0.016 * side), _y(-0.006, 0.058, 0.063, sl, -0.005 * side), _y(-0.05, 0.062, 0.066, sl), _y(-0.10, 0.060, 0.064, sl), _y(-0.19, 0.054, 0.058, sl), _y(-0.26, 0.050, 0.054, sl, 0, -0.002), _y(-0.305, 0.046, 0.050, sl, 0, -0.005), _y(-0.336, 0.031, 0.034, sl, 0, -0.006), _y(-0.348, 0.008, 0.009, sl, 0, -0.006)], 4, [[-0.245, 0.055, 0.045], [-0.09, 0.05, 0.012]]), 16)
+		_loft(fo, _smooth([_y(-0.250, 0.008, 0.009, sl, 0, -0.004), _y(-0.263, 0.030, 0.033, sl, 0, -0.005), _y(-0.295, 0.0465, 0.050, sl, 0, -0.007), _y(-0.335, 0.049, 0.052, sl, 0, -0.018), _y(-0.44, 0.043, 0.045, cuff, 0, -0.063), _y(-0.50, 0.038 if k != "monk" else 0.075, 0.040, cuff, 0, -0.092)], 5, [[-0.335, 0.05, 0.040], [-0.45, 0.04, 0.026]]), 16)
+		Face.hand(fo, side, glove)
+		_loft(fo, [_y(-0.445, 0.048, 0.050, cuff.darkened(0.1), 0, -0.064), _y(-0.480, 0.045, 0.047, cuff.darkened(0.1), 0, -0.080)], 14, false)          # the edge of the sleeve
+		if k in ["today", "wehr", "soviet", "legion", "freikorps", "bolshevik", "partisan", "insurgent", "upa", "kruk", "leader", "pmuk", "pmjp"]:          # a button on the cuff
+			for q in 2:
+				_ball(fo, Vector3(0.046 * side, -0.455 - 0.020 * q, -0.060 - 0.010 * q), Vector3(0.005, 0.006, 0.006), Color(0.10, 0.09, 0.08), 6)
 		if k == "hero":                                      # sleeves rolled over the elbow, bare forearms, and red boxing gloves with white cuffs
-			_loft(ar, [_y(-0.265, 0.058, 0.062, sl.darkened(0.06)), _y(-0.325, 0.056, 0.060, sl.darkened(0.06), 0, -0.012)], 10, false)
-			_loft(ar, [_y(-0.32, 0.050, 0.054, skin, 0, -0.012), _y(-0.46, 0.046, 0.048, skin, 0, -0.068)], 10, false)
-			_loft(ar, [_y(-0.455, 0.056, 0.060, Marks.WHITE, 0, -0.066), _y(-0.515, 0.062, 0.066, Marks.WHITE, 0, -0.096)], 12)
-			Face.ball(ar, Vector3(0, -0.590, -0.132), Vector3(0.086, 0.098, 0.096), GLOVE, 20, 14)
+			_loft(ar, [_y(-0.225, 0.060, 0.064, sl.darkened(0.06)), _y(-0.285, 0.058, 0.062, sl.darkened(0.06), 0, -0.004)], 14, false)
+			_loft(fo, [_y(-0.32, 0.050, 0.054, skin, 0, -0.012), _y(-0.46, 0.046, 0.048, skin, 0, -0.068)], 10, false)
+			_loft(fo, [_y(-0.455, 0.056, 0.060, Marks.WHITE, 0, -0.066), _y(-0.515, 0.062, 0.066, Marks.WHITE, 0, -0.096)], 12)
+			Face.ball(fo, Vector3(0, -0.590, -0.132), Vector3(0.086, 0.098, 0.096), GLOVE, 20, 14)
 			for s: float in [-1.0, 1.0]:
 				if s * side < 0.0:
-					Face.ball(ar, Vector3(0.066 * s, -0.565, -0.165), Vector3(0.034, 0.056, 0.038), GLOVE, 14, 10)
+					Face.ball(fo, Vector3(0.066 * s, -0.565, -0.165), Vector3(0.034, 0.056, 0.038), GLOVE, 14, 10)
 		if war:                                               # an elbow pad
-			_ball(ar, Vector3(0, -0.30, 0.040), Vector3(0.036, 0.050, 0.022), Color(0.08, 0.08, 0.08), 7)
+			_ball(fo, Vector3(0, -0.30, 0.040), Vector3(0.036, 0.050, 0.022), Color(0.08, 0.08, 0.08), 7)
 		if k in ["heavy", "chief"]:
 			for i in 3:
 				_loft(ar, [_y(-0.02 - i * 0.075, 0.098 - i * 0.006, 0.100 - i * 0.006, IRON.darkened(0.2)), _y(0.05 - i * 0.075, 0.080 - i * 0.006, 0.084 - i * 0.006, IRON)], 10, false)
 		if mark != "" and k != "hero":                         # who he belongs to (marks.gd)
 			Marks.band(ar, mark, 1.0 if k not in ["heavy", "chief"] else 1.38)
+		if k in CAMO:                                         # a pocket on the sleeve, under the band
+			_loft(ar, [_y(-0.075, 0.012, 0.030, sl.darkened(0.10), 0.062 * side, 0), _y(-0.090, 0.013, 0.032, sl.darkened(0.10), 0.062 * side, 0)], 6)
 		out["arm" if side > 0.0 else "arm_l"] = _done(ar)
+		out["fore" if side > 0.0 else "fore_l"] = _done(fo)
 	var th := _new()
-	_loft(th, _smooth([_y(0.02, 0.080, 0.092, legs), _y(-0.16, 0.084, 0.090, legs), _y(-0.43, 0.058, 0.062, legs), _y(-0.47, 0.050, 0.054, legs)], 7, [[-0.40, 0.07, 0.022], [-0.06, 0.06, 0.012]]), 14)
-	if war:                                               # a pocket on the side, a pad on the knee
+	var sl_ := 0.70 if hem < 0.66 and not dead else 1.0          # (what a coat hides is thinner, so that it doesn't come through when he runs)
+	var sm := sl_ if hem < 0.56 else 1.0
+	_loft(th, _smooth([_y(0.02, 0.080 * sl_, 0.092 * sl_, legs), _y(-0.10, 0.086 * sl_, 0.094 * sl_, legs), _y(-0.20, 0.081 * sl_, 0.088 * sl_, legs), _y(-0.34, 0.066 * lerpf(1.0, sm, 0.6), 0.071 * lerpf(1.0, sm, 0.6), legs, 0, -0.002), _y(-0.43, 0.058, 0.062, legs, 0, -0.003), _y(-0.468, 0.040, 0.043, legs, 0, -0.002), _y(-0.482, 0.010, 0.011, legs)], 5, [[-0.39, 0.06, 0.034], [-0.05, 0.05, 0.016]]), 18)
+	if war:                                  # a pocket on the side, a pad on the knee
 		for s: float in [-1.0, 1.0]:
 			_loft(th, [_y(-0.13, 0.020, 0.040, legs.darkened(0.14), 0.082 * s, 0.0), _y(-0.27, 0.020, 0.038, legs.darkened(0.14), 0.074 * s, 0.0)], 6)
 		_ball(th, Vector3(0, -0.42, -0.052), Vector3(0.044, 0.058, 0.026), Color(0.08, 0.08, 0.08), 8)
 	out["thigh"] = _done(th)
 	var sh := _new()
 	var bt: Color = legs if dead or war or now_ or k in SUITS or k == "hero" else (MAIL.darkened(0.2) if k in ["guard", "captain"] else BOOT)          # (today trousers go over the boots)
-	_loft(sh, _smooth([_y(0.03, 0.055, 0.058, legs), _y(-0.06, 0.062, 0.068, bt, 0, 0.012), _y(-0.18, 0.060, 0.066, bt, 0, 0.014), _y(-0.36, 0.042, 0.048, bt, 0, 0.004), _y(-0.42, 0.045, 0.056, BOOT if not dead else skin)], 5, [[-0.05, 0.06, 0.018], [-0.36, 0.06, 0.030]]), 14)
-	var shoe: Color = skin if dead else (Color(0.07, 0.065, 0.06, A_HIDE) if war or k in SUITS or k in ["hero", "zomo", "colonel"] else BOOT)
-	if war:                                               # laced boots over the ankle
-		_loft(sh, [_y(-0.27, 0.054, 0.060, shoe, 0, 0.008), _y(-0.36, 0.048, 0.054, shoe, 0, 0.004), _y(-0.425, 0.049, 0.062, shoe)], 10, false)
-	_loft(sh, [_z(0.065, 0.034, 0.030, shoe, -0.440), _z(0.0, 0.046, 0.044, shoe, -0.428), _z(-0.10, 0.050, 0.034, shoe, -0.438), _z(-0.17, 0.036, 0.022, shoe, -0.448), _z(-0.205, 0.012, 0.014, shoe, -0.436 if mongol else -0.452)], 10)
-	_loft(sh, [_z(0.070, 0.040, 0.008, shoe.darkened(0.45), -0.468), _z(-0.10, 0.054, 0.008, shoe.darkened(0.45), -0.470), _z(-0.200, 0.022, 0.008, shoe.darkened(0.45), -0.468)], 8)          # a sole
+	var shoe: Color = skin if dead else (Color(0.07, 0.065, 0.06, A_HIDE) if (war and not k in ["seal", "marine"]) or k in SUITS or k in ["hero", "zomo", "colonel"] else (Color(0.30, 0.23, 0.15, A_HIDE) if war else ([Color(0.10, 0.09, 0.09, A_HIDE), Color(0.34, 0.22, 0.13, A_HIDE), Color(0.80, 0.79, 0.76, A_HIDE), Color(0.13, 0.14, 0.17, A_HIDE), Color(0.24, 0.15, 0.10, A_HIDE)][v] if now_ else BOOT)))
+	var over := bt == legs                    # (trousers over the boot, or tucked into it)
+	_mud = Vector3(-0.14, -0.475, 0.62)
+	_loft(sh, _smooth([_y(0.046, 0.012, 0.013, legs), _y(0.034, 0.040, 0.043, legs), _y(0.0, 0.058, 0.062, legs, 0, 0.001), _y(-0.06, 0.060, 0.066, bt, 0, 0.010), _y(-0.16, 0.060, 0.068, bt, 0, 0.015), _y(-0.28, 0.050, 0.056, bt, 0, 0.009), _y(-0.36, 0.044 if not over else 0.051, 0.050 if not over else 0.057, bt, 0, 0.004), _y(-0.405, 0.045 if not over else 0.054, 0.052 if not over else 0.060, bt, 0, 0.0), _y(-0.425, 0.038, 0.044, shoe, 0, -0.002)], 4, [[-0.05, 0.05, 0.022], [-0.365, 0.05, 0.050 if over else 0.030]]), 18)
+	if war:                                  # boots laced over the ankle, the trousers tucked in and hanging over them a little
+		_loft(sh, _smooth([_y(-0.275, 0.056, 0.063, legs, 0, 0.008), _y(-0.300, 0.064, 0.071, legs, 0, 0.007), _y(-0.320, 0.056, 0.063, legs, 0, 0.006)], 2), 16, false)
+		_loft(sh, _smooth([_y(-0.300, 0.054, 0.060, shoe, 0, 0.007), _y(-0.36, 0.0500, 0.0560, shoe, 0, 0.004), _y(-0.425, 0.0480, 0.0580, shoe, 0, 0.0)], 2), 16, false)
+	var ft := _new()                                      # the foot has its own joint (limbs.gd ANKLE), and a sole you can see
+	var toe := 0.012 if mongol else 0.0
+	_loft(ft, _smooth([_y(-0.372, 0.030, 0.036, shoe, 0, 0.002), _y(-0.392, 0.045, 0.053, shoe, 0, 0.001), _y(-0.425, 0.046, 0.056, shoe, 0, -0.001), _y(-0.452, 0.043, 0.058, shoe, 0, 0.002)], 2), 16)
+	_loft(ft, _smooth([_z(0.066, 0.022, 0.018, shoe, -0.446), _z(0.058, 0.034, 0.030, shoe, -0.440), _z(0.015, 0.042, 0.043, shoe, -0.430), _z(-0.035, 0.044, 0.043, shoe, -0.431), _z(-0.085, 0.048, 0.034, shoe, -0.440), _z(-0.135, 0.051, 0.027, shoe, -0.446), _z(-0.175, 0.046, 0.024, shoe, -0.448 + toe * 0.5), _z(-0.200, 0.033, 0.019, shoe, -0.450 + toe), _z(-0.212, 0.014, 0.010, shoe, -0.452 + toe * 2.0)], 3), 14)
+	if not dead:
+		var under := shoe.darkened(0.50)
+		_loft(ft, _smooth([_z(0.070, 0.024, 0.0075, under, -0.4670), _z(0.050, 0.040, 0.0075, under, -0.4670), _z(-0.03, 0.043, 0.0070, under, -0.4675), _z(-0.12, 0.055, 0.0065, under, -0.4680), _z(-0.175, 0.049, 0.0065, under, -0.4680 + toe * 0.4), _z(-0.216, 0.018, 0.0060, under, -0.4675 + toe)], 3), 12)
+		_loft(ft, [_z(0.071, 0.030, 0.006, under, -0.4755), _z(0.058, 0.040, 0.006, under, -0.4755), _z(0.012, 0.041, 0.006, under, -0.4755)], 10)          # the heel
+	if war or now_ or k in SUITS:            # laces
+		for q in 4:
+			_loft(ft, [[Vector3(-0.020, -0.392 - q * 0.011, -0.055 - q * 0.013), Vector3(0, 0.0028, 0), Vector3(0, 0, 0.0028), Color(0.03, 0.03, 0.03)], [Vector3(0.020, -0.392 - q * 0.011, -0.055 - q * 0.013), Vector3(0, 0.0028, 0), Vector3(0, 0, 0.0028), Color(0.03, 0.03, 0.03)]], 5)
+	_mud = Vector3.ZERO
+	out["foot"] = _done(ft)
 	if UNI.has(k) and UNI[k].has("gaiter"):               # gaiters to the knee, buttoned up the side
 		var ga: Color = UNI[k]["gaiter"]
 		_loft(sh, [_y(0.015, 0.064, 0.070, ga, 0, 0.004), _y(-0.18, 0.064, 0.070, ga, 0, 0.012), _y(-0.36, 0.048, 0.054, ga, 0, 0.004), _y(-0.415, 0.052, 0.066, ga, 0, -0.012)], 10, false)
@@ -714,6 +883,170 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 				_ball(sh, Vector3((0.064 - 0.003 * i) * s, -0.04 - 0.075 * i, 0.008), Vector3(0.006, 0.006, 0.006), Color(0.80, 0.62, 0.24, 0.5), 5)
 	out["shin"] = _done(sh)
 	return out
+
+
+# ------------------------------------------------------------------ what makes clothes clothes: a front, a collar, pockets, buttons, laces (December 2026)
+static var _front_of: Array = []          # the body that's being dressed
+
+static var _front_folds := 0.0
+
+## Where the cloth is in front, at so far to the side and so high
+static func _front(x: float, y: float) -> float:
+	for i in _front_of.size() - 1:
+		if y <= _front_of[i + 1][0].y or i == _front_of.size() - 2:
+			var a: Array = _front_of[i]
+			var b: Array = _front_of[i + 1]
+			var k := clampf((y - a[0].y) / maxf(b[0].y - a[0].y, 0.0001), 0.0, 1.0)
+			var u := clampf(x / lerpf(a[1].x, b[1].x, k), -1.0, 1.0)
+			var rz := lerpf(-a[2].z, -b[2].z, k)
+			var out_ := pow(maxf(0.0, 1.0 - pow(absf(u), 2.45)), 1.0 / 2.45)
+			if _front_folds > 0.0:
+				var at := acos(clampf(signf(u) * pow(absf(u), 1.225), -1.0, 1.0))
+				out_ *= 1.0 + _front_folds * clampf((0.95 - y) / 0.7, 0.0, 1.0) * (sin(at * 8.0) + 0.5 * sin(at * 5.0 + 1.3))
+			return lerpf(a[0].z, b[0].z, k) - rz * out_
+	return -0.14
+
+
+## Something sewn on the front, going round with it: from y0 up to y1, this far to the side, half as wide as that, this thick. foot: how much of its width is left at the bottom
+static func _sewn(t: SurfaceTool, x: float, y0: float, y1: float, half: float, thick: float, c: Color, slant := 0.0, foot := 1.0) -> void:
+	var across := clampi(int(half / 0.011) + 2, 2, 14)
+	var tall := clampi(int((y1 - y0) / 0.035) + 2, 2, 24)
+	var edge := minf(0.0035, half * 0.45)
+	_next(t)
+	var rows: Array = []
+	for j in tall + 1:
+		var y := lerpf(y0, y1, float(j) / tall)
+		var w := half * lerpf(foot, 1.0, float(j) / tall)
+		var o := x + slant * (float(j) / tall - 0.5)
+		var row := PackedVector3Array()
+		row.append(Vector3(o - w, y, _front(o - w, y) + 0.001))
+		for i in across + 1:
+			var px := o + lerpf(-w + minf(edge, w * 0.5), w - minf(edge, w * 0.5), float(i) / across)
+			row.append(Vector3(px, y, _front(px, y) - thick))
+		row.append(Vector3(o + w, y, _front(o + w, y) + 0.001))
+		rows.append(row)
+	var low: PackedVector3Array = rows[0].duplicate()
+	var top: PackedVector3Array = rows[-1].duplicate()
+	for i in low.size():
+		low[i] = Vector3(low[i].x, low[i].y - edge * 0.5, _front(low[i].x, low[i].y) + 0.001)
+		top[i] = Vector3(top[i].x, top[i].y + edge * 0.5, _front(top[i].x, top[i].y) + 0.001)
+	rows.insert(0, low)
+	rows.append(top)
+	t.set_color(c)
+	for j in rows.size() - 1:
+		for i in rows[0].size() - 1:
+			for q: Vector3 in [rows[j][i], rows[j + 1][i], rows[j + 1][i + 1], rows[j][i], rows[j + 1][i + 1], rows[j][i + 1]]:
+				if _cloth or _mud.z > 0.0:
+					t.set_uv(Vector2(clampf((_mud.x - q.y) / maxf(_mud.x - _mud.y, 0.001), 0.0, 1.0) * _mud.z, smoothstep(0.94, 0.50, q.y) if _cloth else 0.0))
+				t.add_vertex(q)
+	t.set_uv(Vector2.ZERO)
+
+
+static func _pocket(t: SurfaceTool, x: float, y: float, half: float, tall: float, c: Color, flap := true) -> void:
+	_sewn(t, x, y - tall, y, half, 0.0055, c.darkened(0.06))
+	if flap:
+		_sewn(t, x, y - tall * 0.30, y + 0.004, half + 0.003, 0.0085, c.darkened(0.12))
+		_ball(t, Vector3(x, y - tall * 0.24, _front(x, y - tall * 0.24) - 0.0095), Vector3(0.0055, 0.0055, 0.003), c.darkened(0.45), 6)
+
+
+static func _buttons(t: SurfaceTool, from: float, to: float, many: int, c: Color, x := 0.0, r := 0.0065) -> void:
+	for i in many:
+		var y := lerpf(from, to, float(i) / maxf(1.0, many - 1.0))
+		_ball(t, Vector3(x, y, _front(x, y) - 0.0055), Vector3(r, r, 0.0030), c, 7)
+
+
+## A collar that stands up behind and lies down in front
+static func _collar(t: SurfaceTool, c: Color, big := 1.0) -> void:
+	_loft(t, _smooth([_y(1.445, 0.098, 0.082, c, 0, 0.007), _y(1.478, 0.078, 0.073, c, 0, 0.006), _y(1.502, 0.0735, 0.071, c, 0, 0.007)], 2), 20, false)
+	_loft(t, _smooth([_y(1.505, 0.0740, 0.0715, c, 0, 0.007), _y(1.490, 0.084 * big, 0.079 * big, c, 0, 0.008), _y(1.462, 0.107 * big, 0.090 * big, c.darkened(0.05), 0, 0.012)], 2), 20, false)
+	for s: float in [-1.0, 1.0]:                           # its two points
+		_loft(t, [[Vector3(0.012 * s, 1.476, -0.070), Vector3(0.012, 0.006 * s, 0), Vector3(0, 0, -0.005), c], [Vector3(0.036 * s, 1.456, -0.082), Vector3(0.022, 0.012 * s, 0), Vector3(0, 0, -0.005), c], [Vector3(0.050 * s, 1.420 - 0.010 * big, -0.100), Vector3(0.006, 0.003, 0), Vector3(0, 0, -0.004), c.darkened(0.05)]], 6)
+
+
+static func _dress(t: SurfaceTool, k: String, v: int, coat: Color, chest: Color, legs: Color, hem: float, she: bool) -> void:
+	var dark := coat.darkened(0.30)
+	var bone := Color(0.80, 0.76, 0.66)
+	if k == "today":
+		match v:
+			0, 4:                                         # a jacket: a zip, a collar, slanting pockets, something warm under it
+				var under := Color(0.72, 0.70, 0.66) if v == 0 else Color(0.34, 0.12, 0.13)
+				_sewn(t, 0.0, 1.29, 1.445, 0.052, 0.0025, under, 0.0, 0.08)
+				_sewn(t, 0.0, hem + 0.01, 1.33, 0.012, 0.004, dark)
+				_sewn(t, 0.0, hem + 0.01, 1.33, 0.0035, 0.006, Color(0.55, 0.55, 0.56, 0.5))
+				_collar(t, coat.darkened(0.10), 1.12)
+				for s: float in [-1.0, 1.0]:
+					_sewn(t, 0.115 * s, 0.93, 1.02, 0.006, 0.005, dark, -0.030 * s)
+				_sq = 2.45
+				_loft(t, [_y(hem - 0.004, 0.1935, 0.1555, dark), _y(hem + 0.035, 0.1955, 0.1545, dark)], 28, false)
+				_sq = 2.0
+			1:                                            # a checked shirt, buttoned, two pockets
+				_sewn(t, 0.0, hem + 0.01, 1.44, 0.016, 0.0035, coat.darkened(0.08))
+				_buttons(t, 0.90, 1.42, 7, bone)
+				_pocket(t, 0.082, 1.325, 0.040, 0.095, coat)
+				_pocket(t, -0.082, 1.325, 0.040, 0.095, coat)
+				_collar(t, coat.darkened(0.05))
+			2:                                            # a hooded top
+				_sewn(t, 0.0, 0.90, 1.05, 0.098, 0.009, coat.darkened(0.07))
+				_loft(t, _smooth([_y(1.420, 0.125, 0.098, coat.darkened(0.06), 0, 0.022), _y(1.462, 0.112, 0.104, coat, 0, 0.026), _y(1.500, 0.092, 0.092, coat.darkened(0.08), 0, 0.024)], 3), 22, false)
+				_loft(t, _smooth([[Vector3(-0.085, 1.455, 0.075), Vector3(0, 0.030, 0), Vector3(0, 0, 0.026), coat], [Vector3(0, 1.415, 0.128), Vector3(0, 0.052, 0), Vector3(0, 0, 0.034), coat.darkened(0.06)], [Vector3(0.085, 1.455, 0.075), Vector3(0, 0.030, 0), Vector3(0, 0, 0.026), coat]], 4), 12)
+				for s: float in [-1.0, 1.0]:
+					_sewn(t, 0.030 * s, 1.27, 1.43, 0.0035, 0.004, Color(0.86, 0.85, 0.80))
+			3:                                            # a jumper with a shirt collar over it
+				_collar(t, Color(0.86, 0.87, 0.90))
+				_loft(t, _smooth([_y(1.440, 0.118, 0.086, coat.darkened(0.08), 0, 0.008), _y(1.456, 0.106, 0.084, coat, 0, 0.007)], 2), 22, false)
+	elif k == "today_w":
+		if v % 2 == 0:                                     # a coat to the knee, big buttons, a scarf
+			_sewn(t, 0.022, hem + 0.02, 1.38, 0.0025, 0.004, dark)
+			_buttons(t, 0.86, 1.32, 5, dark.darkened(0.3), 0.045, 0.012)
+			for s: float in [-1.0, 1.0]:
+				_pocket(t, 0.105 * s, 0.90, 0.042, 0.10, coat)
+		else:
+			_sewn(t, 0.0, 0.62, 1.42, 0.0035, 0.004, Color(0.55, 0.55, 0.56, 0.5))
+			for s: float in [-1.0, 1.0]:
+				_sewn(t, 0.110 * s, 0.88, 0.97, 0.005, 0.005, dark, -0.030 * s)
+		var scarf: Color = [Color(0.72, 0.16, 0.16), Color(0.86, 0.80, 0.66), Color(0.22, 0.38, 0.46), Color(0.80, 0.55, 0.18), Color(0.50, 0.28, 0.46)][v]
+		scarf.a = A_KNIT
+		_loft(t, _smooth([_y(1.432, 0.112, 0.094, scarf.darkened(0.10), 0, 0.004), _y(1.455, 0.106, 0.100, scarf, 0, 0.0), _y(1.486, 0.090, 0.090, scarf, 0, 0.0), _y(1.505, 0.070, 0.070, scarf.darkened(0.15), 0, 0.003)], 3), 22)
+		_sewn(t, 0.030, 1.20, 1.44, 0.030, 0.014, scarf.darkened(0.05), -0.02)
+	elif k in CAMO:
+		_collar(t, coat.darkened(0.08))
+	elif k in ["man", "player", "smith", "bowman", "woman"]:          # laced at the neck, a buckle on the belt; an apron
+		_loft(t, _smooth([_y(1.442, 0.114, 0.082, coat.darkened(0.22), 0, 0.009), _y(1.462, 0.092, 0.076, coat.darkened(0.22), 0, 0.008), _y(1.474, 0.080, 0.072, coat.darkened(0.30), 0, 0.007)], 2), 20, false)
+		if k != "woman":
+			_sewn(t, 0.0, 1.30, 1.445, 0.010, 0.003, Color(0.70, 0.64, 0.52))
+			for i in 4:
+				var y := 1.32 + 0.030 * i
+				_sewn(t, 0.0, y, y + 0.006, 0.020, 0.006, Color(0.24, 0.16, 0.10, A_HIDE))
+			_sewn(t, 0.0, 1.022, 1.058, 0.022, 0.009, Color(0.62, 0.50, 0.26, 0.5))
+			_sewn(t, 0.0, 1.030, 1.050, 0.013, 0.011, Color(0.20, 0.12, 0.07, A_HIDE))
+			# a flat leather pouch on the hip, its flap buttoned
+			_loft(t, _smooth([_y(0.925, 0.018, 0.040, Color(0.30, 0.19, 0.11, A_HIDE), 0.178, -0.020), _y(0.940, 0.024, 0.048, Color(0.33, 0.21, 0.12, A_HIDE), 0.180, -0.020), _y(1.010, 0.022, 0.046, Color(0.33, 0.21, 0.12, A_HIDE), 0.178, -0.020), _y(1.030, 0.014, 0.042, Color(0.26, 0.16, 0.10, A_HIDE), 0.172, -0.020)], 2), 12)
+			_loft(t, [_y(0.965, 0.005, 0.044, Color(0.24, 0.15, 0.09, A_HIDE), 0.203, -0.020), _y(1.020, 0.007, 0.046, Color(0.24, 0.15, 0.09, A_HIDE), 0.198, -0.020)], 10)
+		elif v % 2 == 0:
+			var ap := Color(0.84, 0.81, 0.73)
+			var was := _mud
+			_mud = Vector3(0.6, 0.3, 0.3)
+			_sewn(t, 0.0, 0.26, 1.03, 0.110, 0.024, ap)
+			_mud = was
+	elif UNI.has(k) and k in ["wehr", "soviet", "legion", "freikorps", "bolshevik", "upa", "kruk", "guardsman", "gunman", "kingpin", "zomo", "colonel"]:          # a field tunic: four pockets with flaps
+		for s: float in [-1.0, 1.0]:
+			_pocket(t, 0.092 * s, 1.335, 0.042, 0.095, coat)
+			if hem < 0.80:
+				_pocket(t, 0.112 * s, 0.945, 0.050, 0.115, coat)
+		_sewn(t, 0.016, hem + 0.02, 1.43, 0.0022, 0.0035, dark)
+		if not k in ["bolshevik", "soviet", "wehr", "freikorps", "legion"]:
+			_collar(t, coat.darkened(0.10))
+	elif k in ["insurgent", "partisan", "striker", "brewer"]:          # a working man's jacket over a shirt with no collar
+		_sewn(t, 0.0, 1.27, 1.445, 0.052, 0.0025, Color(0.78, 0.75, 0.68), 0.0, 0.08)
+		_sewn(t, 0.014, hem + 0.02, 1.28, 0.0022, 0.0035, dark)
+		_buttons(t, 1.10, 1.26, 3, Color(0.14, 0.11, 0.09), 0.0, 0.0085)
+		_collar(t, coat.darkened(0.12), 1.15)
+		for s: float in [-1.0, 1.0]:
+			_pocket(t, 0.108 * s, 0.945, 0.048, 0.100, coat, k != "brewer")
+	elif k == "bodyguard":
+		_sewn(t, 0.0, 1.16, 1.445, 0.055, 0.0025, Color(0.90, 0.90, 0.88), 0.0, 0.08)
+		_sewn(t, 0.0, 1.14, 1.43, 0.013, 0.008, Color(0.05, 0.05, 0.06))
+		_collar(t, coat.lightened(0.05), 1.2)
 
 
 ## The President of Poland's wings (asked): two great white wings, an eagle's, on his back
@@ -732,7 +1065,7 @@ func _wings() -> void:
 					var k := i * 6.4 / (float(layer[0]) - 1.0)          # (longer to the tip)
 					var turn := Basis.from_euler(Vector3(0.95 - k * 0.08, 0, s * (0.35 + k * 0.05)))
 					var root := Vector3(s * (0.10 + k * 0.178), float(layer[4]) - k * 0.07 + float(layer[5]), 0.02 + k * 0.03)
-					_feather(st, Transform3D(turn, root), (float(layer[1]) + float(layer[2]) * k) * 1.15, float(layer[3]), Color(0.95, 0.94, 0.90, A_HAIR).darkened(0.05 * float(i % 3)), Vector3.RIGHT, Vector3.UP)
+					_feather(st, Transform3D(turn, root), (float(layer[1]) + float(layer[2]) * k) * 1.15, float(layer[3]), Color(0.97, 0.96, 0.93).darkened(0.05 * float(i % 3)), Vector3.RIGHT, Vector3.UP)
 			_made[key] = {"wing": _done(st)}
 		_put(w, _made[key]["wing"], Vector3.ZERO)
 		w.rotation = Vector3(0, s * 0.35, 0)
@@ -906,29 +1239,53 @@ static func _horse(key: String, v: int) -> Dictionary:
 	var c: Color = [Color(0.36, 0.22, 0.13), Color(0.52, 0.38, 0.22), Color(0.24, 0.17, 0.13), Color(0.58, 0.54, 0.48), Color(0.42, 0.26, 0.15)][v]
 	var dk := Color(0.10, 0.08, 0.07)
 	var out := {}
-	var b := _new()                                       # small and stocky, as the steppe horses are
-	_loft(b, [_z(0.72, 0.06, 0.08, c, 1.10), _z(0.66, 0.17, 0.20, c, 1.06), _z(0.45, 0.225, 0.265, c, 1.03), _z(0.12, 0.235, 0.275, c, 0.98), _z(-0.20, 0.225, 0.275, c, 0.99), _z(-0.46, 0.200, 0.265, c, 1.03), _z(-0.62, 0.130, 0.190, c, 1.08), _z(-0.70, 0.05, 0.09, c, 1.10)], 14)
-	_loft(b, [_z(0.36, 0.245, 0.10, Color(0.50, 0.14, 0.11), 1.17), _z(-0.22, 0.240, 0.10, Color(0.50, 0.14, 0.11), 1.18)], 14)       # cloth and saddle
-	_loft(b, [_z(0.24, 0.15, 0.10, Color(0.25, 0.15, 0.09), 1.27), _z(0.18, 0.15, 0.06, Color(0.30, 0.18, 0.10), 1.26), _z(-0.08, 0.14, 0.055, Color(0.30, 0.18, 0.10), 1.26), _z(-0.15, 0.09, 0.12, Color(0.25, 0.15, 0.09), 1.28)], 10)
-	_loft(b, [[Vector3(0, 1.20, 0.70), Vector3(0.05, 0, 0), Vector3(0, 0.02, 0.05), dk], [Vector3(0, 1.02, 0.88), Vector3(0.07, 0, 0), Vector3(0, 0.03, 0.06), dk], [Vector3(0, 0.52, 0.90), Vector3(0.05, 0, 0), Vector3(0, 0, 0.05), dk], [Vector3(0, 0.36, 0.88), Vector3(0.012, 0, 0), Vector3(0, 0, 0.012), dk]], 8)
+	c.a = A_HAIR
+	dk.a = A_HAIR
+	var tack := Color(0.20, 0.11, 0.06, A_HIDE)
+	var b := _new()                                       # small and stocky, as the steppe horses are; the chest and the haunches round
+	_loft(b, _smooth([_z(0.725, 0.03, 0.05, c, 1.10), _z(0.69, 0.125, 0.150, c, 1.085), _z(0.56, 0.205, 0.245, c, 1.055), _z(0.40, 0.232, 0.272, c, 1.03), _z(0.12, 0.226, 0.268, c, 0.985), _z(-0.18, 0.228, 0.282, c, 0.985), _z(-0.42, 0.212, 0.278, c, 1.02), _z(-0.58, 0.160, 0.225, c, 1.055), _z(-0.67, 0.085, 0.130, c, 1.08), _z(-0.70, 0.02, 0.03, c, 1.09)], 3), 20)
+	for s: float in [-1.0, 1.0]:                           # haunch and shoulder, over the legs
+		_ball(b, Vector3(0.125 * s, 0.965, 0.470), Vector3(0.108, 0.215, 0.185), c, 16)
+		_ball(b, Vector3(0.115 * s, 0.965, -0.430), Vector3(0.100, 0.205, 0.140), c, 16)
+	_loft(b, _smooth([_z(0.37, 0.238, 0.115, Color(0.50, 0.14, 0.11), 1.165), _z(0.10, 0.238, 0.115, Color(0.50, 0.14, 0.11), 1.155), _z(-0.23, 0.236, 0.115, Color(0.50, 0.14, 0.11), 1.165)], 3), 18)       # cloth and saddle
+	_loft(b, _smooth([_z(0.25, 0.12, 0.09, tack, 1.285), _z(0.20, 0.155, 0.07, tack.lightened(0.05), 1.265), _z(0.05, 0.150, 0.050, tack.lightened(0.08), 1.255), _z(-0.09, 0.135, 0.055, tack.lightened(0.05), 1.262), _z(-0.16, 0.075, 0.110, tack, 1.285)], 3), 14)
+	_loft(b, [_z(-0.12, 0.234, 0.288, tack, 0.985), _z(-0.17, 0.234, 0.290, tack, 0.985)], 20, false)          # the girth, and stirrup leathers
+	for s: float in [-1.0, 1.0]:
+		_loft(b, [_y(1.16, 0.006, 0.018, tack, 0.236 * s, -0.02), _y(0.78, 0.006, 0.018, tack, 0.250 * s, -0.10)], 6)
+		_loft(b, [_y(0.775, 0.030, 0.050, Color(0.45, 0.45, 0.47, 0.5), 0.250 * s, -0.10), _y(0.765, 0.034, 0.054, Color(0.45, 0.45, 0.47, 0.5), 0.250 * s, -0.10)], 10)
+	for i in 9:                                           # the tail, in locks
+		var a := TAU * i / 9.0
+		var o := Vector3(cos(a) * 0.036, 0, sin(a) * 0.030)
+		_loft(b, _smooth([[Vector3(0, 1.19, 0.69) + o * 0.5, Vector3(0.022, 0, 0), Vector3(0, 0.02, 0.02), dk], [Vector3(0, 1.08, 0.83) + o, Vector3(0.030, 0, 0), Vector3(0, 0.02, 0.028), dk], [Vector3(0, 0.72, 0.87) + o * 1.5, Vector3(0.028, 0, 0), Vector3(0, 0, 0.026), dk.lightened(0.04 * float(i % 3))], [Vector3(0, 0.36 - 0.035 * float(i % 4), 0.85) + o * 1.3, Vector3(0.005, 0, 0), Vector3(0, 0, 0.005), dk]], 3), 7)
 	out["body"] = _done(b)
 	var k := _new()                                       # the neck and head, turning about the shoulders
-	_loft(k, [[Vector3(0, -0.12, 0.10), Vector3(0.13, 0, 0), Vector3(0, 0.19, 0.12), c], [Vector3(0, 0.10, -0.12), Vector3(0.105, 0, 0), Vector3(0, 0.14, 0.13), c], [Vector3(0, 0.36, -0.30), Vector3(0.078, 0, 0), Vector3(0, 0.08, 0.13), c], [Vector3(0, 0.50, -0.38), Vector3(0.066, 0, 0), Vector3(0, 0.07, 0.10), c]], 12)
-	_loft(k, [[Vector3(0, 0.54, -0.34), Vector3(0.070, 0, 0), Vector3(0, 0.09, 0.06), c], [Vector3(0, 0.50, -0.50), Vector3(0.082, 0, 0), Vector3(0, 0.10, 0.05), c], [Vector3(0, 0.37, -0.68), Vector3(0.058, 0, 0), Vector3(0, 0.065, 0.04), c], [Vector3(0, 0.27, -0.80), Vector3(0.052, 0, 0), Vector3(0, 0.050, 0.04), c.darkened(0.35)], [Vector3(0, 0.24, -0.84), Vector3(0.030, 0, 0), Vector3(0, 0.028, 0.02), c.darkened(0.45)]], 12)
+	_loft(k, _smooth([[Vector3(0, -0.16, 0.12), Vector3(0.150, 0, 0), Vector3(0, 0.21, 0.12), c], [Vector3(0, 0.02, -0.05), Vector3(0.118, 0, 0), Vector3(0, 0.175, 0.14), c], [Vector3(0, 0.22, -0.20), Vector3(0.088, 0, 0), Vector3(0, 0.115, 0.135), c], [Vector3(0, 0.40, -0.315), Vector3(0.071, 0, 0), Vector3(0, 0.080, 0.115), c], [Vector3(0, 0.52, -0.385), Vector3(0.060, 0, 0), Vector3(0, 0.065, 0.085), c]], 4), 18)
+	_loft(k, _smooth([[Vector3(0, 0.565, -0.335), Vector3(0.030, 0, 0), Vector3(0, 0.040, 0.026), c], [Vector3(0, 0.545, -0.385), Vector3(0.068, 0, 0), Vector3(0, 0.082, 0.055), c], [Vector3(0, 0.495, -0.475), Vector3(0.080, 0, 0), Vector3(0, 0.108, 0.060), c], [Vector3(0, 0.430, -0.575), Vector3(0.066, 0, 0), Vector3(0, 0.086, 0.052), c], [Vector3(0, 0.355, -0.685), Vector3(0.048, 0, 0), Vector3(0, 0.060, 0.038), c], [Vector3(0, 0.300, -0.765), Vector3(0.048, 0, 0), Vector3(0, 0.055, 0.036), c.darkened(0.25)], [Vector3(0, 0.268, -0.812), Vector3(0.043, 0, 0), Vector3(0, 0.044, 0.030), c.darkened(0.45)], [Vector3(0, 0.255, -0.832), Vector3(0.015, 0, 0), Vector3(0, 0.016, 0.010), c.darkened(0.5)]], 4), 16)
 	for s: float in [-1.0, 1.0]:
-		_loft(k, [[Vector3(0.045 * s, 0.60, -0.36), Vector3(0.022, 0, 0), Vector3(0, 0, 0.014), c], [Vector3(0.060 * s, 0.72, -0.37), Vector3(0.004, 0, 0), Vector3(0, 0, 0.004), c.darkened(0.2)]], 6)
-		_ball(k, Vector3(0.070 * s, 0.515, -0.52), Vector3(0.012, 0.016, 0.016), Color(0.03, 0.02, 0.02), 6)
-	for i in 9:                                           # the mane stands up in tufts
-		var f := i / 8.0
-		var p := Vector3(0, 0.16, 0.10).lerp(Vector3(0, 0.62, -0.30), f)
-		_loft(k, [[p, Vector3(0.026, 0, 0), Vector3(0, 0.07, 0.07), dk], [p + Vector3(0.02 * float(i % 3 - 1), 0.085, 0.07), Vector3(0.012, 0, 0), Vector3(0, 0.055, 0.05), dk]], 6)
-	_loft(k, [[Vector3(0, 0.39, -0.655), Vector3(0.066, 0, 0), Vector3(0, 0.072, 0.045), Color(0.2, 0.1, 0.06)], [Vector3(0, 0.375, -0.675), Vector3(0.066, 0, 0), Vector3(0, 0.071, 0.045), Color(0.2, 0.1, 0.06)]], 12, false)
+		_loft(k, _smooth([[Vector3(0.040 * s, 0.590, -0.370), Vector3(0.020, 0, 0), Vector3(0, 0.004, 0.016), c], [Vector3(0.050 * s, 0.645, -0.372), Vector3(0.024, 0, 0), Vector3(0, 0.003, 0.014), c], [Vector3(0.050 * s, 0.725, -0.390), Vector3(0.004, 0, 0), Vector3(0, 0, 0.004), c.darkened(0.3)]], 3), 9)
+		_ball(k, Vector3(0.067 * s, 0.520, -0.500), Vector3(0.016, 0.018, 0.021), Color(0.03, 0.02, 0.02, 0.25), 10)
+		_ball(k, Vector3(0.068 * s, 0.538, -0.496), Vector3(0.016, 0.010, 0.026), c.darkened(0.12), 8)          # the brow over it
+		_ball(k, Vector3(0.036 * s, 0.290, -0.806), Vector3(0.011, 0.014, 0.012), Color(0.05, 0.03, 0.03), 8)
+		# bridle and reins
+		_loft(k, [[Vector3(0.076 * s, 0.560, -0.400), Vector3(0.003 * s, 0, 0), Vector3(0, 0.004, 0.008), tack], [Vector3(0.058 * s, 0.370, -0.665), Vector3(0.003 * s, 0, 0), Vector3(0, 0.004, 0.008), tack]], 5)
+		_loft(k, _smooth([[Vector3(0.056 * s, 0.330, -0.705), Vector3(0.003, 0, 0), Vector3(0, 0.009, 0), tack], [Vector3(0.115 * s, 0.200, -0.330), Vector3(0.003, 0, 0), Vector3(0, 0.009, 0), tack], [Vector3(0.050 * s, 0.245, 0.200), Vector3(0.003, 0, 0), Vector3(0, 0.009, 0), tack]], 4), 5)
+	_loft(k, [[Vector3(0, 0.378, -0.650), Vector3(0.057, 0, 0), Vector3(0, 0.072, 0.043), tack], [Vector3(0, 0.364, -0.670), Vector3(0.055, 0, 0), Vector3(0, 0.069, 0.042), tack]], 16, false)
+	for i in 22:                                          # the mane falls over to one side, lock by lock; the first ones over the forehead
+		var f := i / 21.0
+		var p := Vector3(0, 0.605, -0.385).lerp(Vector3(0, 0.155, 0.075), f) + Vector3(0, 0.035 * sin(PI * f), 0.030 * sin(PI * f))
+		var long := 0.12 + 0.10 * sin(PI * minf(1.0, f * 1.3)) + 0.018 * float(i % 3)
+		var out_ := 0.075 + 0.045 * f
+		if i < 3:
+			_loft(k, _smooth([[p, Vector3(0.018, 0, 0), Vector3(0, 0.012, 0.012), dk], [p + Vector3(0.016 * (i - 1), 0.010, -0.055), Vector3(0.016, 0, 0), Vector3(0, 0.010, 0.006), dk], [p + Vector3(0.026 * (i - 1), -0.105, -0.115), Vector3(0.004, 0, 0), Vector3(0, 0.003, 0.003), dk]], 3), 6)
+			continue
+		_loft(k, _smooth([[p + Vector3(-0.022, -0.004, 0), Vector3(0.010, 0, 0), Vector3(0, 0.022, 0.018), dk], [p + Vector3(0.018, 0.020, 0), Vector3(0.012, 0.008, 0), Vector3(0, 0.020, 0.020), dk.lightened(0.05 * float(i % 3))], [p + Vector3(out_, -0.045, -0.006), Vector3(0.010, 0.004, 0), Vector3(0, 0.014, 0.022), dk.lightened(0.05 * float((i + 1) % 3))], [p + Vector3(out_ + 0.012, -0.045 - long, -0.015), Vector3(0.003, 0, 0), Vector3(0, 0.003, 0.004), dk]], 3), 7)
 	out["neck"] = _done(k)
 	var l := _new()
-	_loft(l, [_y(0.10, 0.085, 0.125, c), _y(-0.10, 0.070, 0.095, c), _y(-0.36, 0.045, 0.055, c), _y(-0.42, 0.045, 0.050, c.darkened(0.2))], 10)
+	_loft(l, _smooth([_y(0.12, 0.060, 0.090, c), _y(0.04, 0.088, 0.128, c), _y(-0.10, 0.072, 0.098, c), _y(-0.24, 0.052, 0.066, c), _y(-0.36, 0.044, 0.053, c), _y(-0.415, 0.047, 0.055, c.darkened(0.15)), _y(-0.450, 0.030, 0.036, c.darkened(0.2))], 3), 14)
 	out["upper"] = _done(l)
 	var f := _new()
-	_loft(f, [_y(0.02, 0.043, 0.048, c.darkened(0.2)), _y(-0.24, 0.028, 0.032, dk.lightened(0.04)), _y(-0.33, 0.036, 0.042, dk), _y(-0.38, 0.044, 0.056, dk, 0, -0.012), _y(-0.44, 0.052, 0.064, Color(0.16, 0.13, 0.11), 0, -0.018)], 10)
+	_loft(f, _smooth([_y(0.035, 0.030, 0.034, c.darkened(0.15)), _y(0.0, 0.046, 0.053, c.darkened(0.2)), _y(-0.07, 0.034, 0.040, c.darkened(0.35)), _y(-0.22, 0.027, 0.032, dk.lightened(0.05)), _y(-0.315, 0.036, 0.042, dk), _y(-0.355, 0.031, 0.037, dk, 0, -0.008), _y(-0.385, 0.042, 0.050, dk, 0, -0.014)], 3), 12)
+	_loft(f, [_y(-0.383, 0.043, 0.052, Color(0.20, 0.17, 0.14, A_HIDE), 0, -0.016), _y(-0.440, 0.054, 0.066, Color(0.13, 0.11, 0.09, A_HIDE), 0, -0.022)], 14)
 	out["lower"] = _done(f)
 	_made[key] = out
 	return out
@@ -1093,12 +1450,33 @@ var working := "":
 
 
 func strike(how := "cut", secs := 0.55, wind := 0.0) -> void:
+	if how in ["shot", "auto"]:
+		how = "gun"
+	if how == "bow" and _grip == "long":                    # (a crossbow's held like a gun)
+		how = "gun"
 	_swing = secs
 	_swing_len = secs
 	_swing_kind = how
 	if how == "punch":
 		_left_now = not _left_now
+	if how in ["gun", "mg"]:
+		ready_up(2.8)
+		_kick = 1.0
+	elif _grip in ["pole", "bow"]:
+		ready_up(secs + 1.2)
 	_wind_k = clampf(wind / maxf(secs, 0.01), 0.0, 0.85)
+
+
+## The end of the barrel, in the world; Vector3.INF if it isn't pointing where he's shooting yet
+func tip() -> Vector3:
+	if _raise < 0.85 or not _grip in ["long", "short"] or _held == null or not _held.is_visible_in_tree():
+		return Vector3.INF
+	return _held.global_transform * Vector3(0, 0.024, _held.mesh.get_aabb().position.z)
+
+
+## The gun up to the shoulder, or the spear down, for so many seconds
+func ready_up(secs: float) -> void:
+	_raise_t = maxf(_raise_t, secs)
 
 
 func flinch() -> void:
@@ -1106,22 +1484,79 @@ func flinch() -> void:
 	_shove = 0.35
 
 
+## Down: every one of them a little differently (which way: from who he is and where it came from)
 func fall(dir: Vector3) -> void:
 	state = "down"
 	pace = 0.0
 	var d := (global_basis.inverse() * dir).normalized()
 	var t := create_tween().set_parallel()
+	if _held and _held.visible:                              # what he held drops beside him
+		var g := _held.global_transform
+		_held.get_parent().remove_child(_held)
+		add_child(_held)
+		_held.global_transform = g
+		var flat := Transform3D(Basis.from_euler(Vector3(0.0, 0.7 + 0.9 * float(_n % 4), PI * 0.5)), Vector3(0.38 if _n % 2 == 0 else -0.30, 0.05, -0.30 - 0.12 * float(_n % 3)))
+		t.tween_method(func(k: float) -> void:
+			if is_instance_valid(_held):
+				_held.transform = _dropped(_from, flat, k), 0.0, 1.0, 0.55).set_delay(0.12)
+		_from = _held.transform
 	if riding:                                # the rider comes off; the horse is left standing (a new one, there to be taken)
 		horse.visible = false
 		_body.position = Vector3(0, 0.95, 0)
 		t.tween_property(_body, "position", Vector3(0.9, 0.12, 0.2), 0.45).set_ease(Tween.EASE_IN)
 		t.tween_property(_body, "rotation", Vector3(0.3, 0.4, -PI * 0.49), 0.5)
-	else:
-		t.tween_property(_body, "rotation", Vector3(d.z, 0, -d.x).normalized() * PI * 0.48, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		t.tween_property(_body, "position", Vector3(0, 0.14, 0), 0.55)
+		_limp(t, 0.0, 0.5, 0)
+		return
+	var how := (_n + int(absf(dir.x + dir.z) * 7.0)) % 4
+	if Vector2(d.x, d.z).length() < 0.1:
+		d = Vector3(0, 0, 1)
+	d = Vector3(d.x, 0, d.z).normalized()
+	var over := Vector3(d.z, 0, -d.x)                    # (what he turns about to go down that way)
+	var from := _body.transform
+	var spin: float = [0.0, 0.9, -0.7, 0.0][how]
+	if how == 3 and dir.length() < 1.5:                  # to his knees first, and then on his face
+		for i in 2:
+			t.tween_property(_leg[i], "rotation", Vector3(0.12, 0, 0.10 - 0.20 * i), 0.34)
+			t.tween_property(_shin[i], "rotation", Vector3(-1.62, 0, 0), 0.34)
+			t.tween_property(_foot[i], "rotation", Vector3(-0.7, 0, 0), 0.34)
+			t.tween_property(_leg[i], "rotation", Vector3(-0.06, 0, 0.10 - 0.24 * i), 0.45).set_delay(0.62)
+			t.tween_property(_shin[i], "rotation", Vector3(-0.35 + 0.25 * i, 0, 0), 0.45).set_delay(0.66)
+		t.tween_method(func(k: float) -> void:
+			var down_ := smoothstep(0.0, 0.40, k)
+			var tip := pow(smoothstep(0.55, 1.0, k), 1.6)
+			var b := Basis(Vector3.RIGHT, -PI * 0.49 * tip - 0.18 * down_ * (1.0 - tip))
+			_drape()
+			_body.transform = Transform3D(from.basis.slerp(b, smoothstep(0.0, 0.3, k)), Vector3(0, lerpf(from.origin.y, -0.42, down_) * (1.0 - tip) + 0.13 * tip, 0.30 * tip)), 0.0, 1.0, 1.05)
+		_limp(t, 0.05, 0.55, 1)
+		return
+	for i in 2:                                          # the knees give way as he goes over
+		t.tween_property(_leg[i], "rotation", Vector3(0.45 if i == how % 2 else 0.12, 0, 0.12 - 0.26 * i), 0.5)
+		t.tween_property(_shin[i], "rotation", Vector3(-0.85 if i == how % 2 else -0.22, 0, 0), 0.5)
+		t.tween_property(_foot[i], "rotation", Vector3(-0.45, 0, 0), 0.5)
+	t.tween_method(func(k: float) -> void:
+		var tip := k * k * (1.0 + 0.10 * sin(PI * k))
+		if k > 0.86:                                     # (he comes down, and gives a little)
+			tip = 1.0 - 0.035 * sin(PI * (k - 0.86) / 0.14)
+		var b := Basis(over, PI * 0.485 * tip) * Basis(Vector3.UP, spin * smoothstep(0.0, 0.9, k))
+		_drape()
+		_body.transform = Transform3D(from.basis.slerp(b, smoothstep(0.0, 0.25, k)), Vector3(0, lerpf(from.origin.y - 0.10 * sin(PI * minf(1.0, k * 1.5)), 0.14, tip), 0)), 0.0, 1.0, 0.72)
+	_limp(t, 0.0, 0.6, how)
+
+
+var _from := Transform3D()
+static func _dropped(a: Transform3D, b: Transform3D, k: float) -> Transform3D:
+	var t := a.interpolate_with(b, k)
+	t.origin.y = lerpf(a.origin.y, b.origin.y, k * k)
+	return t
+
+
+## Arms and head let go
+func _limp(t: Tween, wait: float, secs: float, how: int) -> void:
 	for i in 2:
-		t.tween_property(_arm[i], "rotation", Vector3(0.6 + 0.5 * i, 0, (0.9 if i == 0 else -1.1)), 0.5)
-		t.tween_property(_leg[i], "rotation", Vector3(0.25 - 0.5 * i, 0, 0), 0.5)
+		var s := 1.0 if i == 0 else -1.0
+		t.tween_property(_arm[i], "rotation", Vector3([0.35, 2.75, -0.15, 0.60][(how + i) % 4], 0, s * [0.9, 0.5, 0.7, 1.1][(how + i) % 4]), secs).set_delay(wait)
+		t.tween_property(_elbow[i], "rotation", Vector3([0.55, 0.25, 0.10, 0.75][(how + i * 2) % 4], 0, 0), secs).set_delay(wait)
+	t.tween_property(_head, "rotation", Vector3(0.15, 0.5 if how % 2 == 0 else -0.6, 0.12), secs).set_delay(wait)
 
 
 func _process(dt: float) -> void:
@@ -1131,141 +1566,399 @@ func _process(dt: float) -> void:
 		for p in _parts:
 			p.set_instance_shader_parameter("flash", _flash)
 	if state == "down":
+		_snap = true
 		return
+	if _held and _held.get_parent() != _hand:               # (up again: he's picked it up)
+		_held.reparent(_hand, false)
+	_late += dt                                             # who's far away, or behind you, moves in fewer steps
+	var cam := get_viewport().get_camera_3d()
+	if cam and not _snap:
+		var d := cam.global_position.distance_squared_to(global_position)
+		var seen := d < 25.0 or cam.is_position_in_frustum(global_position + Vector3.UP)
+		if _late < ((0.0 if d < 900.0 else (0.030 if d < 4900.0 else 0.060)) if seen else 0.20):
+			return
+	dt = _late
+	_late = 0.0
+	_pose(dt)
+	_snap = false
+
+
+func _pose(dt: float) -> void:
 	var dead := kind == "utopek"
-	_step += dt * (pace * (3.1 if not dead else 4.2) + (0.0 if pace > 0.05 else 0.0))
-	var k := clampf(pace / 3.2, 0.0, 1.0)
-	var breathe := sin(_t * 1.7) * 0.012
-	var right := Vector3(0.18 + breathe, 0, 0.07)
-	var left := Vector3(0.12 - breathe, 0, -0.07)
+	_step += dt * pace * (3.1 if not dead else 4.2)
+	_kick = maxf(0.0, _kick - dt * 7.0)
+	_raise_t -= dt
+	_shove = maxf(0.0, _shove - dt * 2.2)
+	if _swing > 0.0:
+		_swing -= dt
 	if riding:
 		_ride(dt)
 		for i in 2:
 			_leg[i].rotation = Vector3(1.05, 0, 0.42 if i == 0 else -0.42)
 			_shin[i].rotation = Vector3(-1.15, 0, 0)
-		right = Vector3(0.55, 0, 0.12)
-		left = Vector3(0.85, 0, 0.12)
-	else:
-		for i in 2:
-			var a := _step + PI * i
-			_leg[i].rotation = Vector3(sin(a) * (0.62 if not dead else 0.42) * k, 0, 0)
-			_shin[i].rotation = Vector3(-maxf(0.0, cos(a)) * 0.95 * k - 0.04, 0, 0)
-		right += Vector3(-sin(_step) * 0.45 * k, 0, 0)
-		left += Vector3(sin(_step) * 0.55 * k, 0, 0)
-		_body.position.y = absf(cos(_step)) * 0.035 * k
-		_body.rotation = Vector3(-0.07 * k, 0, sin(_step) * 0.02 * k)
-	if seated:                                            # knees bent, feet under the table; whatever the hands are doing
-		for i in 2:
-			_leg[i].rotation = Vector3(1.48, 0, 0.10 - 0.20 * i)
-			_shin[i].rotation = Vector3(-1.44, 0, 0)
-		_body.position.y = 0.0
-	if dead:                                              # stooped, arms out, head on one side
-		_body.rotation = Vector3(-0.22 + sin(_t * 1.3) * 0.03, sin(_step) * 0.13 * k, sin(_t * 0.9) * 0.05 + sin(_step) * 0.07 * k)
-		right = Vector3(1.25 + sin(_t * 1.1) * 0.12, 0.15, 0.05)
-		left = Vector3(1.05 + sin(_t * 1.4 + 1.0) * 0.16, -0.15, -0.05)
-		_head.rotation = Vector3(0.25, sin(_t * 0.7) * 0.25, 0.28)
+			_foot[i].rotation = Vector3(0.10, 0, 0)
+		if _snap:
+			_drape()
+		_body.rotation.x += _shove * 0.9
+		_raise = move_toward(_raise, 1.0 if _raise_t > 0.0 else 0.0, dt * 6.0)
+		_head.rotation = Vector3(aim, 0, 0)
+		_arms(dt, 0.0, 1.0 - clampf(_swing / _swing_len, 0.0, 1.0) if _swing > 0.0 else 0.0, _body.basis)
+		return
+	var speed := pace / maxf(scale.y, 0.4)
+	_look_where(dt)
+	_go = move_toward(_go, 1.0 if speed > 0.15 else 0.0, dt * 6.0)
+	_still = _still + dt if speed < 0.15 else 0.0
+	var g := Limbs.gait(maxf(speed, 0.6), _longest)
+	var run := g[4] * _go
+	if _go > 0.0:
+		_gait = fposmod(_gait + dt * g[0], 1.0)
+	_raise = move_toward(_raise, 1.0 if _raise_t > 0.0 and run < 0.7 else 0.0, dt * (9.0 if _raise_t > 0.0 else 2.6))
+	var kneel := low or (_raise > 0.9 and _grip == "long" and _still > 0.5 and _n % 3 == 0 and state == "" and working == "")          # (some of them shoot from the knee)
+	_low = move_toward(_low, 1.0 if kneel and _go < 0.3 else 0.0, dt * 3.6)
+	# ---- the body: up and down, leaning into it, round to the side behind a gun
+	var beat := cos(4.0 * PI * (_gait - g[1] * 0.5)) * _go
+	var up := beat * lerpf(0.014, -0.032, g[4]) - 0.022 * _go - 0.028 * run - 0.045 * _raise * (1.0 - _go) - 0.36 * _low
+	var lean := 0.035 * _go + 0.15 * run + 0.16 * _low + 0.05 * _raise
+	var turn := 0.0
+	if _grip == "long":
+		turn = -0.50 * _raise - 0.10 * (1.0 - _raise)
+	elif _grip == "short":
+		turn = -0.12 * _raise
+	elif _grip == "pole" or _grip == "bow":
+		turn = -0.55 * _raise
+	turn += 0.10 * _go * sin(TAU * (_gait + 0.1)) * (1.0 - _raise)
+	var rot := Vector3(lean * _way.y, turn, -lean * _way.x * 0.6)
+	var on := 0.0                                            # (forward, for a blow)
+	if dead:                                                # stooped, arms out, head on one side
+		rot += Vector3(-0.22 + sin(_t * 1.3) * 0.03, sin(_step) * 0.13 * _go, sin(_t * 0.9) * 0.05 + sin(_step) * 0.07 * _go)
 	elif state == "cheer":
-		right = Vector3(2.7 + sin(_t * 9.0) * 0.25, 0, 0.25)
-		left = Vector3(2.5 + sin(_t * 9.0 + 1.5) * 0.3, 0, -0.3)
-		_body.position.y = absf(sin(_t * 5.0)) * 0.10
-	elif state == "eat" and _snack != null:                   # up to the mouth, a bite, chew; when it's gone there's always another
-		var c := _t * 0.42 + float(_n % 13) * 0.31
-		var turn := int(c)
-		var part := c - turn
-		var show_off := turn % 5 == 4                          # now and then one goes up in the air: na zdrowie!
-		var up := smoothstep(0.05, 0.30, part) - smoothstep(0.55, 0.80, part)
-		_snack.mesh = Pierogi.mesh(clampi(turn % 5 - (1 if part < 0.42 else 0), 0, 3) if not show_off else 0)
-		if show_off:
-			right = Vector3(lerpf(1.35, 2.75, up), 0.0, -0.12)
-			left = Vector3(lerpf(1.35, 2.75, up), 0.0, 0.12)
-			_snack.position = Vector3(0, lerpf(1.27, 2.02, up), lerpf(-0.62, -0.30, up))
-			_snack.rotation = Vector3(lerpf(0.35, 1.2, up), 0, 0)
-			_body.position.y = absf(sin(_t * 5.0)) * 0.06 * up
-			_head.rotation = Vector3(0.35 * up, 0, 0)
-		else:
-			right = Vector3(lerpf(1.35, 1.80, up), 0.0, -0.12)
-			left = Vector3(lerpf(1.35, 1.80, up), 0.0, 0.12)
-			_snack.position = Vector3(0.05 * up, lerpf(1.27, 1.55, up), lerpf(-0.62, -0.42, up))
-			_snack.rotation = Vector3(lerpf(0.35, 0.10, up), 0, 0)
-			_head.rotation = Vector3(-0.10 * up + (sin(_t * 11.0) * 0.045 if part > 0.7 or part < 0.05 else 0.0), sin(_t * 0.6) * 0.2 * (1.0 - up), 0)
-	elif state == "talk":
-		right = Vector3(0.75 + sin(_t * 2.6) * 0.25, 0, 0.2)
-		_head.rotation = Vector3(aim, sin(_t * 0.8) * 0.12, 0)
-	else:
-		_head.rotation = Vector3(aim, sin(_t * 0.5) * 0.18 * (1.0 - k), 0)
-	if working != "" and pace < 0.4:                      # a friend at a task: bent over it, both arms busy (the tools are only in their own hands)
-		var s := sin(_t * (7.0 if working in ["beat", "hammer", "knock", "saw", "tap"] else 4.2))
-		_body.rotation.x = -0.30 - 0.05 * s if working in ["beat", "hammer", "dig", "search", "cut", "turn", "sew", "stir", "pour"] else -0.12
-		_head.rotation = Vector3(-0.30, 0.0, 0.0)
-		if working in ["beat", "hammer", "dig", "heave", "crank"]:
-			right = Vector3(1.55 + 0.85 * s, 0, 0.08)
-			left = Vector3(1.45 + 0.75 * s, 0, -0.08)
-		elif working in ["rope", "pick"]:
-			right = Vector3(1.9 + 0.55 * s, 0, 0.05)
-			left = Vector3(1.9 - 0.55 * s, 0, -0.05)
-		elif working in ["push", "lift"]:
-			right = Vector3(1.5 + 0.08 * s, 0, 0.05)
-			left = Vector3(1.5 - 0.08 * s, 0, -0.05)
-		else:
-			right = Vector3(1.25 + 0.22 * s, 0, 0.12)
-			left = Vector3(1.15 - 0.22 * s, 0, -0.12)
-	elif kind in ["archer", "bowman", "tatar"]:
-		right = Vector3(0.5 - sin(_step) * 0.2 * k, 0, 0.1)
-	elif kind in ["soldier", "trooper", "ally", "leader", "musketeer", "hajduk"] or (UNI.has(kind) and UNI[kind].get("gun", false)):          # the rifle across the body, both hands on it
-		right = Vector3(0.95 - sin(_step) * 0.08 * k, 0.15, 0.12)
-		left = Vector3(1.10, 0.75, 0.42)
-	elif kind == "hero" and state == "":                 # fists up
-		right = Vector3(1.25 + sin(_t * 3.1) * 0.06, 0.0, 0.30)
-		left = Vector3(1.40 + sin(_t * 3.1 + 1.0) * 0.06, 0.0, -0.34)
-	elif kind in ["pmuk", "pmjp"]:                        # a pistol, held low
-		right = Vector3(0.55, 0.0, 0.05)
-	elif kind == "priest":                                # the lantern held out
-		right = Vector3(0.9, 0, 0.12)
+		up += absf(sin(_t * 5.0)) * 0.10
+	if working != "" and pace < 0.4:
+		rot.x = -0.42 - 0.05 * sin(_t * 5.0) if working in ["beat", "hammer", "dig", "search", "cut", "turn", "sew", "stir", "pour"] else -0.14
+	var f := 0.0                                            # how far into a blow
 	if _swing > 0.0:
-		_swing -= dt
-		var f := 1.0 - clampf(_swing / _swing_len, 0.0, 1.0)
+		f = 1.0 - clampf(_swing / _swing_len, 0.0, 1.0)
 		if _wind_k > 0.0:                 # up, hold, and down when the blow lands
 			f = 0.42 * smoothstep(0.0, 0.35, f / _wind_k) if f < _wind_k else 0.42 + 0.58 * (f - _wind_k) / (1.0 - _wind_k)
 		match _swing_kind:
 			"stab":
-				right = Vector3(lerpf(0.4, 1.75, smoothstep(0.35, 0.6, f)) if f < 0.75 else lerpf(1.75, 0.4, (f - 0.75) * 4.0), 0, 0)
-				_body.rotation.x += -0.22 * sin(PI * f)
-			"bow":
-				right = Vector3(1.5 + aim, 0, 0.0)
-				left = Vector3(1.45 + aim, 0.55, 0.35 - 0.35 * smoothstep(0.0, 0.7, f))
-			"gun", "mg":
-				right = Vector3(1.45 + aim, 0.12, 0.05)
-				left = Vector3(1.55 + aim, 0.7, 0.38)
-			"punch":                                      # one fist guards his chin, the other goes straight out with all of him behind it; then the other one
+				rot.x -= 0.24 * sin(PI * f)
+				on = 0.12 * sin(PI * f)
+			"punch":
 				var out := smoothstep(0.16, 0.36, f) - smoothstep(0.62, 1.0, f)
-				var hit := Vector3(lerpf(1.05, 1.62 + aim, out), 0.0, lerpf(0.35, -0.10, out))
-				var guard := Vector3(1.75, 0.0, 0.42)
-				right = hit if not _left_now else guard
-				left = Vector3(hit.x, 0, -hit.z) if _left_now else Vector3(guard.x, 0, -guard.z)
-				_body.rotation.y = (0.75 if not _left_now else -0.75) * (out - 0.25)
-				_body.rotation.x += -0.34 * out
-				_body.position.z = -0.42 * out
+				rot.y += (0.75 if not _left_now else -0.75) * (out - 0.25)
+				rot.x -= 0.34 * out
+				on = 0.42 * out
 			"claw":
-				right = Vector3(1.3 + sin(PI * f) * 1.0, 0.2, 0)
-				left = Vector3(1.2 + sin(PI * f) * 0.9, -0.2, 0)
-				_body.rotation.x += -0.3 * sin(PI * f)
+				rot.x -= 0.3 * sin(PI * f)
+			"gun", "mg", "bow":
+				pass
 			_:
-				right = Vector3(lerpf(0.3, 2.7, smoothstep(0.0, 0.45, f)) if f < 0.5 else lerpf(2.7, 0.5, smoothstep(0.5, 0.72, f)), 0, lerpf(0.5, -0.4, f))
-				_body.rotation.y = lerpf(0.35, -0.35, smoothstep(0.3, 0.75, f)) * (1.0 - smoothstep(0.85, 1.0, f))
-	if _shove > 0.0:                    # thrown back by a blow
-		_shove = maxf(0.0, _shove - dt * 2.2)
-		_body.rotation.x += _shove * 0.9
+				rot.y += lerpf(0.40, -0.45, smoothstep(0.3, 0.75, f)) * (1.0 - smoothstep(0.85, 1.0, f))
+				rot.x += (0.10 * smoothstep(0.0, 0.4, f) - 0.34 * smoothstep(0.42, 0.62, f)) * (1.0 - smoothstep(0.75, 1.0, f))
+	rot.x += _shove * 0.9
+	if seated:
+		up = 0.0
+		rot = Vector3(rot.x * 0.3, 0, 0)
+	var turned := Basis.from_euler(rot)
+	var hip := Vector3(0, Limbs.HIP, 0)
+	_body.transform = Transform3D(turned, hip + Vector3(0, up, -on) - turned * hip)
+	# ---- legs
+	if seated:                                            # knees bent, feet under the table; whatever the hands are doing
+		for i in 2:
+			_leg[i].rotation = Vector3(1.48, 0, 0.10 - 0.20 * i)
+			_shin[i].rotation = Vector3(-1.44, 0, 0)
+			_foot[i].rotation = Vector3.ZERO
+	else:
+		_legs(g)
+	_drape()
+	# ---- the head looks where he's looking, whatever the body does
+	var look := Vector3(aim, sin(_t * 0.5) * 0.18 * (1.0 - _go) * (1.0 - _raise), 0)
+	if dead:
+		look = Vector3(0.25, sin(_t * 0.7) * 0.25, 0.28)
+	elif state == "eat" and _snack != null:
+		look = _eating()
+	elif state == "talk":
+		look = Vector3(aim + sin(_t * 1.9) * 0.05, sin(_t * 0.8) * 0.12, sin(_t * 1.1) * 0.03)
+	elif _grip == "long":
+		look += Vector3(-0.10, 0.0, -0.16) * _raise            # (the cheek on the stock)
+	if working != "" and pace < 0.4:
+		look = Vector3(-0.35, 0, 0)
+	_head.basis = turned.transposed() * Basis.from_euler(look)
+	_arms(dt, run, f, turned)
 	if kind == "hero":                                    # the wings: half open, beating when he moves or strikes
-		var beat := sin(_t * (9.0 if pace > 2.0 or _swing > 0.0 else 1.6)) * (0.35 if pace > 2.0 or _swing > 0.0 else 0.06)
+		var fast := pace > 2.0 or _swing > 0.0
+		var flap := sin(_t * (9.0 if fast else 1.6)) * (0.35 if fast else 0.06)
 		for s: float in [-1.0, 1.0]:
 			var wg := _body.get_node_or_null("wing_l" if s < 0.0 else "wing_r")
 			if wg:
-				wg.rotation = Vector3(0, s * (0.35 + beat), s * beat * 0.6)
-	var w := minf(1.0, dt * (22.0 if _swing > 0.0 else 11.0))
-	_arm[0].rotation = _arm[0].rotation.lerp(right, w)
-	_arm[1].rotation = _arm[1].rotation.lerp(left, w)
-	if _held and (kind in ["soldier", "trooper", "ally", "leader", "musketeer", "hajduk"] or (UNI.has(kind) and UNI[kind].get("gun", false))):          # a rifle points where they look, whatever the arm's doing
-		_held.rotation = Vector3(-_arm[0].rotation.x + aim + (0.55 if _swing > 0.0 else -0.12), -_arm[0].rotation.y, -_arm[0].rotation.z)
+				wg.rotation = Vector3(0, s * (0.35 + flap), s * flap * 0.6)
+
+
+## Which way he's really going (he can walk backwards, or sideways, with his gun on you)
+func _look_where(dt: float) -> void:
+	var here := global_position
+	if _was != Vector3.INF:
+		var v := (here - _was) / maxf(dt, 0.001)
+		v.y = 0.0
+		var far := v.length()
+		var to := Vector2(0, -1)
+		if far > 0.4 and far < 14.0:
+			var b := global_basis
+			to = Vector2(v.dot(b.x), v.dot(b.z)).normalized()
+		_way = _way.lerp(to, minf(1.0, dt * 9.0))
+		if _way.length_squared() < 0.05:
+			_way = to
+	_was = here
+
+
+## The coat goes where the knees go (folk.gdshader `knees`: how far forward and up the right one is, and the left)
+func _drape() -> void:
+	if _coat:
+		var a := _leg[0].basis * Limbs.KNEE - Limbs.KNEE
+		var b := _leg[1].basis * Limbs.KNEE - Limbs.KNEE
+		_torso.set_instance_shader_parameter("knees", Vector4(a.z, a.y, b.z, b.y))
+
+
+func _legs(g: PackedFloat32Array) -> void:
+	var b := _body.transform
+	var back := b.basis.transposed()
+	var lift := g[3] if kind != "utopek" else 0.03
+	for i in 2:
+		var s := 1.0 if i == 0 else -1.0
+		var at := Vector3(s * (0.105 + 0.03 * _raise + 0.03 * _low), Limbs.SOLE, s * (0.13 * _raise * (1.0 - _low) + 0.24 * _low))          # standing: the left foot forward behind a gun
+		var tip := 0.0 if _low < 0.01 or i == 1 else -0.95 * _low
+		at.y += 0.075 * _low if i == 0 else 0.0
+		if _go > 0.0:
+			var q := Limbs.foot(fposmod(_gait + 0.5 * i, 1.0), g[1], g[2], lift, g[4])
+			at = at.lerp(Vector3(s * lerpf(0.090, 0.060, g[4]) + _way.x * q.x, Limbs.SOLE + q.y, _way.y * q.x), _go)
+			tip = lerpf(tip, q.z * clampf(-_way.y * 1.4, -0.5, 1.0), _go)
+		var u := Limbs.bend(Limbs.LEG, back * (at - b.origin) - _leg[i].position, back * Vector3(s * (0.16 if _low < 0.5 else 0.30), 0.0, -1.0))
+		_leg[i].basis = u
+		var k := Basis(Vector3.RIGHT, Limbs.joint)
+		_shin[i].basis = k
+		_foot[i].basis = (b.basis * u * k).transposed() * Basis.from_euler(Vector3(tip, -s * 0.13, 0))
+
+
+## Arms: hung and swung, or a hand put where it has to be (limbs.gd). run: how much of a run it is; f: how far into a blow; turned: how the body's turned
+func _arms(dt: float, run: float, f: float, turned: Basis) -> void:
+	var breathe := sin(_t * 1.7) * 0.012
+	var ease := 1.0 if _snap else minf(1.0, dt * (22.0 if _swing > 0.0 else 11.0))
+	# how both arms hang: [how the shoulder turns, how far the elbow bends]
+	var step := sin(TAU * _gait) * _go
+	var r := Vector3(0.02 + step * lerpf(0.36, 0.72, run) + 0.12 * run, 0, 0.10 + breathe)
+	var l := Vector3(0.02 - step * lerpf(0.36, 0.72, run) + 0.12 * run, 0, -0.10 - breathe)
+	var re := lerpf(0.02, 1.15, run) + 0.10 * _go
+	var le := re
+	var armed := _held != null and _held.visible
+	var free := state == "" or (state in ["talk", "sit"] and _grip == "long")          # (his hands do what the weapon wants)
+	if working != "" and pace < 0.4:                      # a friend at a task: bent over it, both arms busy (the tools are only in their own hands)
+		var s := sin(_t * (7.0 if working in ["beat", "hammer", "knock", "saw", "tap"] else 4.2))
+		re = 0.55 + 0.25 * s
+		le = 0.55 - 0.25 * s
+		free = false
+		if working in ["beat", "hammer", "dig", "heave", "crank"]:
+			r = Vector3(1.35 + 0.70 * s, 0, -0.10)
+			l = Vector3(1.25 + 0.60 * s, 0, 0.10)
+			le = re
+		elif working in ["rope", "pick"]:
+			r = Vector3(1.7 + 0.55 * s, 0, -0.05)
+			l = Vector3(1.7 - 0.55 * s, 0, 0.05)
+		elif working in ["push", "lift"]:
+			r = Vector3(1.3 + 0.08 * s, 0, 0.05)
+			l = Vector3(1.3 - 0.08 * s, 0, -0.05)
+		else:
+			r = Vector3(1.0 + 0.22 * s, 0, -0.12)
+			l = Vector3(0.95 - 0.22 * s, 0, 0.12)
+	elif kind == "utopek":
+		r = Vector3(1.25 + sin(_t * 1.1) * 0.12, 0.15, 0.05)
+		l = Vector3(1.05 + sin(_t * 1.4 + 1.0) * 0.16, -0.15, -0.05)
+		re = 0.15 + 0.2 * sin(_t * 0.9)
+		le = 0.30 + 0.2 * sin(_t * 1.2)
+	elif state == "cheer":
+		r = Vector3(2.55 + sin(_t * 9.0) * 0.22, 0, 0.20)
+		l = Vector3(2.45 + sin(_t * 9.0 + 1.5) * 0.25, 0, -0.26)
+		re = 0.35 - 0.45 * sin(_t * 9.0)
+		le = 0.35 - 0.45 * sin(_t * 9.0 + 1.5)
+	elif state == "talk" and _grip != "long":
+		r = Vector3(0.45 + sin(_t * 2.6) * 0.20, 0.2, 0.12)
+		re = 1.05 + 0.40 * sin(_t * 2.6 + 0.8)
+	elif seated:                                          # hands in his lap
+		r = Vector3(0.42, 0, -0.16)
+		l = Vector3(0.42, 0, 0.16)
+		re = 0.42
+		le = 0.42
+	elif riding:                                          # one hand on the reins
+		r = Vector3(0.25, 0, 0.14)
+		l = Vector3(0.45, 0, 0.12)
+		re = 0.70 + 0.05 * sin(_step)
+		le = 0.85 + 0.08 * sin(_step)
+	elif kind == "hero":                                  # fists up
+		r = Vector3(0.70 + sin(_t * 3.1) * 0.05, 0.0, -0.05)
+		l = Vector3(0.85 + sin(_t * 3.1 + 1.0) * 0.05, 0.0, 0.02)
+		re = 1.35
+		le = 1.30
+	elif _grip == "lamp":
+		r = Vector3(0.62 + 0.06 * step, 0, 0.12)
+		re = 0.55
+	elif armed and _grip == "blade":                      # the blade's up in front of him, ready
+		r = Vector3(0.10 + step * 0.22, 0, 0.12)
+		re = 0.62 + 0.35 * run
+	if _swing > 0.0 and free:
+		match _swing_kind:
+			"stab":
+				var out := smoothstep(0.35, 0.58, f) * (1.0 - smoothstep(0.70, 1.0, f))
+				r = Vector3(lerpf(0.05, 1.42, out), 0, lerpf(0.15, -0.08, out))
+				re = lerpf(1.35, -0.32, out)
+				l = Vector3(lerpf(0.5, -0.3, out), 0, -0.35)
+				le = 0.8
+			"punch":                                      # one fist guards his chin, the other goes straight out with all of him behind it; then the other one
+				var out := smoothstep(0.16, 0.36, f) - smoothstep(0.62, 1.0, f)
+				var hit := Vector3(lerpf(0.55, 1.55 + aim, out), 0.0, lerpf(0.10, -0.12, out))
+				var guard := Vector3(0.85, 0.0, 0.0)
+				r = hit if not _left_now else guard
+				l = Vector3(hit.x, 0, -hit.z) if _left_now else guard
+				re = lerpf(1.7, -0.40, out) if not _left_now else 1.55
+				le = lerpf(1.7, -0.40, out) if _left_now else 1.55
+			"claw":
+				r = Vector3(1.2 + sin(PI * f) * 1.0, 0.2, 0)
+				l = Vector3(1.1 + sin(PI * f) * 0.9, -0.2, 0)
+				re = 0.6 - 0.7 * sin(PI * f)
+				le = re
+			"gun", "mg", "bow":
+				pass
+			_:                                            # up behind the head, and down across
+				var top := smoothstep(0.0, 0.42, f)
+				var down_ := smoothstep(0.44, 0.66, f)
+				r = Vector3(lerpf(lerpf(0.3, 2.35, top), 0.55, down_), 0, lerpf(lerpf(0.12, 0.30, top), -0.38, down_))
+				re = lerpf(lerpf(0.6, 1.25, top), -0.15, down_) + 0.75 * smoothstep(0.75, 1.0, f)
+				l = Vector3(0.45 - 0.5 * down_, 0, -0.30)
+				le = 0.9
+	if kind == "hero" and _held == null and _swing <= 0.0 and run > 0.2:
+		r = Vector3(-0.35, 0, 0.35)                       # (gliding: arms back)
+		l = Vector3(-0.35, 0, -0.35)
+		re = 0.1
+		le = 0.1
+	if state == "eat" and _snack != null:                 # both hands on it, wherever it is
+		_reach(0, _snack.position + Vector3(0.150, -0.030, 0.045), Vector3(0.6, -1.0, 0.1), ease)
+		_reach(1, _snack.position + Vector3(-0.150, -0.030, 0.045), Vector3(-0.6, -1.0, 0.1), ease)
+		return
+	if armed and free and (_grip in ["long", "short", "pole", "bow"]) and not (riding and _grip == "pole"):
+		_carry(dt, run, f, turned, l, le, ease)
+		return
+	_hang(0, r, re, ease)
+	_hang(1, l, le, ease)
+	if _held:
+		var fore := _arm[0].basis * _elbow[0].basis
+		_held.position = Vector3.ZERO
+		if _grip == "lamp":
+			_held.basis = (turned * fore).transposed()
+		elif riding and _grip == "pole":                  # the lance level under his arm
+			_held.basis = fore.transposed() * Basis.from_euler(Vector3(0.10 + 0.04 * sin(_step * 0.62), 0, 0))
+			_held.position = Vector3(0, 0, 0.10)
+		elif _grip in ["long", "short", "pole", "bow"]:   # waved in the air
+			_held.basis = fore.transposed() * Basis.from_euler(Vector3(1.25 + 0.10 * sin(_t * 9.0), 0.2, 0))
+		else:
+			_held.basis = Basis.IDENTITY
+
+
+func _hang(i: int, turn: Vector3, elbow: float, ease: float) -> void:
+	_arm[i].quaternion = _arm[i].quaternion.slerp(Quaternion.from_euler(turn), ease)
+	_elbow[i].basis = Basis(Vector3.RIGHT, lerpf(_elbow[i].rotation.x, elbow, ease))
+
+
+## A hand put somewhere, as the body sees it
+func _reach(i: int, to: Vector3, pole: Vector3, ease := 1.0) -> void:
+	var u := Limbs.bend(Limbs.ARM, to - _arm[i].position, pole)
+	var e := Limbs.joint
+	if ease < 1.0:
+		_arm[i].quaternion = _arm[i].quaternion.slerp(u.get_rotation_quaternion(), ease)
+		_elbow[i].basis = Basis(Vector3.RIGHT, lerpf(_elbow[i].rotation.x, e, ease))
+	else:
+		_arm[i].basis = u
+		_elbow[i].basis = Basis(Vector3.RIGHT, e)
+
+
+## Where the weapon is, and then both hands to it. l, le: what the left arm does when it isn't needed.
+func _carry(dt: float, run: float, f: float, turned: Basis, l: Vector3, le: float, ease: float) -> void:
+	var up := smoothstep(0.0, 1.0, _raise)
+	var sway := sin(TAU * _gait) * _go
+	var at := Vector3.ZERO                                 # seen from him, standing straight
+	var way := Vector3.ZERO
+	var left := Vector3.ZERO                              # the other hand, along the weapon
+	var two := true
+	var fist := Vector3(0, -0.070, 0.030)                 # the hand's below the barrel
+	match _grip:
+		"long":
+			at = Vector3(0.085, 1.150, -0.225).lerp(Vector3(0.115 + 0.02 * sway, 1.200, -0.205), run).lerp(Vector3(0.095, 1.455, -0.225), up)
+			way = Vector3(-0.55, 0.72, 0.18).lerp(Vector3(0.48 + 0.08 * sway, 0.98, -0.15), run).lerp(Vector3(aim, 0.0, 0.0), up)
+			at.z += 0.050 * _kick
+			way.x += 0.055 * _kick
+			left = Vector3(-0.012, -0.050, _grip_l + 0.05 * (1.0 - up))
+		"short":
+			at = Vector3(0.20, 1.02, -0.24).lerp(Vector3(0.215, 1.15 + 0.05 * sway, -0.26), run).lerp(Vector3(0.055, 1.470, -0.470), up)
+			way = Vector3(-0.75, 0.20, 0.0).lerp(Vector3(0.5, 0.3, 0.0), run).lerp(Vector3(aim, 0.0, 0.0), up)
+			at.z += 0.035 * _kick
+			way.x += 0.20 * _kick
+			left = Vector3(-0.030, -0.085, 0.020)
+			two = up > 0.05
+		"pole":
+			var tilt := 0.50 if _held and _held.mesh == Arms.welded("kosa") else 0.0          # (it's made tipped up)
+			fist = Vector3.ZERO
+			at = Vector3(0.235, 1.03, -0.20).lerp(Vector3(0.22, 1.06, -0.14), run).lerp(Vector3(0.190, 1.080, -0.060), up)
+			way = Vector3(1.36 - tilt, 0, -0.05).lerp(Vector3(0.90 - tilt, 0.25, 0), run).lerp(Vector3(0.05 + aim - tilt, 0.10, 0), up)
+			if _swing > 0.0:
+				if _swing_kind == "stab":
+					at += Vector3(-0.03, 0.10, -0.34) * (smoothstep(0.35, 0.58, f) - smoothstep(0.70, 1.0, f)) + Vector3(0, 0, 0.12) * (smoothstep(0.0, 0.3, f) - smoothstep(0.35, 0.5, f))
+				else:
+					way.x = lerpf(lerpf(way.x, 1.7 - tilt, smoothstep(0.0, 0.42, f)), -0.35 - tilt, smoothstep(0.44, 0.66, f))
+					at += Vector3(-0.08, lerpf(0.28, 0.0, smoothstep(0.44, 0.66, f)) * smoothstep(0.0, 0.42, f), -0.16 * smoothstep(0.3, 0.6, f))
+			left = Vector3(0, 0, -0.40).lerp(Vector3(0, 0, -0.34), up)
+			if tilt > 0.0:
+				left = Basis.from_euler(Vector3(0.50, 0.30, 0)) * left
+			two = up > 0.05 or run > 0.4
+		"bow":                                            # the bow in the right hand, the left draws the string back to his cheek
+			fist = Vector3(-0.10, 0.02, -0.42)
+			way = Vector3(-0.95, 0.25, 0.15).lerp(Vector3(aim, 0.0, 0.15), up)
+			at = Vector3(0.25, 0.90, -0.15).lerp(Vector3(0.07, 1.42, -0.50), up) - Basis.from_euler(way) * fist
+			left = Vector3(-0.09, 0.03, lerpf(-0.22, 0.10, smoothstep(0.05, 0.65, f) - smoothstep(0.70, 0.76, f)))
+			two = _swing > 0.0
+	var tall := Vector3(0, 1.375, 0)                       # it goes where the shoulders go
+	at += _body.position + turned * tall - tall
+	var want := Transform3D(Basis.from_euler(way), at)
+	if _snap or dt <= 0.0:
+		_gun = want
+	else:
+		_gun = _gun.interpolate_with(want, minf(1.0, dt * (24.0 if _swing > 0.0 or _raise_t > 0.0 else 12.0)))
+	var back := turned.transposed()
+	var g := Transform3D(back * _gun.basis, back * (_gun.origin - _body.position))          # as the body sees it
+	_reach(0, g * fist, back * Vector3(0.85, -1.0, 0.25) if _grip != "bow" else Vector3(1.0, -0.4, 0.0))
+	var fore := (_arm[0].basis * _elbow[0].basis).transposed()
+	var hand := _arm[0].position + _arm[0].basis * (Limbs.ELBOW + _elbow[0].basis * _hand.position)
+	_held.transform = Transform3D(fore * g.basis, fore * (g.origin - hand))
+	if _shielded:                                          # the shield in front of him
+		_reach(1, back * (Vector3(-0.23, 1.06, -0.26).lerp(Vector3(-0.13, 1.18, -0.37), maxf(up, run))), Vector3(-0.6, -1.0, 0.1), ease)
+	elif two:
+		_reach(1, g * left, back * Vector3(-0.55, -1.0, 0.0) if _grip != "bow" else Vector3(-1.0, 0.1, 0.4), 1.0 if _raise > 0.95 else maxf(ease, 0.6))
+	else:
+		_hang(1, l, le, ease)
+
+
+## A giant pieróg: up to the mouth, a bite, chew; when it's gone there's always another. Gives where he's looking.
+func _eating() -> Vector3:
+	var c := _t * 0.42 + float(_n % 13) * 0.31
+	var turn := int(c)
+	var part := c - turn
+	var show_off := turn % 5 == 4                          # now and then one goes up in the air: na zdrowie!
+	var up := smoothstep(0.05, 0.30, part) - smoothstep(0.55, 0.80, part)
+	_snack.mesh = Pierogi.mesh(clampi(turn % 5 - (1 if part < 0.42 else 0), 0, 3) if not show_off else 0)
+	if show_off:
+		_snack.position = Vector3(0, lerpf(1.22, 1.88, up), lerpf(-0.42, -0.26, up))
+		_snack.rotation = Vector3(lerpf(0.35, 1.2, up), 0, 0)
+		return Vector3(0.35 * up, 0, 0)
+	_snack.position = Vector3(0.05 * up, lerpf(1.22, 1.55, up), lerpf(-0.42, -0.36, up))
+	_snack.rotation = Vector3(lerpf(0.35, 0.10, up), 0, 0)
+	return Vector3(-0.10 * up + (sin(_t * 11.0) * 0.045 if part > 0.7 or part < 0.05 else 0.0), sin(_t * 0.6) * 0.2 * (1.0 - up), 0)
 
 
 func _ride(_dt: float) -> void:
@@ -1287,7 +1980,7 @@ static func _uni_body(t: SurfaceTool, k: String, coat: Color) -> void:
 	var u: Dictionary = UNI[k]
 	if u.has("sash"):
 		_loft(t, [_y(0.99, 0.176, 0.134, u["sash"]), _y(1.03, 0.184, 0.142, u["sash"]), _y(1.09, 0.188, 0.145, u["sash"]), _y(1.125, 0.187, 0.144, u["sash"])], 22, false)
-	if u.get("belt", false):
+	if u.get("belt", false) and not k in CAMO:
 		var lb := Color(0.20, 0.12, 0.07, A_HIDE)
 		_loft(t, [_y(1.015, 0.178, 0.138, lb), _y(1.065, 0.178, 0.138, lb)], 22, false)
 		for s: float in [-0.085, 0.085]:                    # ammunition pouches
@@ -1309,10 +2002,10 @@ static func _uni_body(t: SurfaceTool, k: String, coat: Color) -> void:
 		for s: float in [-1.0, 1.0]:
 			_loft(t, [[Vector3(0.028 * s, 1.445, -0.086), Vector3(0.014, 0.004, 0), Vector3(0, 0, -0.006), u["tab"]], [Vector3(0.046 * s, 1.475, -0.066), Vector3(0.014, 0.004, 0), Vector3(0, 0, -0.006), u["tab"]]], 5)
 			_loft(t, [[Vector3(0.095 * s, 1.462, 0.0), Vector3(0, 0, 0.030), Vector3(0, 0.007, 0), u["tab"]], [Vector3(0.205 * s, 1.418, 0.0), Vector3(0, 0, 0.034), Vector3(0, 0.007, 0), u["tab"]]], 6)
-	if u.get("gun", false) and not u.has("sash") and u.has("coat"):          # a row of buttons
+	if u.get("gun", false) and not u.has("sash") and u.has("coat") and not k in CAMO and k != "bodyguard":          # a row of buttons
 		for i in 5:
 			_ball(t, Vector3(0, 1.13 + 0.062 * i, [-0.138, -0.142, -0.145, -0.140, -0.122][i] - (0.012 if u.has("cuff") else 0.0)), Vector3(0.009, 0.009, 0.006), Color(0.82, 0.64, 0.26, 0.5), 6)
-	if u.get("belt", false) and u.get("gun", false):         # a bread bag, a flask and a rolled blanket behind
+	if u.get("belt", false) and u.get("gun", false) and not k in CAMO:         # a bread bag, a flask and a rolled blanket behind
 		_loft(t, [_y(0.86, 0.075, 0.030, Color(0.36, 0.33, 0.24), -0.07, 0.165), _y(1.02, 0.080, 0.034, Color(0.36, 0.33, 0.24), -0.07, 0.160)], 6)
 		_loft(t, [_y(0.86, 0.040, 0.030, coat.darkened(0.25), 0.09, 0.170), _y(0.98, 0.044, 0.034, coat.darkened(0.25), 0.09, 0.165), _y(1.02, 0.014, 0.014, Color(0.2, 0.2, 0.2, 0.5), 0.09, 0.165)], 8)
 		_loft(t, [[Vector3(-0.17, 1.16, 0.170), Vector3(0, 0.045, 0), Vector3(0, 0, 0.045), Color(0.40, 0.38, 0.32)], [Vector3(0.17, 1.16, 0.170), Vector3(0, 0.045, 0), Vector3(0, 0, 0.045), Color(0.40, 0.38, 0.32)]], 8)
@@ -1418,7 +2111,7 @@ static func _uni_hat(h: SurfaceTool, k: String, coat: Color, hair: Color) -> voi
 			_loft(h, [_y(0.225, 0.110, 0.120, Color(0.70, 0.08, 0.10)), _y(0.290, 0.150, 0.150, Color(0.70, 0.08, 0.10)), _y(0.305, 0.010, 0.010, Color(0.62, 0.07, 0.09))], 4)
 			_loft(h, [_y(0.24, 0.008, 0.006, Color(0.14, 0.36, 0.30), 0.095, -0.03), _y(0.42, 0.024, 0.006, Color(0.12, 0.42, 0.40), 0.12, 0.01), _y(0.46, 0.004, 0.004, Color(0.2, 0.3, 0.5), 0.12, 0.02)], 6)
 		"budenovka":                                     # the pointed cloth helmet
-			_loft(h, _smooth([_y(0.160, 0.104, 0.114, coat), _y(0.230, 0.098, 0.108, coat), _y(0.310, 0.052, 0.058, coat), _y(0.385, 0.012, 0.012, coat.lightened(0.05))], 2), 24)
+			_loft(h, _smooth([_tip(_y(0.176, 0.104, 0.114, coat), 0.010), _y(0.236, 0.098, 0.108, coat), _y(0.310, 0.052, 0.058, coat), _y(0.385, 0.012, 0.012, coat.lightened(0.05))], 2), 24)
 			_loft(h, [_y(0.15, 0.102, 0.040, coat.darkened(0.08), 0, 0.06), _y(0.02, 0.092, 0.040, coat.darkened(0.08), 0, 0.075)], 10)
 			Marks.star(h, Vector3(0, 0.225, -0.113), Vector3.LEFT, Vector3.UP, 0.046, Color(0.84, 0.05, 0.07))          # the big red star
 		"rogatywka":                                     # the Polish four-cornered cap, with the eagle and a peak
@@ -1428,11 +2121,11 @@ static func _uni_hat(h: SurfaceTool, k: String, coat: Color, hair: Color) -> voi
 			_loft(h, [[Vector3(0, 0.236, -0.116), Vector3(0.017, 0, 0), Vector3(0, 0.017, 0), Color(0.86, 0.86, 0.84, 0.5)], [Vector3(0, 0.236, -0.120), Vector3(0.012, 0, 0), Vector3(0, 0.012, 0), Color(0.86, 0.86, 0.84, 0.5)]], 6)
 		"stahl":                                         # a steel helmet, flared over the ears and neck
 			var g := Color(0.23, 0.26, 0.24)
-			_loft(h, _smooth([_y(0.105, 0.128, 0.140, g, 0, 0.014), _y(0.165, 0.112, 0.124, g, 0, 0.006), _y(0.240, 0.104, 0.116, g), _y(0.295, 0.078, 0.088, g), _y(0.325, 0.030, 0.034, g), _y(0.332, 0.004, 0.004, g)], 2), 24)
+			_loft(h, _smooth([_tip(_y(0.142, 0.126, 0.138, g, 0, 0.012), 0.042), _tip(_y(0.186, 0.112, 0.124, g, 0, 0.005), 0.020), _y(0.245, 0.104, 0.116, g), _y(0.295, 0.078, 0.088, g), _y(0.325, 0.030, 0.034, g), _y(0.332, 0.004, 0.004, g)], 2), 24)
 			_loft(h, [[Vector3(0, 0.180, -0.112), Vector3(0.092, 0, 0), Vector3(0, 0.006, 0.01), g], [Vector3(0, 0.168, -0.146), Vector3(0.070, 0, 0), Vector3(0, 0.005, 0.01), g]], 8)
 		"pot":                                           # a round one with a red star
 			var g := Color(0.33, 0.35, 0.18)
-			_loft(h, _smooth([_y(0.150, 0.118, 0.130, g), _y(0.215, 0.110, 0.122, g), _y(0.285, 0.082, 0.092, g), _y(0.322, 0.030, 0.034, g), _y(0.330, 0.004, 0.004, g)], 2), 24)
+			_loft(h, _smooth([_tip(_y(0.165, 0.118, 0.130, g), 0.018), _y(0.220, 0.110, 0.122, g), _y(0.285, 0.082, 0.092, g), _y(0.322, 0.030, 0.034, g), _y(0.330, 0.004, 0.004, g)], 2), 24)
 			Marks.star(h, Vector3(0, 0.222, -0.128), Vector3.LEFT, Vector3.UP, 0.034, Color(0.84, 0.05, 0.07))
 		"kevlar":                                        # a modern helmet with a cloth cover, down over the ears; goggles pushed up on it (GROM and the SEALs)
 			var g := coat.darkened(0.08)
@@ -1485,7 +2178,7 @@ func _back_wings() -> void:
 			_body.add_child(b)
 			if i > 1 and _feathers:
 				for n in 2:
-					_feather(_feathers, Transform3D(Basis(Vector3.RIGHT, 0.35 - a * 0.75), p + Vector3(0.012 * s, 0.015 + 0.072 * n, 0.015)), 0.36, 0.085, Color(0.93, 0.92, 0.88, A_HAIR).darkened(0.06 * float((i + n) % 2)), Vector3.UP, Vector3.RIGHT * s)
+					_feather(_feathers, Transform3D(Basis(Vector3.RIGHT, 0.35 - a * 0.75), p + Vector3(0.012 * s, 0.015 + 0.072 * n, 0.015)), 0.36, 0.085, Color(0.95, 0.94, 0.90).darkened(0.06 * float((i + n) % 2)), Vector3.UP, Vector3.RIGHT * s)
 			p += d * 0.145
 			a += 0.0 if i < 4 else 0.24
 	if _feathers:

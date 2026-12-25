@@ -443,6 +443,7 @@ func next_level() -> String:
 
 func _feast() -> void:
 	Sfx.loop("feast", true)
+	Sfx.loop("crowd", true)
 	Sfx.near("cheer")
 	screen.title("2032.  Racibórz is free", "15 August: the long table on the Rynek, and one empty chair")
 	Profile.won("pocket", town.gold)

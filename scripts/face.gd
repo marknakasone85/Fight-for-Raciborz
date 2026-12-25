@@ -146,11 +146,11 @@ static func _colour(q: Vector3, skin: Color, stubble: float, lips: float) -> Col
 	if q.z > 0.02:
 		return c
 	var u := absf(q.x)
-	var warm := 0.55 * _hump(u - 0.046, 0.020) * _hump(q.y - 0.128, 0.018) + 0.65 * _hump(u, 0.012) * _hump(q.y - 0.117, 0.010)
+	var warm := 0.30 * _hump(u - 0.046, 0.020) * _hump(q.y - 0.128, 0.018) + 0.65 * _hump(u, 0.012) * _hump(q.y - 0.117, 0.010)
 	c = c.lerp(Color(minf(1.0, skin.r * 1.06), skin.g * 0.78, skin.b * 0.74, skin.a), warm)
 	c = c.lerp(skin.darkened(0.30), 0.50 * _hump(u - 0.030, 0.016) * _hump(q.y - 0.1610, 0.0100))          # the sockets
 	if stubble > 0.0:
-		var where_ := smoothstep(0.112, 0.096, q.y) * smoothstep(0.026, 0.048, q.y) + 0.8 * _hump(u, 0.026) * _hump(q.y - 0.0995, 0.0055)
+		var where_ := smoothstep(0.128, 0.088, q.y) * smoothstep(0.026, 0.048, q.y) + 0.8 * _hump(u, 0.026) * _hump(q.y - 0.0995, 0.0055)
 		c = c.lerp(Color(skin.r * 0.52, skin.g * 0.54, skin.b * 0.58, skin.a), clampf(where_, 0.0, 1.0) * stubble)
 	var top := 0.0945 - 0.10 * u + 0.0010 * _hump(u - 0.006, 0.004)
 	var low := 0.0772 + 0.14 * maxf(0.0, u - 0.006)

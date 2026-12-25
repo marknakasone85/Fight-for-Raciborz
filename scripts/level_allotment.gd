@@ -427,6 +427,7 @@ func _gardens(dt: float) -> void:
 
 func _feast() -> void:
 	Sfx.loop("feast", true)
+	Sfx.loop("crowd", true)
 	Sfx.near("cheer")
 	screen.title("Uncle's allotment.  A home", "Next: phase 1, 1241. The river has given somebody back")
 	Profile.won("allotment", town.gold)

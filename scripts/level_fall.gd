@@ -794,6 +794,7 @@ func _ring() -> void:
 
 func _feast() -> void:
 	Sfx.loop("feast", true)
+	Sfx.loop("crowd", true)
 	Sfx.near("cheer")
 	town.era.feast()
 	town.era.lights(1.0, 6.0)

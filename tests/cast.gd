@@ -19,7 +19,10 @@ func _ready() -> void:
 		var side := fwd.cross(Vector3.UP)
 		var seen := 0
 		for c: Vector3 in [f.global_position + fwd * 3.3 + side * 1.7 + Vector3.UP * 1.35, f.global_position + fwd * 2.3 - side * 0.55 + Vector3.UP * 1.72]:
-			seen += int(space.intersect_ray(PhysicsRayQueryParameters3D.create(c, face, 1)).is_empty())
+			var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(c, face, 1, [town.walker.get_rid()]))
+			seen += int(r.is_empty())
+			if not r.is_empty():
+				print("     in the way: ", r["collider"].get_path(), " at ", (r["position"] as Vector3).snappedf(0.1), ", ", q[0][0], " at ", f.global_position.snappedf(0.1), " looks ", fwd.snappedf(0.01), " camera ", c.snappedf(0.1))
 		var at: Vector3 = lv._cast_at(st)
 		var d := Vector2(f.position.x - at.x, f.position.z - at.z).length()
 		var ok := seen == 2 and d < 14.0

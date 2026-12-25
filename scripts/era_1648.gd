@@ -195,6 +195,9 @@ func _smoke() -> void:
 		g.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
 		q.color_ramp = g
 		q.mesh = _puff(2.4, false)
+		q.anim_offset_max = 1.0
+		q.angle_min = -180.0
+		q.angle_max = 180.0
 		q.position = Vector3(h[0], float(h[5]) + float(h[6]) + float(h[2]) * 0.62, h[1])
 		q.visibility_range_end = 420.0
 		add_child(q)

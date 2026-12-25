@@ -70,6 +70,20 @@ func _some(p: Vector3, near_: float, far: float, up: float) -> Vector3:
 	return p + Vector3(cos(a) * r, up, sin(a) * r)
 
 
+## Where John Paul II walks, people call out to him: a cheer, or all of them together, every half a minute or so
+var _call := 6.0
+func _pilgrims(_dt: float) -> void:
+	_call -= 0.6
+	if _call > 0.0 or town.level == null or town.level.view.get("party", false):
+		return
+	for id: int in town.level.fighters:
+		var f: Node3D = town.level.fighters[id]
+		if is_instance_valid(f) and f.kind == "pope" and not f.down:
+			_call = randf_range(18.0, 34.0)
+			Sfx.at("chant" if randf() < 0.5 else "cheer", _some(f.global_position, 6.0, 16.0, 1.5), -7.0)
+			return
+
+
 func _process(dt: float) -> void:
 	_t -= dt
 	var p: Vector3 = town.walker.global_position
@@ -83,6 +97,7 @@ func _process(dt: float) -> void:
 		Sfx.hum("water", _wet * _wet * k)
 		Sfx.hum("crickets", (0.75 if dark else (0.35 if h == "dusk" else 0.0)) * k if not _cold() else 0.0)
 		Sfx.hum("murmur", clampf((_folk(p) - 3) / 12.0, 0.0, 0.8))
+		_pilgrims(dt)
 		Sfx.room(1.0 if room.begins_with("church") else (0.3 if room != "" else 0.0))
 	for nm: String in _next:
 		_next[nm] = float(_next[nm]) - dt

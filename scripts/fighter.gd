@@ -178,6 +178,8 @@ var _fired := 0
 var _aim := 0.0                   # a marksman: how long he's had somebody in his sights
 var _stand := Vector3.INF         # somebody's up a tower: where I can see them from
 var _stand_t := 0.0
+var _box: CollisionShape3D
+var _knelt := false               # down on one knee (folk.gd): lower to hit, too
 var _spit := 0.0                  # the dragon: seconds of fire left
 var _blink_t := 3.0               # the bies: until he's somewhere else
 var slow := 0.0                   # caught in iron garlic: slower for a while
@@ -245,6 +247,7 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 	cs.shape = c
 	cs.position.y = c.height * 0.5
 	add_child(cs)
+	_box = cs
 	position = at
 	_net = at
 	_last = at
@@ -359,7 +362,7 @@ func heart() -> Vector3:
 ## Somebody on this computer has hit them: the host decides
 func hit(arm: int, from: Vector3, at := Vector3.ZERO) -> void:
 	if not down:
-		var head_y: float = 2.05 if folk.riding else (2.6 if kind == "robot" else (99.0 if kind in WHEELS or kind in ["drone", "fieldgun"] else 1.48))
+		var head_y: float = 2.05 if folk.riding else (2.6 if kind == "robot" else (99.0 if kind in WHEELS or kind in ["drone", "fieldgun"] else (1.48 if not _knelt else 1.12)))
 		if beast:
 			head_y = Creature.SIZE[beast.kind][3]
 		elif kind == "skrzat":
@@ -374,6 +377,12 @@ func muzzle() -> Vector3:
 	if kind in ["robot", "drone"]:
 		return heart() + global_basis * Vector3(0, -0.2, -0.9)
 	return heart() + Vector3.UP * 0.3 + global_basis * Vector3(0.1, 0, -0.6)
+
+
+## Where you see it come from: the end of his barrel, once he has it up (what he can hit is settled from muzzle(): a barrel round a corner sees more than he does)
+func barrel() -> Vector3:
+	var t: Vector3 = folk.tip() if folk != null and not kind in MACHINES and not kind in WHEELS else Vector3.INF
+	return t if t != Vector3.INF else muzzle()
 
 
 func fall(dir: Vector3) -> void:
@@ -443,6 +452,8 @@ func fall(dir: Vector3) -> void:
 func act(how: String) -> void:
 	if how == "glint":
 		_glint()
+		folk.low = true                                      # down on one knee behind the parapet, the rifle up
+		folk.ready_up(4.0)
 		return
 	if how == "smoke":                                     # the bies goes, or comes
 		level.puff(heart(), Color(0.16, 0.08, 0.14), 46)
@@ -480,6 +491,10 @@ func _process(dt: float) -> void:
 		return
 	folk.pace = speed_now
 	rotation.y = yaw
+	if (folk._low > 0.5) != _knelt:
+		_knelt = not _knelt
+		_box.shape.height = 1.46 if _knelt else 1.85
+		_box.position.y = _box.shape.height * 0.5
 	if kind in FLYERS or kind in ["babajaga", "mothgone"]:
 		var s2 := Time.get_ticks_msec() * 0.001 + float(absi(id) % 9)
 		var up: float = maxf(0.0, global_position.y - level.town.floor_at(global_position.x, global_position.z))

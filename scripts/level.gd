@@ -259,6 +259,23 @@ func _cast_at(stage: Variant) -> Vector3:
 	return _home() if typeof(stage) == TYPE_INT or _crowd_at() == Vector2.INF else Vector3(_crowd_at().x, town.floor_at(_crowd_at().x, _crowd_at().y), _crowd_at().y)
 
 
+## A house that's just been put up for this stage isn't solid until the next step of the physics: look again a moment later, and if a wall has come between somebody and the camera, find them another place
+func _look_at_cast(stage: Variant) -> void:
+	for i in 3:
+		await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	for q: Array in _cast:
+		if is_instance_valid(q[1]):
+			var at: Vector3 = q[1].global_position
+			var fwd := -Basis(Vector3.UP, q[1].rotation.y).z
+			var side := fwd.cross(Vector3.UP)
+			for c: Vector3 in [at + fwd * 3.3 + side * 1.7 + Vector3.UP * 1.35, at + fwd * 2.3 - side * 0.55 + Vector3.UP * 1.72]:
+				if town.walker._wall_between(c, at + Vector3.UP * 1.55):
+					_bring_cast(stage)
+					return
+
+
 func _bring_cast(stage: Variant) -> void:
 	for q: Array in _cast:
 		if is_instance_valid(q[1]):
@@ -835,7 +852,7 @@ func offer() -> Array:
 		return []
 	if view["party"]:                     # (only what the level has for the end, and the way on)
 		var last := _offer(Vector2(town.walker.global_position.x, town.walker.global_position.z))
-		return ["next", "F   On to the next phase" if next_level() != "ages" else "F   And so, after eight hundred years..."] if last.is_empty() and next_level() != "" and _host() and not cut.playing else last
+		return ["next", ("F   On to the next phase" if not NAME in MONSTERS else "F   On to the next quest") if next_level() != "ages" else "F   And so, after eight hundred years..."] if last.is_empty() and next_level() != "" and _host() and not cut.playing else last
 	var p := Vector2(town.walker.global_position.x, town.walker.global_position.z)
 	var s: int = view["stage"]
 	if town.high and town.high.offer() != "":
@@ -934,9 +951,12 @@ func interact() -> void:
 
 ## The whole story, phase by phase
 const STORY := ["fall", "allotment", "1241", "1648", "maze", "1683", "1794", "haiti", "1920", "1921", "1943", "1945", "1981", "1983", "grom", "pocket"]
+## The other campaign: folk tales, not history (menu.gd SIDES)
+const MONSTERS := ["hunt", "beasts", "dragon", "brewery"]
 func next_level() -> String:
-	var i := STORY.find(NAME)
-	return STORY[i + 1] if i >= 0 and i + 1 < STORY.size() else ""
+	var all: Array = MONSTERS if NAME in MONSTERS else STORY
+	var i := all.find(NAME)
+	return all[i + 1] if i >= 0 and i + 1 < all.size() else ""
 
 
 ## Everybody goes on to the next phase together
@@ -1008,7 +1028,8 @@ func strike(id: int, arm: int, from: Vector3, head: bool) -> void:
 		if good and not _host():                             # (the host counts too, _strike; this is so that a friend sees it)
 			kit["good"] = int(kit["good"]) - 1
 		var iron: bool = f.d.has("armour") and arm >= 0 and not Arms.LIST[arm].has("pierce") and not good
-		sound("clang" if iron else "hit", f.heart())
+		var machine: bool = f.kind in Fighter.WHEELS or f.kind in ["robot", "drone"]
+		sound(("iron" if machine else "clang") if iron or machine else "hit", f.heart())
 		if not f.kind in Fighter.MACHINES and not f.kind in Fighter.SOFT and f.kind != "utopek":
 			bleed(f.heart(), f.global_position - town.walker.global_position, 10)
 		puff(f.heart(), Color(0.2, 0.2, 0.2) if f.kind in Fighter.QUIET else (Folk.DEEL[absi(id) % 5] if f.d["side"] == 1 and f.kind != "utopek" else Color(0.45, 0.50, 0.42)), 9)
@@ -1118,29 +1139,8 @@ func choose(f: Fighter) -> int:
 
 ## A little cloud of snow, or of cloth, where something lands (after Fog Apocalypse's fx.impact)
 func puff(at: Vector3, col: Color, n: int) -> void:
-	var p := CPUParticles3D.new()
-	p.one_shot = true
-	p.emitting = true
-	p.amount = n
-	p.lifetime = 0.7
-	p.explosiveness = 0.95
-	p.direction = Vector3.UP
-	p.spread = 70.0
-	p.initial_velocity_min = 1.0
-	p.initial_velocity_max = 3.2
-	p.gravity = Vector3(0, -6, 0)
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.4
-	var bm := BoxMesh.new()
-	bm.size = Vector3.ONE * 0.05
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = 1.0
-	bm.material = m
-	p.mesh = bm
-	town.add_child(p)
-	p.global_position = at
-	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
+	if town.fx != null:
+		town.fx.cloud(at, col, n)
 
 
 ## Who's going for whom, nearest first: worked out once a frame, so asking is cheap
@@ -1290,6 +1290,7 @@ func shot(f: Fighter, key: int) -> void:
 		b += Vector3(randfn(0, 1.4), randfn(0, 0.9), randfn(0, 1.4))
 		b = a + (b - a).normalized() * (far + 25.0)
 	var loud: String = f.d.get("sound", "mg" if f.d["how"] == "mg" else "rifle")
+	a = f.barrel()
 	_tracer(a, b, loud)
 	for p: int in town.together._here:
 		_s_tracer.rpc_id(p, a, b, loud)
@@ -1487,15 +1488,8 @@ func _boom(at: Vector3) -> void:
 	for id: int in fighters:               # (who's in it: if they fall now, they come apart; on every computer)
 		if fighters[id].global_position.distance_to(at) < 4.9:
 			_blasted[id] = Time.get_ticks_msec()
-	puff(at + Vector3.UP * 0.3, Color(0.18, 0.16, 0.14), 26)
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.6, 0.3)
-	l.omni_range = 14.0
-	l.light_energy = 6.0
-	town.add_child(l)
-	l.global_position = at + Vector3.UP
-	l.create_tween().tween_property(l, "light_energy", 0.0, 0.4)
-	get_tree().create_timer(0.5, false).timeout.connect(l.queue_free)
+	if town.fx != null:
+		town.fx.blast(at)
 	var d: float = town.walker.global_position.distance_to(at)
 	if d < 40.0:
 		town.walker.shake(clampf(1.0 - d / 40.0, 0.1, 0.8))
@@ -1534,6 +1528,8 @@ func _look_open() -> void:
 			town.walker.rotation.y = TAU * i / 16.0
 var _wrecks: Array[Node] = []
 func _sweep() -> void:
+	if town.fx != null:
+		town.fx.clear()
 	for n: Node in _wrecks:
 		if is_instance_valid(n):
 			if n is OmniLight3D:
@@ -1548,7 +1544,11 @@ func wreck(f: Fighter) -> void:
 	_wrecks.append(f)
 	var before: int = town.era.get_child_count()
 	sound("blast", f.heart())
-	puff(f.heart(), Color(0.15, 0.13, 0.12), 24)
+	if town.fx != null:
+		town.fx.wreck(f.global_position + Vector3.UP * 0.5)
+	var there := f.global_position
+	for i in 2:                                          # (what came off it comes down)
+		get_tree().create_timer(0.55 + 0.7 * i, false).timeout.connect(func() -> void: sound("scrap", there + Vector3(randf_range(-4, 4), 0.3, randf_range(-4, 4)), -3.0 * i))
 	if town.era.has_method("blaze"):
 		Sfx.burn(town.era.blaze(f.global_position + Vector3.UP * 1.2))
 		for i in range(before, town.era.get_child_count()):
@@ -1606,28 +1606,8 @@ func _s_rage(v: float, why: String) -> void:
 
 ## Blood, where somebody's hit (with the Blood setting on): a spray, and on the ground a dark pool
 func bleed(at: Vector3, dir: Vector3, n: int) -> void:
-	if not blood:
-		return
-	var p := CPUParticles3D.new()
-	p.one_shot = true
-	p.emitting = true
-	p.amount = n
-	p.lifetime = 0.8
-	p.explosiveness = 0.95
-	p.direction = dir.normalized() + Vector3.UP * 0.3
-	p.spread = 35.0
-	p.initial_velocity_min = 1.5
-	p.initial_velocity_max = 4.5
-	p.gravity = Vector3(0, -9.8, 0)
-	p.scale_amount_min = 0.4
-	p.scale_amount_max = 1.2
-	var bm := BoxMesh.new()
-	bm.size = Vector3.ONE * 0.045
-	bm.material = _red()
-	p.mesh = bm
-	town.add_child(p)
-	p.global_position = at
-	get_tree().create_timer(1.2, false).timeout.connect(p.queue_free)
+	if blood and town.fx != null:
+		town.fx.blood(at, dir, n)
 
 
 func _pool(at: Vector3, size: float) -> void:
@@ -1979,6 +1959,7 @@ func snipe(f: Fighter, key: int) -> void:
 	if not hit:
 		b += Vector3(randfn(0, 0.9), randfn(0, 0.5), randfn(0, 0.9))
 		b = a + (b - a).normalized() * (a.distance_to(b) + 25.0)
+	a = f.barrel()
 	_tracer(a, b, "rifle")
 	for p: int in town.together._here:
 		_s_tracer.rpc_id(p, a, b, "rifle")
@@ -2158,6 +2139,8 @@ func _posts_done(dt: float, r := 12.0) -> bool:
 		told = told or snappedf(was, 0.1) != snappedf(q[2], 0.1)
 		if q[2] >= 1.0:
 			_hear("bell", Vector3(q[0].x, 12, q[0].y))
+			if NAME != "1943":
+				_hear("cheer", Vector3(q[0].x, 8, q[0].y))
 			_purse(10, "Taken: %s" % q[1])
 			_leave_food(Vector3(q[0].x + 1.5, 0, q[0].y + 1.0))          # (what they left behind: eat, and on)
 			_leave_food(Vector3(q[0].x - 1.5, 0, q[0].y + 1.0))
@@ -2315,6 +2298,7 @@ func _seen(was: Dictionary) -> void:
 		_raise_poles()
 	if view["stage"] != was["stage"] or (view["party"] and not was["party"]):
 		_bring_cast("end" if view["party"] else int(view["stage"]))
+		_look_at_cast("end" if view["party"] else int(view["stage"]))
 	if view["stage"] != was["stage"]:
 		var s: int = view["stage"]
 		if _cuts() and CUTS.has(s):
@@ -2996,7 +2980,7 @@ func _show_throw() -> void:
 		var f: Fighter = fighters[id]
 		hot = hot or not f.down and int(f.d["side"]) == 1 and f.global_position.distance_to(at) < wide
 	var c := Color(1.0, 0.22, 0.12) if hot else Color(1.0, 0.80, 0.25)
-	_arc_dots.material_override = preload("res://scripts/shot.gd")._mat(c)
+	_arc_dots.material_override = Shot.glowing(c)
 	for i in 74:
 		var p: Vector3
 		if i < 26:
@@ -3246,6 +3230,9 @@ func _show_trap(id: int, kind: String, at: Vector3, yaw: float, from: Vector3) -
 			g.colors = PackedColorArray([Color(1.0, 0.78, 0.35, 0.9), Color(1.0, 0.36, 0.08, 0.7), Color(0.2, 0.08, 0.04, 0.0)])
 			fire.color_ramp = g
 			fire.mesh = town.era._puff(0.6, true)
+			fire.anim_offset_max = 1.0
+			fire.angle_min = -180.0
+			fire.angle_max = 180.0
 			fire.emitting = false
 			n.add_child(fire)
 			var l := OmniLight3D.new()

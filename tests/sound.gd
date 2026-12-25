@@ -46,7 +46,8 @@ func _ready() -> void:
 	Sfx.tunes.heat = 0.0
 	Sfx.tunes.hush(true)
 	var w: Node3D = town.walker
-	for nm: String in ["bird", "crow", "owl", "dog", "cock", "faraway", "door", "step", "step_grass", "step_snow", "step_wood", "step_hall", "clang", "rifle", "eat"]:
+	town.get_node("Ambience").set_process(false)               # (its dogs and cocks were measured along with whatever was playing)
+	for nm: String in ["bird", "crow", "owl", "dog", "cock", "faraway", "door", "step", "step_grass", "step_snow", "step_wood", "step_hall", "clang", "swing", "thunk", "coin", "iron", "scrap", "anvil", "draw", "ready", "blast", "break", "cheer", "chant", "rifle", "eat"]:
 		for i in 9:
 			for v in Sfx._voices:
 				v.stop()
@@ -56,10 +57,18 @@ func _ready() -> void:
 		say(m > -50.0 and m < 3.0, "%s: %.0f dB" % [nm, m])
 	for nm: String in ["water", "crickets", "murmur"]:
 		town.get_node("Ambience").set_process(false)
+		for v in Sfx._voices:
+			v.stop()
 		Sfx.hum(nm, 1.0)
 		await get_tree().create_timer(2.6).timeout
 		m = await loud("World", 0.5)
 		say(m > -60.0 and m < -3.0, "%s, on and on: %.0f dB" % [nm, m])
+		if m >= -3.0:
+			for v in Sfx._voices + Sfx._flat:
+				if v.playing:
+					for k: String in Sfx._have:
+						if Sfx._have[k] == v.stream:
+							print("     playing too: ", k, " ", v.volume_db)
 		Sfx.hum(nm, 0.0)
 	town.get_node("Ambience").set_process(true)
 	if town.rooms:

@@ -309,6 +309,9 @@ func ruin(at: Vector2, tall: float) -> void:
 	g2.offsets = PackedFloat32Array([0.0, 0.1, 1.0])
 	p.color_ramp = g2
 	p.mesh = _puff(9.0, false)
+	p.anim_offset_max = 1.0
+	p.angle_min = -180.0
+	p.angle_max = 180.0
 	p.position = g + Vector3.UP * (tall + 1.0)
 	p.visibility_range_end = 2500.0
 	n.add_child(p)
@@ -611,6 +614,9 @@ func _smoke() -> void:
 		g.offsets = PackedFloat32Array([0.0, 0.1, 1.0])
 		p.color_ramp = g
 		p.mesh = _puff(60.0, false)
+		p.anim_offset_max = 1.0
+		p.angle_min = -180.0
+		p.angle_max = 180.0
 		p.position = Vector3(q[0], 0, q[1])
 		p.visibility_range_end = 6000.0
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -149,7 +149,9 @@ func use(i: int) -> void:
 		var k: String = Arms.LIST[arm]["kind"]
 		folk.strike("bow" if k == "bolt" else k)
 		if town.level:
-			town.level.sound("twang" if k == "bolt" else "swing", global_position + Vector3.UP)
+			town.level.sound(Arms.bang(Arms.LIST[arm]), global_position + Vector3.UP)
+		if k in ["shot", "auto"]:
+			_shot(Arms.LIST[arm])
 		return
 	var t := create_tween()
 	if Arms.LIST[arm]["kind"] in ["cut", "stab"]:
@@ -158,6 +160,21 @@ func use(i: int) -> void:
 	else:
 		t.tween_property(_right, "rotation:x", 1.75, 0.04)
 	t.tween_interval(0.12)
+
+
+## A friend's shot: the flash, and the bullet as far as whatever's in the way (who it hit, the host knows)
+func _shot(w: Dictionary) -> void:
+	if town.fx == null or not folk.visible:
+		return
+	var way := (Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD).normalized()
+	var from: Vector3 = folk.tip()
+	if from == Vector3.INF:
+		from = global_position + Vector3.UP * 1.47 + way * 0.9
+	var on := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way * 160.0, 5))
+	var o: Object = on.get("collider")
+	preload("res://scripts/shot.gd").fire(town, from, on.get("position", from + way * 160.0), {"hit": not on.is_empty(), "normal": on.get("normal", Vector3.UP), "body": o != null and o.has_method("hit"), "flash": 0.6, "rocket": true} if w.has("blast") else {"hit": not on.is_empty(), "normal": on.get("normal", Vector3.UP), "body": o != null and o.has_method("hit"), "flash": 0.42 if w["kind"] == "auto" else 0.6})
+	if w["id"] in ["musket", "charleville", "pistol"] and town.level:
+		town.level.puff(from + way * 0.6, Color(0.88, 0.88, 0.86), 16)
 
 
 ## On foot, on a horse, on a wagon, in a car

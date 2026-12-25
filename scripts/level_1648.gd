@@ -629,6 +629,7 @@ func _flee() -> void:
 func _feast() -> void:
 	Sfx.loop("drums", false)
 	Sfx.loop("feast", true)
+	Sfx.loop("crowd", true)
 	Sfx.near("cheer")
 	town.era.feast()
 	screen.title("1648.  The fields are ours", "St John's Night: bonfires, and wreaths on the water")

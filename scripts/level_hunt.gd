@@ -293,4 +293,4 @@ func end_words(e: Dictionary) -> String:
 	var W := preload("res://scripts/data/words.gd")
 	return (W.of("%d riddles answered, %d monsters put down.\nIt took you %s.\n\n" % [e["saved"], e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0)])
 		+ W.of("WHAT'S TRUE\nUtopce (the drowned), strzygi and the południca are real Polish and Silesian folklore. The strzyga's two souls, and the noon lady's riddles in the fields at midday, are how the old stories tell it. The hunt isn't.\n\n")
-		+ W.of("Esc to leave."))
+		+ W.of("F: on to the next quest. Esc to leave." if _host() else "Your host can take everybody on to the next quest. Esc to leave."))

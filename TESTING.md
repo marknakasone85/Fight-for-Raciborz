@@ -71,7 +71,7 @@ You can also pick any phase from the list and start it straight away; nothing is
 | + | **The beasts**, October 2026 | the moth man on the canal bridge · Bigfoot in the Obora forest · Baba Jaga on the Widok hill |
 | + | **The dragon**, October 2026 | the lord of the forest · the bies · the dragon |
 | + | **The castle brewery**, October 2026 | the first barrel · the basilisk |
-| + | **The monster hunt**, **team fights**, and walking round the town | on the first screen too |
+| + | **Monster quests**, a campaign of its own (four of them), **team fights**, and walking round the town | their own buttons on the first screen |
 
 ## If you only have twenty minutes
 - **1683, stage 3**: the winged hussars' charge, on horseback with the lance.

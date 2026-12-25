@@ -5,23 +5,23 @@ extends Node3D
 
 ## what the screen says -> [the movement, the tool, the sound of a stroke, what flies off]
 const HOW := {
-	"Beat out the fire": ["beat", "sack", "hit", "steam"], "Hold the blade in the fire": ["hold", "blade", "hiss", "spark"], "Hammer it straight": ["hammer", "hammer", "clang", "spark"],
+	"Beat out the fire": ["beat", "sack", "hit", "steam"], "Hold the blade in the fire": ["hold", "blade", "hiss", "spark"], "Hammer it straight": ["hammer", "hammer", "anvil", "spark"],
 	"Slip it under the baker's door": ["give", "leaflet", "", ""], "Slip it into the brewer's barrel": ["give", "leaflet", "", ""], "Slip it into the priest's hand": ["give", "leaflet", "", ""], "Give it to the smith": ["give", "leaflet", "", ""],
 	"Under the wiper of the milk van": ["give", "leaflet", "", ""], "Into the hymn books": ["give", "leaflet", "", ""], "Through the school letter box": ["give", "leaflet", "", ""], "On the seat of the bus": ["give", "leaflet", "", ""],
-	"Fix the wire": ["turn", "pliers", "tick", ""], "Plug it into the set": ["give", "plug", "tick", ""], "Cut the wire": ["cut", "pliers", "tick", ""], "Cut the telephone": ["cut", "pliers", "tick", ""], "Cut the chain": ["cut", "cutters", "clang", "spark"],
-	"Tap out the false order": ["tap", "", "tick", ""], "Look under the operator's seat": ["search", "", "step_wood", ""], "Throw the points": ["heave", "lever", "clang", ""], "Pull on the rope": ["rope", "rope", "step_wood", ""],
+	"Fix the wire": ["turn", "pliers", "tick", ""], "Plug it into the set": ["give", "plug", "tick", ""], "Cut the wire": ["cut", "pliers", "tick", ""], "Cut the telephone": ["cut", "pliers", "tick", ""], "Cut the chain": ["cut", "cutters", "anvil", "spark"],
+	"Tap out the false order": ["tap", "", "tick", ""], "Look under the operator's seat": ["search", "", "step_wood", ""], "Throw the points": ["heave", "lever", "anvil", ""], "Pull on the rope": ["rope", "rope", "step_wood", ""],
 	"Put your shoulder to the wheel": ["push", "", "step_wood", ""], "All together: push!": ["push", "", "thunk", ""], "Roll it out from under the van": ["push", "", "step", ""], "Behind the hymn books. Really": ["push", "", "step", ""], "Behind the school": ["push", "", "step", ""],
-	"Out of the fountain": ["search", "", "splash", "water"], "Get the gunners out": ["heave", "lever", "clang", "spark"], "Open the boiler door": ["heave", "lever", "clang", "steam"], "Uncouple the wagons": ["hammer", "hammer", "clang", "spark"],
+	"Out of the fountain": ["search", "", "splash", "water"], "Get the gunners out": ["heave", "lever", "anvil", "spark"], "Open the boiler door": ["heave", "lever", "anvil", "steam"], "Uncouple the wagons": ["hammer", "hammer", "anvil", "spark"],
 	"Knock on the shutter": ["knock", "", "thunk", ""], "Open the barn": ["push", "", "door", ""], "Open the cells": ["turn", "key", "tick", ""], "Open the old brewmaster's chest": ["turn", "key", "tick", ""], "Turn the handle": ["crank", "crank", "step_wood", "paper"],
-	"Tighten the nuts": ["turn", "wrench", "clang", ""], "Tighten the bolts": ["turn", "wrench", "clang", ""], "Turn the lamp on": ["give", "", "tick", ""], "Look at the footprint": ["search", "", "step_grass", ""], "Look at the mill": ["search", "", "step_grass", ""],
+	"Tighten the nuts": ["turn", "wrench", "anvil", ""], "Tighten the bolts": ["turn", "wrench", "anvil", ""], "Turn the lamp on": ["give", "", "tick", ""], "Look at the footprint": ["search", "", "step_grass", ""], "Look at the mill": ["search", "", "step_grass", ""],
 	"Look into the hut": ["search", "", "step", ""], "Pick up the book in the ashes": ["search", "", "step_grass", "dust"], "Put the pot of pierogi down": ["give", "pot", "", ""], "Tip the pot over": ["heave", "lever", "thunk", "steam"],
 	"Draw water from the castle's well": ["rope", "rope", "splash", ""], "Shoulder a sack of malt": ["lift", "sackfull", "thunk", ""], "Shoulder a sack of sulphur": ["lift", "sackfull", "thunk", "dust"], "Pick the hops": ["pick", "", "step_grass", "leaf"],
 	"Take a comb of honey": ["give", "knife", "tick", ""], "Pour in the water and the malt": ["pour", "bucket", "pour", "water"], "Throw in the hops": ["pour", "bowl", "step_grass", "leaf"], "Stir in the honey": ["stir", "paddle", "splash", ""],
 	"Come with me": ["give", "", "", ""], "Plant the oak": ["dig", "spade", "step_grass", "dirt"], "Dig out the clay": ["dig", "spade", "splash", "dirt"], "Dig the first bed (stay with it)": ["dig", "spade", "step_grass", "dirt"],
 	"Pour the salt": ["pour", "bowl", "step_snow", "salt"], "Stuff the sheepskin": ["push", "", "step_grass", "leaf"], "Sew it up": ["sew", "needle", "", ""], "Give it a face": ["sew", "needle", "", ""], "Put the sheep down": ["give", "", "thunk", ""],
-	"Carry the crate of medicine": ["lift", "sackfull", "thunk", ""], "Start the generator": ["crank", "crank", "clang", ""], "Open the water main": ["turn", "wrench", "clang", "water"], "Hand out the pierogi": ["give", "bowl", "", ""],
-	"Turn the signpost round": ["push", "", "step_wood", "dust"], "Cut the telephone wire": ["cut", "pliers", "tick", ""], "Let the air out of the tyre": ["turn", "pliers", "hiss", ""], "Open the car door": ["give", "", "clang", ""],
-	"Cut the wires on the charge": ["cut", "pliers", "tick", ""], "Boil the pierogi": ["stir", "paddle", "splash", "steam"], "Cut the padlock": ["cut", "cutters", "clang", "spark"],
+	"Carry the crate of medicine": ["lift", "sackfull", "thunk", ""], "Start the generator": ["crank", "crank", "anvil", ""], "Open the water main": ["turn", "wrench", "anvil", "water"], "Hand out the pierogi": ["give", "bowl", "", ""],
+	"Turn the signpost round": ["push", "", "step_wood", "dust"], "Cut the telephone wire": ["cut", "pliers", "tick", ""], "Let the air out of the tyre": ["turn", "pliers", "hiss", ""], "Open the car door": ["give", "", "anvil", ""],
+	"Cut the wires on the charge": ["cut", "pliers", "tick", ""], "Boil the pierogi": ["stir", "paddle", "splash", "steam"], "Cut the padlock": ["cut", "cutters", "anvil", "spark"],
 	"Hold the cup for him": ["give", "cup", "gulp", ""], "Spring the snare": ["heave", "lever", "twang", "leaf"], "Cut the ropes": ["saw", "knife", "step_grass", ""], "Pull the wires out and take the charge off": ["cut", "pliers", "tick", ""]}
 const EVERY := {"beat": 0.75, "hammer": 0.68, "dig": 1.25, "cut": 0.70, "turn": 0.80, "saw": 0.42, "tap": 0.19, "knock": 0.30, "crank": 0.95, "rope": 0.85, "push": 0.95, "heave": 1.10, "pour": 1.30, "stir": 1.10, "give": 1.60, "search": 1.0, "lift": 2.0, "sew": 0.95, "hold": 1.40, "pick": 0.65}
 const FLIES := {"steam": [Color(0.86, 0.86, 0.88), 0.07, 0.9], "spark": [Color(1.0, 0.72, 0.25), 0.012, -6.0], "dirt": [Color(0.26, 0.18, 0.11), 0.035, -8.0], "water": [Color(0.55, 0.72, 0.82), 0.022, -8.0], "leaf": [Color(0.42, 0.58, 0.22), 0.025, -3.0],
@@ -47,15 +47,19 @@ func _ready() -> void:
 	add_child(_left)
 	arms._glove(_right, "fists")
 	var l := Node3D.new()
-	l.scale.x = -1.0
 	_left.add_child(l)
 	arms._glove(l, "fists")
 	for n: Node3D in [_right, l]:                      # without the sleeve that's fixed to the fist: a forearm comes from below, whichever way the hand turns
 		var worn: Node = n.get_child(n.get_child_count() - 1)
 		n.remove_child(worn)
 		worn.free()
+	for m: MeshInstance3D in l.get_children():         # (the left one: the right one in a mirror)
+		m.mesh = preload("res://scripts/hands.gd").mirrored(m.mesh, m.transform)
+		m.transform = Transform3D()
 	for i in 2:
-		var s: MeshInstance3D = arms._part(self, "cyl", Vector3(0.068, 1.0, 0.040), Vector3.ZERO, Vector3.ZERO, "sleeve")
+		var s := MeshInstance3D.new()
+		s.mesh = preload("res://scripts/hands.gd").sleeve(arms._worn()[0], arms._worn()[1])
+		add_child(s)
 		_sleeves.append(s)
 	_light.omni_range = 1.6                            # (by night too you see what your hands are doing)
 	_light.light_energy = 0.35
@@ -249,6 +253,9 @@ func _fly(what: String) -> void:
 		b.size = Vector3(0.10, 0.003, 0.14)
 	if what == "steam" and arms.town.get("era") and arms.town.era.has_method("_puff"):          # soft, not in cubes
 		c.mesh = arms.town.era._puff(0.42, false)
+		c.anim_offset_max = 1.0
+		c.angle_min = -180.0
+		c.angle_max = 180.0
 		var g := Gradient.new()
 		g.colors = PackedColorArray([Color(0.92, 0.92, 0.93, 0.0), Color(0.90, 0.90, 0.92, 0.55), Color(0.90, 0.90, 0.92, 0.0)])
 		g.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
