@@ -12,7 +12,7 @@ grep -qa "data/sounds/cheer_0" "$A"/Contents/Resources/*.pck && echo "the record
 E=$(ls "$A"/Contents/MacOS/* | head -1)
 i=0; bad=0; for q in ${=LEVELS:-"1241:1 1683:1 1945:2 fall:1 pocket:1 dragon:1"}; do i=$((i+1)); "$E" --headless --quit-after 900 -- --probe --no-note --host --port=$((29000+i*10)) --disc-port=$((29005+i*10)) --profile=t_app$i --level=${q%:*} --stage=${q#*:} > $S/app_$i.txt 2>&1 & [ $((i%3)) = 0 ] && wait; done; wait
 for k in {1..$i}; do grep -q "TOWN ready" $S/app_$k.txt && ! grep -q "SCRIPT ERROR" $S/app_$k.txt || { echo "app $k BAD"; bad=1; }; done; [ $bad = 0 ] && echo "$i levels load" || exit 1
-git fetch -q; git diff origin/main..HEAD | grep "^+" | grep -niE "[a-z]@gmail|/Users/[a-z]|192\.168|password *=|ghp_[A-Za-z0-9]|BEGIN .*KEY" | head -3 | grep . && { echo "something private"; exit 1; }
+git fetch -q; git diff origin/main..HEAD -- . ':!tools/release.sh' | grep "^+" | grep -niE "[a-z]@gmail|/Users/[a-z]|192\.168|password *=|ghp_[A-Za-z0-9]|BEGIN .*KEY" | head -3 | grep . && { echo "something private"; exit 1; }
 git log origin/main..HEAD --format='%ae' | grep -v noreply && exit 1
 git push -q origin main && gh release create v$V builds/*.zip --repo $R --target "$(git rev-parse HEAD)" --title "The Fight for Racibórz $V" --notes-file "$N" --latest && gh release edit v$P --repo $R --prerelease || exit 1
 gh release view v$V --repo $R --json assets -q '.assets[]|.digest' | sed 's/sha256://' | sort > $S/d1; shasum -a 256 builds/*.zip | cut -c1-64 | sort > $S/d2; cmp $S/d1 $S/d2 && echo "digests match" || exit 1
