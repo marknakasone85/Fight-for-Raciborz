@@ -141,6 +141,7 @@ func _open(what: String) -> void:
 	_page.position = Vector2(450, 34)
 	var inside: Control = {"mission": Pages.mission.bind(town), "how": Pages.how, "finds": Pages.finds, "settings": Pages.settings}[what].call()
 	_page.get_child(0).add_child(inside)
+	Pages.fit(_page, 840.0, false)
 
 
 func paused() -> bool:

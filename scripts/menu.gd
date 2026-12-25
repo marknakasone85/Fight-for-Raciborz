@@ -310,6 +310,7 @@ func _open(what: String) -> void:
 	var b := _button("Back", _close)
 	box.add_child(b)
 	b.grab_focus.call_deferred()
+	Pages.fit(box, 872.0, true)
 
 
 func _close() -> void:

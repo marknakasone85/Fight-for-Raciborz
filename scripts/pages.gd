@@ -25,6 +25,18 @@ static func panel() -> PanelContainer:
 	return p
 
 
+## A page that's too tall for the screen gets a little smaller, so that its last line and its button are there (they'd slid off the bottom)
+static func fit(c: Control, tall: float, middle: bool) -> void:
+	for i in 2:
+		await c.get_tree().process_frame
+		if not is_instance_valid(c) or not c.is_inside_tree():
+			return
+	if c.size.y > tall:
+		var k := tall / c.size.y
+		c.pivot_offset = Vector2(c.size.x * 0.5, ((c.get_viewport_rect().size.y - tall) * 0.5 - c.position.y) / (1.0 - k)) if middle else Vector2.ZERO
+		c.scale = Vector2.ONE * k
+
+
 static func text(s: String, size: int, col := Color.WHITE, wide := WIDE) -> Label:
 	var l := Label.new()
 	l.text = Words.of(s)
@@ -311,11 +323,13 @@ static func settings() -> Control:
 	v.add_child(_slider("How quickly the mouse turns you", "mouse", 0.3, 2.5))
 	v.add_child(_slider("How loud everything is", "volume", 0.0, 1.0))
 	v.add_child(_slider("How loud the voices are (Polish)", "voices", 0.0, 1.0))
-	v.add_child(_tick("Music", "music"))
-	v.add_child(_tick("Blood", "blood"))
-	v.add_child(_tick("Red arrows over enemies", "arrows"))
-	v.add_child(_tick("How you went down: show it again", "replay"))
-	v.add_child(_tick("Show the keys on the screen (H)", "keys"))
+	var ticks := GridContainer.new()                    # in two columns: the page has to fit on the screen with its button
+	ticks.columns = 2
+	ticks.add_theme_constant_override("h_separation", 60)
+	for q: Array in [["Music", "music"], ["Blood", "blood"], ["Red arrows over enemies", "arrows"], ["How you went down: show it again", "replay"], ["Show the keys on the screen (H)", "keys"]]:
+		ticks.add_child(_tick(q[0], q[1]))
+	v.add_child(ticks)
+	v.add_child(text("Recorded sounds from OpenGameArt: crowds by Gregor Quendel (CC BY 4.0, shortened and levelled); swords by StarNinjas, metal, wood and explosions by rubberduck (CC0). The buildings and heights: GUGiK, the Polish national mapping agency.", 13, Color(1, 1, 1, 0.6)))          # (CC BY asks for the name: SOUNDS.md)
 	return v
 
 

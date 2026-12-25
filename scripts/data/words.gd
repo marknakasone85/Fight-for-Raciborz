@@ -25,6 +25,7 @@ const PL := {
 	"Open my town to friends on this Wi-Fi": "Otwórz miasto dla przyjaciół w tej sieci Wi-Fi",
 	"Ask friends for a code": "Pytaj przyjaciół o kod",
 	"Quit": "Wyjdź",
+	"Recorded sounds from OpenGameArt: crowds by Gregor Quendel (CC BY 4.0, shortened and levelled); swords by StarNinjas, metal, wood and explosions by rubberduck (CC0). The buildings and heights: GUGiK, the Polish national mapping agency.": "Nagrane dźwięki z OpenGameArt: tłumy nagrał Gregor Quendel (CC BY 4.0, skrócone i wyrównane), szable StarNinjas, metal, drewno i wybuchy rubberduck (CC0). Budynki i wysokości terenu: GUGiK.",
 	"The story": "Historia",
 	"Monster quests": "Potwory i legendy",
 	"The history of one town and one country, more or less as it was, from 1241 to 2032. What's true about it, you hear at the end of every phase.": "Dzieje jednego miasta i jednego kraju, mniej więcej tak, jak było, od 1241 do 2032 roku. Co w nich prawdziwe, usłyszysz na końcu każdego etapu.",
