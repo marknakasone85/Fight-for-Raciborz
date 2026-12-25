@@ -227,6 +227,10 @@ Built by `tools/build_map.py` from open data of the Polish national mapping agen
 ([geoportal.gov.pl](https://www.geoportal.gov.pl)): buildings, roads, water, trees and ground heights. These places were modelled by looking at photos on
 [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Racib%C3%B3rz); no photos are used in the game itself.
 
+## The sounds
+
+Most are made in code. The crowds are recordings by [Gregor Quendel](https://www.gregorquendel.com) (CC BY 4.0), the swords by StarNinjas, the metal, wood, coins and explosions by rubberduck (both CC0), all from [OpenGameArt](https://opengameart.org). The whole list: [SOUNDS.md](SOUNDS.md).
+
 ## The voices
 
 Everybody speaks Polish, and no actor said these lines: a computer made them, with free programs

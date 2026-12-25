@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."; V=$1; P=$2; N=${3:A}; R=marknakasone85/Fight-for-Racibo
 export GH_CONFIG_DIR="$HOME/.gh" GIT_TERMINAL_PROMPT=0
 tools/build_apps.sh > $S/build.txt 2>&1 || { echo BUILD FAILED; tail -5 $S/build.txt; exit 1; }
 mkdir $S/app; unzip -q builds/Fight-for-Raciborz-macOS.zip -d $S/app; A=$(ls -d $S/app/*.app); codesign --verify --deep "$A" && echo signed || exit 1
+grep -qa "data/sounds/cheer_0" "$A"/Contents/Resources/*.pck && echo "the recorded sounds are in it" || { echo "NO SOUNDS in the app"; exit 1; }
 E=$(ls "$A"/Contents/MacOS/* | head -1)
 i=0; bad=0; for q in ${=LEVELS:-"1241:1 1683:1 1945:2 fall:1 pocket:1 dragon:1"}; do i=$((i+1)); "$E" --headless --quit-after 900 -- --probe --no-note --host --port=$((29000+i*10)) --disc-port=$((29005+i*10)) --profile=t_app$i --level=${q%:*} --stage=${q#*:} > $S/app_$i.txt 2>&1 & [ $((i%3)) = 0 ] && wait; done; wait
 for k in {1..$i}; do grep -q "TOWN ready" $S/app_$k.txt && ! grep -q "SCRIPT ERROR" $S/app_$k.txt || { echo "app $k BAD"; bad=1; }; done; [ $bad = 0 ] && echo "$i levels load" || exit 1

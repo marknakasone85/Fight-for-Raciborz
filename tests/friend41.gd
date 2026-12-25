@@ -44,15 +44,31 @@ func _ready() -> void:
 	var foe: Node3D = found[0] if found.size() > 0 else null
 	say(foe != null, "a raider turned up in front of me")
 	if foe:
+		var felled := func() -> bool:             # (somebody my own spear hit is down, on my screen: another raider can walk in between, so not only the one I picked)
+			for id: int in lv._struck:
+				if lv._dead.has(id):
+					return true
+			return false
 		for i in 30:
-			if not is_instance_valid(foe) or foe.down:
+			if felled.call():
 				break
-			var to: Vector3 = foe.heart() - town.walker.cam.global_position
-			town.walker.rotation.y = atan2(-to.x, -to.z)
-			town.walker.cam.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
+			if not is_instance_valid(foe) or foe.down or foe.global_position.distance_to(town.walker.global_position) > 3.5:
+				for f: Node3D in lv.fighters.values():
+					if f.kind == "raider" and not f.down and f.global_position.distance_to(town.walker.global_position) < 3.5:
+						foe = f
+			if is_instance_valid(foe) and not foe.down:
+				var to: Vector3 = foe.heart() - town.walker.cam.global_position
+				town.walker.rotation.y = atan2(-to.x, -to.z)
+				town.walker.cam.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
 			town.walker.arms.use()
 			await get_tree().create_timer(0.35).timeout
-		say(await until(func() -> bool: return not is_instance_valid(foe) or foe.down, 6), "my spear knocked him down")
+		var fell: bool = await until(felled, 6)
+		say(fell, "my spear knocked him down")
+		if not fell:
+			print("     struck %s, dead %s" % [str(lv._struck), str(lv._dead)])
+			for f: Node3D in lv.fighters.values():
+				if f.kind == "raider":
+					print("     raider %d, %.1f m off, down %s" % [f.id, f.global_position.distance_to(town.walker.global_position), f.down])
 		say(await until(func() -> bool: return town.gold >= 27, 6), "the host paid me for it (%d)" % town.gold)
 	say(await until(func() -> bool: return lv.down, 15), "a hard blow put me down")
 	say(await until(func() -> bool: return not lv.down and lv.hp > 0.0, 20), "somebody helped me up (%d health)" % int(lv.hp))

@@ -49,6 +49,6 @@ func _ready() -> void:
 	say(came, "and my friend came too")
 	if not came:
 		print("     ", saw)
-	await get_tree().create_timer(3.0).timeout
+	await until(func() -> bool: return town.together._here.is_empty(), 40)          # (until the friend has seen everything and gone: three seconds weren't always enough on a bad line)
 	print("RESULT host story: %d BAD" % bad)
 	get_tree().quit()
