@@ -310,10 +310,16 @@ func _toboggan() -> void:
 		quad(a - s * 0.55, b - s * 0.55, b + s * 0.55, a + s * 0.55)
 		st.set_color(c.darkened(0.15))
 		for e: float in [-1.0, 1.0]:                       # banked sides
-			quad(a + s * 0.55 * e, b + s * 0.55 * e, b + s * 1.0 * e + Vector3.UP * 0.42, a + s * 1.0 * e + Vector3.UP * 0.42)
+			# (across a slope the lower side stood 80 cm over the ground, and you bumped into it: it's never higher than a step now, 27 December 2026)
+			var top := func(p: Vector3) -> Vector3:
+				var q := p + s * 1.0 * e
+				return Vector3(q.x, minf(ground(q.x, q.z).y + 0.13, p.y + 0.36), q.z)
+			quad(a + s * 0.55 * e, b + s * 0.55 * e, top.call(b), top.call(a))
 		if i % 4 == 0:
-			beam(a - s * 1.05 - Vector3.UP * 0.5, a - s * 1.05 + Vector3.UP * 0.45, 0.06, LOG)
-			beam(a + s * 1.05 - Vector3.UP * 0.5, a + s * 1.05 + Vector3.UP * 0.45, 0.06, LOG)
+			for e: float in [-1.0, 1.0]:
+				var q := a + s * 1.05 * e
+				q.y = minf(ground(q.x, q.z).y + 0.13, a.y + 0.36)
+				beam(q - Vector3.UP * 0.8, q + Vector3.UP * 0.02, 0.06, LOG)
 
 
 # ------------------------------------------------------------------ today: signs, flowers, the little zoo

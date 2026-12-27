@@ -5,11 +5,20 @@ render_mode cull_disabled, diffuse_burley;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 instance uniform float flash = 0.0;
 instance uniform vec4 knees = vec4(0.0);          // a long coat goes with the legs under it (folk.gd _drape)
+instance uniform vec4 bend = vec4(0.0, 0.0, 0.0, 1.0);          // how this half of an arm or a leg has turned against the half above it (a quaternion), and
+instance uniform vec3 bend_at = vec3(0.0);                     // where: the joint's height, from where up it goes wholly with the half above, from where down not at all (folk.gd _bends)
 varying vec3 op;
 varying vec3 on;
 void vertex() {
 	op = VERTEX;
 	on = NORMAL;
+	if (bend_at.y > bend_at.z) {                       // a sleeve or a trouser leg goes round the joint in one piece
+		float w = smoothstep(bend_at.z, bend_at.y, VERTEX.y);
+		vec4 q = normalize(vec4(-bend.xyz * w, mix(1.0, bend.w, w)));
+		vec3 p = VERTEX - vec3(0.0, bend_at.x, 0.0);
+		VERTEX += 2.0 * cross(q.xyz, cross(q.xyz, p) + q.w * p);
+		NORMAL += 2.0 * cross(q.xyz, cross(q.xyz, NORMAL) + q.w * NORMAL);
+	}
 	if (UV.y > 0.0) {
 		// round the hip with the thigh under it, and straight down from the knee
 		vec2 k = mix(knees.zw, knees.xy, smoothstep(-0.05, 0.05, VERTEX.x));

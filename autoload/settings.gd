@@ -59,7 +59,8 @@ func draw_size() -> void:
 	vp.scaling_3d_scale = k
 	vp.fsr_sharpness = 0.25
 	vp.texture_mipmap_bias = clampf(log(k) / log(2.0), -0.5, 0.0)
-	vp.anisotropic_filtering_level = Viewport.ANISOTROPY_16X if quality >= 1 else Viewport.ANISOTROPY_4X
+	vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][clampi(quality, 0, 2)]          # (8 for 16 and the simpler corner shade: 0.6 ms, and nobody can see it: tests/turns.gd)
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM if quality >= 2 else RenderingServer.ENV_SSAO_QUALITY_LOW, true, 0.5, 2, 50.0, 300.0)
 	vp.msaa_3d = int(arg("msaa", str(p["msaa"]))) as Viewport.MSAA
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if quality >= 1 else Viewport.SCREEN_SPACE_AA_FXAA
 	vp.mesh_lod_threshold = size.x * k / 1600.0 * [1.7, 1.5, 1.0][quality]          # (trees get simpler at the same distance on every screen: props_trees.gd LOD_M)

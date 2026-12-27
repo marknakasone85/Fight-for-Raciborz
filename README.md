@@ -186,9 +186,10 @@ the label of an Egyptian mummy. It all ends up in **your own house on the Rynek*
 
 ## People you can believe in (December 2026)
 
-Everybody has elbows and knees now, holds a rifle with both hands and shoots from one knee; camouflage, checked shirts and long coats that go with the legs; fireballs and black smoke, bullets you can see and the holes they leave. All of it made in code, like the rest.
+Real faces: they blink, move their lips when they speak, and have beards, stubble or grey hair. Shoulders, elbows and knees bend in one piece, clothes follow the body, and nobody stands as stiff as a post. They hold a rifle with both hands and shoot
+from one knee. Fireballs and black smoke, bullets you can see and the holes they leave. The faces come from [MakeHuman](https://static.makehumancommunity.org/)'s free data ([CC0](art/heads/LICENSE.md)), and nobody is modelled on a real person; the rest is made in code.
 
-![This morning, and now](previews/people-before-and-after.jpg)
+![A hussar in 1683, a townsman in 1241, a legionnaire in 1920, a young woman in 2027](previews/faces.jpg)
 
 ## Monster quests, and the castle brewery
 

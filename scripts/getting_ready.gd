@@ -111,6 +111,10 @@ func _go() -> void:
 		_world.add_child(tag)
 		tag.setup("leader", false)
 		tag.position = Vector3(0, 0.6, 0))
+	steps.append(func() -> void:                         # a real head (heads.gd)
+		var h := Node3D.new()
+		_world.add_child(h)
+		preload("res://scripts/heads.gd").put(h, {"who": "you0", "skin": Color(0.8, 0.6, 0.5), "hair": Color(0.2, 0.15, 0.1), "bald": false, "hat": 9.0, "beard": 0.4, "tash": false, "mask": -9.0}, 1))
 	steps.append(func() -> void:                         # a flag on its pole
 		var pole: Node3D = load("res://scripts/level.gd").pole("pl")
 		_world.add_child(pole)

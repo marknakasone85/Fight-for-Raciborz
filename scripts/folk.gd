@@ -7,6 +7,7 @@ const Pierogi := preload("res://scripts/pierogi.gd")
 const Look := preload("res://scripts/battle/look.gd")
 const Marks := preload("res://scripts/marks.gd")
 const Face := preload("res://scripts/face.gd")
+const Heads := preload("res://scripts/heads.gd")
 const Limbs := preload("res://scripts/limbs.gd")
 const Hair := preload("res://scripts/hair.gd")
 const CAMO := ["soldier", "trooper", "ally", "operator", "seal", "marine"]          # who wears camouflage
@@ -48,6 +49,7 @@ const UNI := {
 	"bolshevik": {"tab": Color(0.74, 0.06, 0.08), "coat": Color(0.47, 0.39, 0.25), "legs": Color(0.30, 0.25, 0.17), "hem": 0.32, "hat": "budenovka", "arm": "wz29", "gun": true, "belt": true},
 	"legion": {"tab": Color(0.90, 0.90, 0.87), "coat": Color(0.42, 0.52, 0.62), "legs": Color(0.36, 0.44, 0.54), "hem": 0.62, "hat": "rogatywka", "arm": "wz29", "gun": true, "belt": true, "tash": true},
 	"freikorps": {"tab": Color(0.05, 0.05, 0.06), "coat": Color(0.44, 0.47, 0.43), "legs": Color(0.26, 0.27, 0.27), "hem": 0.62, "hat": "stahl", "arm": "wz29", "gun": true, "belt": true},
+	"townsman": {"legs": Color(0.22, 0.20, 0.19), "hem": 0.74, "hat": "cap", "arm": ""},          # a "man" of 1900 to 1989: in_year()
 	"insurgent": {"legs": Color(0.22, 0.20, 0.19), "hem": 0.72, "hat": "cap", "arm": "wz29", "gun": true, "band": true, "belt": true},
 	"wehr": {"tab": Color(0.05, 0.05, 0.06), "coat": Color(0.40, 0.45, 0.42), "legs": Color(0.25, 0.27, 0.27), "hem": 0.64, "hat": "stahl", "arm": "wz29", "gun": true, "belt": true},
 	"soviet": {"tab": Color(0.74, 0.06, 0.08), "coat": Color(0.54, 0.46, 0.25), "legs": Color(0.40, 0.34, 0.20), "hem": 0.60, "hat": "pot", "arm": "wz29", "gun": true, "belt": true},
@@ -88,11 +90,18 @@ var horse: Node3D
 var _body := Node3D.new()
 var _torso: MeshInstance3D
 var _head := Node3D.new()
+var _real: MeshInstance3D         # a real head (heads.gd), or null: the painted one
 var _arm: Array[Node3D] = []
 var _leg: Array[Node3D] = []
 var _shin: Array[Node3D] = []
 var _elbow: Array[Node3D] = []
 var _foot: Array[Node3D] = []
+var _bent: Array[MeshInstance3D] = []          # the arms, the forearms, the shins: the parts that bend at a joint (folk.gdshader `bend`)
+var _side := 1.0                 # which leg he stands on
+var _down_t := 0.0
+var _wide := 0.2
+var _rest := 0.0                 # how much he's only standing about
+var _weight := 0.0
 var low := false                 # down on one knee
 var _low := 0.0
 var _grip := ""                  # how he carries what he holds (limbs.gd hold())
@@ -141,19 +150,25 @@ func setup(k: String, n: int, army_ := "") -> void:
 	_head.position = Vector3(0, 1.488, 0)
 	_body.add_child(_head)
 	_put(_head, m["head"], Vector3.ZERO)
+	if m.has("real"):
+		_real = Heads.put(_head, m["real"], _n)
+		_parts.append(_real)
 	var wide: float = m.get("wide", 0.205)
+	_wide = wide
 	_longest = m.get("stride", 0.36)
 	_coat = m.get("cloth", false)
 	for s in 2:
 		var a := Node3D.new()
 		a.position = Vector3(wide if s == 0 else -wide, 1.375, 0)
 		_body.add_child(a)
-		_put(a, m["arm" if s == 0 else "arm_l"], Vector3.ZERO)
+		var am := _put(a, m["arm" if s == 0 else "arm_l"], Vector3.ZERO)
+		am.set_instance_shader_parameter("bend_at", Vector3(0.0, 0.028, -0.115))
 		_arm.append(a)
 		var e := Node3D.new()                             # (made where it hangs, so its mesh goes back by as much)
 		e.position = Limbs.ELBOW
 		a.add_child(e)
-		_put(e, m["fore" if s == 0 else "fore_l"], -Limbs.ELBOW)
+		var fm := _put(e, m["fore" if s == 0 else "fore_l"], -Limbs.ELBOW)
+		fm.set_instance_shader_parameter("bend_at", Vector3(Limbs.ELBOW.y, -0.225, -0.358))
 		_elbow.append(e)
 		var l := Node3D.new()
 		l.position = Vector3(0.095 if s == 0 else -0.095, Limbs.HIP, 0)
@@ -163,7 +178,11 @@ func setup(k: String, n: int, army_ := "") -> void:
 		var h := Node3D.new()
 		h.position = Limbs.KNEE
 		l.add_child(h)
-		_put(h, m["shin"], Vector3.ZERO)
+		var sm := _put(h, m["shin"], Vector3.ZERO)
+		sm.set_instance_shader_parameter("bend_at", Vector3(0.0, 0.072, -0.066))
+		if not Settings.has_arg("old-bodies"):
+			_bent.append_array([am, fm, sm])
+		_side = 1.0 if _n % 2 == 0 else -1.0
 		_shin.append(h)
 		var f := Node3D.new()
 		f.position = Limbs.ANKLE
@@ -431,6 +450,37 @@ static func _new() -> SurfaceTool:
 	return st
 
 
+## A body as people have them (December 2026): narrower across the shoulders and ribs than the drum it's made as, the chest forward and the upper back round, and everybody a little different.
+## Done to the finished thing, so that whatever is sewn or hung on it comes along.
+static func _grown(st: SurfaceTool, k: String, v: int, she: bool) -> SurfaceTool:
+	var a := st.commit_to_arrays()
+	var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var stout: float = [0.0, 0.045, -0.035, 0.02, 0.06][v]
+	var belly: float = [0.0, 0.012, 0.0, 0.004, 0.026][v] if not she else 0.0
+	if k in CAMO or UNI.has(k) and UNI[k].get("gun", false):          # (soldiers eat less)
+		stout *= 0.5
+		belly = 0.0
+	for i in p.size():
+		var q := p[i]
+		var ribs := smoothstep(1.02, 1.17, q.y) * (1.0 - smoothstep(1.41, 1.475, q.y))
+		q.x *= (1.0 - 0.085 * ribs) * (1.0 + stout * smoothstep(1.47, 1.36, q.y) * smoothstep(0.55, 0.85, q.y))
+		q.z *= 1.0 + stout * 0.8 * smoothstep(1.47, 1.36, q.y) * smoothstep(0.55, 0.85, q.y)
+		var d := (q.y - 1.06) / 0.15
+		if q.z < 0.0:
+			q.z -= belly * exp(-d * d)
+		var back := (q.y - 1.36) / 0.13
+		var small := (q.y - 1.05) / 0.12
+		q.z += 0.011 * exp(-back * back) - 0.009 * exp(-small * small)
+		p[i] = q
+	a[Mesh.ARRAY_VERTEX] = p
+	a[Mesh.ARRAY_NORMAL] = null
+	var out := SurfaceTool.new()
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	out.create_from(m, 0)
+	return out
+
+
 static func _done(st: SurfaceTool, soft := true) -> Mesh:
 	if soft:                                          # (what's made of boxes keeps its own sharp edges)
 		st.generate_normals()
@@ -477,7 +527,19 @@ static func ahead(level_: String, armies: Array) -> void:
 				parts(k, n + (n * 5 if k in ["today", "today_w"] else 0), a)
 
 
+## What a "man" and a "woman" wear depends on the year (27 December 2026: on the platform in 2027 they stood in tunics of 1241)
+static var year := 1241
+static func in_year(k: String) -> String:
+	if k == "man" or k == "woman":
+		if year == 0 or year >= 1990:
+			return "today" if k == "man" else "today_w"
+		if year >= 1900 and k == "man":
+			return "townsman"
+	return k
+
+
 static func parts(k: String, n: int, army_ := "") -> Dictionary:
+	k = in_year(k)
 	var key := _key(k, n, army_)
 	if not _made.has(key):
 		_made[key] = _build(k, n, army_)
@@ -592,12 +654,16 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 		skirt = IRON.darkened(0.28)
 	if k == "hero":
 		skirt = legs
+	var stiff := Settings.has_arg("old-bodies")
+	if hem > 0.78 and not now_ and not stiff:             # (a jacket that ends at the hips hangs straight)
+		flare = minf(flare, 0.206)
 	var folds := 0.0 if mongol or k in ["guard", "captain", "chief", "heavy"] or hem > 0.75 else (0.040 if hem < 0.35 else 0.022)          # (what has a trim or a mail skirt under it stays smooth)
+	var real := Heads.on(k)
 	var she := k in ["woman", "today_w", "hwoman", "poludnica", "witch", "babajaga"]
 	var nar := 0.90 if she else 1.0                          # (a woman: narrower shoulders and waist, hips and a bust)
-	out["wide"] = 0.186 if she else 0.205
+	out["wide"] = (0.186 if she else 0.205) if stiff else (0.163 if she else 0.181)
 	out["stride"] = 0.16 if hem < 0.14 else (0.24 if hem < 0.36 else (0.31 if hem < 0.56 else 0.36))
-	var body := _smooth([_y(hem, flare, flare * 0.86, skirt), _y(0.80, (0.197 if not she else 0.196) + maxf(0.0, flare - 0.225) * 0.42, 0.152 + maxf(0.0, flare - 0.225) * 0.40, skirt), _y(0.91, 0.190 if not she else 0.188, 0.143, skirt), _y(0.985, 0.170 * nar, 0.127, chest), _y(1.02, 0.169 * nar, 0.127 * nar, belt), _y(1.06, 0.169 * nar, 0.127 * nar, belt), _y(1.10, 0.176 * nar, 0.131 * nar, chest),
+	var body := _smooth([_y(hem, flare, flare * 0.86, skirt), _y(maxf(0.80, hem + 0.022), (0.197 if not she else 0.196) + maxf(0.0, flare - 0.225) * 0.42, 0.152 + maxf(0.0, flare - 0.225) * 0.40, skirt), _y(0.91, 0.190 if not she else 0.188, 0.143, skirt), _y(0.985, 0.170 * nar, 0.127, chest), _y(1.02, 0.169 * nar, 0.127 * nar, belt), _y(1.06, 0.169 * nar, 0.127 * nar, belt), _y(1.10, 0.176 * nar, 0.131 * nar, chest),
 		_y(1.17, 0.184 * nar, 0.137 * nar, chest, 0, -0.002), _y(1.25, 0.194 * nar, (0.141 if not she else 0.150), chest, 0, -0.003 if not she else -0.012), _y(1.32, 0.196 * nar, 0.134 if not she else 0.137, chest, 0, 0.0 if not she else -0.006), _y(1.375, 0.187 * nar, 0.116, chest, 0, 0.004), _y(1.415, 0.160 * nar, 0.097, chest, 0, 0.007), _y(1.445, 0.118 * nar, 0.080, chest, 0, 0.009), _y(1.468, 0.083, 0.070, chest, 0, 0.007), _y(1.492, 0.062, 0.062, skin, 0, 0.004)], 3, [[1.13, 0.06, 0.012], [0.96, 0.04, 0.008]])
 	_front_of = body
 	_front_folds = folds
@@ -612,7 +678,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 	_sq = 2.0
 	if not k in ["heavy", "chief", "captain", "guard"]:   # the round of the shoulder, so that the arms grow out of him
 		for s: float in [-1.0, 1.0]:
-			_ball(t, Vector3(0.158 * s * nar, 1.366, 0.004), Vector3(0.082, 0.056, 0.068), chest, 14)
+			_ball(t, Vector3(0.158 * s * nar, 1.366, 0.004), Vector3(0.082, 0.056, 0.068) if stiff else (Vector3(0.074, 0.050, 0.060) if not she else Vector3(0.058, 0.034, 0.050)), chest, 14)
 	if hem > 0.55:                                        # the seat of the trousers, so there's no daylight between the legs
 		_sq = 2.3
 		_loft(t, _smooth([_y(0.735, 0.030, 0.060, legs), _y(0.765, 0.095, 0.088, legs), _y(0.81, 0.158, 0.112, legs), _y(0.93, 0.172, 0.128, legs)], 2), 20)
@@ -695,7 +761,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 		_uni_body(t, k, coat)
 	_cloth = false
 	_on_body = false
-	out["torso"] = _done(t)
+	out["torso"] = _done(t) if stiff else _done(_grown(t, k, v, she))
 	# ---- the head: chin, cheeks, brow; nose, eyes, ears, hair
 	var h := _new()
 	var eye := Color(0.85, 0.88, 0.70, 0.25) if k != "strzyga" else Color(0.9, 0.05, 0.03, 0.25)
@@ -721,7 +787,13 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 			how["mask"] = SKIN
 		if k in ["woman", "guard", "bowman", "babajaga"]:                # (under the scarf, under the mail)
 			how["ears"] = false
-		Face.face(h, skin, v if not k in SUITS and k != "hero" else {"hero": 1, "leader": 2, "pmuk": 3, "pmjp": 0}[k], she, hair.darkened(0.25) if hair.get_luminance() < 0.5 else hair.darkened(0.4), how)
+		if real:
+			var cover: bool = (UNI.has(k) and UNI[k]["hat"] != "") or mongol or k in ["cossack", "musketeer", "ataman", "hajduk", "bowman", "guard", "woman", "soldier", "trooper", "ally"] or (k in ["man", "player"] and v % 2 == 1) or (k == "today" and v % 3 == 0)
+			var full: bool = k in ["captain", "smith", "monk", "leader"] or (k in ["man", "bowman", "player"] and v % 2 == 0) or (UNI.has(k) and UNI[k].get("beard", false))
+			out["real"] = {"who": Heads.pick(k, v, she, skin if k != "soldier" else SKIN), "skin": skin if k != "soldier" else SKIN, "hair": Color(0.55, 0.53, 0.50) if k == "captain" else (Color(0.10, 0.08, 0.07) if UNI.has(k) and UNI[k].get("beard", false) and not UNI[k].get("grey", false) else hair), "bald": k in Heads.BARE or cossack, "hat": 0.225 if k == "pope" else (0.178 if cover else 9.0),
+				"beard": 1.0 if full else float(how["stubble"]) * 0.7, "tash": UNI.has(k) and UNI[k].get("tash", false), "mask": 0.132 if k == "soldier" else -9.0}
+		else:
+			Face.face(h, skin, v if not k in SUITS and k != "hero" else {"hero": 1, "leader": 2, "pmuk": 3, "pmjp": 0}[k], she, hair.darkened(0.25) if hair.get_luminance() < 0.5 else hair.darkened(0.4), how)
 	if dead:
 		hair = Color(0.12, 0.13, 0.09, 0.25)
 	if cossack or k == "hajduk":                          # the long moustache, hanging down past the chin
@@ -736,6 +808,10 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 		for s: float in [-1.0, 1.0]:
 			_loft(h, [[Vector3(0.004 * s, 0.104, -0.106), Vector3(0, 0.006, 0), Vector3(0, 0, -0.005), hair], [Vector3(0.042 * s, 0.080, -0.090), Vector3(0, 0.004, 0), Vector3(0, 0, -0.004), hair]], 5)
 			_loft(h, [[Vector3(0.080 * s, 0.13, 0.03), Vector3(0.014, 0, 0), Vector3(0, 0, 0.014), hair], [Vector3(0.105 * s, -0.10, 0.02), Vector3(0.010, 0, 0), Vector3(0, 0, 0.010), hair]], 6)
+	elif real:
+		if k == "today" and v % 3 == 0:                  # a woolly hat
+			var c := coat.lightened(0.25)
+			_loft(h, _smooth([_y(0.17, 0.096, 0.108, c), _y(0.25, 0.092, 0.103, c), _y(0.30, 0.054, 0.062, c), _y(0.317, 0.012, 0.012, c)], 2), 24)
 	elif k in ["today_w", "poludnica", "witch"]:           # long hair, or put up
 		Hair.grow(h, "bun" if k == "today_w" and v in [1, 4] else "long", hair, 0.013, v, k == "witch")
 	elif not (k in ["woman", "guard", "soldier"]) and not cossack:
@@ -807,7 +883,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 		for i in 9:
 			var a := PI * 0.10 + i * 0.36
 			_loft(h, [[Vector3(cos(a) * 0.070, 0.25, 0.010 + sin(a) * 0.075), Vector3(0.016, 0, 0), Vector3(0, 0, 0.012), hair], [Vector3(cos(a) * 0.112, -0.02 - 0.05 * float(i % 3), sin(a) * 0.105), Vector3(0.013, 0, 0), Vector3(0, 0, 0.010), hair]], 5)
-	out["head"] = _done(h)
+	out["head"] = _done(h) if h.commit_to_arrays()[Mesh.ARRAY_VERTEX] != null else ArrayMesh.new()          # (bareheaded, with a real head: nothing to add)
 	# ---- an arm, a little bent; a thigh; a shin and its boot
 	var sl: Color = {"guard": MAIL, "captain": MAIL, "heavy": coat, "chief": coat}.get(k, coat)
 	var cuff := sl.darkened(0.12)
@@ -818,11 +894,16 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 	for side: float in [1.0, -1.0]:                       # (the right one, and the left)
 		var ar := _new()
 		var fo := _new()                                      # (the forearm: an own mesh, made where it hangs, a little bent)
-		_loft(ar, _smooth([_y(0.044, 0.016, 0.022, sl, -0.026 * side), _y(0.030, 0.041, 0.046, sl, -0.016 * side), _y(-0.006, 0.058, 0.063, sl, -0.005 * side), _y(-0.05, 0.062, 0.066, sl), _y(-0.10, 0.060, 0.064, sl), _y(-0.19, 0.054, 0.058, sl), _y(-0.26, 0.050, 0.054, sl, 0, -0.002), _y(-0.305, 0.046, 0.050, sl, 0, -0.005), _y(-0.336, 0.031, 0.034, sl, 0, -0.006), _y(-0.348, 0.008, 0.009, sl, 0, -0.006)], 4, [[-0.245, 0.055, 0.045], [-0.09, 0.05, 0.012]]), 16)
-		_loft(fo, _smooth([_y(-0.250, 0.008, 0.009, sl, 0, -0.004), _y(-0.263, 0.030, 0.033, sl, 0, -0.005), _y(-0.295, 0.0465, 0.050, sl, 0, -0.007), _y(-0.335, 0.049, 0.052, sl, 0, -0.018), _y(-0.44, 0.043, 0.045, cuff, 0, -0.063), _y(-0.50, 0.038 if k != "monk" else 0.075, 0.040, cuff, 0, -0.092)], 5, [[-0.335, 0.05, 0.040], [-0.45, 0.04, 0.026]]), 16)
+		if stiff:
+			_loft(ar, _smooth([_y(0.044, 0.016, 0.022, sl, -0.026 * side), _y(0.030, 0.041, 0.046, sl, -0.016 * side), _y(-0.006, 0.058, 0.063, sl, -0.005 * side), _y(-0.05, 0.062, 0.066, sl), _y(-0.10, 0.060, 0.064, sl), _y(-0.19, 0.054, 0.058, sl), _y(-0.26, 0.050, 0.054, sl, 0, -0.002), _y(-0.305, 0.046, 0.050, sl, 0, -0.005), _y(-0.336, 0.031, 0.034, sl, 0, -0.006), _y(-0.348, 0.008, 0.009, sl, 0, -0.006)], 4, [[-0.245, 0.055, 0.045], [-0.09, 0.05, 0.012]]), 16)
+			_loft(fo, _smooth([_y(-0.250, 0.008, 0.009, sl, 0, -0.004), _y(-0.263, 0.030, 0.033, sl, 0, -0.005), _y(-0.295, 0.0465, 0.050, sl, 0, -0.007), _y(-0.335, 0.049, 0.052, sl, 0, -0.018), _y(-0.44, 0.043, 0.045, cuff, 0, -0.063), _y(-0.50, 0.038 if k != "monk" else 0.075, 0.040, cuff, 0, -0.092)], 5, [[-0.335, 0.05, 0.040], [-0.45, 0.04, 0.026]]), 16)
+		else:                                                # the upper arm grows out of the shoulder; the sleeve goes over the elbow in one piece
+			var slim := 0.90 if she else 1.0
+			_loft(ar, _smooth([_y(0.056 if not she else 0.030, 0.012, 0.018, sl, -0.050 * side), _y(0.047 if not she else 0.024, 0.040 if not she else 0.030, 0.046 if not she else 0.036, sl, (-0.036 if not she else -0.040) * side), _y(0.018 if not she else 0.004, 0.0575 * slim, 0.062 * slim, sl, -0.013 * side), _y(-0.030, 0.0620 * slim, 0.0665 * slim, sl, -0.001 * side), _y(-0.085, 0.0600 * slim, 0.0650 * slim, sl, 0.001 * side), _y(-0.150, 0.0545 * slim, 0.0600 * slim, sl, 0, -0.001), _y(-0.172, 0.0525 * slim, 0.0580 * slim, sl, 0, -0.001), _y(-0.200, 0.040, 0.045, sl, 0, -0.001), _y(-0.225, 0.008, 0.009, sl, 0, -0.003)], 4, [[-0.09, 0.05, 0.012]]), 18)
+			_loft(fo, _smooth([_y(-0.158, 0.0541 * slim, 0.0596 * slim, sl, 0, -0.001), _y(-0.190, 0.0515 * lerpf(1.0, slim, 0.6), 0.0565 * lerpf(1.0, slim, 0.6), sl, 0, -0.001), _y(-0.235, 0.0495, 0.0540, sl, 0, -0.003), _y(-0.290, 0.0470, 0.0510, sl, 0, -0.005), _y(-0.330, 0.0480, 0.0515, sl, 0, -0.016), _y(-0.385, 0.0465, 0.0490, sl, 0, -0.038), _y(-0.44, 0.0420, 0.0445, cuff, 0, -0.063), _y(-0.50, 0.0375 if k != "monk" else 0.075, 0.0395, cuff, 0, -0.092)], 5, [[-0.310, 0.06, 0.045], [-0.45, 0.04, 0.026]]), 18, false)
 		Face.hand(fo, side, glove)
 		_loft(fo, [_y(-0.445, 0.048, 0.050, cuff.darkened(0.1), 0, -0.064), _y(-0.480, 0.045, 0.047, cuff.darkened(0.1), 0, -0.080)], 14, false)          # the edge of the sleeve
-		if k in ["today", "wehr", "soviet", "legion", "freikorps", "bolshevik", "partisan", "insurgent", "upa", "kruk", "leader", "pmuk", "pmjp"]:          # a button on the cuff
+		if k in ["today", "wehr", "soviet", "legion", "freikorps", "bolshevik", "partisan", "insurgent", "townsman", "upa", "kruk", "leader", "pmuk", "pmjp"]:          # a button on the cuff
 			for q in 2:
 				_ball(fo, Vector3(0.046 * side, -0.455 - 0.020 * q, -0.060 - 0.010 * q), Vector3(0.005, 0.006, 0.006), Color(0.10, 0.09, 0.08), 6)
 		if k == "hero":                                      # sleeves rolled over the elbow, bare forearms, and red boxing gloves with white cuffs
@@ -847,18 +928,22 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 	var th := _new()
 	var sl_ := 0.70 if hem < 0.66 and not dead else 1.0          # (what a coat hides is thinner, so that it doesn't come through when he runs)
 	var sm := sl_ if hem < 0.56 else 1.0
-	_loft(th, _smooth([_y(0.02, 0.080 * sl_, 0.092 * sl_, legs), _y(-0.10, 0.086 * sl_, 0.094 * sl_, legs), _y(-0.20, 0.081 * sl_, 0.088 * sl_, legs), _y(-0.34, 0.066 * lerpf(1.0, sm, 0.6), 0.071 * lerpf(1.0, sm, 0.6), legs, 0, -0.002), _y(-0.43, 0.058, 0.062, legs, 0, -0.003), _y(-0.468, 0.040, 0.043, legs, 0, -0.002), _y(-0.482, 0.010, 0.011, legs)], 5, [[-0.39, 0.06, 0.034], [-0.05, 0.05, 0.016]]), 18)
+	if stiff:
+		_loft(th, _smooth([_y(0.02, 0.080 * sl_, 0.092 * sl_, legs), _y(-0.10, 0.086 * sl_, 0.094 * sl_, legs), _y(-0.20, 0.081 * sl_, 0.088 * sl_, legs), _y(-0.34, 0.066 * lerpf(1.0, sm, 0.6), 0.071 * lerpf(1.0, sm, 0.6), legs, 0, -0.002), _y(-0.43, 0.058, 0.062, legs, 0, -0.003), _y(-0.468, 0.040, 0.043, legs, 0, -0.002), _y(-0.482, 0.010, 0.011, legs)], 5, [[-0.39, 0.06, 0.034], [-0.05, 0.05, 0.016]]), 18)
+	else:
+		_loft(th, _smooth([_y(0.02, 0.080 * sl_, 0.092 * sl_, legs), _y(-0.10, 0.086 * sl_, 0.094 * sl_, legs), _y(-0.20, 0.081 * sl_, 0.088 * sl_, legs), _y(-0.305, 0.070 * lerpf(1.0, sm, 0.6), 0.0755 * lerpf(1.0, sm, 0.6), legs, 0, -0.002), _y(-0.325, 0.066 * lerpf(1.0, sm, 0.6), 0.071 * lerpf(1.0, sm, 0.6), legs, 0, -0.002), _y(-0.360, 0.046, 0.050, legs, 0, -0.002), _y(-0.385, 0.010, 0.011, legs)], 4, [[-0.05, 0.05, 0.016]]), 18)
 	if war:                                  # a pocket on the side, a pad on the knee
 		for s: float in [-1.0, 1.0]:
 			_loft(th, [_y(-0.13, 0.020, 0.040, legs.darkened(0.14), 0.082 * s, 0.0), _y(-0.27, 0.020, 0.038, legs.darkened(0.14), 0.074 * s, 0.0)], 6)
 		_ball(th, Vector3(0, -0.42, -0.052), Vector3(0.044, 0.058, 0.026), Color(0.08, 0.08, 0.08), 8)
 	out["thigh"] = _done(th)
 	var sh := _new()
+	var knee := lerpf(1.0, sm, 0.6)                      # (the shin begins above the knee, over the thigh)
 	var bt: Color = legs if dead or war or now_ or k in SUITS or k == "hero" else (MAIL.darkened(0.2) if k in ["guard", "captain"] else BOOT)          # (today trousers go over the boots)
 	var shoe: Color = skin if dead else (Color(0.07, 0.065, 0.06, A_HIDE) if (war and not k in ["seal", "marine"]) or k in SUITS or k in ["hero", "zomo", "colonel"] else (Color(0.30, 0.23, 0.15, A_HIDE) if war else ([Color(0.10, 0.09, 0.09, A_HIDE), Color(0.34, 0.22, 0.13, A_HIDE), Color(0.80, 0.79, 0.76, A_HIDE), Color(0.13, 0.14, 0.17, A_HIDE), Color(0.24, 0.15, 0.10, A_HIDE)][v] if now_ else BOOT)))
 	var over := bt == legs                    # (trousers over the boot, or tucked into it)
 	_mud = Vector3(-0.14, -0.475, 0.62)
-	_loft(sh, _smooth([_y(0.046, 0.012, 0.013, legs), _y(0.034, 0.040, 0.043, legs), _y(0.0, 0.058, 0.062, legs, 0, 0.001), _y(-0.06, 0.060, 0.066, bt, 0, 0.010), _y(-0.16, 0.060, 0.068, bt, 0, 0.015), _y(-0.28, 0.050, 0.056, bt, 0, 0.009), _y(-0.36, 0.044 if not over else 0.051, 0.050 if not over else 0.057, bt, 0, 0.004), _y(-0.405, 0.045 if not over else 0.054, 0.052 if not over else 0.060, bt, 0, 0.0), _y(-0.425, 0.038, 0.044, shoe, 0, -0.002)], 4, [[-0.05, 0.05, 0.022], [-0.365, 0.05, 0.050 if over else 0.030]]), 18)
+	_loft(sh, _smooth((([_y(0.046, 0.012, 0.013, legs), _y(0.034, 0.040, 0.043, legs)] if stiff else [_y(0.128, 0.0706 * knee, 0.0761 * knee, legs, 0, -0.002), _y(0.090, 0.0672 * knee, 0.0725 * knee, legs, 0, -0.002), _y(0.045, 0.0620 * lerpf(1.0, knee, 0.5), 0.0670 * lerpf(1.0, knee, 0.5), legs, 0, -0.003)]) as Array) + [_y(0.0, 0.058, 0.062, legs, 0, 0.001), _y(-0.06, 0.060, 0.066, bt, 0, 0.010), _y(-0.16, 0.060, 0.068, bt, 0, 0.015), _y(-0.28, 0.050, 0.056, bt, 0, 0.009), _y(-0.36, 0.044 if not over else 0.051, 0.050 if not over else 0.057, bt, 0, 0.004), _y(-0.405, 0.045 if not over else 0.054, 0.052 if not over else 0.060, bt, 0, 0.0), _y(-0.425, 0.038, 0.044, shoe, 0, -0.002)], 4, [[-0.05, 0.05, 0.022], [-0.365, 0.05, 0.050 if over else 0.030]]), 18, stiff)
 	if war:                                  # boots laced over the ankle, the trousers tucked in and hanging over them a little
 		_loft(sh, _smooth([_y(-0.275, 0.056, 0.063, legs, 0, 0.008), _y(-0.300, 0.064, 0.071, legs, 0, 0.007), _y(-0.320, 0.056, 0.063, legs, 0, 0.006)], 2), 16, false)
 		_loft(sh, _smooth([_y(-0.300, 0.054, 0.060, shoe, 0, 0.007), _y(-0.36, 0.0500, 0.0560, shoe, 0, 0.004), _y(-0.425, 0.0480, 0.0580, shoe, 0, 0.0)], 2), 16, false)
@@ -877,7 +962,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 	out["foot"] = _done(ft)
 	if UNI.has(k) and UNI[k].has("gaiter"):               # gaiters to the knee, buttoned up the side
 		var ga: Color = UNI[k]["gaiter"]
-		_loft(sh, [_y(0.015, 0.064, 0.070, ga, 0, 0.004), _y(-0.18, 0.064, 0.070, ga, 0, 0.012), _y(-0.36, 0.048, 0.054, ga, 0, 0.004), _y(-0.415, 0.052, 0.066, ga, 0, -0.012)], 10, false)
+		_loft(sh, [_y(0.020, 0.0690, 0.0745, ga, 0, 0.001), _y(-0.06, 0.0665, 0.0730, ga, 0, 0.009), _y(-0.18, 0.0660, 0.0745, ga, 0, 0.014), _y(-0.28, 0.0570, 0.0635, ga, 0, 0.009), _y(-0.36, 0.0530, 0.0590, ga, 0, 0.004), _y(-0.415, 0.052, 0.066, ga, 0, -0.012)], 10, false)
 		for s: float in [-1.0, 1.0]:
 			for i in 5:
 				_ball(sh, Vector3((0.064 - 0.003 * i) * s, -0.04 - 0.075 * i, 0.008), Vector3(0.006, 0.006, 0.006), Color(0.80, 0.62, 0.24, 0.5), 5)
@@ -1036,7 +1121,7 @@ static func _dress(t: SurfaceTool, k: String, v: int, coat: Color, chest: Color,
 		_sewn(t, 0.016, hem + 0.02, 1.43, 0.0022, 0.0035, dark)
 		if not k in ["bolshevik", "soviet", "wehr", "freikorps", "legion"]:
 			_collar(t, coat.darkened(0.10))
-	elif k in ["insurgent", "partisan", "striker", "brewer"]:          # a working man's jacket over a shirt with no collar
+	elif k in ["insurgent", "townsman", "partisan", "striker", "brewer"]:          # a working man's jacket over a shirt with no collar
 		_sewn(t, 0.0, 1.27, 1.445, 0.052, 0.0025, Color(0.78, 0.75, 0.68), 0.0, 0.08)
 		_sewn(t, 0.014, hem + 0.02, 1.28, 0.0022, 0.0035, dark)
 		_buttons(t, 1.10, 1.26, 3, Color(0.14, 0.11, 0.09), 0.0, 0.0085)
@@ -1487,6 +1572,7 @@ func flinch() -> void:
 ## Down: every one of them a little differently (which way: from who he is and where it came from)
 func fall(dir: Vector3) -> void:
 	state = "down"
+	_mouth(-1.0)
 	pace = 0.0
 	var d := (global_basis.inverse() * dir).normalized()
 	var t := create_tween().set_parallel()
@@ -1559,15 +1645,30 @@ func _limp(t: Tween, wait: float, secs: float, how: int) -> void:
 	t.tween_property(_head, "rotation", Vector3(0.15, 0.5 if how % 2 == 0 else -0.6, 0.12), secs).set_delay(wait)
 
 
+## 1 talking, 0 quiet, -1 eyes shut
+func _mouth(x: float) -> void:
+	if _real and _real.get_meta("mouth", 0.0) != x:
+		_real.set_meta("mouth", x)
+		var h: Vector4 = _real.get_instance_shader_parameter("how")
+		h.z = x
+		_real.set_instance_shader_parameter("how", h)
+
+
 func _process(dt: float) -> void:
 	_t += dt
+	if _real and state != "down":
+		_mouth(1.0 if state == "talk" else 0.0)
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - dt * 6.0)
 		for p in _parts:
 			p.set_instance_shader_parameter("flash", _flash)
 	if state == "down":
 		_snap = true
+		_down_t += dt
+		if _down_t < 3.0:
+			_bends()
 		return
+	_down_t = 0.0
 	if _held and _held.get_parent() != _hand:               # (up again: he's picked it up)
 		_held.reparent(_hand, false)
 	_late += dt                                             # who's far away, or behind you, moves in fewer steps
@@ -1580,7 +1681,22 @@ func _process(dt: float) -> void:
 	dt = _late
 	_late = 0.0
 	_pose(dt)
+	_bends()
 	_snap = false
+
+
+## Every half of an arm or a leg is told how it has turned against the one above it, so that the cloth over the joint can go round with both
+func _bends() -> void:
+	for i in _bent.size():
+		var b: Basis = (_arm[i / 3] if i % 3 == 0 else (_elbow[i / 3] if i % 3 == 1 else _shin[i / 3])).basis
+		if i % 3 == 0 and not (_grip == "long" and _held and _held.visible):          # (an arm that goes up takes the shoulder with it)
+			var lift := smoothstep(-0.35, 0.95, -b.y.y)
+			var s := 1.0 if i == 0 else -1.0
+			_arm[i / 3].position = Vector3(s * (_wide - 0.022 * lift), 1.375 + 0.052 * lift, 0)
+		var q := b.get_rotation_quaternion()
+		if q.w < 0.0:
+			q = -q
+		_bent[i].set_instance_shader_parameter("bend", Vector4(q.x, q.y, q.z, q.w))
 
 
 func _pose(dt: float) -> void:
@@ -1629,6 +1745,12 @@ func _pose(dt: float) -> void:
 	turn += 0.10 * _go * sin(TAU * (_gait + 0.1)) * (1.0 - _raise)
 	var rot := Vector3(lean * _way.y, turn, -lean * _way.x * 0.6)
 	var on := 0.0                                            # (forward, for a blow)
+	_rest = (1.0 - _go) * (1.0 - _raise) * (1.0 - _low) if not dead and not seated and working == "" and state != "cheer" and not _bent.is_empty() else 0.0
+	if _rest > 0.0:                                         # his weight on one leg, the hip out on that side, the shoulders level again; now and then he shifts it
+		var shift := _side * smoothstep(-0.25, 0.25, sin(_t * 0.17 + float(_n % 7)))  if _n % 3 == 0 else _side
+		_weight = lerpf(_weight, shift, 1.0 if _snap else minf(1.0, dt * 1.6))
+		rot.z += _weight * 0.030 * _rest
+		up -= 0.010 * _rest
 	if dead:                                                # stooped, arms out, head on one side
 		rot += Vector3(-0.22 + sin(_t * 1.3) * 0.03, sin(_step) * 0.13 * _go, sin(_t * 0.9) * 0.05 + sin(_step) * 0.07 * _go)
 	elif state == "cheer":
@@ -1662,7 +1784,7 @@ func _pose(dt: float) -> void:
 		rot = Vector3(rot.x * 0.3, 0, 0)
 	var turned := Basis.from_euler(rot)
 	var hip := Vector3(0, Limbs.HIP, 0)
-	_body.transform = Transform3D(turned, hip + Vector3(0, up, -on) - turned * hip)
+	_body.transform = Transform3D(turned, hip + Vector3(_weight * 0.026 * _rest, up, -on) - turned * hip)
 	# ---- legs
 	if seated:                                            # knees bent, feet under the table; whatever the hands are doing
 		for i in 2:
@@ -1729,6 +1851,8 @@ func _legs(g: PackedFloat32Array) -> void:
 		var at := Vector3(s * (0.105 + 0.03 * _raise + 0.03 * _low), Limbs.SOLE, s * (0.13 * _raise * (1.0 - _low) + 0.24 * _low))          # standing: the left foot forward behind a gun
 		var tip := 0.0 if _low < 0.01 or i == 1 else -0.95 * _low
 		at.y += 0.075 * _low if i == 0 else 0.0
+		var easy := maxf(0.0, -_weight * s) * _rest              # the leg he isn't standing on: a little forward, the knee loose, the foot turned out
+		at += Vector3(0.030 * s, 0, -0.085) * easy
 		if _go > 0.0:
 			var q := Limbs.foot(fposmod(_gait + 0.5 * i, 1.0), g[1], g[2], lift, g[4])
 			at = at.lerp(Vector3(s * lerpf(0.090, 0.060, g[4]) + _way.x * q.x, Limbs.SOLE + q.y, _way.y * q.x), _go)
@@ -1737,7 +1861,7 @@ func _legs(g: PackedFloat32Array) -> void:
 		_leg[i].basis = u
 		var k := Basis(Vector3.RIGHT, Limbs.joint)
 		_shin[i].basis = k
-		_foot[i].basis = (b.basis * u * k).transposed() * Basis.from_euler(Vector3(tip, -s * 0.13, 0))
+		_foot[i].basis = (b.basis * u * k).transposed() * Basis.from_euler(Vector3(tip, -s * (0.13 + 0.16 * easy), 0))
 
 
 ## Arms: hung and swung, or a hand put where it has to be (limbs.gd). run: how much of a run it is; f: how far into a blow; turned: how the body's turned
@@ -2025,10 +2149,10 @@ static func _uni_band(ar: SurfaceTool) -> void:
 static func _uni_hat(h: SurfaceTool, k: String, coat: Color, hair: Color) -> void:
 	var u: Dictionary = UNI[k]
 	var white := Color(0.90, 0.88, 0.82)
-	if u.get("beard", false):
+	if u.get("beard", false) and not Heads.on(k):
 		var bc := Color(0.10, 0.08, 0.07, A_HAIR) if not u.get("grey", false) else hair
 		_loft(h, [_y(0.150, 0.071, 0.040, bc, 0, -0.040), _y(0.122, 0.0745, 0.047, bc, 0, -0.046), _y(0.100, 0.076, 0.050, bc, 0, -0.050), _y(0.055, 0.068, 0.053, bc, 0, -0.048), _y(0.010, 0.040, 0.032, bc, 0, -0.062), _y(-0.015, 0.012, 0.012, bc, 0, -0.066)], 10)
-	if u.get("tash", false):
+	if u.get("tash", false) and not Heads.on(k):
 		for s: float in [-1.0, 1.0]:
 			_loft(h, [[Vector3(0.004 * s, 0.104, -0.108), Vector3(0, 0.007, 0), Vector3(0, 0, -0.006), hair], [Vector3(0.048 * s, 0.092, -0.092), Vector3(0, 0.004, 0), Vector3(0, 0, -0.004), hair]], 5)
 	match u["hat"]:

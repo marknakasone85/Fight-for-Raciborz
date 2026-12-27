@@ -85,7 +85,7 @@ func _mood() -> void:
 		town.era.set_hour("dusk", 0.0)
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.52 if not quiet else 0.40
-	env.adjustment_contrast = 1.38
+	env.adjustment_contrast = 1.22                      # (1.38 up to 0.9.17: dark hair and beards went flat black)
 	env.adjustment_brightness = 1.02
 	env.ambient_light_energy = 0.26
 	env.fog_density = 0.0055
