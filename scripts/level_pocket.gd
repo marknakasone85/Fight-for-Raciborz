@@ -446,7 +446,7 @@ func _feast() -> void:
 	Sfx.loop("crowd", true)
 	Sfx.near("cheer")
 	screen.title("2032.  Racibórz is free", "15 August: the long table on the Rynek, and one empty chair")
-	Profile.won("pocket", town.gold)
+	Profile.won("pocket")
 	hp = 100.0
 	hunger = 100.0
 	town.walker.arms.visible = false

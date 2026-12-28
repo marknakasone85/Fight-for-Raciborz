@@ -596,7 +596,7 @@ func _words() -> void:
 	if not level.view["end"].is_empty() and not _end.visible and _title_t < 0.0:
 		var e: Dictionary = level.view["end"]
 		_end.visible = true
-		_end_text.text = level.end_words(e) if level.end_words(e) != "" else (Words.of("%d people of Racibórz got to the castle alive.\n%d Mongols and drowned didn't.\nIt took you %s.\n\nYour %d gold złoty are in the castle well. They'll still be there in 1648.\n\n" % [e["saved"], e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0), level.town.gold])
+		_end_text.text = level.end_words(e) if level.end_words(e) != "" else (Words.of("%d people of Racibórz got to the castle alive.\n%d Mongols and drowned didn't.\nIt took you %s.\n\n" % [e["saved"], e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0)])
 			+ Words.of("WHAT'S TRUE\nIn January 1241 a Mongol army came to Racibórz, and the castle didn't fall. In April they beat the Polish knights at Legnica, and the next year they went home. The story of the single arrow, the hunter with Lasota, and the stone head that looks at the well is an old legend of this town.\n\n")
 			+ Words.of("Stay and eat as long as you like. Esc to leave."))
 

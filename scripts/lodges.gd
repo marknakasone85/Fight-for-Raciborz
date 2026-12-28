@@ -3,6 +3,7 @@ extends Node3D
 ## before the paths, from data/lodges.gd: level -> [[what, x, z, which way its door faces, first stage, last stage], ...] (found by tests/lodges.gd --bake: flat, empty, nobody's way through).
 ##   "arms": the armoury: real weapons on the racks with their prices, a counter      "inn": tables, a fire you can sit at (F: rest, once in a stage), a notice board (F: a true thing about that year, and where to search)
 ## Everything is measured from the middle of the floor: x to the right as you come out, z out of the door, y up.
+const Soft := preload("res://scripts/soft.gd")
 const Built := preload("res://scripts/landmarks.gd")
 const Folk := preload("res://scripts/folk.gd")
 const Arms := preload("res://scripts/arms.gd")
@@ -100,11 +101,15 @@ func box(x: float, y: float, z: float, wide: float, tall: float, deep: float, c:
 	var b: Vector3 = _h["z"] * deep * 0.5
 	var u := Vector3.UP * tall
 	var o := P(x, y, z)
+	var soft := Soft.box(o, a, b, u)
+	for p in soft:
+		st.add_vertex(p)
 	var q := [o - a + b, o + a + b, o + a - b, o - a - b]
-	_quad(q[0] + u, q[1] + u, q[2] + u, q[3] + u)
-	_quad(q[3], q[2], q[1], q[0])
-	for i in 4:
-		_quad(q[i], q[(i + 1) % 4], q[(i + 1) % 4] + u, q[i] + u)
+	if soft.is_empty():
+		_quad(q[0] + u, q[1] + u, q[2] + u, q[3] + u)
+		_quad(q[3], q[2], q[1], q[0])
+		for i in 4:
+			_quad(q[i], q[(i + 1) % 4], q[(i + 1) % 4] + u, q[i] + u)
 	if solid:
 		var cs := CollisionShape3D.new()
 		var sh := BoxShape3D.new()

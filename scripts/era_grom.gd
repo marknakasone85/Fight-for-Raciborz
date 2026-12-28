@@ -99,19 +99,17 @@ func _hospital(o: Vector3, x: Vector3, z: Vector3, w: float, d: float) -> void:
 func _car(at: Vector2, turn: float, c: Color, van := false) -> void:
 	var o := ground(at.x, at.y)
 	var x := Vector3(cos(turn), 0, -sin(turn))
-	var z := Vector3(sin(turn), 0, cos(turn))
-	var long := 4.5 if not van else 5.6
-	box(o + Vector3.UP * 0.32, x, z, Vector3(long, 0.62 if not van else 1.1, 1.8), c)
-	box(o - x * (0.25 if not van else -0.1) + Vector3.UP * (0.94 if not van else 1.42), x, z, Vector3(2.4 if not van else 5.0, 0.56 if not van else 1.0, 1.62), c.darkened(0.08) if van else Color(0.10, 0.13, 0.16))
-	if van:
-		box(o + x * 2.42 + Vector3.UP * 1.5, x, z, Vector3(0.10, 0.8, 1.5), Color(0.10, 0.13, 0.16))
-	else:
-		box(o - x * 0.25 + Vector3.UP * 1.48, x, z, Vector3(1.9, 0.06, 1.5), c)
-	for s: float in [-1.0, 1.0]:
-		for e: float in [-1.0, 1.0]:
-			beam(o + x * long * 0.31 * e + z * 0.80 * s + Vector3.UP * 0.34, o + x * long * 0.31 * e + z * 0.95 * s + Vector3.UP * 0.34, 0.33, Color(0.06, 0.06, 0.06))
-		box(o + x * (long * 0.5 + 0.01) + z * 0.6 * s + Vector3.UP * 0.62, x, z, Vector3(0.05, 0.18, 0.32), Color(0.95, 0.92, 0.80))
-		box(o - x * (long * 0.5 + 0.01) + z * 0.65 * s + Vector3.UP * 0.62, x, z, Vector3(0.05, 0.16, 0.26), Color(0.62, 0.08, 0.08))
+	var m := preload("res://scripts/cars.gd").one(2 if van else 1, c)
+	m.transform = Transform3D(Basis(Vector3.UP.cross(-x).normalized(), Vector3.UP, -x), o)
+	add_child(m)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(1.85, 1.95 if van else 1.42, 5.1 if van else 4.55)
+	cs.shape = sh
+	cs.position.y = sh.size.y * 0.5
+	body.add_child(cs)
+	m.add_child(body)
 	for i in 3:
 		blocks.append([at.x + x.x * (i - 1) * 1.5, at.y + x.z * (i - 1) * 1.5, 1.2])
 
@@ -440,9 +438,7 @@ func banner(at: Vector3, tall: float) -> void:
 func prop(q: Array) -> void:
 	match q[0]:
 		"car":                                                  # where, which way, colour: the black one with the curtains
-			_begin()
 			_car(q[1], q[2], q[3])
-			_finish()
 		"block":                                                # planks and a sign across a road
 			_begin()
 			var o := ground(q[1].x, q[1].y)

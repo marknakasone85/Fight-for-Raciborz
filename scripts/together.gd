@@ -45,7 +45,7 @@ func _physics_process(dt: float) -> void:
 		_hello_t -= dt
 		if _hello_t <= 0.0:
 			_hello_t = 0.7
-			_c_hello.rpc_id(1)
+			_c_hello.rpc_id(1, town.level.purse.saved() if town.level != null and "purse" in town.level else 0)
 	if _t < 0.05:
 		return
 	_t = 0.0
@@ -229,7 +229,7 @@ func _seen_car(i: int, t: Transform3D, on: bool) -> void:
 
 # ---------------------------------------------------------------- from friends to the host
 @rpc("any_peer", "call_remote", "reliable")
-func _c_hello() -> void:
+func _c_hello(comes_with: int) -> void:
 	if not is_inside_tree() or not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -237,6 +237,8 @@ func _c_hello() -> void:
 		return
 	_asked[id] = Time.get_ticks_msec()
 	_here[id] = true
+	if town.level != null and "purse" in town.level and not _gold.has(Net.player_pid(id)):          # their own money, out of their own profile
+		_gold[Net.player_pid(id)] = town.level.purse.begin_with(comes_with)
 	var men := []
 	for m in town.men:
 		men.append([m.hp, m.down])

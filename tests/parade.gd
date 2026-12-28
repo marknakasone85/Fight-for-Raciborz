@@ -24,7 +24,7 @@ func _ready() -> void:
 	var all: Array[Node3D] = []
 	for q: Array in l:
 		var F: GDScript = load("res://scripts/folk.gd")
-		var f: Node3D = (F.robot() if q[0] == "robot" else (F.scout_car(q[1]) if q[0] == "scout" else F.machine(q[0]))) if who == "machines" else F.new()
+		var f: Node3D = load("res://scripts/machines.gd").make(q[0], q[1]) if who == "machines" else F.new()
 		if who != "machines":
 			f.setup(q[0], (1 + all.size() * 3) if q[0] != "ally" else 12 + all.size(), q[1])
 		add_child(f)

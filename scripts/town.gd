@@ -894,12 +894,23 @@ func _bridges() -> void:
 	add_child(mi2)
 
 
+## A post, a rail, a spoke: round (eight sides if it's thick, fewer if it's thin: a whole town is full of them), with ends if you could see into them. (They were square sticks until 28 December 2026.)
 func _bar(st: SurfaceTool, a: Vector3, b: Vector3, r: float) -> void:
 	var t := (b - a).normalized()
 	var u := t.cross(Vector3.UP if absf(t.y) < 0.9 else Vector3.RIGHT).normalized() * r
 	var w := t.cross(u).normalized() * r
-	for q in [[u + w, u - w], [u - w, -u - w], [-u - w, -u + w], [-u + w, u + w]]:
-		_quad(st, a + q[0], b + q[0], b + q[1], a + q[1])
+	var n := 8 if r >= 0.09 else (6 if r >= 0.035 else 4)
+	u *= 1.10                                                  # (as thick to the eye as the square ones were)
+	w *= 1.10
+	var ring := PackedVector3Array()
+	for i in n + 1:
+		ring.append(u * cos(TAU * i / n) - w * sin(TAU * i / n))
+	for i in n:
+		_quad(st, a + ring[i], b + ring[i], b + ring[i + 1], a + ring[i + 1])
+	if r >= 0.09:
+		for i in range(1, n - 1):
+			for p: Vector3 in [a + ring[0], a + ring[i], a + ring[i + 1], b + ring[0], b + ring[i + 1], b + ring[i]]:
+				st.add_vertex(p)
 
 
 ## Heights along a line that may cross the river: over the water it runs straight from bank to bank
@@ -965,7 +976,7 @@ func _rails() -> void:
 
 
 ## Lots of the same thing, in tiles so what's far away isn't drawn
-func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colours: PackedColorArray = PackedColorArray()) -> Array:
+func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colours: PackedColorArray = PackedColorArray(), custom := false) -> Array:          # custom: the colours go to the shader by themselves (shaders/car.gdshader)
 	var where := []                     # for each spot: [the MultiMeshInstance3D, which one in it]
 	where.resize(spots.size())
 	var by := {}
@@ -977,7 +988,8 @@ func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colou
 	for k in by:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = colours.size() > 0
+		mm.use_colors = colours.size() > 0 and not custom
+		mm.use_custom_data = custom
 		mm.mesh = mesh
 		mm.instance_count = by[k].size()
 		var c := Vector3((k.x + 0.5) * tile, 0.0, (k.y + 0.5) * tile)
@@ -987,6 +999,8 @@ func _many(mesh: Mesh, spots: Array[Transform3D], tile: float, far: float, colou
 			mm.set_instance_transform(j, tr)
 			if mm.use_colors:
 				mm.set_instance_color(j, colours[by[k][j]])
+			elif custom:
+				mm.set_instance_custom_data(j, colours[by[k][j]])
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.position = c

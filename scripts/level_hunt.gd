@@ -285,7 +285,7 @@ func _noon() -> void:
 func _feast() -> void:
 	Sfx.near("cheer")
 	screen.title("The first hunt", "Next in the old stories: the leszy, the bies, and the dragon")
-	Profile.won("hunt", town.gold)
+	Profile.won("hunt")
 	hp = 100.0
 
 

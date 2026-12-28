@@ -76,6 +76,7 @@ var bot_block := false
 var god := false                  # (for tests)
 
 var extras: Node3D
+var purse: Node                   # what you have and take along (purse.gd)
 var replay: Node3D                # how you went down, once more (replay.gd)
 var _kits := {}                   # the host: player's own id -> what they have
 var _downs := {}                  # the host: who's down -> seconds left
@@ -131,6 +132,11 @@ func _ready() -> void:
 	extras.level = self
 	extras.town = town
 	add_child(extras)
+	purse = preload("res://scripts/purse.gd").new()            # your money comes along from age to age
+	purse.name = "Purse"
+	purse.level = self
+	purse.town = town
+	add_child(purse)
 	replay = preload("res://scripts/replay.gd").new()
 	replay.name = "Replay"
 	replay.level = self
@@ -179,7 +185,7 @@ func _ready() -> void:
 	god = Settings.has_arg("god")
 	_dress()
 	if _host():
-		town.set_gold(int(Settings.arg("gold", str(START_GOLD + _from_the_well()))))
+		town.set_gold(int(Settings.arg("gold", str(purse.begin_with(purse.saved())))))
 		_begin(clampi(int(Settings.arg("stage", str(Net.cfg.get("stage", 1)))), 1, SPAWN_STAGE))
 	_ready_ = true
 
@@ -232,13 +238,6 @@ func _open_shops() -> void:
 			var who: String = "hwoman" if NAME == "haiti" else ("today_w" if town.year in [1981, 1983, 2003, 2026, 2027, 2032] else "woman")
 			SHOPS["lodge_%d" % i] = {"name": "The inn", "at": o - x * 1.2 - z * 1.15, "who": [who, p.x, p.y, rad_to_deg(PI - float(q[3]))], "say": "Sit down, you look terrible. What'll it be?", "goods": food.slice(0, 9), "from": q[4], "to": q[5]}
 		i += 1
-
-
-## A little of what you left in the castle well is there when a new story begins (on your own)
-func _from_the_well() -> int:
-	if Net.is_online() or Settings.has_arg("test"):
-		return 0
-	return mini(60, int(float(Profile.data.get("bank", 0.0)) * 0.12))
 
 
 func _paths() -> void:                    # the way round things
@@ -1543,6 +1542,10 @@ func _sweep() -> void:
 func wreck(f: Fighter) -> void:
 	_wrecks.append(f)
 	var before: int = town.era.get_child_count()
+	if f.machine:                                        # black all over once the flash is gone
+		get_tree().create_timer(0.12, false).timeout.connect(func() -> void:
+			if is_instance_valid(f) and is_instance_valid(f.machine):
+				Fighter.Machines.burnt(f.machine))
 	sound("blast", f.heart())
 	if town.fx != null:
 		town.fx.wreck(f.global_position + Vector3.UP * 0.5)
@@ -2300,6 +2303,7 @@ func _seen(was: Dictionary) -> void:
 		_bring_cast("end" if view["party"] else int(view["stage"]))
 		_look_at_cast("end" if view["party"] else int(view["stage"]))
 	if view["stage"] != was["stage"]:
+		purse.keep()
 		var s: int = view["stage"]
 		if _cuts() and CUTS.has(s):
 			cut.done.connect(func() -> void: screen.title("%d.  %s" % [s, STAGES[s]], SUBTITLES[s]), CONNECT_ONE_SHOT)

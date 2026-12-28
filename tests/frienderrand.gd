@@ -26,6 +26,7 @@ func stand(x: float, z: float) -> void:
 func _ready() -> void:
 	var lv: Node = town.level
 	say(await until(func() -> bool: return int(lv.view["stage"]) == 1 and lv._let_in, 25), "I'm in")
+	say(await until(func() -> bool: return town.gold == 500, 6), "and my own money came with me (%d)" % town.gold)
 	var sword: int = lv.extras.index("sword")
 	say(await until(func() -> bool: return lv.kit["arms"].has(sword), 8) and lv.made(sword, lv.kit) == 2 and town.walker.arms.owned.has(sword), "my own sword's in my hands, as good as I'd made it (%s)" % [lv.kit])
 	lv.extras._c_bring.rpc_id(1, "grot", 3)

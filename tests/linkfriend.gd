@@ -59,7 +59,7 @@ func _ready() -> void:
 			await get_tree().create_timer(0.6).timeout
 			t._c_car.rpc_id(1, near, s.parked[near]["t"], true)      # and one properly, then gone without a word
 			for i in 200:
-				t._c_hello.rpc_id(1)
+				t._c_hello.rpc_id(1, 99999999)
 				t._c_use.rpc_id(1, 99999 - i)
 			await get_tree().create_timer(1.5).timeout
 			say(Net.is_online(), "the host is still there")

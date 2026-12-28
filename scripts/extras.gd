@@ -80,6 +80,7 @@ func _bring_mine() -> void:
 			return
 	else:
 		_c_bring.rpc_id(1, q[0], q[1])
+	level.purse.brought = index(q[0])
 	level.screen.say("", "From your house: %s." % str(Arms.LIST[index(q[0])]["name"]))
 
 

@@ -2,6 +2,8 @@ extends Node3D
 ## The thing itself, wherever a level tells you to do something (asked: "put out the fire", and there was no fire): view["spots"] -> a fire, a lever, a letter box ... at each of them, on every computer
 ## (level.gd _seen() calls show_all). When the work is done it changes: the fire's out, the lever's over, the door's open. Which thing: WHAT, by what the screen says there. No collision: nobody gets stuck on them.
 ## tests/spots.gd photographs every spot of a stage, before and after.
+const Cars := preload("res://scripts/cars.gd")
+const Soft := preload("res://scripts/soft.gd")
 const Built := preload("res://scripts/landmarks.gd")
 const Folk := preload("res://scripts/folk.gd")
 const WOOD := Color(0.42, 0.29, 0.17)
@@ -185,6 +187,11 @@ func box(x: float, y: float, z: float, wide: float, tall: float, deep: float, c:
 	a *= wide * 0.5
 	b *= deep * 0.5
 	u *= tall
+	var soft := Soft.box(o, a, b, u)
+	if not soft.is_empty():
+		for p in soft:
+			st.add_vertex(p)
+		return
 	var q := [o - a + b, o + a + b, o + a - b, o - a - b]
 	_quad(q[0] + u, q[1] + u, q[2] + u, q[3] + u)
 	_quad(q[3], q[2], q[1], q[0])
@@ -730,34 +737,23 @@ func done_press(_n: Node3D) -> void:
 		box(-0.45 + 0.02 * i, 0.85 + i * 0.03, -0.65, 0.24, 0.03, 0.32, PAPER.darkened(0.03 * (i % 2)), 0.08 * i)
 
 
-func _nysa(c: Color, wheels: int) -> void:    # a little Polish van
-	var z := -1.7
-	box(0, 0.42, z, 4.1, 0.75, 1.75, c)
-	box(-0.25, 1.17, z, 3.4, 0.78, 1.66, Color(0.93, 0.92, 0.88))
-	box(-0.25, 1.95, z, 3.2, 0.07, 1.56, c)
-	box(1.52, 1.25, z, 0.10, 0.58, 1.45, Color(0.12, 0.16, 0.19), 0.0)
-	for s: float in [-1.0, 1.0]:
-		for i in 3:
-			box(1.0 - i * 1.0, 1.28, z + s * 0.835, 0.78, 0.48, 0.03, Color(0.12, 0.16, 0.19))
-		box(2.06, 0.75, z + s * 0.6, 0.04, 0.2, 0.2, Color(0.95, 0.93, 0.80))
-	box(2.08, 0.42, z, 0.10, 0.12, 1.8, Color(0.70, 0.70, 0.70))
-	var k := 0
-	for q: Vector2 in [Vector2(1.3, 0.86), Vector2(-1.3, 0.86), Vector2(1.3, -0.86), Vector2(-1.3, -0.86)]:
-		if k < wheels:
-			wheel(P(q.x, 0.36, z + q.y), 0.36, _z)
-		k += 1
+## One of cars.gd's in a colour: its middle at (x, z), its nose to the right
+func _drive_up(n: Node3D, k: int, c: Color, x: float, z: float, up := 0.0) -> void:
+	var m: MeshInstance3D = Cars.one(k, c)
+	n.add_child(m)
+	m.transform = Transform3D(Basis(Vector3.UP.cross(-_x).normalized(), Vector3.UP, -_x), P(x, up, z))
 
 
-func both_van(_n: Node3D) -> void:
-	_nysa(Color(0.20, 0.42, 0.62), 4)
+func both_van(n: Node3D) -> void:             # a little Polish van
+	_drive_up(n, 4, Color(0.20, 0.42, 0.62), 0.0, -1.7)
 
 
 func done_van(_n: Node3D) -> void:
 	box(1.62, 1.42, -1.4, 0.02, 0.26, 0.20, PAPER)
 
 
-func both_vanwheel(_n: Node3D) -> void:
-	_nysa(Color(0.20, 0.42, 0.62), 4)
+func both_vanwheel(n: Node3D) -> void:
+	_drive_up(n, 4, Color(0.20, 0.42, 0.62), 0.0, -1.7)
 
 
 func make_vanwheel(_n: Node3D) -> void:
@@ -810,19 +806,8 @@ func done_letterbox(_n: Node3D) -> void:
 	box(0, 0.98, 0.13, 0.20, 0.12, 0.02, PAPER, 0.0, 0.3)
 
 
-func both_bus(_n: Node3D) -> void:
-	var z := -2.2
-	box(0, 0.50, z, 8.6, 0.95, 2.3, Color(0.74, 0.16, 0.12))
-	box(0, 1.45, z, 8.5, 0.95, 2.22, Color(0.92, 0.89, 0.78))
-	box(0, 2.40, z, 8.2, 0.12, 2.05, Color(0.92, 0.89, 0.78))
-	for s: float in [-1.0, 1.0]:
-		for i in 6:
-			box(-3.3 + i * 1.15, 1.52, z + s * 1.12, 0.98, 0.70, 0.03, Color(0.12, 0.16, 0.19))
-		box(4.32, 0.85, z + s * 0.8, 0.04, 0.24, 0.24, Color(0.95, 0.93, 0.80))
-	box(4.27, 1.45, z, 0.05, 0.85, 1.95, Color(0.12, 0.16, 0.19))
-	box(3.45, 0.55, z + 1.17, 0.85, 1.75, 0.03, Color(0.28, 0.30, 0.31))
-	for q: Vector2 in [Vector2(2.4, -1.12), Vector2(-2.6, -1.12)]:
-		wheel(P(q.x, 0.48, z + q.y), 0.48, _z)
+func both_bus(n: Node3D) -> void:             # a round red-and-cream one, as they were then; its wheels on this side are put on by hand
+	_drive_up(n, 5, Color(0.74, 0.16, 0.12), 0.0, -2.2)
 
 
 func make_bus(_n: Node3D) -> void:            # up on blocks in 1983, until the wheels are on; in 1981 it has them
@@ -862,26 +847,14 @@ func make_tubwheel(_n: Node3D) -> void:
 
 
 func both_ambulance(n: Node3D) -> void:       # 2027: along x, its nose to the right
-	var white := Color(0.94, 0.94, 0.92)
+	_drive_up(n, 3, Color(0.94, 0.94, 0.92), 0.0, 0.0)
 	var red := Color(0.82, 0.10, 0.12)
-	box(-0.55, 0.45, 0, 4.1, 2.05, 2.05, white)
-	box(1.95, 0.45, 0, 1.3, 0.95, 1.95, white)
-	box(1.72, 1.40, 0, 0.85, 0.85, 1.85, Color(0.10, 0.13, 0.16), 0.0)
-	box(1.40, 2.22, 0, 0.55, 0.28, 1.9, white)
-	box(-0.55, 0.40, 0, 4.2, 0.10, 2.08, IRON)
-	box(2.62, 0.45, 0, 0.10, 0.28, 1.9, IRON)
 	for s: float in [-1.0, 1.0]:
-		box(0.0, 1.05, s * 1.0, 5.1, 0.26, 0.09, red)                                       # the stripe, and the cross on each side
-		box(-0.9, 1.55, s * 1.03, 0.22, 0.72, 0.03, red)
-		box(-0.9, 1.80, s * 1.03, 0.72, 0.22, 0.03, red)
-		box(2.63, 0.85, s * 0.72, 0.04, 0.20, 0.34, Color(1.0, 0.97, 0.80))
-		box(1.55, 1.45, s * 0.94, 0.62, 0.62, 0.03, Color(0.10, 0.13, 0.16))
-		box(-2.62, 0.80, s * 0.86, 0.03, 0.40, 0.16, red)
-		wheel(P(1.75, 0.40, s * 0.95), 0.40, _z)
-		wheel(P(-1.65, 0.40, s * 0.95), 0.40, _z)
-	box(1.15, 2.50, 0, 0.30, 0.16, 1.3, Color(0.15, 0.35, 0.95))
-	box(-2.61, 0.55, 0, 0.03, 1.85, 1.7, Color(0.84, 0.84, 0.82))
-	bar(P(-2.63, 0.55, 0), P(-2.63, 2.4, 0), 0.02, IRON)
+		box(-0.9, 1.40, s * 0.985, 0.22, 0.72, 0.03, red)                                       # the cross on each side
+		box(-0.9, 1.65, s * 0.985, 0.72, 0.22, 0.03, red)
+	for z: float in [-0.45, 0.45]:
+		pot(1.05, 2.50, z, [[0.13, 0.0], [0.13, 0.10], [0.08, 0.16]], Color(0.15, 0.35, 0.95))
+	box(1.05, 2.47, 0, 0.30, 0.05, 1.3, IRON)
 	var l := OmniLight3D.new()
 	l.light_color = Color(0.30, 0.50, 1.0)
 	l.omni_range = 9.0
@@ -892,24 +865,13 @@ func both_ambulance(n: Node3D) -> void:       # 2027: along x, its nose to the r
 	t.tween_property(l, "light_energy", 0.0, 0.5)
 
 
-func both_truck(_n: Node3D) -> void:          # the engineers': a cab, and a canvas over the back
-	var green := Color(0.25, 0.29, 0.19)
-	box(-1.2, 0.85, 0, 4.4, 0.75, 2.3, green)
-	box(-1.2, 1.60, 0, 4.3, 1.25, 2.25, Color(0.36, 0.37, 0.26))
-	box(-1.2, 2.85, 0, 4.3, 0.22, 1.7, Color(0.33, 0.34, 0.24))
-	for i in 5:
-		box(-3.2 + i * 1.0, 1.60, 0, 0.06, 1.30, 2.29, Color(0.28, 0.29, 0.20))
-	box(1.85, 0.75, 0, 1.6, 1.0, 2.2, green)
-	box(1.65, 1.75, 0, 1.15, 0.85, 2.1, green)
-	box(2.24, 1.80, 0, 0.03, 0.62, 1.85, Color(0.10, 0.13, 0.16))
-	box(2.68, 0.65, 0, 0.12, 0.35, 2.3, IRON)
+func both_truck(n: Node3D) -> void:           # the engineers': a cab, and a canvas over the back
+	var t: Node3D = preload("res://scripts/battle/truck_model.gd").build()
+	n.add_child(t)
+	t.transform = Transform3D(Basis(Vector3.UP.cross(-_x).normalized(), Vector3.UP, -_x), P(-0.33, 0, 0))
 	for s: float in [-1.0, 1.0]:
-		box(1.70, 1.80, s * 1.06, 0.75, 0.58, 0.03, Color(0.10, 0.13, 0.16))
-		box(2.66, 1.15, s * 0.85, 0.05, 0.22, 0.24, Color(1.0, 0.97, 0.80))
-		for x: float in [1.75, -1.6, -2.8]:
-			wheel(P(x, 0.52, s * 1.05), 0.52, _z)
-		box(-1.2, 1.95, s * 1.15, 0.50, 0.17, 0.02, Color(0.95, 0.95, 0.93))                  # white over red
-		box(-1.2, 1.78, s * 1.15, 0.50, 0.17, 0.02, Color(0.82, 0.08, 0.18))
+		box(-0.55, 1.18, s * 1.12, 0.50, 0.17, 0.02, Color(0.95, 0.95, 0.93))                  # white over red
+		box(-0.55, 1.01, s * 1.12, 0.50, 0.17, 0.02, Color(0.82, 0.08, 0.18))
 
 
 func both_bed(_n: Node3D) -> void:            # Uncle's first bed

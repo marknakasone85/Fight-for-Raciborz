@@ -23,7 +23,9 @@ const FLAGS := 31   # GPUParticles3D.EMIT_FLAG_POSITION | ROTATION_SCALE | VELOC
 
 # The particle pools: index, how many particles each can hold, and the longest life a particle may have.
 enum { PUFF, TRAIL, FIRE, SPARK, DROP, DEBRIS }
-const POOL_SIZE := [2400, 1200, 700, 1400, 1800, 300]          # (a street, not a battlefield: Goat War Front has three times as many)
+const POOL_SIZE := [2048, 1024, 512, 1400, 1800, 300]          # (a street, not a battlefield: Goat War Front has three times as many)
+## THE FIRST THREE MUST BE POWERS OF TWO. They're sorted by how far away they are, and with other sizes (2400, 1200, 700) Godot 4.8's sorter wrote past the end of its memory, over the colours of whatever
+## had been made in the same moment: in every game up to 0.9.18 about 24 materials, so a few things lying about, were pitch black for good (28 December 2026, tests/blackmats.gd).
 const POOL_LIFE := [18.0, 8.0, 3.0, 3.0, 4.0, 6.0]
 const POOL_PRIORITY := [1, 1, 3, 4, 2, 0]   # transparent draw order: after the world's water and glass
 

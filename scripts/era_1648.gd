@@ -41,10 +41,14 @@ func build() -> void:
 	_manor()
 	_fort()
 	_finish()
+	for w: Node3D in _standing:
+		add_child(w)
+	_standing.clear()
 	for k in LOOSE.size():
 		var a := TAU * float(LOOSE[k]) / WAGONS
 		_wagon(FORT + Vector2(cos(a), sin(a)) * FORT_R, a + PI / 2)
 		_loose.append(_finish())
+		_loose[-1].add_child(_standing.pop_back())
 	_village_things()
 	banner(ground(FORT.x - 2.0, FORT.y - 3.0), 7.0)
 	for f: Array in [[SUTLER.x + 5.0, SUTLER.y - 3.0, 0], [INN.x - 6.0, INN.y + 5.0, 0], [FORT.x - 4.0, FORT.y + 3.0, 0]]:
@@ -129,6 +133,7 @@ func roll(k: int, home: bool, at_once := false) -> void:
 		solid.set_deferred("disabled", false))
 
 
+var _standing: Array[Node3D] = []            # wagons waiting to be put on the mesh their boards are in
 ## A farm wagon on its side of the ring: the bed, four wheels, ladder sides, and planks stood up against the outside
 func _wagon(at: Vector2, turn: float) -> void:
 	var o := ground(at.x, at.y)
@@ -136,23 +141,11 @@ func _wagon(at: Vector2, turn: float) -> void:
 	var out := x.cross(Vector3.UP).normalized()
 	if out.dot(Vector3(at.x - FORT.x, 0, at.y - FORT.y)) < 0.0:
 		out = -out
-	box(o + Vector3.UP * 0.80, x, out, Vector3(4.4, 0.12, 1.4), PLANK)
-	for s: float in [-1.0, 1.0]:
-		beam(o + out * 0.7 * s + x * -2.2 + Vector3.UP * 1.45, o + out * 0.7 * s + x * 2.2 + Vector3.UP * 1.45, 0.045, LOG)
-		for i in 7:
-			beam(o + out * 0.7 * s + x * (-2.1 + 0.7 * i) + Vector3.UP * 0.86, o + out * 0.75 * s + x * (-2.1 + 0.7 * i) + Vector3.UP * 1.45, 0.025, LOG.lightened(0.05))
-		for e: float in [-1.6, 1.6]:
-			var hub := o + out * 0.82 * s + x * e + Vector3.UP * 0.55
-			for k in 12:
-				var p0 := hub + (x * cos(TAU * k / 12.0) + Vector3.UP * sin(TAU * k / 12.0)) * 0.55
-				var p1 := hub + (x * cos(TAU * (k + 1) / 12.0) + Vector3.UP * sin(TAU * (k + 1) / 12.0)) * 0.55
-				beam(p0, p1, 0.05, LOG.darkened(0.3))
-				if k % 2 == 0:
-					beam(hub, p0, 0.025, LOG)
+	box(o + Vector3.UP * 0.70, x, out, Vector3(4.3, 0.10, 1.2), PLANK.darkened(0.3))
+	_standing.append(standing_wagon(o, x, 4.3))
 	for i in 9:                                            # the boards, outside, to stand behind
 		var p := o + out * 1.0 + x * (-2.2 + 0.55 * i) + Vector3.UP * -0.2
 		box(p, x, out, Vector3(0.5, 2.05 + 0.1 * float(i % 3), 0.07), PLANK.darkened(0.05 * float(i % 4)))
-	beam(o + x * 2.2 + Vector3.UP * 0.7, o + x * 3.8 + Vector3.UP * 0.3, 0.05, LOG)
 	for i in 4:
 		blocks.append([at.x + x.x * (-1.65 + 1.1 * i), at.y + x.z * (-1.65 + 1.1 * i), 1.3])
 
@@ -454,11 +447,11 @@ func _sweep_well(at: Vector2, turn: float) -> void:
 func _haystack(at: Vector2, size: float) -> void:
 	var o := ground(at.x, at.y)
 	var hay := Color(0.62, 0.53, 0.30)
-	var n := 9
+	var n := 18
 	for i in n:
 		var a0 := TAU * i / n
 		var a1 := TAU * (i + 1) / n
-		for ring: Array in [[0.0, 1.45, 1.2, 1.25], [1.2, 1.25, 2.6, 0.75], [2.6, 0.75, 3.4, 0.0]]:
+		for ring: Array in [[0.0, 1.32, 0.35, 1.48], [0.35, 1.48, 0.9, 1.45], [0.9, 1.45, 1.5, 1.27], [1.5, 1.27, 2.1, 1.02], [2.1, 1.02, 2.65, 0.70], [2.65, 0.70, 3.1, 0.36], [3.1, 0.36, 3.4, 0.0]]:
 			st.set_color(hay.darkened(0.06 * float(i % 3)).lightened(0.05 * float(ring[0] > 1.0)))
 			var p0 := o + Vector3(cos(a0) * ring[1], ring[0], sin(a0) * ring[1]) * size
 			var p1 := o + Vector3(cos(a1) * ring[1], ring[0], sin(a1) * ring[1]) * size

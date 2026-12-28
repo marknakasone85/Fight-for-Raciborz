@@ -136,6 +136,9 @@ var d := {}
 var hp := 100.0
 var down := false
 var puppet := false
+const Machines := preload("res://scripts/machines.gd")
+var machine: Node3D               # what drives, walks on iron legs or flies on rotors (machines.gd)
+var _yaw_was := 0.0
 var folk: Folk
 var beast: Node3D                 # what it looks like, if it isn't shaped like us (creature.gd)
 var _fly := 0.0                   # how high it's flying just now
@@ -211,11 +214,13 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 		folk.add_child(l.town.era.ram_mesh())
 	if k == "drone":
 		folk._body.visible = false
-		folk.add_child(preload("res://scripts/war_town.gd").drone())
+		machine = preload("res://scripts/war_town.gd").drone()
+		folk.add_child(machine)
 		Sfx.burn(self, "drone", 90.0, -4.0)
 	if k == "robot":
 		folk._body.visible = false
-		folk.add_child(Folk.robot())
+		machine = Machines.make("robot")
+		folk.add_child(machine)
 	if k in CREATURES:
 		folk._body.visible = false
 		beast = Creature.new()
@@ -230,7 +235,8 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 		folk.add_child(Folk.beast(k))
 	if k in WHEELS or k == "fieldgun":
 		folk._body.visible = false
-		folk.add_child(Folk.scout_car(level.army(i)) if k == "scout" else Folk.machine(k))
+		machine = Machines.make(k, level.army(i) if k == "scout" else ("kaiser" if level.NAME == "1921" else "red") if k == "armcar" else "")
+		folk.add_child(machine)
 		if k in WHEELS:
 			Sfx.burn(self, "engine", 110.0, -1.0)
 	add_child(folk)
@@ -516,10 +522,10 @@ func _process(dt: float) -> void:
 		_lift = lerpf(_lift, 1.15 if speed_now > 3.0 and folk._swing <= 0.0 else 0.0, minf(1.0, dt * 5.0))
 		folk.position.y = _lift
 		folk.rotation.x = -0.30 * _lift
-	if kind == "robot" and folk.get_child_count() > 0:     # it rocks from foot to foot as it walks
-		var r: Node3D = folk.get_child(folk.get_child_count() - 1)
-		r.rotation.z = sin(Time.get_ticks_msec() * 0.006) * 0.06 * clampf(speed_now / 2.0, 0.0, 1.0)
-		r.position.y = absf(sin(Time.get_ticks_msec() * 0.006)) * 0.08 * clampf(speed_now / 2.0, 0.0, 1.0)
+	if machine:                                            # wheels, tracks, legs, rotors (machines.gd)
+		var round := wrapf(yaw - _yaw_was, -PI, PI) / maxf(dt, 0.001)
+		_yaw_was = yaw
+		Machines.move(machine, speed_now, clampf(round, -2.0, 2.0), dt)
 	_voice -= dt
 	if _voice < 0.0:
 		_voice = randf_range(5.0, 14.0)

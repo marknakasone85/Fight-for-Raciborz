@@ -430,7 +430,7 @@ func _feast() -> void:
 	Sfx.loop("crowd", true)
 	Sfx.near("cheer")
 	screen.title("Uncle's allotment.  A home", "Next: phase 1, 1241. The river has given somebody back")
-	Profile.won("allotment", town.gold)
+	Profile.won("allotment")
 	Profile.reached("1241", 1)
 	hp = 100.0
 	hunger = 100.0

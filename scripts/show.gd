@@ -4,6 +4,7 @@ extends Node3D
 ## `ending(level)` is the end of every other level: the last charge (not where nobody was to be killed: QUIET_ENDS) and everybody whose story it was, by name.
 ## A shot here has, besides a cut-scene's own words: "begin": sets the scene, "cam": (how far through, 0 to 1) -> [from where, at what], "exact": keep to the seconds.
 
+const Machines := preload("res://scripts/machines.gd")
 const Folk := preload("res://scripts/folk.gd")
 const Tag := preload("res://scripts/nametag.gd")
 const Cast := preload("res://scripts/data/cast.gd")
@@ -121,7 +122,7 @@ func add(kind: String, at: Vector2, side: int, o := {}) -> Dictionary:
 	var f: Node3D = null
 	add_child(n)
 	if kind == "robot":
-		n.add_child(Folk.robot())
+		n.add_child(Machines.make("robot"))
 	else:
 		f = Folk.new()
 		var v := int(o.get("v", actors.size() * 7 + 3))
@@ -270,8 +271,8 @@ func _process(dt: float) -> void:
 				pace = a["speed"]
 		if a["f"]:
 			a["f"].pace = pace * slow
-		elif pace > 0.0:
-			n.rotation.z = sin(Time.get_ticks_msec() * 0.007 + n.position.x) * 0.06
+		else:
+			Machines.move(n.get_child(0), pace, 0.0, dt)
 
 
 ## Each of ours goes for the nearest of theirs, and theirs go down in front of them

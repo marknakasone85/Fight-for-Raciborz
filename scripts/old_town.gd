@@ -2,6 +2,7 @@ extends Node3D
 ## Racibórz in January 1241, on top of the houses from data/1241.bin: palisades and gate towers, the castle's gate,
 ## market stalls, fires, smoke, falling snow, and the time of day. Lives at /root/Town/OldTown.
 
+const Soft := preload("res://scripts/soft.gd")
 const Look := preload("res://scripts/battle/look.gd")
 const LOG := Color(0.40, 0.30, 0.21)
 const PLANK := Color(0.46, 0.36, 0.25)
@@ -93,6 +94,11 @@ func box(o: Vector3, x: Vector3, z: Vector3, size: Vector3, col: Color) -> void:
 	var a := x * size.x * 0.5
 	var b := z * size.z * 0.5
 	var u := Vector3.UP * size.y
+	var soft := Soft.box(o, a, b, u, 0.07)
+	if not soft.is_empty():
+		for p in soft:
+			st.add_vertex(p)
+		return
 	var c := [o - a - b, o + a - b, o + a + b, o - a + b]
 	quad(c[0] + u, c[1] + u, c[2] + u, c[3] + u)
 	quad(c[3], c[2], c[1], c[0])
@@ -216,37 +222,59 @@ func _stall(at: Vector2, turn: float, cloth: Color, goods: Array) -> void:
 		for k in 5:
 			var h := absi(hash([i, k, at.x]))
 			var p := o + z * (0.55 + 0.1 * float(h % 5)) + x * (-1.3 + 2.6 * (i + 0.5) / goods.size() + 0.13 * (float(h % 7) - 3.0) * 0.5) + Vector3.UP * 0.85
-			box(p, x.rotated(Vector3.UP, h % 6), z.rotated(Vector3.UP, h % 6), Vector3(g[1], g[2], g[3]), (g[0] as Color).darkened(0.04 * float(h % 5)))
+			var how := Vector3(g[1], g[2], g[3])
+			if how.y < 0.115 and how.x > 0.2 or how.z < 0.1:        # (bolts of cloth and bars of iron stay flat)
+				box(p, x.rotated(Vector3.UP, h % 6), z.rotated(Vector3.UP, h % 6), how, (g[0] as Color).darkened(0.04 * float(h % 5)))
+			else:
+				lump(p, x.rotated(Vector3.UP, h % 6), z.rotated(Vector3.UP, h % 6), how * 1.08, (g[0] as Color).darkened(0.04 * float(h % 5)))
 
 
 func _barrel(at: Vector3, r := 0.33, h := 0.85) -> void:
-	for i in 10:
-		var a := Vector3(cos(TAU * i / 10.0), 0, sin(TAU * i / 10.0))
-		var b := Vector3(cos(TAU * (i + 1) / 10.0), 0, sin(TAU * (i + 1) / 10.0))
-		st.set_color(PLANK.darkened(0.1 + 0.08 * float(i % 3)))
-		quad(at + a * r * 0.85, at + b * r * 0.85, at + b * r + Vector3.UP * h * 0.5, at + a * r + Vector3.UP * h * 0.5)
-		quad(at + a * r + Vector3.UP * h * 0.5, at + b * r + Vector3.UP * h * 0.5, at + b * r * 0.85 + Vector3.UP * h, at + a * r * 0.85 + Vector3.UP * h)
-		for p in [at + Vector3.UP * h * 0.97, at + a * r * 0.85 + Vector3.UP * h * 0.97, at + b * r * 0.85 + Vector3.UP * h * 0.97]:
+	var up := [0.0, 0.10, 0.30, 0.5, 0.70, 0.90, 1.0]
+	var fat := [0.84, 0.90, 0.975, 1.0, 0.975, 0.90, 0.84]
+	for i in 16:                                               # staves, bent over the belly
+		var a := Vector3(cos(TAU * i / 16.0), 0, sin(TAU * i / 16.0))
+		var b := Vector3(cos(TAU * (i + 1) / 16.0), 0, sin(TAU * (i + 1) / 16.0))
+		st.set_color(PLANK.darkened(0.06 + 0.07 * float(absi(hash(i)) % 4)))
+		for k in 6:
+			quad(at + a * r * fat[k] + Vector3.UP * h * up[k], at + b * r * fat[k] + Vector3.UP * h * up[k], at + b * r * fat[k + 1] + Vector3.UP * h * up[k + 1], at + a * r * fat[k + 1] + Vector3.UP * h * up[k + 1])
+		quad(at + a * r * 0.84 + Vector3.UP * h, at + b * r * 0.84 + Vector3.UP * h, at + b * r * 0.77 + Vector3.UP * h, at + a * r * 0.77 + Vector3.UP * h)
+		quad(at + a * r * 0.77 + Vector3.UP * h, at + b * r * 0.77 + Vector3.UP * h, at + b * r * 0.77 + Vector3.UP * h * 0.955, at + a * r * 0.77 + Vector3.UP * h * 0.955)
+		st.set_color(PLANK.darkened(0.16 if i % 8 < 4 else 0.10))
+		for p in [at + Vector3.UP * h * 0.955, at + a * r * 0.77 + Vector3.UP * h * 0.955, at + b * r * 0.77 + Vector3.UP * h * 0.955]:
 			st.add_vertex(p)
+		st.set_color(Color(0.23, 0.22, 0.21))                  # iron hoops
+		for q: Array in [[0.05, 0.10, 0.865, 0.905], [0.27, 0.32, 0.960, 0.980], [0.68, 0.73, 0.980, 0.960], [0.90, 0.95, 0.905, 0.865]]:
+			quad(at + a * r * (q[2] + 0.018) + Vector3.UP * h * q[0], at + b * r * (q[2] + 0.018) + Vector3.UP * h * q[0], at + b * r * (q[3] + 0.018) + Vector3.UP * h * q[1], at + a * r * (q[3] + 0.018) + Vector3.UP * h * q[1])
 
 
-func _cart(at: Vector2, turn: float, load_col: Color) -> void:
+## A loaf, a cheese, an apple, a full sack: something round lying there. size: as wide, high and deep as a box of it would be
+func lump(o: Vector3, x: Vector3, z: Vector3, size: Vector3, col: Color, square := 0.75) -> void:
+	var rows := [[0.0, 0.80], [0.16, 0.97], [0.42, 1.0], [0.70, 0.86], [0.90, 0.55], [1.0, 0.12]]
+	var at := func(k: int, i: int) -> Vector3:
+		var c := cos(TAU * i / 12.0)
+		var s := sin(TAU * i / 12.0)
+		return o + (x * signf(c) * pow(absf(c), square) * size.x * 0.5 + z * signf(s) * pow(absf(s), square) * size.z * 0.5) * float(rows[k][1]) + Vector3.UP * size.y * float(rows[k][0])
+	for k in rows.size() - 1:
+		st.set_color(col.lightened(0.05 * k) if k > 0 else col.darkened(0.12))
+		for i in 12:
+			quad(at.call(k, i), at.call(k, i + 1), at.call(k + 1, i + 1), at.call(k + 1, i))
+
+
+## A farmer's wagon standing there (machines.gd); its bed is what you bump into. long: its bed. The shafts point along turn
+func _cart(at: Vector2, turn: float, _load_col: Color) -> void:
 	var o := ground(at.x, at.y)
 	blocks.append([at.x, at.y, 1.4])
 	var x := Vector3(cos(turn), 0, -sin(turn))
 	var z := Vector3(sin(turn), 0, cos(turn))
-	box(o + Vector3.UP * 0.75, x, z, Vector3(1.3, 0.1, 2.6), PLANK)
-	for s: float in [-1.0, 1.0]:
-		box(o + x * 0.65 * s + Vector3.UP * 0.85, x, z, Vector3(0.06, 0.45, 2.6), PLANK.darkened(0.15))
-		beam(o + x * 0.45 * s + z * 1.3 + Vector3.UP * 0.8, o + x * 0.4 * s + z * 3.2 + Vector3.UP * 0.35, 0.05, LOG)
-		for i in 12:
-			var a := (z * cos(TAU * i / 12.0) + Vector3.UP * sin(TAU * i / 12.0)) * 0.62
-			var b := (z * cos(TAU * (i + 1) / 12.0) + Vector3.UP * sin(TAU * (i + 1) / 12.0)) * 0.62
-			beam(o + x * 0.8 * s + Vector3.UP * 0.62 + a, o + x * 0.8 * s + Vector3.UP * 0.62 + b, 0.05, LOG.darkened(0.3))
-			if i % 2 == 0:
-				beam(o + x * 0.8 * s + Vector3.UP * 0.62, o + x * 0.8 * s + Vector3.UP * 0.62 + a, 0.03, LOG)
-	for i in 7:
-		box(o + Vector3.UP * (0.85 + 0.12 * float(i % 3)) + z * (i * 0.33 - 1.0) + x * 0.2 * (float(i % 3) - 1.0), x.rotated(Vector3.UP, i), z.rotated(Vector3.UP, i), Vector3(0.6, 0.4, 0.6), load_col.darkened(0.05 * float(i % 4)))
+	box(o + Vector3.UP * 0.68, x, z, Vector3(1.0, 0.08, 2.7), PLANK.darkened(0.3))
+	add_child(standing_wagon(o, z, 2.95))
+
+
+static func standing_wagon(o: Vector3, front: Vector3, long: float) -> Node3D:
+	var n: Node3D = preload("res://scripts/machines.gd").make("wagon", "%.2f" % long)
+	n.transform = Transform3D(Basis(Vector3.UP.cross(-front).normalized(), Vector3.UP, -front), o + front * 2.6)
+	return n
 
 
 func _stalls() -> void:

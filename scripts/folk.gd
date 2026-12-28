@@ -525,6 +525,7 @@ static func ahead(level_: String, armies: Array) -> void:
 		for a: String in (armies if k == "soldier" and not armies.is_empty() else [""]):
 			for n in (15 if k == "ally" else 5):
 				parts(k, n + (n * 5 if k in ["today", "today_w"] else 0), a)
+	preload("res://scripts/machines.gd").ahead(level_, armies)
 
 
 ## What a "man" and a "woman" wear depends on the year (27 December 2026: on the platform in 2027 they stood in tunics of 1241)
@@ -1173,153 +1174,6 @@ static func _feather(st: SurfaceTool, at: Transform3D, l: float, wide: float, c:
 		last = now
 
 
-## A walking machine: a box on two legs with a gun for an arm
-static func robot() -> Node3D:
-	if not _made.has("robot"):
-		var st := _new()
-		var mk := _new()
-		var blue: Color = Marks.ARMY["eu"][0].lerp(Marks.NAVY, 0.45)
-		var steel := Color(0.33, 0.35, 0.38)
-		var dk := Color(0.07, 0.07, 0.08)
-		var bx := func(o: Vector3, s: Vector3, c: Color, turn := Vector3.ZERO) -> void:
-			var a := BoxMesh.new()
-			a.size = s
-			_paint_in(st, a, c, Transform3D(Basis.from_euler(turn), o))
-		var tube := func(o: Vector3, r: float, l: float, c: Color, turn := Vector3.ZERO) -> void:
-			var a := CylinderMesh.new()
-			a.top_radius = r
-			a.bottom_radius = r
-			a.height = l
-			a.radial_segments = 14
-			_paint_in(st, a, c, Transform3D(Basis.from_euler(turn), o))
-		for s: float in [-1.0, 1.0]:                       # legs: a hip, a thigh leaning forward, a knee, a shin leaning back, a wide foot with toes; a piston beside each
-			tube.call(Vector3(0.40 * s, 1.62, 0.02), 0.20, 0.34, dk, Vector3(0, 0, PI / 2))
-			bx.call(Vector3(0.46 * s, 1.30, -0.12), Vector3(0.32, 0.72, 0.40), blue, Vector3(0.32, 0, 0))
-			tube.call(Vector3(0.46 * s, 0.98, -0.26), 0.17, 0.42, dk, Vector3(0, 0, PI / 2))
-			bx.call(Vector3(0.46 * s, 0.98, -0.40), Vector3(0.30, 0.30, 0.12), Marks.GOLD.darkened(0.12), Vector3(0.1, 0, 0))
-			bx.call(Vector3(0.46 * s, 0.56, -0.12), Vector3(0.28, 0.78, 0.34), steel, Vector3(-0.28, 0, 0))
-			tube.call(Vector3(0.64 * s, 0.62, 0.02), 0.045, 0.80, Color(0.62, 0.64, 0.66, 0.5), Vector3(-0.20, 0, 0))
-			bx.call(Vector3(0.46 * s, 0.10, -0.10), Vector3(0.46, 0.20, 0.72), dk)
-			for t: float in [-0.14, 0.14]:
-				bx.call(Vector3(0.46 * s + t, 0.09, -0.54), Vector3(0.17, 0.16, 0.26), steel, Vector3(0.12, 0, 0))
-		bx.call(Vector3(0, 1.72, 0.02), Vector3(0.86, 0.30, 0.62), dk)                       # the waist
-		bx.call(Vector3(0, 2.32, 0.06), Vector3(1.34, 0.98, 0.86), steel)                    # the body
-		bx.call(Vector3(0, 2.36, 0.58), Vector3(1.02, 0.80, 0.30), dk)                       # its engine behind, two exhausts
-		for s: float in [-0.34, 0.34]:
-			tube.call(Vector3(s, 2.92, 0.62), 0.07, 0.42, Color(0.40, 0.38, 0.36, 0.5))
-		# the chest plate (asked: big, and the EU's): blue, a gold edge, and the ring of twelve stars, leaning back a little so that it catches the light
-		var tilt := 0.13
-		bx.call(Vector3(0, 2.34, -0.46), Vector3(1.52, 1.12, 0.16), Marks.GOLD.darkened(0.10), Vector3(tilt, 0, 0))
-		bx.call(Vector3(0, 2.34, -0.485), Vector3(1.42, 1.02, 0.16), Marks.NAVY, Vector3(tilt, 0, 0))
-		bx.call(Vector3(0, 1.80, -0.36), Vector3(0.80, 0.26, 0.16), blue, Vector3(-0.35, 0, 0))
-		var b := Basis.from_euler(Vector3(tilt, 0, 0))
-		var o := Vector3(0, 2.34, -0.485) + b * Vector3(0, 0, -0.088)
-		for i in 12:
-			var a := TAU * i / 12.0
-			Marks.star(mk, o + b * Vector3(-cos(a) * 0.37, sin(a) * 0.37, 0), b * Vector3.LEFT, b * Vector3.UP, 0.088, Marks.GOLD)
-		for s: float in [-1.0, 1.0]:                       # shoulders, with a flag on each
-			tube.call(Vector3(0.80 * s, 2.52, 0.02), 0.19, 0.36, dk, Vector3(0, 0, PI / 2))
-			bx.call(Vector3(0.94 * s, 2.66, 0.02), Vector3(0.46, 0.40, 0.72), blue, Vector3(0, 0, -0.22 * s))
-			Marks.flag(mk, "eu", Vector3(1.185 * s, 2.62, 0.02), Vector3(0, 0, s), Vector3(-0.22 * s, 1, 0).normalized(), Vector3(s, 0.22, 0).normalized(), 0.50, 0.30)
-		Marks.flag(mk, "eu", Vector3(0, 2.36, 0.742), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.78, 0.52)
-		# the right arm is a gun with three barrels, the left a claw
-		bx.call(Vector3(0.96, 2.16, -0.12), Vector3(0.26, 0.56, 0.30), steel, Vector3(0.25, 0, 0))
-		bx.call(Vector3(0.96, 1.92, -0.52), Vector3(0.34, 0.34, 0.80), dk)
-		for i in 3:
-			var a := TAU * i / 3.0
-			tube.call(Vector3(0.96 + cos(a) * 0.075, 1.92 + sin(a) * 0.075, -1.22), 0.042, 0.80, Color(0.30, 0.31, 0.33, 0.5), Vector3(PI / 2, 0, 0))
-		tube.call(Vector3(0.96, 1.92, -1.55), 0.13, 0.08, steel, Vector3(PI / 2, 0, 0))
-		bx.call(Vector3(0.96, 1.66, -0.40), Vector3(0.30, 0.26, 0.34), Color(0.30, 0.33, 0.24))
-		bx.call(Vector3(-0.96, 2.12, -0.10), Vector3(0.26, 0.62, 0.30), steel, Vector3(0.2, 0, 0))
-		bx.call(Vector3(-0.96, 1.74, -0.36), Vector3(0.28, 0.30, 0.62), blue, Vector3(-0.2, 0, 0))
-		for t: float in [-0.10, 0.10]:
-			bx.call(Vector3(-0.96 + t, 1.70, -0.78), Vector3(0.07, 0.10, 0.34), dk, Vector3(0, -t * 3.0, 0))
-		# the head: small, set low between the shoulders, one red slit of an eye, a mast
-		tube.call(Vector3(0, 2.86, -0.04), 0.20, 0.14, dk)
-		bx.call(Vector3(0, 3.06, -0.08), Vector3(0.52, 0.34, 0.54), blue)
-		bx.call(Vector3(0, 3.24, -0.04), Vector3(0.40, 0.08, 0.42), steel)
-		bx.call(Vector3(0, 3.06, -0.36), Vector3(0.44, 0.13, 0.03), dk)
-		bx.call(Vector3(0, 3.06, -0.378), Vector3(0.36, 0.055, 0.02), Color(1.0, 0.10, 0.05))
-		tube.call(Vector3(0.20, 3.44, 0.10), 0.012, 0.42, dk)
-		_made["robot"] = _done_marked(st, mk)
-	var mi := MeshInstance3D.new()
-	mi.mesh = _made["robot"]
-	mi.visibility_range_end = 420.0
-	var n := Node3D.new()
-	n.add_child(mi)
-	var eye := MeshInstance3D.new()                          # its eye burns, so you see it in the dark
-	var em := BoxMesh.new()
-	em.size = Vector3(0.36, 0.05, 0.012)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.16, 0.08)
-	em.material = m
-	eye.mesh = em
-	eye.position = Vector3(0, 3.06, -0.395)
-	eye.visibility_range_end = 200.0
-	n.add_child(eye)
-	return n
-
-
-## The soldiers' scout car, in their army's colour with its flag on the doors, the bonnet and behind: a low four-by-four with a machine gun on a ring
-static func scout_car(army_ := "") -> Node3D:
-	var key := "scout" + army_
-	if not _made.has(key):
-		var st := _new()
-		var mk := _new()
-		var g: Color = Marks.ARMY[army_][0] if Marks.ARMY.has(army_) else Color(0.26, 0.28, 0.25)
-		var dk := Color(0.06, 0.06, 0.07)
-		var bx := func(o: Vector3, s: Vector3, c: Color) -> void:
-			var a := BoxMesh.new()
-			a.size = s
-			var arr := a.get_mesh_arrays()
-			var cols := PackedColorArray()
-			cols.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-			cols.fill(c)
-			arr[Mesh.ARRAY_COLOR] = cols
-			var m := ArrayMesh.new()
-			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			st.append_from(m, 0, Transform3D(Basis(), o))
-		bx.call(Vector3(0, 0.95, 0), Vector3(2.0, 0.75, 4.6), g)                    # the body
-		bx.call(Vector3(0, 1.55, 0.35), Vector3(1.85, 0.55, 2.4), g.darkened(0.05))   # the cabin
-		bx.call(Vector3(0, 1.58, -0.86), Vector3(1.6, 0.40, 0.04), dk)                # the windscreen
-		for s: float in [-1.0, 1.0]:
-			bx.call(Vector3(0.93 * s, 1.58, 0.35), Vector3(0.04, 0.36, 1.9), dk)
-		bx.call(Vector3(0, 0.70, -2.32), Vector3(1.9, 0.28, 0.12), dk)               # the bumper
-		bx.call(Vector3(0, 1.92, 0.15), Vector3(0.9, 0.10, 0.9), dk)                  # the ring
-		bx.call(Vector3(0, 2.08, -0.10), Vector3(0.62, 0.30, 0.5), g.darkened(0.12))   # its shield
-		bx.call(Vector3(0, 2.15, -0.75), Vector3(0.08, 0.08, 1.2), dk)                # the gun
-		bx.call(Vector3(0, 2.08, 0.05), Vector3(0.16, 0.18, 0.42), dk)
-		for x: float in [-0.92, 0.92]:
-			for z: float in [-1.45, 1.45]:
-				var w := CylinderMesh.new()
-				w.top_radius = 0.42
-				w.bottom_radius = 0.42
-				w.height = 0.34
-				w.radial_segments = 14
-				var arr := w.get_mesh_arrays()
-				var cols := PackedColorArray()
-				cols.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-				cols.fill(dk)
-				arr[Mesh.ARRAY_COLOR] = cols
-				var m := ArrayMesh.new()
-				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-				st.append_from(m, 0, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(x, 0.42, z)))
-		if Marks.COLOURS.has(army_):
-			for q: float in [-1.0, 1.0]:
-				Marks.flag(mk, army_, Vector3(1.012 * q, 0.98, 0.35), Vector3(0, 0, q), Vector3.UP, Vector3(q, 0, 0), 0.95, 0.56)
-			Marks.flag(mk, army_, Vector3(0, 1.342, -1.60), Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, 0.95, 0.60)
-			Marks.flag(mk, army_, Vector3(0, 0.98, 2.312), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.80, 0.48)
-		_made[key] = _done_marked(st, mk) if Marks.COLOURS.has(army_) else _done(st, false)
-	var mi := MeshInstance3D.new()
-	mi.mesh = _made[key]
-	mi.visibility_range_end = 420.0
-	mi.material_override = paint()
-	var n := Node3D.new()
-	n.add_child(mi)
-	return n
-
-
 static func _horse(key: String, v: int) -> Dictionary:
 	var c: Color = [Color(0.36, 0.22, 0.13), Color(0.52, 0.38, 0.22), Color(0.24, 0.17, 0.13), Color(0.58, 0.54, 0.48), Color(0.42, 0.26, 0.15)][v]
 	var dk := Color(0.10, 0.08, 0.07)
@@ -1488,40 +1342,16 @@ func unmount() -> void:
 
 
 ## A wagon behind the horse, for a friend driving one or for one standing in the street
+var _wagon: Node3D
 func add_wagon(load_col: Color) -> void:
 	var w: Node3D = load("res://scripts/folk.gd").wagon(load_col)
 	w.name = "Wagon"
+	_wagon = w
 	add_child(w)
 
 
-static var _wagon_mesh: Mesh
-static func wagon(load_col: Color) -> Node3D:
-	if _wagon_mesh == null:
-		var st := _new()
-		var wood := Color(0.46, 0.36, 0.25)
-		var dark := Color(0.30, 0.22, 0.16)
-		var bx := func(at: Vector3, size: Vector3, c: Color) -> void:
-			_loft(st, [_y(at.y - size.y * 0.5, size.x * 0.5, size.z * 0.5, c, at.x, at.z), _y(at.y + size.y * 0.5, size.x * 0.5, size.z * 0.5, c, at.x, at.z)], 4)
-		bx.call(Vector3(0, 0.80, 2.6), Vector3(1.45, 0.10, 2.9), wood)                  # the bed, the sides, the seat
-		for s: float in [-1.0, 1.0]:
-			bx.call(Vector3(0.74 * s, 1.05, 2.6), Vector3(0.07, 0.45, 2.9), wood.darkened(0.1))
-			_loft(st, [[Vector3(0.36 * s, 0.95, 1.2), Vector3(0.035, 0, 0), Vector3(0, 0.035, 0), dark], [Vector3(0.34 * s, 1.05, -0.35), Vector3(0.03, 0, 0), Vector3(0, 0.03, 0), dark]], 6)
-			for z: float in [1.6, 3.6]:
-				var c := Vector3(0.86 * s, 0.56, z)
-				for i in 12:
-					var a := TAU * i / 12.0
-					var b := TAU * (i + 1) / 12.0
-					_loft(st, [[c + Vector3(0, sin(a), cos(a)) * 0.56, Vector3(0.04, 0, 0), Vector3(0, 0.04, 0), dark], [c + Vector3(0, sin(b), cos(b)) * 0.56, Vector3(0.04, 0, 0), Vector3(0, 0.04, 0), dark]], 4, false)
-					if i % 3 == 0:
-						_loft(st, [[c, Vector3(0.025, 0, 0), Vector3(0, 0.025, 0), wood], [c + Vector3(0, sin(a), cos(a)) * 0.54, Vector3(0.02, 0, 0), Vector3(0, 0.02, 0), wood]], 4, false)
-		bx.call(Vector3(0, 1.22, 1.35), Vector3(1.4, 0.10, 0.45), wood.lightened(0.05))
-		for i in 6:
-			_ball(st, Vector3(0.38 * (float(i % 3) - 1.0), 1.02, 2.6 + 0.5 * float(i / 3) + 0.4), Vector3(0.30, 0.22, 0.28), load_col.darkened(0.06 * float(i % 4)), 8)
-		_wagon_mesh = _done(st)
-	var mi := MeshInstance3D.new()
-	mi.mesh = _wagon_mesh
-	mi.visibility_range_end = 340.0
-	return mi
+static func wagon(_load_col: Color) -> Node3D:
+	return preload("res://scripts/machines.gd").make("wagon")
 
 
 # ------------------------------------------------------------------ moving
@@ -1680,6 +1510,8 @@ func _process(dt: float) -> void:
 			return
 	dt = _late
 	_late = 0.0
+	if is_instance_valid(_wagon):
+		preload("res://scripts/machines.gd").move(_wagon, pace, 0.0, dt)
 	_pose(dt)
 	_bends()
 	_snap = false
@@ -2308,96 +2140,6 @@ func _back_wings() -> void:
 	if _feathers:
 		_made["back"] = {"wing": _done(_feathers)}
 	_put(_body, _made["back"]["wing"], Vector3.ZERO)
-
-
-# ------------------------------------------------------------------ machines of 1794 to 1981, made of boxes and wheels
-static func machine(k: String) -> Node3D:
-	if not _made.has(k):
-		var st := _new()
-		var mk := _new()
-		var dk := Color(0.06, 0.06, 0.07)
-		var bx := func(o: Vector3, s: Vector3, c: Color, turn := Vector3.ZERO) -> void:
-			var a := BoxMesh.new()
-			a.size = s
-			_paint_in(st, a, c, Transform3D(Basis.from_euler(turn), o))
-		var wheel := func(o: Vector3, r: float, w: float, c: Color) -> void:
-			var a := CylinderMesh.new()
-			a.top_radius = r
-			a.bottom_radius = r
-			a.height = w
-			a.radial_segments = 14
-			_paint_in(st, a, c, Transform3D(Basis(Vector3.BACK, PI / 2), o))
-		var tube := func(o: Vector3, r: float, l: float, c: Color, up := 0.0) -> void:
-			var a := CylinderMesh.new()
-			a.top_radius = r
-			a.bottom_radius = r * 1.15
-			a.height = l
-			a.radial_segments = 12
-			_paint_in(st, a, c, Transform3D(Basis(Vector3.RIGHT, -PI / 2 + up), o))
-		match k:
-			"armcar":                                      # 1920: a lorry with boiler plate all round it and a turret
-				var g := Color(0.38, 0.38, 0.27)
-				bx.call(Vector3(0, 1.10, 0.5), Vector3(1.9, 1.3, 3.0), g)
-				bx.call(Vector3(0, 0.95, -1.65), Vector3(1.3, 0.85, 1.4), g.darkened(0.05))
-				bx.call(Vector3(0, 1.55, -1.02), Vector3(1.5, 0.14, 0.06), dk)
-				var tw := CylinderMesh.new()
-				tw.top_radius = 0.62
-				tw.bottom_radius = 0.70
-				tw.height = 0.65
-				_paint_in(st, tw, g.darkened(0.08), Transform3D(Basis(), Vector3(0, 2.05, 0.5)))
-				tube.call(Vector3(0, 2.05, -0.45), 0.06, 1.0, dk)
-				for x: float in [-0.86, 0.86]:
-					for z: float in [-1.75, 1.35]:
-						wheel.call(Vector3(x, 0.45, z), 0.45, 0.20, dk)
-				bx.call(Vector3(0, 1.35, -0.98), Vector3(1.6, 0.8, 0.05), Color(0.62, 0.10, 0.08))
-				for q: float in [-1.0, 1.0]:                # the red star, so you know whose it is
-					Marks.star(mk, Vector3(0.965 * q, 1.25, 0.5), Vector3(0, 0, q), Vector3.UP, 0.42, Color(0.82, 0.05, 0.07))
-				Marks.star(mk, Vector3(0, 1.36, -1.012), Vector3.LEFT, Vector3.UP, 0.32, Marks.GOLD)
-			"tank":                                        # 1945
-				var g := Color(0.27, 0.33, 0.20)
-				bx.call(Vector3(0, 1.0, 0), Vector3(1.9, 0.75, 5.0), g)
-				bx.call(Vector3(0, 1.0, -2.5), Vector3(1.9, 0.62, 0.9), g, Vector3(0.75, 0, 0))
-				bx.call(Vector3(0, 1.72, -0.35), Vector3(1.5, 0.68, 2.0), g.darkened(0.05))
-				tube.call(Vector3(0, 1.78, -2.5), 0.075, 2.9, g.darkened(0.15))
-				for q: float in [-1.0, 1.0]:
-					Marks.star(mk, Vector3(0.762 * q, 1.74, -0.35), Vector3(0, 0, q), Vector3.UP, 0.27, Color(0.84, 0.05, 0.07))
-				Marks.star(mk, Vector3(0, 1.74, 0.662), Vector3.RIGHT, Vector3.UP, 0.27, Color(0.84, 0.05, 0.07))
-				for x: float in [-1.15, 1.15]:
-					bx.call(Vector3(x, 0.52, 0), Vector3(0.48, 0.95, 5.2), dk)
-					for i in 5:
-						wheel.call(Vector3(x * 1.02, 0.46, -1.9 + i * 0.95), 0.42, 0.50, g.darkened(0.2))
-			"hydrant":                                     # 1981: the riot police's water cannon
-				var g := Color(0.26, 0.36, 0.55)
-				bx.call(Vector3(0, 1.75, 0.7), Vector3(2.2, 1.6, 4.0), g)
-				bx.call(Vector3(0, 1.55, -2.0), Vector3(2.15, 1.3, 1.3), g.lightened(0.05))
-				bx.call(Vector3(0, 1.85, -2.67), Vector3(1.9, 0.55, 0.05), dk)
-				bx.call(Vector3(0, 1.05, 0.7), Vector3(2.22, 0.22, 4.02), Color(0.86, 0.86, 0.84))
-				bx.call(Vector3(0, 2.75, -0.2), Vector3(0.9, 0.35, 0.9), g.darkened(0.1))
-				tube.call(Vector3(0, 2.85, -1.0), 0.07, 1.2, dk, 0.1)
-				bx.call(Vector3(0, 2.32, -2.0), Vector3(1.4, 0.14, 0.24), Color(0.12, 0.22, 0.62))
-				bx.call(Vector3(0, 0.75, -2.75), Vector3(2.3, 0.5, 0.12), dk)
-				for x: float in [-0.95, 0.95]:
-					for z: float in [-1.9, 0.6, 1.9]:
-						wheel.call(Vector3(x, 0.52, z), 0.52, 0.32, dk)
-			_:                                             # a bronze field gun on its carriage
-				var wd := Color(0.34, 0.42, 0.34)
-				tube.call(Vector3(0, 1.02, -0.7), 0.12, 1.9, Color(0.62, 0.48, 0.24, 0.5), 0.06)
-				bx.call(Vector3(0, 0.62, 0.9), Vector3(0.34, 0.24, 2.6), wd, Vector3(0.22, 0, 0))
-				bx.call(Vector3(0, 0.78, -0.35), Vector3(1.5, 0.16, 0.16), wd.darkened(0.2))
-				for x: float in [-0.75, 0.75]:
-					wheel.call(Vector3(x, 0.68, -0.35), 0.68, 0.09, Color(0.30, 0.22, 0.14))
-					wheel.call(Vector3(x * 1.04, 0.68, -0.35), 0.14, 0.14, Color(0.18, 0.16, 0.14))
-				for i in 5:
-					var a := SphereMesh.new()
-					a.radius = 0.11
-					a.height = 0.22
-					_paint_in(st, a, dk, Transform3D(Basis(), Vector3(1.4 + 0.22 * float(i % 3), 0.11 + 0.18 * float(i / 3), 0.6)))
-		_made[k] = _done_marked(st, mk) if k in ["armcar", "tank"] else _done(st, false)
-	var mi := MeshInstance3D.new()
-	mi.mesh = _made[k]
-	mi.visibility_range_end = 420.0
-	mi.material_override = paint()
-	return mi
 
 
 ## A deer or a goat, standing

@@ -3,6 +3,7 @@ extends Node3D
 ## the real street names on posts, and the real bus stops. Everything hangs under this one node, so a level
 ## set in another age only has to leave it out.
 
+const Cars := preload("res://scripts/cars.gd")
 const PAINT := [Color(0.86, 0.86, 0.85), Color(0.62, 0.64, 0.66), Color(0.10, 0.11, 0.12), Color(0.30, 0.32, 0.34), Color(0.45, 0.07, 0.07),
 	Color(0.08, 0.16, 0.36), Color(0.62, 0.60, 0.54), Color(0.11, 0.25, 0.18), Color(0.74, 0.74, 0.73), Color(0.20, 0.31, 0.44)]
 const GLYPHS := {"S": "0111 1000 0110 0001 1110", "R": "1110 1001 1110 1010 1001", "C": "0111 1000 1000 1000 0111", "1": "0010 0110 0010 0010 0111", "2": "1110 0001 0110 1000 1111", "4": "1001 1001 1111 0001 0001"}
@@ -163,103 +164,6 @@ func _st() -> SurfaceTool:
 	return st
 
 
-func _car_mesh(b: Dictionary) -> ArrayMesh:
-	var body := _st()
-	var dark := _st()
-	var lamp := _st()
-	var red := _st()
-	var alloy := _st()
-	var rings: Array = b["rings"]
-	var loops := []
-	for r in rings:
-		var w: float = r[1]
-		loops.append([Vector3(-w * 0.94, r[2], r[0]), Vector3(-w, r[3], r[0]), Vector3(-w * 0.93, r[4], r[0]), Vector3(w * 0.93, r[4], r[0]), Vector3(w, r[3], r[0]), Vector3(w * 0.94, r[2], r[0])])
-	for i in loops.size() - 1:
-		for k in 5:
-			town._quad(body, loops[i][k], loops[i + 1][k], loops[i + 1][k + 1], loops[i][k + 1])
-	for e: Array in [loops[0], loops[-1]]:
-		town._quad(body, e[0], e[1], e[4], e[5])
-		town._quad(body, e[1], e[2], e[3], e[4])
-	# the cabin: glass all round, a roof and pillars in the body's colour
-	var c: Array = b["cab"]
-	var y0: float = rings[2][4] - 0.02
-	var y1: float = b["tall"]
-	var w0: float = rings[2][1] * 0.92
-	var w1: float = w0 * (0.93 if b.has("van") else 0.78)
-	var lo := [Vector3(-w0, y0, c[0]), Vector3(w0, y0, c[0]), Vector3(w0, y0, c[3]), Vector3(-w0, y0, c[3])]
-	var hi := [Vector3(-w1, y1, c[1]), Vector3(w1, y1, c[1]), Vector3(w1, y1, c[2]), Vector3(-w1, y1, c[2])]
-	for i in 4:
-		var side: SurfaceTool = body if b.has("van") and i > 0 else dark
-		town._quad(side, lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i])
-		town._bar(body, lo[i], hi[i], 0.035)
-	if b.has("van"):
-		for s: float in [-1.0, 1.0]:
-			town._quad(dark, Vector3(s * (w0 + 0.012), y0 + 0.02, c[0] + 0.25), Vector3(s * (w0 + 0.012), y0 + 0.02, -0.55), Vector3(s * (w1 + 0.02), y1 - 0.22, -0.55), Vector3(s * (w1 + 0.02), y1 - 0.22, c[1] + 0.02))
-	var up := Vector3.UP * 0.055
-	town._quad(body, hi[0] + up, hi[1] + up, hi[2] + up, hi[3] + up)
-	for i in 4:
-		town._quad(body, hi[i], hi[(i + 1) % 4], hi[(i + 1) % 4] + up, hi[i] + up)
-	for s: float in [-1.0, 1.0]:
-		if not b.has("van"):
-			town._bar(body, Vector3(s * w0, y0, lerpf(c[0], c[3], 0.50)), Vector3(s * w1, y1, lerpf(c[1], c[2], 0.46)), 0.04)
-		town._bar(dark, Vector3(s * (w0 + 0.02), y0 + 0.04, c[0] + 0.28), Vector3(s * (w0 + 0.20), y0 + 0.10, c[0] + 0.30), 0.06)        # mirrors
-		for z: float in b["wheels"]:
-			_wheel(dark, alloy, Vector3(s * rings[2][1], 0.31, z), s)
-	# lights and number plates (SRC is Racibórz)
-	var f: Array = rings[1]
-	var t: Array = rings[-2]
-	for s: float in [-1.0, 1.0]:
-		town._quad(lamp, Vector3(s * f[1] * 0.98, 0.52, f[0] - 0.015), Vector3(s * f[1] * 0.52, 0.50, rings[0][0] - 0.01), Vector3(s * f[1] * 0.52, 0.62, rings[0][0] + 0.02), Vector3(s * f[1] * 0.98, 0.68, f[0] - 0.005))
-		town._quad(red, Vector3(s * t[1] * 0.99, 0.62, t[0] + 0.03), Vector3(s * t[1] * 0.70, 0.62, rings[-1][0] + 0.01), Vector3(s * t[1] * 0.70, 0.82, rings[-1][0] + 0.01), Vector3(s * t[1] * 0.99, 0.84, t[0] + 0.03))
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	paint.metallic = 0.25
-	paint.roughness = 0.32
-	paint.clearcoat_enabled = true
-	paint.clearcoat = 0.6
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var glass: StandardMaterial3D = town._paintbox(Color(0.018, 0.021, 0.024), 0.12)
-	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var white: StandardMaterial3D = town._paintbox(Color(0.72, 0.74, 0.75), 0.55)          # (shiny ones caught the sun like a torch)
-	white.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var tail: StandardMaterial3D = town._paintbox(Color(0.42, 0.02, 0.02), 0.2)
-	tail.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var mesh: ArrayMesh = null
-	for q: Array in [[body, paint], [dark, glass], [lamp, white], [red, tail], [alloy, _steel]]:
-		q[0].generate_normals()
-		mesh = q[0].commit(mesh)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, q[1])
-	var plate := _st()
-	for e: Array in [[rings[0][0] - 0.02, -1.0, 0.43], [rings[-1][0] + 0.02, 1.0, 0.52]]:
-		var x: float = 0.26 * e[1]
-		var v := [Vector3(-x, e[2], e[0]), Vector3(x, e[2], e[0]), Vector3(x, e[2] + 0.115, e[0]), Vector3(-x, e[2] + 0.115, e[0])]
-		var uv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
-		for i in [0, 1, 2, 0, 2, 3]:
-			plate.set_uv(uv[i])
-			plate.add_vertex(v[i])
-	plate.generate_normals()
-	mesh = plate.commit(mesh)
-	mesh.surface_set_material(mesh.get_surface_count() - 1, _plate())
-	return mesh
-
-
-func _wheel(dark: SurfaceTool, hub: SurfaceTool, o: Vector3, s: float) -> void:
-	for i in 14:
-		var a := TAU * i / 14.0
-		var b := TAU * (i + 1) / 14.0
-		var p := Vector3(0, sin(a), cos(a))
-		var q := Vector3(0, sin(b), cos(b))
-		var out := Vector3(s * 0.025, 0, 0)
-		var back := Vector3(-s * 0.2, 0, 0)
-		var arch := Vector3(s * 0.008, 0.02, 0)
-		for t in [o + arch, o + arch + p * 0.37, o + arch + q * 0.37, o + out, o + out + p * 0.31, o + out + q * 0.31]:
-			dark.add_vertex(Vector3(t.x, maxf(t.y, 0.0), t.z))
-		town._quad(dark, o + out + p * 0.31, o + out + q * 0.31, o + back + q * 0.31, o + back + p * 0.31)
-		for t in [o + out * 1.3, o + out * 1.3 + p * 0.19, o + out * 1.3 + q * 0.19]:
-			hub.add_vertex(t)
-
-
 func _plate() -> StandardMaterial3D:
 	var im := Image.create(104, 23, false, Image.FORMAT_RGB8)
 	im.fill(Color(0.92, 0.92, 0.90))
@@ -314,10 +218,11 @@ func _cars() -> void:
 		mine[k].append(parked.size())
 		parked.append({"k": k, "t": t, "col": col, "shapes": shapes})
 	add_child(body)
+	var plate := _plate()
 	for k in 3:
-		_meshes.append(_car_mesh(BODIES[k]))
+		_meshes.append(Cars.mesh(k, plate))
 		var where: Array = []
-		_mine(func() -> void: where.append_array(town._many(_meshes[k], spots[k], 120.0, 420.0, cols[k])))
+		_mine(func() -> void: where.append_array(town._many(_meshes[k], spots[k], 60.0, 420.0, cols[k], true)))
 		for j in mine[k].size():
 			parked[mine[k][j]]["drawn"] = where[j]
 
@@ -392,17 +297,18 @@ func car_model(i: int, seat: bool) -> Node3D:
 	var p: Dictionary = parked[i]
 	var mi := MeshInstance3D.new()
 	mi.mesh = _meshes[p["k"]]
-	var m: StandardMaterial3D = mi.mesh.surface_get_material(0).duplicate()
-	m.vertex_color_use_as_albedo = false
-	m.albedo_color = p["col"]
+	var m: ShaderMaterial = Cars.paint().duplicate()
+	m.set_shader_parameter("tint", Vector3(p["col"].r, p["col"].g, p["col"].b))
 	mi.set_surface_override_material(0, m)
 	if seat:                               # from the driver's seat the glass is glass
+		m.set_shader_parameter("hole", Vector2(float(Cars.SHAPE[p["k"]]["cab"][0]) + 0.13, float(Cars.SHAPE[p["k"]]["ribs"][4][1]) * 0.90))
 		var g := StandardMaterial3D.new()
 		g.albedo_color = Color(0.55, 0.62, 0.66, 0.12)
 		g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		g.roughness = 0.05
 		g.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mi.set_surface_override_material(1, g)
+		mi.add_child(Cars.inside(p["k"], preload("res://scripts/walker.gd").RIDES["car"]["eye"]))
 	return mi
 
 

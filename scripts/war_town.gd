@@ -66,28 +66,10 @@ func _train() -> void:
 	var cars := 5
 	for i in cars:
 		var mid := a + z * (l * (i + 0.5) / cars)
-		var g := ground(mid.x, mid.z) + Vector3.UP * 0.55
-		var loco := i == 0
-		var col := Color(0.16, 0.30, 0.52) if loco else Color(0.22, 0.34, 0.24)
 		var long := l / cars - 1.2
-		box(g + Vector3.UP * 0.55, x, z, Vector3(2.95, 3.25, long), col)                     # the body
-		box(g + Vector3.UP * 3.8, x, z, Vector3(2.7, 0.25, long - 0.4), col.darkened(0.25))   # the roof
-		box(g - Vector3.UP * 0.2, x, z, Vector3(2.2, 0.75, long - 3.0), DARK)                # under it
-		for e: float in [-1.0, 1.0]:                                                         # the bogies
-			box(g + z * e * (long * 0.5 - 2.6) - Vector3.UP * 0.55, x, z, Vector3(2.6, 0.9, 2.8), DARK)
-		if loco:
-			box(g + Vector3.UP * 1.6, x, z, Vector3(2.98, 0.35, long + 0.02), Color(0.86, 0.80, 0.62))
-			for e: float in [-1.0, 1.0]:
-				box(g + z * e * (long * 0.5 - 0.25) + Vector3.UP * 2.35, x, z, Vector3(2.4, 0.9, 0.52), Color(0.08, 0.09, 0.11))
-			beam(g + Vector3.UP * 4.0 - z * 3.0, g + Vector3.UP * 5.2 - z * 1.0, 0.04, DARK)
-			beam(g + Vector3.UP * 5.2 - z * 1.0, g + Vector3.UP * 5.2 - z * 0.2, 0.05, DARK)
-		else:                                                                                # windows, full of faces and coats
-			box(g + Vector3.UP * 1.95, x, z, Vector3(2.98, 0.95, long - 1.6), Color(0.62, 0.52, 0.32))
-			var n := int(long / 2.2)
-			for k in n:
-				box(g + z * (-long * 0.5 + 1.1 + k * long / n) + Vector3.UP * 1.9, x, z, Vector3(3.0, 1.05, 0.22), col)
-			for e: float in [-1.0, 1.0]:
-				box(g + z * e * (long * 0.5 - 1.0) + Vector3.UP * 0.6, x, z, Vector3(3.0, 2.5, 1.1), col.darkened(0.3))
+		var car: Node3D = preload("res://scripts/machines.gd").make("loco" if i == 0 else "coach", "%.2f" % long)
+		add_child(car)
+		car.transform = Transform3D(Basis(z.cross(Vector3.UP).normalized() * -1.0, Vector3.UP, z), ground(mid.x, mid.z) + Vector3.UP * 0.10)
 		for k in int(long / 1.5):
 			var p := mid - z * (long * 0.5) + z * (k * 1.5)
 			blocks.append([p.x, p.z, 1.9])
@@ -96,38 +78,7 @@ func _train() -> void:
 # ------------------------------------------------------------------ the handcart, the ambulance, a drone
 ## A builder's handcart: a tray on two wheels, handles behind. What's loaded on it shows (load()).
 static func handcart() -> Node3D:
-	var n := Node3D.new()
-	var parts := [[Vector3(0, 0.62, 0), Vector3(0.95, 0.08, 1.3), Color(0.30, 0.42, 0.55)], [Vector3(0.47, 0.78, 0), Vector3(0.04, 0.3, 1.3), Color(0.30, 0.42, 0.55)],
-		[Vector3(-0.47, 0.78, 0), Vector3(0.04, 0.3, 1.3), Color(0.30, 0.42, 0.55)], [Vector3(0, 0.78, -0.64), Vector3(0.95, 0.3, 0.04), Color(0.30, 0.42, 0.55)],
-		[Vector3(0.35, 0.72, 1.15), Vector3(0.05, 0.05, 1.0), Color(0.2, 0.2, 0.2)], [Vector3(-0.35, 0.72, 1.15), Vector3(0.05, 0.05, 1.0), Color(0.2, 0.2, 0.2)]]
-	for q: Array in parts:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = q[1]
-		var m := StandardMaterial3D.new()
-		m.albedo_color = q[2]
-		m.roughness = 0.6
-		bm.material = m
-		mi.mesh = bm
-		mi.position = q[0]
-		n.add_child(mi)
-	for s: float in [-1.0, 1.0]:
-		var w := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = 0.33
-		c.bottom_radius = 0.33
-		c.height = 0.09
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.05, 0.05, 0.05)
-		c.material = m
-		w.mesh = c
-		w.position = Vector3(0.55 * s, 0.33, 0.1)
-		w.rotation.z = PI / 2
-		n.add_child(w)
-	var held := Node3D.new()
-	held.name = "load"
-	n.add_child(held)
-	return n
+	return preload("res://scripts/machines.gd").make("handcart")
 
 
 ## What's on the handcart (the names from the level's TAKE)
@@ -172,41 +123,9 @@ func crate(at: Vector3, what: String) -> Node3D:
 	return n
 
 
-## A small drone: four arms and a body, a red light under it
+## A small drone (machines.gd), a red light under it
 static func drone() -> Node3D:
-	var n := Node3D.new()
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.12, 0.12, 0.13)
-	for q: Array in [[Vector3.ZERO, Vector3(0.3, 0.12, 0.5)], [Vector3.ZERO, Vector3(1.1, 0.04, 0.06)], [Vector3.ZERO, Vector3(0.06, 0.04, 1.1)]]:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = q[1]
-		bm.material = m
-		mi.mesh = bm
-		mi.rotation.y = PI / 4 if q[1].x > 1.0 or q[1].z > 1.0 else 0.0
-		n.add_child(mi)
-	var blue := StandardMaterial3D.new()                       # a blue shell with a gold band: the EU's, like the robots (asked: whose is it?)
-	blue.albedo_color = Color(0.05, 0.13, 0.52)
-	var gold := StandardMaterial3D.new()
-	gold.albedo_color = Color(0.96, 0.74, 0.10)
-	for q: Array in [[Vector3(0, 0.07, 0), Vector3(0.36, 0.12, 0.60), blue], [Vector3(0, 0.075, 0.04), Vector3(0.375, 0.125, 0.10), gold]]:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = q[1]
-		bm.material = q[2]
-		mi.mesh = bm
-		mi.position = q[0]
-		n.add_child(mi)
-	for i in 4:                                                 # the four rotors
-		var mi := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.24
-		cm.bottom_radius = 0.24
-		cm.height = 0.012
-		cm.material = m
-		mi.mesh = cm
-		mi.position = Vector3(cos(PI * 0.25 + PI * 0.5 * i), 0.10, sin(PI * 0.25 + PI * 0.5 * i)) * Vector3(0.54, 1.0, 0.54)
-		n.add_child(mi)
+	var n: Node3D = preload("res://scripts/machines.gd").make("drone")
 	var l := OmniLight3D.new()
 	l.light_color = Color(1, 0.1, 0.05)
 	l.omni_range = 3.0
@@ -432,36 +351,32 @@ func _castle_gate() -> void:
 
 func _shell(col: Color) -> Node3D:
 	var n := Node3D.new()
-	for q: Array in [[Vector3(0, 0.45, 0), Vector3(1.8, 0.75, 4.3), col], [Vector3(0, 1.08, 0.2), Vector3(1.62, 0.55, 2.3), col.darkened(0.2)],
-			[Vector3(0, 1.08, -0.98), Vector3(1.5, 0.48, 0.05), Color(0.1, 0.12, 0.14)]]:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = q[1]
-		bm.material = town._paintbox(q[2], 0.5, 0.3)
-		mi.mesh = bm
-		mi.position = q[0] - Vector3(0, 0.75, 0)
-		n.add_child(mi)
-	for x: float in [-0.85, 0.85]:
-		for z: float in [-1.35, 1.35]:
-			var w := MeshInstance3D.new()
-			var c := CylinderMesh.new()
-			c.top_radius = 0.33
-			c.bottom_radius = 0.33
-			c.height = 0.24
-			c.material = town._paintbox(Color(0.05, 0.05, 0.05))
-			w.mesh = c
-			w.position = Vector3(x, -0.45, z)
-			w.rotation.z = PI / 2
-			n.add_child(w)
+	var car := preload("res://scripts/cars.gd").one(1, col)
+	car.position.y = -0.75
+	n.add_child(car)
 	return n
 
 
-static var _bag_m: BoxMesh
-func _bag() -> BoxMesh:
+static var _bag_m: Mesh
+func _bag() -> Mesh:                     # a full sack: bulging, flattened by the ones on top
 	if _bag_m == null:
-		_bag_m = BoxMesh.new()
-		_bag_m.size = Vector3(0.42, 0.27, 0.58)
-		_bag_m.material = town._paintbox(SAND)
+		var t := SurfaceTool.new()
+		t.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var at := func(i: int, k: int) -> Vector3:
+			var a := TAU * i / 14.0
+			var b := -PI * 0.5 + PI * k / 7.0
+			var c := cos(a)
+			var s := sin(a)
+			var r := pow(maxf(cos(b), 0.0), 0.55)
+			return Vector3(signf(s) * pow(absf(s), 0.62) * 0.225 * r, signf(sin(b)) * pow(absf(sin(b)), 0.75) * 0.148, signf(c) * pow(absf(c), 0.55) * 0.305 * r)
+		for i in 14:
+			for k in 7:
+				for p: Vector3 in [at.call(i, k), at.call(i + 1, k + 1), at.call(i + 1, k), at.call(i, k), at.call(i, k + 1), at.call(i + 1, k + 1)]:
+					t.add_vertex(p)
+		t.index()
+		t.generate_normals()
+		_bag_m = t.commit()
+		_bag_m.surface_set_material(0, town._paintbox(SAND))
 	return _bag_m
 
 

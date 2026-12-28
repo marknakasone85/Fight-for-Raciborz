@@ -168,6 +168,8 @@ All of this is on the screen as well, and under *How to play* on the first scree
 
 In today's town the parked cars can be driven (F by the driver's door), people walk the pavements, and the straw men on the Rynek are there to be hit. Each one you knock down is worth a gold złoty.
 
+Your money goes with you from age to age: at the end of each one a money changer buys what you can't take along, and the rest is in your purse when the next century begins.
+
 In the stories, every stage begins near an **armoury** you can walk into, with that age's weapons on the wall and their prices under them, and most have an **inn**: food, a fire to get well by, and a notice board that tells you something true
 about that year. Chests, haystacks, crates and cupboards along the way can be searched. On the Rynek there's a pub and a restaurant (both made up).
 
@@ -190,6 +192,10 @@ Real faces: they blink, move their lips when they speak, and have beards, stubbl
 from one knee. Fireballs and black smoke, bullets you can see and the holes they leave. The faces come from [MakeHuman](https://static.makehumancommunity.org/)'s free data ([CC0](art/heads/LICENSE.md)), and nobody is modelled on a real person; the rest is made in code.
 
 ![A hussar in 1683, a townsman in 1241, a legionnaire in 1920, a young woman in 2027](previews/faces.jpg)
+
+The machines have turning tracks, spoked wheels, rivets and mud, the robots walk on real legs, and the town is full of proper cars, wagons and barrels.
+
+![The tank of 1945, an armoured car of 1921, a walking robot of 2032, a bus of the 1980s, a farm wagon, a soldiers' car of 2027](previews/machines.jpg)
 
 ## Monster quests, and the castle brewery
 

@@ -450,7 +450,7 @@ func _stages() -> void:
 		_brief.add_child(Pages.text(about[3], 19, Color.WHITE, 700))
 		_brief.add_child(Pages._gap(10))
 	_won.visible = int(l.get("won", 0)) > 0 or float(Profile.data["bank"]) > 0.0
-	_won.text = Words.of("Won %d times.  In the castle well: %d gold złoty" % [int(l.get("won", 0)), int(Profile.data["bank"])])
+	_won.text = Words.of("Won %d times.  In your purse: %d gold złoty" % [int(l.get("won", 0)), int(Profile.data["bank"])])
 
 
 func _level() -> Dictionary:

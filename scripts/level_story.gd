@@ -684,7 +684,7 @@ func _feast() -> void:
 	Sfx.near("cheer")
 	town.era.feast_at(FEAST["at"], float(FEAST.get("turn", 0.0)))
 	screen.title(FEAST["title"], FEAST["sub"])
-	Profile.won(NAME, town.gold)
+	Profile.won(NAME)
 	if next_level() != "":
 		Profile.reached(next_level(), 1)
 	hp = 100.0

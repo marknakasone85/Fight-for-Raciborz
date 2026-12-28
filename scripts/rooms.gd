@@ -4,6 +4,7 @@ extends Node3D
 ##   inside(p) -> "church_james", "church_farny", "shop_..." or ""
 ## A room has its own directions: u goes in from the door, v to the right of it as you go in, y up from its floor.
 
+const Soft := preload("res://scripts/soft.gd")
 const Folk := preload("res://scripts/folk.gd")
 const Words := preload("res://scripts/data/words.gd")
 const Chapel := preload("res://scripts/chapel.gd")          # the castle's chapel of St Thomas
@@ -328,6 +329,13 @@ func _box(u: float, v: float, y: float, su: float, sv: float, h: float, col: Col
 	var o := at(u, v, y)
 	var c := [o - a - b, o + a - b, o + a + b, o - a + b]
 	var w := Vector3.UP * h
+	var soft := Soft.box(o, a, b, w, 0.07)
+	if not soft.is_empty():
+		var s: SurfaceTool = _st[what]
+		s.set_color(col)
+		for p in soft:
+			s.add_vertex(p)
+		return
 	_quad(c[0] + w, c[1] + w, c[2] + w, c[3] + w, col, what)
 	_quad(c[3], c[2], c[1], c[0], col.darkened(0.3), what)
 	for i in 4:

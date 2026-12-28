@@ -3,6 +3,7 @@ extends Node3D
 ## castle's gatehouse, gallery and well, the lamps, benches and planters, and the fountains in Park Roth.
 ## Lengths in metres. st = the mesh being built, coloured by vertex.
 
+const Soft := preload("res://scripts/soft.gd")
 const Trees := preload("res://scripts/battle/props_trees.gd")
 const CREAM := Color(0.86, 0.80, 0.69)
 const WOOD := Color(0.36, 0.20, 0.12)
@@ -109,6 +110,11 @@ func box(o: Vector3, x: Vector3, z: Vector3, size: Vector3, col: Color) -> void:
 	var a := x * size.x * 0.5
 	var b := z * size.z * 0.5
 	var u := Vector3.UP * size.y
+	var soft := Soft.box(o, a, b, u, 0.07)
+	if not soft.is_empty():
+		for p in soft:
+			st.add_vertex(p)
+		return
 	var c := [o - a - b, o + a - b, o + a + b, o - a + b]
 	quad(c[0] + u, c[1] + u, c[2] + u, c[3] + u)
 	quad(c[3], c[2], c[1], c[0])

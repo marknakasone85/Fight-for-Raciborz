@@ -193,7 +193,7 @@ static func how() -> Control:
 	_dot(r, "diamond", Color(0.35, 0.86, 1.0), "a side job, from the notice board in an inn", W)
 	_dot(r, "diamond", Color(1.0, 0.84, 0.30), "a star: the thing hidden in this age", W)
 	_part(g, "GOOD TO KNOW", W)
-	g.add_child(text("Every enemy you stop pays gold złoty, and there's some in chests and cupboards. Spend it in the armoury, the inn and the shops.", 15, Color.WHITE, W))
+	g.add_child(text("Every enemy you stop pays gold złoty, and there's some in chests and cupboards. Spend it in the armoury, the inn and the shops. What's left goes with you into the next age.", 15, Color.WHITE, W))
 	g.add_child(text("A red arrow over somebody's head: an enemy (hollow: he hasn't noticed you). Everybody on your side wears white and red.", 15, Color.WHITE, W))
 	g.add_child(text("The three meters over your weapons are its damage, its range and its speed. In a shop the white line is the weapon you're holding, so you can compare.", 15, Color.WHITE, W))
 	g.add_child(text("Armour is the row of pictures over your health: a helmet, a coat, a shield. Buy each, then buy the stronger one. It says how much less a blow hurts.", 15, Color.WHITE, W))

@@ -14,7 +14,7 @@ func _ready() -> void:
 	var on := func(a: float, b: float) -> Vector3:
 		var p: Vector3 = w.global_position + fwd * a + side * b
 		return Vector3(p.x, town.floor_at(p.x, p.z), p.z)
-	var car: Node3D = preload("res://scripts/folk.gd").scout_car("ru")
+	var car: Node3D = preload("res://scripts/machines.gd").make("scout", "ru")
 	town.add_child(car)
 	car.global_position = on.call(13.0, -5.0)
 	car.rotation.y = w.rotation.y + 0.7

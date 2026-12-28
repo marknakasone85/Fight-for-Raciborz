@@ -439,7 +439,7 @@ func _feast() -> void:
 	_granny.position = Vector3(56.0, town.height(56.0, -399.0), -399.0)
 	_granny.state = "cheer"
 	screen.title("1241.  The castle holds", "Every bell in the town is ringing")
-	Profile.won("1241", town.gold)
+	Profile.won("1241")
 	hp = 100.0
 	hunger = 100.0
 	town.walker.arms.visible = false          # nothing to fight: hands free for bread

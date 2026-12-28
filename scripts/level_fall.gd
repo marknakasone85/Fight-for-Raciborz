@@ -447,6 +447,7 @@ func _fly_drone(n: int) -> void:
 	Sfx.burn(d, "drone", 320.0, 2.0)
 	var t := d.create_tween()
 	t.tween_property(d, "global_position", b, 26.0)
+	t.parallel().tween_method(func(_k: float) -> void: preload("res://scripts/machines.gd").move(d, 9.0, 0.0, 0.016), 0.0, 1.0, 26.0)
 	t.tween_callback(d.queue_free)
 
 
@@ -799,7 +800,7 @@ func _feast() -> void:
 	town.era.feast()
 	town.era.lights(1.0, 6.0)
 	screen.title("The Fall.  Bread and salt", "The captain meets you at the gate with a loaf and a pinch of salt")
-	Profile.won("fall", town.gold)
+	Profile.won("fall")
 	Profile.reached("allotment", 1)                    # (every computer: what comes next is open now)
 	Profile.reached("1241", 1)
 	Profile.data["fall_cart"] = view.get("cart", [])          # (Uncle's allotment remembers what came on the handcart)

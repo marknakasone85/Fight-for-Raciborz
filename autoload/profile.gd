@@ -44,13 +44,13 @@ func reached(level: String, stage: int) -> void:
 		save()
 
 
-func won(level: String, gold: int) -> void:
+## (The money: purse.gd)
+func won(level: String) -> void:
 	if Settings.has_arg("test") and not Settings.has_arg("profile"):
 		return
 	var l: Dictionary = data["levels"].get(level, {})
 	l["won"] = int(l.get("won", 0)) + 1
 	data["levels"][level] = l
-	data["bank"] = maxf(float(data["bank"]), float(gold))
 	save()
 
 

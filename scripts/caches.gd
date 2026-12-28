@@ -1,6 +1,7 @@
 extends Node3D
 ## Something you can look into (asked: more to interact with, places to search): a chest, a barrel, a haystack, a crate ... shut, and then open. level.gd puts them by the walls along your way
 ## (`_hide_things()`, view["search"]); F searches one, with your hands (doing.gd). No collision: nobody gets stuck on them.
+const Soft := preload("res://scripts/soft.gd")
 const Built := preload("res://scripts/landmarks.gd")
 const OAK := Color(0.42, 0.28, 0.16)
 const IRON := Color(0.17, 0.18, 0.19)
@@ -43,6 +44,11 @@ func box(x: float, y: float, z: float, w: float, h: float, d: float, c: Color, l
 	var a := b.x * w * 0.5
 	var e := b.z * d * 0.5
 	var u := b.y * h
+	var soft := Soft.box(o, a, e, u)
+	if not soft.is_empty():
+		for p in soft:
+			st.add_vertex(p)
+		return
 	var q := [o - a + e, o + a + e, o + a - e, o - a - e]
 	_quad(q[0] + u, q[1] + u, q[2] + u, q[3] + u)
 	_quad(q[3], q[2], q[1], q[0])
@@ -57,17 +63,17 @@ func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 
 func tub(x: float, z: float, rings: Array, c: Color, lid: bool) -> void:
 	for i in rings.size() - 1:
-		for k in 14:
-			var a := TAU * k / 14.0
-			var b := TAU * (k + 1) / 14.0
-			st.set_color(c.darkened(0.07 * float(k % 2)))
+		for k in 18:
+			var a := TAU * k / 18.0
+			var b := TAU * (k + 1) / 18.0
+			st.set_color(c.darkened(0.05 * float(absi(hash(k)) % 3) * 0.7))
 			_quad(Vector3(x + cos(b) * rings[i][0], rings[i][1], z + sin(b) * rings[i][0]), Vector3(x + cos(a) * rings[i][0], rings[i][1], z + sin(a) * rings[i][0]),
 				Vector3(x + cos(a) * rings[i + 1][0], rings[i + 1][1], z + sin(a) * rings[i + 1][0]), Vector3(x + cos(b) * rings[i + 1][0], rings[i + 1][1], z + sin(b) * rings[i + 1][0]))
 	if lid:
 		st.set_color(c.lightened(0.05))
-		for k in 14:
-			var a := TAU * k / 14.0
-			var b := TAU * (k + 1) / 14.0
+		for k in 18:
+			var a := TAU * k / 18.0
+			var b := TAU * (k + 1) / 18.0
 			for p: Vector3 in [Vector3(x, rings[-1][1], z), Vector3(x + cos(a) * rings[-1][0], rings[-1][1], z + sin(a) * rings[-1][0]), Vector3(x + cos(b) * rings[-1][0], rings[-1][1], z + sin(b) * rings[-1][0])]:
 				st.add_vertex(p)
 
@@ -95,16 +101,32 @@ func _make(o: bool) -> Node3D:
 				tub(0.55, 0.25, [[0.29, 0.0], [0.29, 0.04]], OAK.darkened(0.1), true)
 		"haystack":
 			var c := Color(0.74, 0.62, 0.30)
-			tub(0, 0, [[0.95, 0.0], [1.0, 0.35], [0.75, 0.85], [0.35, 1.25], [0.08, 1.45]] if not o else [[1.15, 0.0], [0.95, 0.25], [0.55, 0.50], [0.15, 0.62]], c, true)
-			for i in 26:
-				var a := i * 2.4
-				var r := 0.55 + 0.45 * float(i % 5) / 4.0
-				box(cos(a) * r * (1.4 if o else 1.0), 0.0 if o else 0.1 + 0.05 * (i % 7), sin(a) * r * (1.4 if o else 1.0), 0.035, 0.30, 0.02, c.lightened(0.10 * float(i % 3)), 0.9, a)
+			var shape := [[0.90, 0.0], [1.02, 0.14], [1.03, 0.34], [0.95, 0.56], [0.80, 0.80], [0.60, 1.02], [0.38, 1.20], [0.17, 1.33], [0.05, 1.37]] if not o else [[1.15, 0.0], [1.08, 0.12], [0.88, 0.27], [0.62, 0.42], [0.34, 0.55], [0.12, 0.61]]
+			tub(0, 0, shape, c, true)
+			for i in 150:                                       # and it's straw: wisps hanging down all over it
+				var g := absi(hash(i * 13 + 5))
+				var a := TAU * (g % 997) / 997.0
+				var k: int = g % (shape.size() - 1)
+				var t := float((g / 7) % 100) / 100.0
+				var r := lerpf(shape[k][0], shape[k + 1][0], t) + 0.012
+				var y := lerpf(shape[k][1], shape[k + 1][1], t)
+				var out := Vector3(cos(a), 0, sin(a))
+				var side := Vector3(-out.z, 0, out.x)
+				var from := out * r + Vector3.UP * y
+				var to := out * (r + 0.05 + 0.05 * (g % 5) / 5.0) + side * (0.14 * (float(g % 11) / 5.0 - 1.0)) + Vector3.UP * maxf(0.0, y - 0.16 - 0.12 * (g % 7) / 7.0)
+				st.set_color(c.lightened(0.16 * float(g % 4) / 3.0) if g % 3 else c.darkened(0.14))
+				_quad(from - side * 0.012, from + side * 0.012, to + side * 0.006, to - side * 0.006)
+				_quad(to - side * 0.006, to + side * 0.006, from + side * 0.012, from - side * 0.012)
 		"sacks":
-			for i in 3:
-				box(-0.42 + 0.42 * i, 0, 0.10 * (i % 2), 0.40, 0.55 if not (o and i == 1) else 0.20, 0.36, Color(0.72, 0.63, 0.45).darkened(0.06 * i), 0.0, 0.3 * i)
-				if not (o and i == 1):
-					box(-0.42 + 0.42 * i, 0.55, 0.10 * (i % 2), 0.15, 0.12, 0.13, Color(0.62, 0.53, 0.37), 0.0, 0.3 * i)
+			for i in 3:                                         # full ones stand and bulge, tied at the neck
+				var x := -0.42 + 0.42 * i
+				var z := 0.10 * (i % 2)
+				var c := Color(0.72, 0.63, 0.45).darkened(0.06 * i)
+				if o and i == 1:
+					tub(x, z, [[0.20, 0.0], [0.25, 0.05], [0.22, 0.12], [0.10, 0.17]], c, true)
+				else:
+					tub(x, z, [[0.17, 0.0], [0.215, 0.06], [0.23, 0.20], [0.215, 0.36], [0.17, 0.48], [0.085, 0.555], [0.055, 0.575], [0.095, 0.66], [0.06, 0.68]], c, true)
+					tub(x, z, [[0.064, 0.560], [0.064, 0.590]], Color(0.40, 0.31, 0.20), false)
 		"crate":
 			var g := Color(0.33, 0.37, 0.24)
 			box(0, 0, 0, 1.0, 0.46, 0.58, g)

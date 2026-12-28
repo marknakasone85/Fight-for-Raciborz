@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 OUT="${TMPDIR:-/tmp}/raciborz-tests"; mkdir -p "$OUT"; rm -f "$OUT"/er_*.log(N)
 B=$((31300 + (RANDOM % 80) * 20))
 U="$HOME/Library/Application Support/Godot/app_userdata/The Fight for Racibórz"; mkdir -p "$U"
-echo '{"name": "Pal", "kept": {"1241": {"id": "sword", "up": 2}, "fall": {"id": "grot", "up": 1}}, "with": "fall", "relics": {}}' > "$U/profile_t_ferr.json"
+echo '{"name": "Pal", "bank": 500.0, "kept": {"1241": {"id": "sword", "up": 2}, "fall": {"id": "grot", "up": 1}}, "with": "fall", "relics": {}}' > "$U/profile_t_ferr.json"
 rm -f "$U/profile_t_herr.json"
 run() { local log="$OUT/er_$1.log"; shift; perl -e 'alarm 110; exec @ARGV' godot --headless --max-fps 60 --path . -- --probe "$@" > "$log" 2>&1; }
 run host --host --level=1648 --stage=1 --god --port=$B --disc-port=$((B+1)) --test=hosterrand --profile=t_herr --name=Boss & h=$!

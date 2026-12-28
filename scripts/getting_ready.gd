@@ -115,6 +115,31 @@ func _go() -> void:
 		var h := Node3D.new()
 		_world.add_child(h)
 		preload("res://scripts/heads.gd").put(h, {"who": "you0", "skin": Color(0.8, 0.6, 0.5), "hair": Color(0.2, 0.15, 0.1), "bald": false, "hat": 9.0, "beard": 0.4, "tash": false, "mask": -9.0}, 1))
+	for q: Array in [["tank", false], ["robot", false], ["drone", false], ["tank", true]]:
+		steps.append(func() -> void:                     # machines: paint, moving tracks, glass, and burnt (machines.gd)
+			var Machines := preload("res://scripts/machines.gd")
+			var m: Node3D = Machines.make(q[0])
+			_world.add_child(m)
+			m.position = Vector3(0, -1.0, -6.0)
+			if q[1]:
+				Machines.burnt(m))
+	steps.append(func() -> void:                         # parked cars: a crowd of them, and one alone
+		var car: Mesh = preload("res://scripts/cars.gd").mesh(0, StandardMaterial3D.new())
+		preload("res://scripts/cars.gd")._made.clear()
+		var one := MeshInstance3D.new()
+		one.mesh = car
+		one.position = Vector3(1.5, -1.0, -4.0)
+		_world.add_child(one)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = car
+		mm.instance_count = 1
+		mm.set_instance_transform(0, Transform3D(Basis(), Vector3(-1.5, -1.0, -4.0)))
+		mm.set_instance_custom_data(0, Color(0.5, 0.1, 0.1))
+		var crowd := MultiMeshInstance3D.new()
+		crowd.multimesh = mm
+		_world.add_child(crowd))
 	steps.append(func() -> void:                         # a flag on its pole
 		var pole: Node3D = load("res://scripts/level.gd").pole("pl")
 		_world.add_child(pole)

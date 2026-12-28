@@ -20,10 +20,7 @@ static func node(kind: String, town: Node3D) -> Node3D:
 		mi.material_override = town._paintbox(col, shine)
 		mi.visibility_range_end = 90.0
 		n.add_child(mi)
-	var box := func(size: Vector3) -> BoxMesh:
-		var b := BoxMesh.new()
-		b.size = size
-		return b
+	var box := func(size: Vector3) -> Mesh: return Arms.bevelled(size)
 	var can := func(r: float, h: float, top := -1.0) -> CylinderMesh:
 		var c := CylinderMesh.new()
 		c.bottom_radius = r
