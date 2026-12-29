@@ -6,6 +6,7 @@ uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float half_size = 1200.0;
 uniform float river = 0.0;
+uniform float clouds = 0.0;        // the shadows of clouds (ground.gdshader)
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -52,5 +53,10 @@ void fragment() {
 		vec3 M = normalize(NORMAL);
 		vec3 g3 = (VIEW_MATRIX * vec4(sl.x, 0.0, sl.y, 0.0)).xyz;
 		NORMAL = normalize(M - (g3 - M * dot(g3, M)) * near);
+	}
+	if (clouds > 0.0) {                                     // the clouds' shadows, drifting over the fields and the squares
+		vec2 cp = wp.xz / 640.0 + TIME * vec2(0.0052, 0.0021);
+		float cs = texture(noise_tex, cp).r * 0.62 + texture(noise_tex, cp * 2.7 + 0.4).g * 0.38;
+		ALBEDO *= 1.0 - clouds * 0.42 * smoothstep(0.46, 0.60, cs);
 	}
 }

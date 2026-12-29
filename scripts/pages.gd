@@ -329,7 +329,7 @@ static func settings() -> Control:
 	for q: Array in [["Music", "music"], ["Blood", "blood"], ["Red arrows over enemies", "arrows"], ["How you went down: show it again", "replay"], ["Show the keys on the screen (H)", "keys"]]:
 		ticks.add_child(_tick(q[0], q[1]))
 	v.add_child(ticks)
-	v.add_child(text("Recorded sounds from OpenGameArt: crowds by Gregor Quendel (CC BY 4.0, shortened and levelled); swords by StarNinjas, metal, wood and explosions by rubberduck (CC0). The buildings and heights: GUGiK, the Polish national mapping agency.", 13, Color(1, 1, 1, 0.6)))          # (CC BY asks for the name: SOUNDS.md)
+	v.add_child(text("Recorded sounds: crowds by Gregor Quendel (CC BY 4.0, shortened and levelled); guns from the Free Firearm Sound Library; swords by StarNinjas; metal, wood and explosions by rubberduck; BigSoundBank, DVIDS and Pixabay. Everybody by name: SOUNDS.md. The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement. The buildings and heights: GUGiK, the Polish national mapping agency.", 13, Color(1, 1, 1, 0.6)))          # (CC BY asks for the name: SOUNDS.md)
 	return v
 
 

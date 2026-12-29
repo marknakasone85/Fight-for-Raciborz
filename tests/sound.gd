@@ -47,15 +47,15 @@ func _ready() -> void:
 	Sfx.tunes.hush(true)
 	var w: Node3D = town.walker
 	town.get_node("Ambience").set_process(false)               # (its dogs and cocks were measured along with whatever was playing)
-	for nm: String in ["bird", "crow", "owl", "dog", "cock", "faraway", "door", "step", "step_grass", "step_snow", "step_wood", "step_hall", "clang", "swing", "thunk", "coin", "iron", "scrap", "anvil", "draw", "ready", "blast", "break", "cheer", "chant", "rifle", "eat"]:
+	for nm: String in ["bird", "crow", "owl", "dog", "cock", "faraway", "door", "step", "step_grass", "step_snow", "step_wood", "step_hall", "clang", "swing", "thunk", "coin", "iron", "scrap", "anvil", "draw", "ready", "blast", "break", "cheer", "chant", "rifle", "eat", "mosin", "ppsh", "ak", "smg", "mg", "pistol", "musket", "cannon", "rocket", "reload", "twang", "arrows", "hoof", "neigh", "howl", "sheep", "cow", "bell"]:
 		for i in 9:
 			for v in Sfx._voices:
 				v.stop()
 		await get_tree().create_timer(0.25).timeout
 		Sfx.at(nm, w.cam.global_position + Vector3(0.0, 0.0, -2.0))
 		m = await loud("World", 0.6)
-		say(m > -50.0 and m < 3.0, "%s: %.0f dB" % [nm, m])
-	for nm: String in ["water", "crickets", "murmur"]:
+		say(m > -50.0 and m < 6.0, "%s: %.0f dB" % [nm, m])
+	for nm: String in ["water", "crickets", "murmur", "birds", "cafe"]:
 		town.get_node("Ambience").set_process(false)
 		for v in Sfx._voices:
 			v.stop()

@@ -83,7 +83,7 @@ var kind := ""
 var army := ""                   # a soldier of 2027 or 2032: "ru", "de" or "eu" (marks.gd)
 var pace := 0.0                  # metres a second
 var seated := false             # on a chair or a bench (put them HIP lower: `sit_at()`)
-var state := ""                  # "", "cheer", "talk", "sit", "down"
+var state := ""                  # "", "cheer", "talk", "sit", "down", "eat"; "carry" (both arms round something), "push" (a handcart), "fear" (hands over the head)
 var aim := 0.0                   # looking up or down
 var riding := false
 var horse: Node3D
@@ -521,7 +521,12 @@ static func _key(k: String, n: int, army_: String) -> String:
 ## Everybody a level will need, made while the town loads: a wave of new faces made the game stutter (December 2026). One after another, on the main thread: made on several threads at once
 ## it was quicker, and once in fifty games it crashed (Godot 4.8 runs the same script on two threads badly the first time).
 static func ahead(level_: String, armies: Array) -> void:
-	for k: String in ["player"] + KINDS.OF.get(level_, []):
+	var here: Array = ["player"] + KINDS.OF.get(level_, [])
+	if not level_ in preload("res://scripts/townsfolk.gd").NOWHERE:          # (whoever lives there)
+		for k: String in ["man", "woman"]:
+			if not here.has(k):
+				here.append(k)
+	for k: String in here:
 		for a: String in (armies if k == "soldier" and not armies.is_empty() else [""]):
 			for n in (15 if k == "ally" else 5):
 				parts(k, n + (n * 5 if k in ["today", "today_w"] else 0), a)
@@ -1505,6 +1510,8 @@ func _process(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and not _snap:
 		var d := cam.global_position.distance_squared_to(global_position)
+		if (d < shade_far * shade_far) == _dim:
+			_shade(not _dim)
 		var seen := d < 25.0 or cam.is_position_in_frustum(global_position + Vector3.UP)
 		if _late < ((0.0 if d < 900.0 else (0.030 if d < 4900.0 else 0.060)) if seen else 0.20):
 			return
@@ -1515,6 +1522,25 @@ func _process(dt: float) -> void:
 	_pose(dt)
 	_bends()
 	_snap = false
+
+
+## Somebody throws a shadow only near by (29 December 2026: a person is a dozen pieces, each drawn again for every one of the sun's four pictures: thirty people were a thousand draws, for shadows a few dots big)
+var shade_far := 36.0
+var _dim := false                 # too far off for one
+var _dimmed: Array = []
+func _shade(off: bool) -> void:
+	_dim = off
+	if off:
+		_dimmed.clear()
+		for m: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+			if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_dimmed.append(m)
+	else:
+		for m: Variant in _dimmed:
+			if is_instance_valid(m):
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_dimmed.clear()
 
 
 ## Every half of an arm or a leg is told how it has turned against the one above it, so that the cloth over the joint can go round with both
@@ -1585,6 +1611,11 @@ func _pose(dt: float) -> void:
 		up -= 0.010 * _rest
 	if dead:                                                # stooped, arms out, head on one side
 		rot += Vector3(-0.22 + sin(_t * 1.3) * 0.03, sin(_step) * 0.13 * _go, sin(_t * 0.9) * 0.05 + sin(_step) * 0.07 * _go)
+	elif state == "fear":                                   # ducking
+		rot.x -= 0.24
+		up -= 0.03
+	elif state == "push":
+		rot.x -= 0.10
 	elif state == "cheer":
 		up += absf(sin(_t * 5.0)) * 0.10
 	if working != "" and pace < 0.4:
@@ -1736,6 +1767,19 @@ func _arms(dt: float, run: float, f: float, turned: Basis) -> void:
 		l = Vector3(2.45 + sin(_t * 9.0 + 1.5) * 0.25, 0, -0.26)
 		re = 0.35 - 0.45 * sin(_t * 9.0)
 		le = 0.35 - 0.45 * sin(_t * 9.0 + 1.5)
+	elif state == "carry":                                # both arms round it
+		var bob := 0.018 * sin(TAU * 2.0 * _gait) * _go
+		_reach(0, Vector3(0.105, 1.09 + bob, -0.345), Vector3(0.9, -1.0, 0.3), ease)
+		_reach(1, Vector3(-0.115, 1.14 + bob, -0.350), Vector3(-0.9, -1.0, 0.3), ease)
+		return
+	elif state == "push":                                 # leaning on two handles
+		_reach(0, Vector3(0.30, 0.96, -0.36), Vector3(0.7, -0.6, 0.6), ease)
+		_reach(1, Vector3(-0.30, 0.96, -0.36), Vector3(-0.7, -0.6, 0.6), ease)
+		return
+	elif state == "fear":                                 # hands over the head, elbows forward
+		_reach(0, Vector3(0.085, 1.66, -0.02), Vector3(0.9, 0.2, -0.8), ease)
+		_reach(1, Vector3(-0.085, 1.67, 0.0), Vector3(-0.9, 0.2, -0.8), ease)
+		return
 	elif state == "talk" and _grip != "long":
 		r = Vector3(0.45 + sin(_t * 2.6) * 0.20, 0.2, 0.12)
 		re = 1.05 + 0.40 * sin(_t * 2.6 + 0.8)

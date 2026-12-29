@@ -369,6 +369,9 @@ func _strike(w: Dictionary) -> void:
 
 ## What it sounds like
 static func bang(w: Dictionary) -> String:
+	var one: String = {"wz29": "mosin", "blyskawica": "ppsh", "mp5": "smg", "ak": "ak"}.get(w["id"], "")
+	if one != "":
+		return one
 	return "rocket" if w.has("blast") else {"bolt": "twang", "shot": "musket" if w["id"] in ["musket", "charleville", "pistol"] else ("pistol" if w["id"] in ["vis", "vis100", "revolver"] else "rifle"), "auto": "mg" if w["id"] in ["ukm", "wz28"] else "rifle"}.get(w["kind"], "swing")
 
 
@@ -408,6 +411,8 @@ func _shoot(w: Dictionary) -> void:
 		Shot.fire(town, tip, end, {"hit": not r.is_empty(), "normal": r.get("normal", Vector3.UP), "body": is_instance_valid(o) and o.has_method("hit") and not _iron_one(o), "metal": is_instance_valid(o) and _iron_one(o), "flash": 0.42 if w["kind"] == "auto" else 0.6})
 		if town.fx != null and town.year > 1900:              # the empty case
 			town.fx.brass(cam.global_transform * Vector3(lerpf(0.16, 0.05, aim), lerpf(-0.12, -0.10, aim), -0.55), cam.global_basis.x, town.walker.global_position.y + 0.02)
+			if w["kind"] == "shot" and float(w["every"]) > 0.9:          # (the bolt, back and home again)
+				get_tree().create_timer(0.32, false).timeout.connect(func() -> void: Sfx.near("reload"))
 			if randf() < 0.4:
 				get_tree().create_timer(randf_range(0.42, 0.6), false).timeout.connect(func() -> void: Sfx.near("case"))
 		_land(r, w)

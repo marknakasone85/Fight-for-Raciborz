@@ -222,7 +222,7 @@ func shoot(a: Dictionary, b: Dictionary, hard := 0.5) -> void:
 		Sfx.at("twang", from)
 		level._fly(from, to, from.distance_to(to) / 42.0)
 	else:
-		Sfx.at("rifle", from, -3.0)
+		Sfx.at("rifle" if town.year > 1960 else ("mosin" if town.year > 1900 else "musket"), from, -3.0)
 		Shot.fire(town, from, to, {"col": Color(1.0, 0.70, 0.30), "body": true})
 	hit(b, flat(b) - flat(a), hard)
 
@@ -562,7 +562,7 @@ func _all_together() -> Dictionary:
 		Sfx.near("horn")
 		at(2.6, func() -> void: slow = 0.4)
 		at(3.5, func() -> void: slow = 1.0)
-		at(8.0, func() -> void: Sfx.near("cheer"))
+		at(8.0, func() -> void: Sfx.near("cheer", 2.0))
 		, func(k: float) -> Array:
 			var a := lerpf(2.7, 0.7, k)
 			return [V(_middle() + _d.rotated(a) * lerpf(8.5, 13.0, k), lerpf(1.5, 6.0, smoothstep(0.4, 1.0, k))), V(_middle() + _d * 2.0, 1.5)])
@@ -604,10 +604,11 @@ func _victory() -> Dictionary:
 			if a["f"] and a != p and not a["f"].riding:
 				a["f"].state = "cheer"
 		fireworks(_c, 16.5)
-		Sfx.near("cheer")
-		for i in 6:
-			at(0.5 + 2.6 * i, func() -> void: Sfx.at("bell", V(_c + Vector2(24, -30), 30.0)))
-		at(8.0, func() -> void: Sfx.near("cheer"))
+		Sfx.near("triumph")                                   # a whole town shouting, every bell in it, and a salute
+		Sfx.near("peal")
+		for i in 3:
+			at(3.0 + 2.8 * i, func() -> void: Sfx.at("cannon", V(_c + _d * 60.0 + Vector2(40.0 - 40.0 * i, 0), 4.0), 4.0))
+		at(9.5, func() -> void: Sfx.near("chant", 2.0))
 		, func(k: float) -> Array:
 			if k < 0.55:                                  # along the row, face by face
 				var j := smoothstep(0.0, 1.0, k / 0.55)
@@ -648,6 +649,12 @@ func _ending() -> Array:
 				add(ours[i % ours.size()], _c - _d * (9.0 + 1.4 * (i % 2)) + _d.orthogonal() * (i - 4.0) * 1.1, 0, {"how": _way(ours[i % ours.size()]), "v": i * 7 + 2})
 			brawl = true
 			Sfx.near("horn")
+			at(0.7, func() -> void: Sfx.near("cheer", -2.0))
+			if town.year < 1300:                                # (over their heads)
+				at(0.4, func() -> void: Sfx.at("arrows", V(_c, 5.0), 6.0))
+			elif town.year < 1900:
+				for i in 3:
+					at(0.9 + 2.3 * i, func() -> void: Sfx.at("cannon", V(_c + _d * 70.0 + _d.orthogonal() * (i - 1.0) * 40.0, 3.0), 3.0))
 			at(1.9, func() -> void: slow = 0.4)
 			at(2.7, func() -> void: slow = 1.0)
 			, func(k: float) -> Array:
@@ -665,7 +672,12 @@ func _ending() -> Array:
 			for i in 12:
 				var f := add(["man", "woman"][i % 2] if town.year < 1950 else ["today", "today_w"][i % 2], _c - _d * (2.2 + 1.3 * (i % 2)) + _d.orthogonal() * (i - 5.5) * 0.95, 0, {"v": i * 5})
 				f["f"].state = "cheer"
-			Sfx.near("cheer")
+			if level.NAME in ["1648", "1683", "1794", "haiti", "1920", "1921", "1945", "1983", "fall", "1241"]:          # (won: not a band of monsters seen off)
+				Sfx.near("triumph", -3.0)
+			else:
+				Sfx.near("cheer")
+		if not level.NAME in ["1981", "haiti", "grom"]:         # the town's bells, softly where people are to be remembered
+			Sfx.near("peal", -9.0 if level.NAME == "1943" else -3.0)
 		, func(k: float) -> Array:
 			var w := (who.size() - 1) * 0.85
 			var p := _c + _d.orthogonal() * lerpf(-w, w, smoothstep(0.0, 1.0, k))

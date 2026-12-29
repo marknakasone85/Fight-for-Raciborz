@@ -238,7 +238,7 @@ func setup(l: Node, i: int, k: String, at: Vector3, is_puppet: bool) -> void:
 		machine = Machines.make(k, level.army(i) if k == "scout" else ("kaiser" if level.NAME == "1921" else "red") if k == "armcar" else "")
 		folk.add_child(machine)
 		if k in WHEELS:
-			Sfx.burn(self, "engine", 110.0, -1.0)
+			Sfx.burn(self, "tankengine" if k == "tank" else "engine", 150.0 if k == "tank" else 110.0, -1.0)
 	add_child(folk)
 	var cs := CollisionShape3D.new()
 	var c := CapsuleShape3D.new()

@@ -6,7 +6,7 @@ const FAR_GUNS := ["1920", "1921", "1945", "fall", "pocket"]
 var town: Node3D
 var _woods := {}                     # squares of 32 m -> how many trees
 var _t := 0.0
-var _next := {"bird": 2.0, "crow": 12.0, "owl": 9.0, "dog": 20.0, "cock": 14.0, "guns": 25.0, "clock": 90.0}
+var _next := {"bird": 2.0, "crow": 12.0, "owl": 9.0, "dog": 20.0, "cock": 14.0, "farm": 18.0, "guns": 25.0, "clock": 90.0}
 var _wet := 0.0
 
 
@@ -64,6 +64,16 @@ func _folk(p: Vector3) -> int:
 	return n
 
 
+## The cafés on the Rynek today: how loud you hear them, 0 to 1
+func _tables(p: Vector3) -> float:
+	if town.level != null or town.map != "centre" or _hour() == "night" or town.get_node_or_null("Rynek") == null or not "chairs" in town.get_node("Rynek"):
+		return 0.0
+	var d := INF
+	for q: Array in town.get_node("Rynek").chairs:
+		d = minf(d, Vector2(q[0].x - p.x, q[0].z - p.z).length())
+	return clampf(1.0 - (d - 3.0) / 30.0, 0.0, 1.0)
+
+
 func _some(p: Vector3, near_: float, far: float, up: float) -> Vector3:
 	var a := randf() * TAU
 	var r := randf_range(near_, far)
@@ -96,6 +106,8 @@ func _process(dt: float) -> void:
 		var k := 0.25 if room != "" else 1.0
 		Sfx.hum("water", _wet * _wet * k)
 		Sfx.hum("crickets", (0.75 if dark else (0.35 if h == "dusk" else 0.0)) * k if not _cold() else 0.0)
+		Sfx.hum("birds", _leafy(p) * k if not dark and not _cold() else 0.0)
+		Sfx.hum("cafe", _tables(p))
 		Sfx.hum("murmur", clampf((_folk(p) - 3) / 12.0, 0.0, 0.8))
 		_pilgrims(dt)
 		Sfx.room(1.0 if room.begins_with("church") else (0.3 if room != "" else 0.0))
@@ -125,6 +137,10 @@ func _process(dt: float) -> void:
 				_next[nm] = randf_range(30.0, 80.0)
 				if h in ["dawn", "mist"] and town.year < 2000 or (h == "day" and town.year < 1950 and randf() < 0.3):
 					Sfx.at("cock", _some(p, 50.0, 110.0, 2.0))
+			"farm":                                     # the village: a cow or a sheep, somewhere behind the houses
+				_next[nm] = randf_range(22.0, 60.0)
+				if not dark and town.year > 0 and town.year < 1950 and leafy < 0.8 and not town.map in ["haiti", "grom"]:
+					Sfx.at("sheep" if randf() < 0.5 else "cow", _some(p, 45.0, 120.0, 1.0))
 			"guns":
 				_next[nm] = randf_range(14.0, 45.0)
 				if town.level != null and town.level.NAME in FAR_GUNS and not town.level.view["party"]:

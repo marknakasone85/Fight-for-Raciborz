@@ -236,7 +236,7 @@ Built by `tools/build_map.py` from open data of the Polish national mapping agen
 
 ## The sounds
 
-Most are made in code. The crowds are recordings by [Gregor Quendel](https://www.gregorquendel.com) (CC BY 4.0), the swords by StarNinjas, the metal, wood, coins and explosions by rubberduck (both CC0), all from [OpenGameArt](https://opengameart.org). The whole list: [SOUNDS.md](SOUNDS.md).
+Real guns (a Mosin-Nagant and a PPSh among them), horses, bells, crowds, owls and wolves, and the rest made in code. The crowds are by [Gregor Quendel](https://www.gregorquendel.com) (CC BY 4.0), the guns from the Free Firearm Sound Library, the swords by StarNinjas, the metal, wood and coins by rubberduck (all CC0). Everybody else, and which sounds are under Pixabay's licence and not MIT: [SOUNDS.md](SOUNDS.md).
 
 ## The voices
 

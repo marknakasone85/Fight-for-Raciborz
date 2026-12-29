@@ -333,7 +333,8 @@ func _finish() -> void:
 	var t := 0.0
 	_next = false
 	var secs := 14.0 if not Settings.has_arg("quick") else 2.0
-	Sfx.near("bell", -4.0)
+	Sfx.near("peal")
+	Sfx.near("triumph", -5.0)
 	while t < secs and not _next:
 		t += get_process_delta_time()
 		_cam.global_transform = a.interpolate_with(b, smoothstep(0.0, 1.0, t / secs))

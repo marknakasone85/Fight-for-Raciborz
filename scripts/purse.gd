@@ -27,6 +27,8 @@ static func _saves() -> bool:
 
 ## What this player comes with
 static func saved() -> int:
+	if Settings.has_arg("test") and not Settings.arg("profile") in ["t_purse", "t_purse2", "t_ferr"]:          # (the Wi-Fi tests count their gold, and play again and again with the same profile)
+		return 0
 	return clampi(int(float(Profile.data.get("bank", 0.0))), 0, MOST) if _saves() else 0
 
 

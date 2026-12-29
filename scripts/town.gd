@@ -591,6 +591,7 @@ func _light() -> void:
 	_shadows()
 	Trees.again()
 	Settings.changed.connect(_picture)
+	cloudy.call_deferred(0.75 if year != 1241 else 0.3)
 
 
 ## In a town there's always a house in the way: shadows don't have to reach as far as in open country, except in the sharpest picture
@@ -611,6 +612,7 @@ func _picture() -> void:
 	env.ssil_enabled = q >= 2
 	env.volumetric_fog_enabled = q >= 1
 	env.volumetric_fog_length = 220.0 if q >= 2 else 128.0
+	_mirrors()
 	var was := [sun.rotation, sun.light_color, sun.light_energy, sun.shadow_enabled]
 	Look.setup_sun(sun, biome(), q)
 	_shadows()
@@ -1109,11 +1111,35 @@ func set_season(s: String) -> void:
 	if _ground_mat:
 		_ground_mat.set_shader_parameter("snow", snow)
 		_ground_mat.set_shader_parameter("dry", {"summer": 0.0, "bare": 0.55, "winter": 0.3, "autumn": 0.8}[s])
+		_ground_mat.set_shader_parameter("wet", _wet())
+		_mirrors()
 	var g := get_node_or_null("Grass")
 	if g:
 		g.visible = s != "winter"
 	if rynek:
 		rynek.season(s)
+
+
+## How wet the streets are: puddles in the bare months and in autumn, between the snow in winter; dry in summer (the summers with rain in them: 1997's isn't here)
+const WET := {"summer": 0.0, "bare": 1.0, "winter": 0.7, "autumn": 0.9}
+func _wet() -> float:
+	return 0.0 if Settings.has_arg("dry-streets") or map != "centre" else float(WET[season])
+
+
+## The houses in the puddles (screen space reflections): only when there are puddles, and only in the finest picture (13 % of a frame; the puddles themselves 4 %, the clouds 3 %: tests/wetcost.gd)
+func _mirrors() -> void:
+	var env := _env.environment
+	env.ssr_enabled = _wet() > 0.0 and Settings.quality >= 2 and not Settings.has_arg("no-mirrors")
+	env.ssr_max_steps = 48
+	env.ssr_fade_in = 0.08
+	env.ssr_fade_out = 1.6
+	env.ssr_depth_tolerance = 0.6
+
+
+## Clouds throw shadows when the sun's out
+func cloudy(how_sunny: float) -> void:
+	if _ground_mat:
+		_ground_mat.set_shader_parameter("clouds", 0.0 if Settings.has_arg("no-clouds") else clampf(how_sunny, 0.0, 1.0))
 
 
 var rynek: Node3D

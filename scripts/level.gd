@@ -132,6 +132,11 @@ func _ready() -> void:
 	extras.level = self
 	extras.town = town
 	add_child(extras)
+	var townsfolk: Node3D = preload("res://scripts/townsfolk.gd").new()          # whoever lives here: strolling, or running for it
+	townsfolk.name = "Townsfolk"
+	townsfolk.level = self
+	townsfolk.town = town
+	add_child(townsfolk)
 	purse = preload("res://scripts/purse.gd").new()            # your money comes along from age to age
 	purse.name = "Purse"
 	purse.level = self
@@ -1288,7 +1293,9 @@ func shot(f: Fighter, key: int) -> void:
 	if not hit:
 		b += Vector3(randfn(0, 1.4), randfn(0, 0.9), randfn(0, 1.4))
 		b = a + (b - a).normalized() * (far + 25.0)
-	var loud: String = f.d.get("sound", "mg" if f.d["how"] == "mg" else "rifle")
+	var loud: String = f.d.get("sound", "mg" if f.d["how"] == "mg" else ("mosin" if town.year < 1960 else ("ak" if f.kind == "gunman" or (f.kind == "soldier" and army(f.id) == "ru") else "rifle")))
+	if f.kind == "soviet" and f.id % 3 == 0:
+		loud = "ppsh"
 	a = f.barrel()
 	_tracer(a, b, loud)
 	for p: int in town.together._here:
@@ -2540,6 +2547,10 @@ func _hide_things() -> void:
 			free = free and Vector2(q[2], q[3]).distance_to(Vector2(at.x, at.z)) > 3.5
 		for k: String in SHOPS:
 			free = free and SHOPS[k]["at"].distance_to(Vector2(at.x, at.z)) > 4.5
+		for q: Array in _cast:                                  # (a man stood in a barrel once)
+			free = free and is_instance_valid(q[1]) and q[1].global_position.distance_to(at) > 2.2
+		for id: int in fighters:
+			free = free and fighters[id].global_position.distance_to(at) > 2.2
 		if free:
 			_find_id += 1
 			out.append([_find_id, kinds[randi() % kinds.size()], snappedf(at.x, 0.01), snappedf(at.z, 0.01), 0])
@@ -2829,6 +2840,7 @@ func _ride_now(kind: String, look_: int, at: Vector3, yaw: float) -> void:
 	w.place(at + Vector3.UP * 0.2, yaw)
 	w.mount_up(kind, look_, m)
 	Sfx.at("hoof", at)
+	Sfx.at("neigh", at + Vector3.UP * 1.5, -5.0)
 
 
 ## Every physics frame while I ride: hoofbeats, and whoever's in the way goes down

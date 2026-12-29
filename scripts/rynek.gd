@@ -289,6 +289,7 @@ func season(s: String) -> void:
 		t.multimesh.mesh = Trees.tree_mesh("young_bare" if s in ["winter", "bare"] else "young", 0)
 
 
+var chairs: Array = []                  # [where, which way the table is]: street.gd seats people on them
 ## The restaurants' cream umbrellas, as wide as rooms, with tables under them
 func _umbrellas() -> void:
 	var cloth := _begin()
@@ -328,6 +329,7 @@ func _umbrellas() -> void:
 				for g: float in [-1.0, 1.0]:
 					var ch := t + Vector3(SOUTH.x, 0, SOUTH.y) * g * 0.78
 					var back := Vector3(SOUTH.x, 0, SOUTH.y) * g * 0.2
+					chairs.append([ch, -SOUTH * g])
 					var sd := Vector3(EAST.x, 0, EAST.y) * 0.2
 					for h: float in [0.44, 0.46]:
 						town._quad(wood, ch + sd + back + Vector3.UP * h, ch - sd + back + Vector3.UP * h, ch - sd - back + Vector3.UP * h, ch + sd - back + Vector3.UP * h)

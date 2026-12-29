@@ -19,22 +19,147 @@ func build() -> void:
 	_crossing_signs()
 	_corners()
 	_stops()
-	if town.year == 0:                  # (at war, nobody's out for a walk)
+	if town.year == 0 and not Settings.has_arg("nofolk"):                  # (at war, nobody's out for a walk)
 		_people()
 
 
 # ------------------------------------------------------------------ people out walking
 var _strollers := []              # [figure, where to, how fast, standing still for]
-var _walkers := []                # [figure, the line it walks, where along it, which way, how fast, which side]
+var _walkers := []                # [figure, the line it walks, where along it, which way, how fast, which side, who's walking with them: [[figure, how far behind, how far to the side], ...]]
+var _circles := []                # [where, [figures]]: people who've stopped to talk, or wait for the bus
+const OUT := {"low": 70, "high": 120, "ultra": 170}
 
 
-## About seventy people on the pavements, walking up and down the real streets. Only this computer's: decoration.
+## Somebody of today
+func _one(r: RandomNumberGenerator) -> Node3D:
+	var f: Node3D = load("res://scripts/folk.gd").new()
+	f.setup("today_w" if r.randf() < 0.5 else "today", r.randi() % 997)
+	f.hold("")
+	f.shade_far = 24.0
+	add_child(f)
+	return f
+
+
+## A pavement, or cobbles where there's no asphalt: not the middle of a road, not a lawn, not a house
+func _on_foot(p: Vector2) -> bool:
+	var a: Color = town.pixel(0, p.x, p.y)
+	return town.pixel(3, p.x, p.y).r < 0.02 and a.r < 0.35 and (town.pixel(1, p.x, p.y).r > 0.55 or a.g > 0.55)
+
+
+## How far to the side of a street its pavement is (the pictures know), looking on this side first; 0: it hasn't got one
+func _pavement(line: PackedVector2Array, side: float) -> float:
+	for s: float in [side, -side]:
+		var best := 0.0
+		var most := 0.55
+		for k in 13:
+			var o := s * (3.0 + 0.5 * k)
+			var yes := 0
+			var n := 0
+			for i in line.size() - 1:
+				var d := (line[i + 1] - line[i]).normalized().orthogonal() * o
+				for t: float in [0.2, 0.5, 0.8]:
+					n += 1
+					yes += int(_on_foot(line[i].lerp(line[i + 1], t) + d))
+			if n > 0 and float(yes) / n > most:
+				most = float(yes) / n + 0.03
+				best = o
+		if best != 0.0:
+			return best
+	return 0.0
+
+
+## Out of sight, out of mind: they don't even think
+func _show_one(f: Node3D, on: bool) -> void:
+	if f.visible != on:
+		f.visible = on
+		f.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+
+## Friends in a ring on the pavement, and people waiting for the bus (asked, 29 December 2026: more people about)
+func _standing_about(r: RandomNumberGenerator) -> void:
+	for s: Array in town.head.get("stops", []):              # [its name, x, z, which way it faces]
+		var p := Vector2(s[1], s[2])
+		if p.length() > 900.0:
+			continue
+		var out := Vector2(sin(float(s[3])), cos(float(s[3])))
+		var along := Vector2(out.y, -out.x)
+		var who := []
+		for i in r.randi_range(1, 5):
+			var q := p + along * (-1.5 + 0.85 * i + r.randf_range(-0.2, 0.2)) + out * r.randf_range(0.35, 1.7)
+			if town.pixel(3, q.x, q.y).r > 0.02:
+				continue
+			var f := _one(r)
+			f.position = Vector3(q.x, town.height(q.x, q.y), q.y)
+			f.rotation.y = atan2(-out.x, -out.y) + r.randf_range(-0.7, 0.7)          # (looking up the road for it)
+			if r.randf() < 0.25:
+				f.snack()
+			who.append(f)
+		if who.size() > 0:
+			_circles.append([p, who, false])
+	var names: Array = town.head["streets"].keys()
+	for tries_ in 700:
+		if _circles.size() > 70:
+			break
+		var line: Array = town.head["streets"][names[r.randi() % names.size()]].pick_random()
+		if line.size() < 2:
+			continue
+		var k := r.randi() % (line.size() - 1)
+		var a := Vector2(line[k][0], line[k][1])
+		var b := Vector2(line[k + 1][0], line[k + 1][1])
+		var o := _pavement(PackedVector2Array([a, b]), 1.0 if r.randf() < 0.5 else -1.0)
+		var p := a.lerp(b, r.randf_range(0.15, 0.85)) + (b - a).normalized().orthogonal() * o
+		if o == 0.0 or p.length() > 700.0 or not _on_foot(p) or _circles.any(func(o: Array) -> bool: return (o[0] as Vector2).distance_to(p) < 14.0):
+			continue
+		_ring(r, p, r.randi_range(2, 4))
+	for i in 6:                                              # and on the Rynek
+		_ring(r, _on_square(r), r.randi_range(2, 5))
+	_at_tables.call_deferred(r)                              # (the square is built after the streets)
+
+
+func _at_tables(r: RandomNumberGenerator) -> void:
+	var square: Node = town.get_node_or_null("Rynek")
+	if square:                                               # at the tables under the umbrellas, two by two
+		for i in range(0, square.chairs.size() - 1, 2):
+			if r.randf() < 0.45:
+				continue
+			var who := []
+			for k in 2:
+				if k == 1 and r.randf() < 0.25:
+					break
+				var q: Array = square.chairs[i + k]
+				var f := _one(r)
+				f.position = q[0]
+				f.rotation.y = atan2(-(q[1] as Vector2).x, -(q[1] as Vector2).y)
+				f.sit_at(0.46)
+				if r.randf() < 0.5:
+					f.snack()
+				who.append(f)
+			_circles.append([Vector2(square.chairs[i][0].x, square.chairs[i][0].z), who, false])
+
+
+func _ring(r: RandomNumberGenerator, p: Vector2, n: int) -> void:
+	for i in 9:
+		if not _on_foot(p + Vector2.from_angle(i * 0.78) * 0.62 * sqrt(n) * float(i > 0)):
+			return
+	var who := []
+	for i in n:
+		var a := TAU * i / n + r.randf() * 0.4
+		var q := p + Vector2(cos(a), sin(a)) * 0.60 * sqrt(n)
+		var f := _one(r)
+		f.position = Vector3(q.x, town.height(q.x, q.y), q.y)
+		f.rotation.y = atan2(q.x - p.x, q.y - p.y)
+		who.append(f)
+	_circles.append([p, who, true])
+
+
+## People on the pavements, walking up and down the real streets, by themselves or two and three together. Only this computer's: decoration.
 func _people() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 1989
 	var names: Array = town.head["streets"].keys()
 	var tries := 0
-	while _walkers.size() < 72 and tries < 900:
+	var out := 0
+	while out < int(OUT.get(Settings.picture, 120)) and tries < 1600:
 		tries += 1
 		var line: Array = town.head["streets"][names[r.randi() % names.size()]].pick_random()
 		var mid: Array = line[line.size() / 2]
@@ -43,13 +168,22 @@ func _people() -> void:
 		var pts := PackedVector2Array()
 		for q in line:
 			pts.append(Vector2(q[0], q[1]))
-		var side := 4.6 if r.randf() < 0.5 else -4.6
+		var side := _pavement(pts, 1.0 if r.randf() < 0.5 else -1.0)
+		if side == 0.0:                                         # (along the edge of the road, where there's none)
+			side = 4.6 if r.randf() < 0.5 else -4.6
+			if r.randf() < 0.6:
+				continue
 		var f: Node3D = load("res://scripts/folk.gd").new()
 		f.setup("today_w" if r.randf() < 0.5 else "today", r.randi() % 997)
 		f.hold("")
 		add_child(f)
-		_walkers.append([f, pts, r.randf() * _length(pts), 1.0 if r.randf() < 0.5 else -1.0, r.randf_range(1.1, 1.55), side])
-	for i in 20:                       # and people strolling about the Rynek
+		var mates := []
+		for i in [0, 0, 0, 1, 1, 2][r.randi() % 6]:
+			mates.append([_one(r), 0.15 + 0.9 * float(i), 0.72 if i == 0 else 0.1])
+		_walkers.append([f, pts, r.randf() * _length(pts), 1.0 if r.randf() < 0.5 else -1.0, r.randf_range(1.1, 1.55), side, mates])
+		out += 1 + mates.size()
+	_standing_about(r)
+	for i in 24:                       # and people strolling about the Rynek
 		var f: Node3D = load("res://scripts/folk.gd").new()
 		f.setup("today_w" if i % 2 == 0 else "today", 500 + i * 37)
 		f.hold("")
@@ -115,7 +249,9 @@ func _process(dt: float) -> void:
 		var f: Node3D = w[0]
 		var pts: PackedVector2Array = w[1]
 		var near_ := me.distance_to(pts[0]) < 260.0 or me.distance_to(pts[pts.size() - 1]) < 260.0 or me.distance_to(f_pos(f)) < 160.0
-		f.visible = near_
+		_show_one(f, near_)
+		for m: Array in w[6]:
+			_show_one(m[0], near_)
 		if not near_:
 			continue
 		var total := _length(pts)
@@ -139,6 +275,23 @@ func _process(dt: float) -> void:
 		var go := d * float(w[3])
 		f.rotation.y = lerp_angle(f.rotation.y, atan2(-go.x, -go.y), minf(1.0, dt * 6.0))
 		f.pace = float(w[4])
+		for m: Array in w[6]:                                    # beside them, on the side away from the houses, or a step behind
+			var o: Node3D = m[0]
+			var q := p - go * float(m[1]) - d.orthogonal() * signf(float(w[5])) * float(m[2])
+			o.global_position = Vector3(q.x, town.height(q.x, q.y), q.y)
+			o.rotation.y = f.rotation.y
+			o.pace = f.pace
+	_talk_t += dt
+	for c: Array in _circles:
+		var near_ := me.distance_to(c[0]) < 130.0
+		var who: Array = c[1]
+		for i in who.size():
+			_show_one(who[i], near_)
+			if near_ and c[2]:                                    # one after another they've something to say
+				who[i].state = "talk" if int(_talk_t / 4.0 + absf((c[0] as Vector2).x)) % who.size() == i else ""
+
+
+var _talk_t := 0.0
 
 
 func f_pos(f: Node3D) -> Vector2:

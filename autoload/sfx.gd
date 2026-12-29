@@ -1,5 +1,5 @@
 extends Node
-## Every sound, made in code on background threads the first time a level asks for them (no sound files).
+## Every sound: recordings (data/sounds, tools/sounds.py), and the rest made in code on background threads the first time a level asks for them.
 ##   Sfx.at("clang", place)    a sound somewhere in the town        Sfx.near("coin")    a sound with no place
 ##   Sfx.loop("wind", true)    starts or stops a loop with no place  Sfx.burn(node)      a crackling fire on a node
 
@@ -37,6 +37,9 @@ func _ready() -> void:
 		if nm == "World":
 			_room = r
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), -7.0)
+	var lid := AudioEffectHardLimiter.new()                # (a battle with forty guns in it: loud, but nothing crackles)
+	lid.ceiling_db = -0.6
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), lid)
 	voices = preload("res://scripts/audio/voices.gd").new()
 	add_child(voices)
 	if on:
@@ -66,6 +69,9 @@ func hum(nm: String, k: float) -> void:
 
 
 func _process(dt: float) -> void:
+	for p in _flat:                                         # (a crowd and the bells step back while somebody's speaking)
+		if p.playing and p.has_meta("db"):
+			p.volume_db = move_toward(p.volume_db, float(p.get_meta("db")) - (7.0 if voices.talking() else 0.0), 12.0 * dt)
 	for nm: String in _hums:
 		var p: AudioStreamPlayer = _hums[nm][0]
 		var k: float = _hums[nm][1]
@@ -79,21 +85,21 @@ func prepare() -> void:
 		return
 	_asked = true
 	Synth.init_noise()
-	for i in 28:
+	for i in 40:
 		var p := AudioStreamPlayer3D.new()
 		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		p.attenuation_filter_cutoff_hz = 4500.0
 		p.bus = "World"
 		add_child(p)
 		_voices.append(p)
-	for i in 8:
+	for i in 20:
 		var q := AudioStreamPlayer.new()
 		add_child(q)
 		_flat.append(q)
 	for nm: String in Sounds.LIST:
 		for v in Sounds.LIST[nm][0]:
 			if nm in Sounds.RECORDED:                      # (a recording: data/sounds)
-				var p := "res://data/sounds/%s_%d.%s" % [nm, v, "mp3" if nm in Sounds.CROWDS else "wav"]
+				var p := "res://data/sounds/%s_%d.%s" % [nm, v, "mp3" if nm in Sounds.MP3 else "wav"]
 				if ResourceLoader.exists(p):
 					var w: AudioStream = load(p)
 					if nm in Sounds.LOOPS and w is AudioStreamMP3:
@@ -130,9 +136,18 @@ func at(nm: String, place: Vector3, db := 0.0) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(place) > float(s[3]):
 		return
+	if cam and Sounds.LIST.has(nm + "_far") and cam.global_position.distance_to(place) > Sounds.FAR:
+		nm += "_far"
+		s = Sounds.LIST[nm]
 	var w: AudioStream = _get_one(nm)
 	if w == null:
 		return
+	if nm in ["cheer", "chant"]:                            # (they last ten seconds: five of them on top of each other was only noise)
+		var n := 0
+		for p in _voices:
+			n += int(p.playing and p.stream is AudioStreamMP3)
+		if n >= 2 or _flat.any(func(q: AudioStreamPlayer) -> bool: return q.playing and q.has_meta("db") and q.get_playback_position() < 6.0):
+			return
 	var best := _voices[0]
 	for p in _voices:
 		if not p.playing:
@@ -155,10 +170,16 @@ func near(nm: String, db := 0.0) -> void:
 	if not _asked or not Sounds.LIST.has(nm):
 		return
 	var w: AudioStream = _get_one(nm)
+	if nm in ["peal", "triumph"] and _flat.any(func(q: AudioStreamPlayer) -> bool: return q.playing and q.stream == w):          # (these go on for half a minute: once is enough)
+		return
 	for p in _flat:
 		if w and not p.playing:
 			p.stream = w
 			p.volume_db = float(Sounds.LIST[nm][1]) + db
+			if nm in ["peal", "triumph", "cheer", "chant"]:
+				p.set_meta("db", p.volume_db)
+			elif p.has_meta("db"):
+				p.remove_meta("db")
 			p.play()
 			return
 

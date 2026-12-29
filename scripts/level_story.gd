@@ -681,7 +681,9 @@ func _feast() -> void:
 	Sfx.loop("feast", true)
 	if NAME != "1943":
 		Sfx.loop("crowd", true)
-	Sfx.near("cheer")
+		Sfx.near("cheer")
+	else:
+		Sfx.near("peal", -9.0)
 	town.era.feast_at(FEAST["at"], float(FEAST.get("turn", 0.0)))
 	screen.title(FEAST["title"], FEAST["sub"])
 	Profile.won(NAME)

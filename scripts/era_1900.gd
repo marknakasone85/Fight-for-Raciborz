@@ -103,6 +103,7 @@ func prop(q: Array) -> void:
 
 func _helicopter(at: Vector2, turn: float) -> void:
 	var o := ground(at.x, at.y)
+	_hums(o, "helicopter", 200.0)
 	var x := Vector3(cos(turn), 0, -sin(turn))                  # the way it's pointing
 	var z := Vector3(sin(turn), 0, cos(turn))
 	var white := Color(0.90, 0.90, 0.88)
@@ -161,7 +162,16 @@ func _wire(a: Vector2, b: Vector2) -> void:
 
 
 ## An armoured train: an engine between two gun wagons and two for men, all riveted plate
+## Something that goes on making a noise where it stands
+func _hums(at: Vector3, nm: String, far: float, db := -8.0) -> void:
+	var n := Node3D.new()
+	n.position = at + Vector3.UP * 2.0
+	add_child(n)
+	Sfx.burn.call_deferred(n, nm, far, db)
+
+
 func _bruno(a: Vector2, b: Vector2) -> void:
+	_hums(ground(a.x, a.y).lerp(ground(b.x, b.y), 0.5), "steam", 120.0)
 	var d := (b - a).normalized()
 	var x := Vector3(d.x, 0, d.y)
 	var z := Vector3(-d.y, 0, d.x)

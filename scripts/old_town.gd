@@ -695,6 +695,7 @@ func _paint_sky(m: Dictionary) -> void:
 	town.sun.light_energy = m["sun"]
 	town.sun.rotation = Vector3(-deg_to_rad(m["elev"]), deg_to_rad(m["az"]), 0)
 	town._walls.set_shader_parameter("night", m["night"])
+	town.cloudy(smoothstep(0.7, 1.5, float(m["sun"])) * smoothstep(10.0, 24.0, float(m["elev"])) * 0.8)
 
 
 # ------------------------------------------------------------------ things a level puts down (level_story.gd): the same on every computer

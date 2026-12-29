@@ -11,6 +11,8 @@ uniform float river = 3.0;
 uniform float snow = 0.0;          // the season (scripts/town.gd set_season): snow lying, and grass gone dry
 uniform float dry = 0.0;
 uniform float rynek = 0.0;         // the market square as rebuilt in 2026 (scripts/rynek.gd): sandstone in the middle, dark bands
+uniform float wet = 0.0;           // it has been raining: dark stones, puddles with the sky in them (town.gd WET)
+uniform float clouds = 0.0;        // the shadows of clouds, by how strong the sun is
 uniform float old_streets = 0.0;   // before asphalt (1920 to 1945): stone setts instead
 varying vec3 wp;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -145,13 +147,39 @@ void fragment() {
 	float lies = snow * smoothstep(0.25, 0.55, n1.r * 0.6 + n0.g * 0.6 - as * 0.55 - k * 0.25 + 0.2);          // snow: thinner where people walk and drive
 	col = mix(col, vec3(0.70, 0.74, 0.80) * (0.88 + 0.14 * n2.g), lies);
 	rough = mix(rough, 0.8, lies);
+	float pool = 0.0;
+	float shine = 0.25;
+	if (wet > 0.0) {
+		float hard = clamp(as + cb + k + y * 0.8, 0.0, 1.0);
+		float soak = wet * (1.0 - lies);
+		float flat_ = smoothstep(0.990, 0.998, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);          // (water doesn't stay on a slope)
+		float low = textureLod(noise_tex, wp.xz * 0.021 + 0.17, 1.0).g * 0.72 + textureLod(noise_tex, wp.xz * 0.083 + 0.63, 1.5).r * 0.28;
+		pool = smoothstep(0.625, 0.640, low + (n2.g - 0.5) * 0.012 - 0.02 * (1.0 - st.x) * cb) * clamp(hard + d, 0.0, 1.0) * flat_ * soak;
+		pool = max(pool, smoothstep(0.50, 0.56, a.r) * smoothstep(0.80, 0.64, a.r) * k * flat_ * soak * smoothstep(0.40, 0.55, n1.g) * 0.8);          // along the kerb
+		float ring = smoothstep(0.54, 0.63, low) * soak;                                // darkest round the edges
+		col *= 1.0 - soak * (0.24 * hard + 0.30 * d) - 0.16 * ring * hard;
+		rough = mix(rough, 0.52, soak * hard * 0.8);
+		shine = mix(shine, 0.30, soak * hard);
+		col = mix(col, col * 0.30 + vec3(0.004, 0.005, 0.006), pool);
+		rough = mix(rough, 0.035, pool);
+		shine = mix(shine, 0.75, pool);
+	}
 	ALBEDO = col;
+	if (clouds > 0.0) {                                     // the clouds' shadows, drifting over the fields and the squares
+		vec2 cp = wp.xz / 640.0 + TIME * vec2(0.0052, 0.0021);
+		float cs = texture(noise_tex, cp).r * 0.62 + texture(noise_tex, cp * 2.7 + 0.4).g * 0.38;
+		ALBEDO *= 1.0 - clouds * 0.42 * smoothstep(0.46, 0.60, cs);
+	}
 	ROUGHNESS = rough;
-	SPECULAR = 0.25;
+	SPECULAR = shine;
 	if (near > 0.0) {
 		sl = mix(sl, (r1.rg - 0.5) * 0.35, lies);
 		vec3 N = normalize(NORMAL);
 		vec3 g3 = (VIEW_MATRIX * vec4(sl.x, 0.0, sl.y, 0.0)).xyz;
+		if (pool > 0.0) {                                    // a breath of wind on the water
+			vec2 rp = (texture(normal_tex, wp.xz * 0.55 + TIME * vec2(0.05, 0.03)).rg + texture(normal_tex, wp.zx * 0.83 - TIME * vec2(0.04, 0.05)).rg - 1.0) * 0.035;
+			g3 = mix(g3, (VIEW_MATRIX * vec4(rp.x, 0.0, rp.y, 0.0)).xyz, pool);
+		}
 		NORMAL = normalize(N - (g3 - N * dot(g3, N)) * near);
 	}
 }

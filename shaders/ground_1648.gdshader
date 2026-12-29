@@ -9,6 +9,7 @@ uniform float half_size = 2000.0;
 uniform float river = 0.0;
 uniform float tropic = 0.0;          // Saint-Domingue: red earth, cane, white sand
 uniform float places = 0.0;          // the GROM chapter: Haiti north-west, green Slavonia north-east, sand and dust in the south
+uniform float clouds = 0.0;        // the shadows of clouds (ground.gdshader)
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -74,5 +75,10 @@ void fragment() {
 		vec3 M = normalize(NORMAL);
 		vec3 g3 = (VIEW_MATRIX * vec4(sl.x, 0.0, sl.y, 0.0)).xyz;
 		NORMAL = normalize(M - (g3 - M * dot(g3, M)) * near);
+	}
+	if (clouds > 0.0) {                                     // the clouds' shadows, drifting over the fields and the squares
+		vec2 cp = wp.xz / 640.0 + TIME * vec2(0.0052, 0.0021);
+		float cs = texture(noise_tex, cp).r * 0.62 + texture(noise_tex, cp * 2.7 + 0.4).g * 0.38;
+		ALBEDO *= 1.0 - clouds * 0.42 * smoothstep(0.46, 0.60, cs);
 	}
 }
