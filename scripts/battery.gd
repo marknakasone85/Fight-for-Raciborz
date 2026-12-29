@@ -3,6 +3,7 @@ extends Node3D
 ## with explosive ball and grape shot"). /root/Town/Level/Battery on every computer. The guns are the level's "fieldgun" fighters; once they're ours the host puts them in
 ## view["guns"]: [[x, z, which way (radians), how far it turns either side, 1 when it can be fired], ...] (level_story.gd: "ours" in a step). They're green on the map then.
 ## F at one: you stand behind it, look, and it turns with you; the left button fires, 1 and 2 (or the wheel) choose the shot, the right button looks closer, F or S leaves it.
+## A sixth thing in a gun's line: which of Bruno's turrets it is (bruno.gd, 1921): then you look out of its lid, and get down again where you got up.
 ## A ball flies to the place you're pointing at and goes off there; grapeshot is a wide swathe of iron, for whoever has got close. The host decides who's hit.
 const Shot := preload("res://scripts/shot.gd")
 const Words := preload("res://scripts/data/words.gd")
@@ -30,6 +31,7 @@ var _mark: MultiMeshInstance3D
 var _ui: CanvasLayer
 var _panel: Control
 var _since := 0.0
+var _from := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -42,6 +44,12 @@ func _ready() -> void:
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.draw.connect(_draw_panel)
 	_ui.add_child(_panel)
+
+
+## The game's own time in ms: a gun doesn't get loaded while the game stands still (and the tests run ten times as fast as a clock)
+var _clock := 0.0
+func ms() -> int:
+	return int(_clock * 1000.0)
 
 
 func guns() -> Array:
@@ -60,8 +68,21 @@ func gun(i: int) -> Node3D:
 	return null
 
 
+## One of the armoured train's turrets, or -1
+func turret(i: int) -> int:
+	var q: Array = guns()[i]
+	return int(q[5]) if q.size() > 5 and "bruno" in town.era and town.era.bruno != null else -1
+
+
+## Where you go to get at it
+func stand(i: int) -> Vector3:
+	return town.era.bruno.side(turret(i)) if turret(i) >= 0 else place(i) + Basis(Vector3.UP, float(guns()[i][2])).z * 2.6
+
+
 func place(i: int) -> Vector3:
 	var q: Array = guns()[i]
+	if turret(i) >= 0:
+		return town.era.bruno.turret_at(turret(i))
 	return Vector3(q[0], town.floor_at(q[0], q[1]), q[1])
 
 
@@ -70,19 +91,20 @@ func near() -> int:
 	var p: Vector3 = town.walker.global_position
 	var l := guns()
 	for i in l.size():
-		if int(l[i][4]) == 1 and Vector2(p.x - l[i][0], p.z - l[i][1]).length() < 3.7 and town.walker.ride == "":
+		if int(l[i][4]) == 1 and Vector2(p.x - l[i][0], p.z - l[i][1]).length() < (3.7 if turret(i) < 0 else 5.4) and town.walker.ride == "":
 			return i
 	return -1
 
 
 func loaded(i: int) -> bool:
-	return Time.get_ticks_msec() >= int(_full.get(i, 0))
+	return ms() >= int(_full.get(i, 0))
 
 
 func man(i: int) -> void:
 	if i < 0 or i >= guns().size() or level.down:
 		return
 	at = i
+	_from = town.walker.global_position
 	_since = 0.0
 	_near = 0.0
 	var w: CharacterBody3D = town.walker
@@ -98,9 +120,12 @@ func man(i: int) -> void:
 func leave() -> void:
 	if at < 0:
 		return
+	var up := at < guns().size() and turret(at) >= 0
 	at = -1
 	var w: CharacterBody3D = town.walker
 	w.tied = false
+	if up or w.global_position.y > town.floor_at(w.global_position.x, w.global_position.z) + 1.5:          # down from the turret again
+		w.place(_from + Vector3.UP * 0.05, w.rotation.y)
 	w._was = Vector3.INF
 	w.arms.visible = not level.view["party"]
 	w.cam.fov = Settings.fov
@@ -136,6 +161,8 @@ func aim() -> Vector3:
 	var g := gun(at)
 	if g:
 		not_.append(g.get_rid())
+	if turret(at) >= 0:
+		not_.append_array(town.era.bruno.rids())
 	q.exclude = not_
 	var r := town.get_world_3d().direct_space_state.intersect_ray(q)
 	var flat := Vector3(look.x, 0, look.z).normalized()
@@ -152,7 +179,7 @@ func fire() -> void:
 	if at < 0 or not loaded(at) or _since < 0.35:
 		return
 	var p := aim()
-	_full[at] = Time.get_ticks_msec() + int(LOAD * 1000.0)
+	_full[at] = ms() + int(LOAD * 1000.0)
 	if level._host():
 		_fire(1, at, p, kind)
 	else:
@@ -170,7 +197,7 @@ func _c_fire(i: int, p: Vector3, k: int) -> void:
 
 ## The host: it goes off
 func _fire(who: int, i: int, p: Vector3, k: int) -> void:
-	var now := Time.get_ticks_msec()
+	var now := ms()
 	var q: Array = guns()[i]
 	if int(q[4]) != 1 or now < int(_next.get(i, 0)) - 350 or level.view["party"]:
 		return
@@ -199,6 +226,8 @@ static func flight(a: Vector3, b: Vector3) -> float:
 
 func muzzle(i: int, p: Vector3) -> Vector3:
 	var o := place(i)
+	if turret(i) >= 0:
+		return o + Vector3.UP * 0.50 + Vector3(p.x - o.x, 0, p.z - o.z).normalized() * 3.3
 	return o + Vector3.UP * 1.15 + Vector3(p.x - o.x, 0, p.z - o.z).normalized() * 1.75
 
 
@@ -260,9 +289,10 @@ func _shown(i: int, p: Vector3, k: int) -> void:
 	var flat := Vector3(way.x, 0, way.z).normalized()
 	_to[i] = atan2(-way.x, -way.z)
 	_kick[i] = 1.0
-	_full[i] = maxi(int(_full.get(i, 0)), Time.get_ticks_msec() + int(LOAD * 1000.0) - 200)
+	_full[i] = maxi(int(_full.get(i, 0)), ms() + int(LOAD * 1000.0) - 200)
 	level.sound("cannon", a, 2.0)
-	for n in 4:
+	var smoky := 4 if turret(i) < 0 else 1                   # (black powder, or not)
+	for n in smoky:
 		level.puff(a + flat * (0.6 + n * 1.3) + Vector3.UP * 0.1 * n, Color(0.90, 0.90, 0.87), 12)
 	if town.fx != null:
 		town.fx._flare(a, flat, 2.3)
@@ -302,6 +332,7 @@ static func arc(a: Vector3, b: Vector3, k: float) -> Vector3:
 
 # ------------------------------------------------------------------ every frame
 func _process(dt: float) -> void:
+	_clock += dt
 	if level == null or not level.is_inside_tree():
 		return
 	var l := guns()
@@ -326,6 +357,11 @@ func _process(dt: float) -> void:
 		_at_it(dt, l[at])
 	for i in l.size():
 		var g := gun(i)
+		if turret(i) >= 0:
+			_yaw[i] = lerp_angle(float(_yaw.get(i, l[i][2])), float(_to.get(i, l[i][2])), minf(1.0, dt * (9.0 if at == i else 2.2)))
+			_kick[i] = move_toward(float(_kick.get(i, 0.0)), 0.0, dt * 1.4)
+			town.era.bruno.aim(turret(i), _yaw[i], _kick[i])
+			continue
 		if g == null or not is_instance_valid(g.machine):
 			continue
 		if not _yaw.has(i):
@@ -359,6 +395,8 @@ func _at_it(dt: float, q: Array) -> void:
 	var o := place(at)
 	var p := o + Basis(Vector3.UP, float(_yaw.get(at, w.rotation.y))).z * BACK
 	p.y = town.floor_at(p.x, p.z) + 0.02
+	if turret(at) >= 0:                                    # head and shoulders out of the lid
+		p = o + Basis(Vector3.UP, float(_yaw.get(at, w.rotation.y))).z * 0.30 + Vector3.UP * (1.52 - 1.66)
 	w.global_position = w.global_position.lerp(p, minf(1.0, dt * 10.0))
 	w.velocity = Vector3.ZERO
 	w._was = Vector3.INF
@@ -443,9 +481,9 @@ func _draw_panel() -> void:
 			_panel.draw_rect(r, Color(1.0, 0.80, 0.22, 0.20))
 			_panel.draw_rect(r, Keys.GOLD, false, 2.0)
 		Keys.paint(_panel, font, r.position + Vector2(8, 8), [str(i + 1)], 24.0)
-		_panel.draw_string(font, r.position + Vector2(42, 19), Words.of(SHOTS[i]["name"]), HORIZONTAL_ALIGNMENT_LEFT, 190, 17, Color(1, 1, 1))
+		_panel.draw_string(font, r.position + Vector2(42, 19), Words.of(SHOTS[i]["name"] if turret(at) < 0 else ["Shell", "Case shot"][i]), HORIZONTAL_ALIGNMENT_LEFT, 190, 17, Color(1, 1, 1))
 		_panel.draw_string(font, r.position + Vector2(42, 34), "%d m" % int(SHOTS[i]["reach"]), HORIZONTAL_ALIGNMENT_LEFT, 190, 13, Color(1, 1, 1, 0.65))
-	var left := clampf(float(int(_full.get(at, 0)) - Time.get_ticks_msec()) / (LOAD * 1000.0), 0.0, 1.0)
+	var left := clampf(float(int(_full.get(at, 0)) - ms()) / (LOAD * 1000.0), 0.0, 1.0)
 	_panel.draw_rect(Rect2(o + Vector2(10, 58), Vector2(480, 18)), Color(1, 1, 1, 0.12))
 	_panel.draw_rect(Rect2(o + Vector2(10, 58), Vector2(480 * (1.0 - left), 18)), Color(0.95, 0.60, 0.20) if left > 0.0 else GREEN)
 	_panel.draw_string(font, o + Vector2(10, 72), Words.of("Loading") if left > 0.0 else Words.of("Ready"), HORIZONTAL_ALIGNMENT_CENTER, 480, 14, Color(0.05, 0.05, 0.05) if left <= 0.0 else Color(1, 1, 1))

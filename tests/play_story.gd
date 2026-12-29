@@ -65,7 +65,7 @@ func _places(v: Variant, name_: String) -> Array:
 			out.append_array(_places(x, name_))
 	elif v is Dictionary:
 		for k: Variant in v:
-			if str(k) != "cut":
+			if str(k) != "cut" and str(k) != "ours":          # (a gun stands where it stands, or up on a train)
 				out.append_array(_places(v[k], name_ + "/" + str(k)))
 	return out
 
@@ -212,19 +212,26 @@ func _gunner(dt: float) -> bool:
 		if b.at >= 0:
 			b.leave()
 		return false
-	if b.at >= 0 and b.loaded(b.at) == false and b.guns().size() > 1 and b.loaded(1 - b.at):          # the other one's ready
+	if b.at >= 0 and b.loaded(b.at) == false and b.guns().size() > 1 and b.loaded(1 - b.at) and b.place(0).distance_to(b.place(1)) < 25.0:          # the other one's ready
 		b.leave()
 	if b.at < 0:
 		var i := 0
 		for k in b.guns().size():
-			if b.loaded(k) and (not b.loaded(i) or _flat(b.place(k)) < _flat(b.place(i))):
+			if (b.loaded(k) or b.place(0).distance_to(b.place(1)) > 25.0) and (not b.loaded(i) or _flat(b.place(k)) < _flat(b.place(i))):
 				i = k
 		if b.near() == i:
 			lv.interact()
 		else:
-			_walk(b.place(i) + Vector3(0, 0, -2.6), 5.5, dt)
+			_walk(b.stand(i), 5.5, dt)
 		return true
 	w.drive = Vector3.ZERO
+	if Settings.has_arg("where") and int(t * 0.3) != int((t - dt) * 0.3):
+		print("         gunner at %d, best %s, loaded %s, fired %d" % [b.at, best.global_position.round() if best else "nobody", b.loaded(b.at), b.fired])
+		for id: int in lv.fighters:
+			if b._theirs(lv.fighters[id]):
+				var r := town.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(w.cam.global_position, lv.fighters[id].heart(), 1, [w.get_rid()]))
+				print("            %d m, in the way: %s" % [int(_flat(lv.fighters[id].global_position)), str(r["collider"].get_path()) + " " + str(r["position"].round()) if not r.is_empty() else "nothing"])
+				break
 	if best == null:
 		return true
 	b.choose(1 if _flat(best.global_position) < 80.0 else 0)

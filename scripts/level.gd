@@ -730,6 +730,8 @@ func hurt_me(dmg: float, from: Vector3, how: String) -> void:
 		return
 	var k := 1.0
 	k *= less("mail") * less("hat")
+	if battery.at >= 0:                                  # behind a cannon, or down in a turret with your head out
+		k *= 0.70 if battery.turret(battery.at) < 0 else 0.35
 	if courage > 0.0:
 		k *= 0.8
 	var to: Vector3 = from - town.walker.global_position
@@ -870,7 +872,7 @@ func offer() -> Array:
 	if battery.at >= 0:
 		return ["gunoff", ""]                 # (battery.gd says it, out of your way)
 	if battery.near() >= 0:
-		return ["gun", "F   Fire this cannon"]
+		return ["gun", "F   Fire this cannon" if battery.turret(battery.near()) < 0 else "F   Climb into the turret"]
 	if town.walker.ride != "":
 		return ["getoff", "F   Get down" if town.walker.ride == "horse" else "F   Get off the wagon"]
 	for id: int in fighters:

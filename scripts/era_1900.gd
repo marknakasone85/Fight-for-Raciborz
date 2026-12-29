@@ -81,6 +81,8 @@ func prop(q: Array) -> void:
 			ruin(q[1], q[2])
 		"bruno":                                      # from, to: the armoured train, along the rails
 			_bruno(q[1], q[2])
+		"phonehut":                                   # where, which way: boards, a roof of tar paper, a lit window, a pole with its wires
+			_phone_hut(q[1], q[2])
 		"wire":                                       # from, to
 			_wire(q[1], q[2])
 		"tower":                                      # a guard tower
@@ -161,7 +163,59 @@ func _wire(a: Vector2, b: Vector2) -> void:
 	_finish()
 
 
-## An armoured train: an engine between two gun wagons and two for men, all riveted plate
+## The railwaymen's hut with the telephone on its wall: that side is the one with nothing else on it
+func _phone_hut(at: Vector2, turn: float) -> void:
+	var o := ground(at.x, at.y)
+	var z := Vector3(sin(turn), 0, cos(turn))
+	var x := Vector3.UP.cross(z)
+	var boards := Color(0.30, 0.24, 0.17)
+	box(o - Vector3.UP * 0.3, x, z, Vector3(2.5, 0.42, 2.5), Color(0.36, 0.34, 0.31))
+	box(o + Vector3.UP * 0.1, x, z, Vector3(2.2, 2.3, 2.2), boards)
+	for s: float in [-1.0, 1.0]:                            # the boards' edges, the corners
+		for i in 7:
+			box(o + x * 1.105 * s + z * (-0.9 + i * 0.3) + Vector3.UP * 0.12, z, x, Vector3(0.03, 2.24, 0.02), boards.darkened(0.35))
+			box(o + z * 1.105 * s + x * (-0.9 + i * 0.3) + Vector3.UP * 0.12, x, z, Vector3(0.03, 2.24, 0.02), boards.darkened(0.35))
+		for k: float in [-1.0, 1.0]:
+			box(o + x * 1.10 * s + z * 1.10 * k + Vector3.UP * 0.1, x, z, Vector3(0.12, 2.3, 0.12), boards.darkened(0.2))
+	box(o + Vector3.UP * 2.40, x, z, Vector3(2.9, 0.12, 2.9), Color(0.09, 0.09, 0.095))
+	box(o + Vector3.UP * 2.52 , x, z, Vector3(1.6, 0.10, 2.8), Color(0.08, 0.08, 0.085))
+	box(o + x * 1.12 + Vector3.UP * 1.15, x, z, Vector3(0.04, 0.75, 0.9), Color(0.55, 0.52, 0.44))
+	box(o - z * 1.12 + Vector3.UP * 0.12, x, z, Vector3(0.85, 1.95, 0.05), Color(0.16, 0.24, 0.18))
+	beam(o - x * 1.5 - z * 0.9 - Vector3.UP * 0.4, o - x * 1.5 - z * 0.9 + Vector3.UP * 6.2, 0.09, LOG)          # the pole
+	box(o - x * 1.5 - z * 0.9 + Vector3.UP * 5.7, x, z, Vector3(1.3, 0.09, 0.09), LOG)
+	for k: float in [-0.5, 0.5]:
+		beam(o - x * (1.5 - k) - z * 0.9 + Vector3.UP * 5.8, o - x * 0.4 + z * 0.9 + Vector3.UP * 2.45, 0.012, DARK)
+	_finish()
+	var pane := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.02, 0.60, 0.74)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.5, 0.4, 0.2)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.72, 0.36)
+	m.emission_energy_multiplier = 0.9
+	bm.material = m
+	pane.mesh = bm
+	add_child(pane)
+	pane.global_transform = Transform3D(Basis(x, Vector3.UP, z), o + x * 1.145 + Vector3.UP * 1.52)
+	var lamp := OmniLight3D.new()                           # over the telephone
+	lamp.light_color = Color(1.0, 0.76, 0.42)
+	lamp.light_energy = 1.7
+	lamp.omni_range = 6.0
+	lamp.position = o + z * 1.75 + Vector3.UP * 2.35
+	add_child(lamp)
+	var bulb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.07
+	sm.height = 0.14
+	sm.material = m
+	bulb.mesh = sm
+	bulb.position = o + z * 1.32 + Vector3.UP * 2.28
+	add_child(bulb)
+	for p: Vector2 in [at, at + Vector2(x.x, x.z) * 0.9, at - Vector2(x.x, x.z) * 1.1, at - Vector2(z.x, z.z) * 0.9]:
+		blocks.append([p.x, p.y, 0.9])
+
+
 ## Something that goes on making a noise where it stands
 func _hums(at: Vector3, nm: String, far: float, db := -8.0) -> void:
 	var n := Node3D.new()
@@ -170,37 +224,18 @@ func _hums(at: Vector3, nm: String, far: float, db := -8.0) -> void:
 	Sfx.burn.call_deferred(n, nm, far, db)
 
 
+## The armoured train of 1921: bruno.gd
+var bruno: Node3D
 func _bruno(a: Vector2, b: Vector2) -> void:
-	_hums(ground(a.x, a.y).lerp(ground(b.x, b.y), 0.5), "steam", 120.0)
-	var d := (b - a).normalized()
-	var x := Vector3(d.x, 0, d.y)
-	var z := Vector3(-d.y, 0, d.x)
-	var plate := Color(0.30, 0.33, 0.28)
-	var at := a
-	for i in 5:
-		var l := 9.0 if i != 2 else 11.0
-		var c := at + d * l * 0.5
-		var o := ground(c.x, c.y)
-		var col := plate.darkened(0.05 * float(i % 3))
-		box(o + Vector3.UP * 0.75, x, z, Vector3(l - 0.5, 0.35, 2.7), DARK.lightened(0.06))
-		box(o + Vector3.UP * 1.1, x, z, Vector3(l - 0.7, 2.3, 2.9), col)
-		if i == 2:                                      # the engine: a boiler under plates, a chimney, a cab
-			box(o + Vector3.UP * 3.4 - x * 1.5, x, z, Vector3(5.5, 0.8, 1.8), col.darkened(0.1))
-			beam(o + Vector3.UP * 3.8 - x * 3.4, o + Vector3.UP * 5.0 - x * 3.4, 0.28, DARK)
-			box(o + Vector3.UP * 3.4 + x * 3.6, x, z, Vector3(2.4, 1.0, 2.7), col)
-		elif i in [0, 4]:                               # a turret and its gun
-			box(o + Vector3.UP * 3.4, x, z, Vector3(2.6, 1.0, 2.2), col.darkened(0.12))
-			var s := -1.0 if i == 0 else 1.0
-			beam(o + Vector3.UP * 3.95 + x * 1.2 * s, o + Vector3.UP * 4.15 + x * 4.0 * s, 0.10, DARK)
-		for k in 4:                                      # firing slits, wheels
-			for s: float in [-1.0, 1.0]:
-				box(o + x * (-3.0 + k * 2.0) + z * 1.46 * s + Vector3.UP * 2.3, x, z, Vector3(0.6, 0.16, 0.05), Color(0.03, 0.03, 0.03))
-				box(o + x * (-3.0 + k * 2.0) + z * 1.0 * s + Vector3.UP * 0.05, x, z, Vector3(0.85, 0.8, 0.2), DARK)
-		for k in int(l / 1.2) + 1:
-			var p := at + d * minf(k * 1.2, l)
-			blocks.append([p.x, p.y, 1.7])
-		at += d * l
-	_finish()
+	_hums(ground(a.x, a.y) + Vector3((b - a).normalized().x, 0, (b - a).normalized().y) * 28.0, "steam", 120.0)
+	bruno = preload("res://scripts/bruno.gd").new()
+	bruno.setup(town, a, b)
+	add_child(bruno)
+	var s := 0.0
+	while s < bruno.LONG:
+		var p := a + (b - a).normalized() * s
+		blocks.append([p.x, p.y, 1.75])
+		s += 1.2
 
 
 func _flag_at(at: Vector2, tall: float) -> void:

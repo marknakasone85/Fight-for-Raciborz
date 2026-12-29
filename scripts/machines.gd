@@ -45,6 +45,12 @@ static func make(kind: String, army := "") -> Node3D:
 				camo = "wood"
 			"handcart":
 				n = _handcart()
+			"bruno_gun":
+				n = _bruno_gun()
+			"bruno_men":
+				n = _bruno_men()
+			"bruno_loco":
+				n = _bruno_loco()
 			"loco":
 				n = _loco(float(army))
 			"coach":
@@ -64,7 +70,7 @@ static func make(kind: String, army := "") -> Node3D:
 
 
 ## Which come in which level: made while its town loads (folk.gd ahead()), so that none makes the game stand still when it first turns up
-const OF := {"1794": ["fieldgun"], "haiti": ["fieldgun"], "1920": ["armcar/red"], "1921": ["armcar/kaiser"], "1945": ["tank"], "1981": ["hydrant"], "1983": ["hydrant"], "fall": ["scout", "drone"], "allotment": ["scout"], "pocket": ["scout", "robot", "drone"]}
+const OF := {"1794": ["fieldgun"], "haiti": ["fieldgun"], "1920": ["armcar/red"], "1921": ["armcar/kaiser", "bruno_gun", "bruno_men", "bruno_loco"], "1945": ["tank"], "1981": ["hydrant"], "1983": ["hydrant"], "fall": ["scout", "drone"], "allotment": ["scout"], "pocket": ["scout", "robot", "drone"]}
 static func ahead(level: String, armies: Array) -> void:
 	for q: String in OF.get(level, []):
 		var p := q.split("/")
@@ -1317,3 +1323,335 @@ static func _loco(long: float) -> Node3D:
 	_bogie(h, l - 2.7)
 	K.mesh_node(root, "Loco", h.commit("loco"))
 	return root
+
+
+# ------------------------------------------------------------------ 1921: Bruno, the armoured train (scripts/bruno.gd puts it together and moves it). Riveted plate; the rails' top is at 0, it runs along z, the platform's on +x
+const PLATE_ := Color(0.235, 0.262, 0.235)
+const BRUNO_LONG := {"bruno_gun": 9.4, "bruno_men": 9.4, "bruno_loco": 12.6}
+
+## The hull of a wagon: plates with their seams and rivets
+static func _plated(h: MB, sec: PackedVector2Array, z0: float, z1: float, col: Color, every := 1.55) -> void:
+	h.raw(col, 0.58, 0.25)
+	h.stack_z(sec, [[z0, 0.14], [z0 + 0.14, 0.0], [z1 - 0.14, 0.0], [z1, 0.14]])
+	var n := maxi(1, roundi((z1 - z0) / every))
+	for i in sec.size():                                        # along every edge of the section, and down every seam
+		var a := sec[i]
+		var b := sec[(i + 1) % sec.size()]
+		var out := Vector2(b.y - a.y, a.x - b.x).normalized()
+		if out.y < -0.5 or a.distance_to(b) < 0.16:
+			continue
+		var o3 := Vector3(out.x, out.y, 0)
+		var t := (b - a).normalized()
+		var a1 := a + t * 0.07 + out * 0.002
+		var b1 := b - t * 0.07 + out * 0.002
+		h.raw(col.lightened(0.05), 0.5, 0.35)
+		for q: Vector2 in [a1, b1]:
+			rivets(h, Vector3(q.x, q.y, z0 + 0.2), Vector3(q.x, q.y, z1 - 0.2), o3, 0.24, 0.017)
+		for k in range(1, n):
+			var z := lerpf(z0, z1, float(k) / n)
+			h.raw(col.darkened(0.30), 0.7, 0.2)
+			var c := (a1 + b1) * 0.5
+			h.push(Transform3D(Basis(o3, Vector3(t.x, t.y, 0), o3.cross(Vector3(t.x, t.y, 0))), Vector3(c.x, c.y, z)))
+			h.box(Vector3.ZERO, Vector3(0.012, a1.distance_to(b1), 0.016))
+			h.pop()
+			h.raw(col.lightened(0.05), 0.5, 0.35)
+			for e: float in [-0.055, 0.055]:
+				rivets(h, Vector3(a1.x, a1.y, z + e), Vector3(b1.x, b1.y, z + e), o3, 0.24, 0.015)
+
+
+## A slit to shoot through, with its shutter propped up over it
+static func _slit(h: MB, s: float, x: float, y: float, z: float, col: Color, open := true) -> void:
+	h.raw(col.darkened(0.12), 0.55, 0.3)
+	h.bbox(Vector3((x + 0.012) * s, y, z), Vector3(0.05, 0.30, 0.66), 0.012)
+	h.raw(Color(0.012, 0.012, 0.012), 0.95)
+	h.box(Vector3((x + 0.038) * s, y - 0.02, z), Vector3(0.012, 0.085, 0.50))
+	h.raw(col.lightened(0.06), 0.5, 0.35)
+	h.push_at(Vector3((x + 0.04) * s, y + 0.10, z), Basis(Vector3.BACK, (1.05 if open else 0.12) * s))
+	h.bbox(Vector3(0.0, -0.09, 0.0), Vector3(0.018, 0.18, 0.60), 0.006)
+	h.pop()
+
+
+## The way in: a frame, the dark behind it, a rail to hold and steps. The door itself is a node of its own ("Door"), so that it can swing
+static func _doorway(root: Node3D, h: MB, s: float, x: float, y0: float, y1: float, z: float, col: Color, swings: bool) -> void:
+	h.raw(Color(0.016, 0.015, 0.014), 0.95)
+	h.box(Vector3((x - 0.002) * s, (y0 + y1) * 0.5, z), Vector3(0.02, y1 - y0, 0.78))
+	h.raw(col.lightened(0.04), 0.5, 0.35)
+	for k: float in [-0.43, 0.43]:
+		h.bbox(Vector3((x + 0.015) * s, (y0 + y1) * 0.5, z + k), Vector3(0.06, y1 - y0 + 0.12, 0.08), 0.012)
+	h.bbox(Vector3((x + 0.015) * s, y1 + 0.03, z), Vector3(0.06, 0.08, 0.94), 0.012)
+	h.raw(Color(0.42, 0.42, 0.41), 0.4, 0.8)
+	for k: float in [-0.56, 0.56]:
+		h.cyl(Vector3((x + 0.09) * s, y0 + 0.15, z + k), Vector3((x + 0.09) * s, y1 - 0.2, z + k), 0.018, 7)
+	h.raw(IRON, 0.6, 0.5)
+	for i in 3:
+		h.bbox(Vector3((x + 0.10 + 0.05 * (2 - i)) * s, 0.30 + i * 0.30, z), Vector3(0.28, 0.035, 0.66), 0.008)
+		for k: float in [-0.31, 0.31]:
+			h.box(Vector3((x + 0.05) * s, 0.45 + i * 0.30, z + k), Vector3(0.03, 0.32, 0.03))
+	if not swings:
+		h.raw(col, 0.55, 0.3)
+		h.bbox(Vector3((x + 0.012) * s, (y0 + y1) * 0.5, z), Vector3(0.05, y1 - y0 - 0.02, 0.76), 0.012)
+		return
+	var d := MB.new()
+	d.dirt_top = 2.4
+	d.dirt = 0.5
+	d.raw(col.lightened(0.03), 0.55, 0.3)
+	d.bbox(Vector3(0.0, 0.0, 0.39), Vector3(0.05, y1 - y0 - 0.03, 0.77), 0.012)
+	d.raw(col.lightened(0.10), 0.5, 0.4)
+	for y: float in [-0.45, 0.45]:
+		d.bbox(Vector3(0.032 * s, y, 0.30), Vector3(0.022, 0.07, 0.56), 0.006)
+	rivets(d, Vector3(0.026 * s, -0.60, 0.70), Vector3(0.026 * s, 0.60, 0.70), Vector3(s, 0, 0), 0.15, 0.015)
+	d.raw(Color(0.45, 0.45, 0.44), 0.35, 0.8)
+	d.cyl(Vector3(0.03 * s, 0.05, 0.62), Vector3(0.09 * s, 0.05, 0.62), 0.025, 8)
+	d.cyl(Vector3(0.09 * s, 0.13, 0.62), Vector3(0.09 * s, -0.10, 0.62), 0.018, 8)
+	K.mesh_node(root, "Door", d.commit("bruno_door"), Vector3((x + 0.03) * s, (y0 + y1) * 0.5, z - 0.39))
+
+
+static func _bruno_under(h: MB, long: float) -> void:
+	var l := long * 0.5
+	h.raw(Color(0.10, 0.10, 0.105), 0.65, 0.4)
+	h.bbox(Vector3(0, 0.96, 0), Vector3(2.55, 0.20, long - 0.15), 0.02)
+	_buffers(h, long)
+	_bogie(h, -l + 2.0)
+	_bogie(h, l - 2.0)
+	for s: float in [-1.0, 1.0]:                                # plates hung in front of the wheels
+		h.raw(PLATE_.darkened(0.10), 0.6, 0.3)
+		h.bbox(Vector3(1.40 * s, 0.78, 0), Vector3(0.035, 0.42, long - 7.4), 0.008)
+		for z: float in [-l + 2.0, l - 2.0]:
+			h.bbox(Vector3(1.40 * s, 0.86, z), Vector3(0.035, 0.26, 3.2), 0.008)
+			rivets(h, Vector3(1.418 * s, 0.94, z - 1.5), Vector3(1.418 * s, 0.94, z + 1.5), Vector3(s, 0, 0), 0.25, 0.016)
+
+
+static func _bruno_gun() -> Node3D:                               # the turret's at the -z end
+	var root := Node3D.new()
+	root.name = "bruno_gun"
+	var long: float = BRUNO_LONG["bruno_gun"]
+	var l := long * 0.5
+	var h := MB.new()
+	h.dirt_top = 2.4
+	h.dirt = 0.55
+	_bruno_under(h, long)
+	var sec := PackedVector2Array([Vector2(-1.38, 1.04), Vector2(1.38, 1.04), Vector2(1.45, 1.14), Vector2(1.45, 2.40), Vector2(1.12, 2.86), Vector2(-1.12, 2.86), Vector2(-1.45, 2.40), Vector2(-1.45, 1.14)])
+	_plated(h, sec, -l, l, PLATE_)
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-3.6, -2.2, -0.8, 0.6]:
+			_slit(h, s, 1.45, 1.92, z, PLATE_, int(z * 10.0) % 4 != 0)
+		_doorway(root, h, s, 1.45, 1.18, 2.34, 2.55, PLATE_, s > 0.0)
+	h.raw(PLATE_.darkened(0.2), 0.55, 0.4)                       # what the turret turns on
+	h.cyl(Vector3(0, 2.84, -2.0), Vector3(0, 2.94, -2.0), 1.05, 36)
+	h.raw(PLATE_, 0.55, 0.3)                                    # a look-out with slits, a stovepipe, a ladder of irons, a box
+	h.lathe_on(Vector3(0, 2.86, 1.6), Vector3.UP, PackedVector2Array([Vector2(0.44, 0), Vector2(0.44, 0.38), Vector2(0.36, 0.46), Vector2(0, 0.50)]), 20, true, 30.0)
+	h.raw(Color(0.012, 0.012, 0.012), 0.95)
+	for i in 6:
+		var a := TAU * i / 6.0
+		h.push_at(Vector3(cos(a) * 0.443, 3.10, 1.6 + sin(a) * 0.443), Basis(Vector3.UP, -a))
+		h.box(Vector3.ZERO, Vector3(0.012, 0.05, 0.24))
+		h.pop()
+	h.raw(IRON, 0.7, 0.4)
+	h.cyl(Vector3(-0.6, 2.8, 3.4), Vector3(-0.6, 3.5, 3.4), 0.07, 12)
+	h.lathe_on(Vector3(-0.6, 3.5, 3.4), Vector3.UP, PackedVector2Array([Vector2(0.13, 0), Vector2(0.02, 0.12), Vector2(0, 0.12)]), 12)
+	h.raw(WOOD, 0.8)
+	h.bbox(Vector3(0.45, 3.02, 3.5), Vector3(0.62, 0.30, 0.95), 0.02)
+	for i in 7:                                                 # sandbags along the edge of the roof
+		h.raw(Color(0.46, 0.40, 0.29).darkened(0.05 * (i % 3)), 0.95)
+		h.sphere(Vector3(0.92, 2.96, 0.35 + 0.42 * i) if i < 1 else Vector3(-0.92, 2.96, 0.35 + 0.42 * i), 0.25, 10, 6, Vector3(0.75, 0.48, 1.0))
+	K.mesh_node(root, "Hull", h.commit("bruno_gun"))
+	var t := MB.new()
+	t.dirt = 0.10
+	t.dirt_top = 0.4
+	t.raw(PLATE_.lightened(0.02), 0.52, 0.32)
+	t.lathe(PackedVector2Array([Vector2(1.02, 0.0), Vector2(1.02, 0.62), Vector2(0.94, 0.78), Vector2(0.60, 0.90), Vector2(0.0, 0.93)]), 36, true, 24.0)
+	t.raw(PLATE_.lightened(0.10), 0.5, 0.4)
+	for i in 30:
+		var a := TAU * i / 30.0
+		var d := Vector3(cos(a), 0, sin(a))
+		for y: float in [0.07, 0.55]:
+			t.cyl(d * 1.018 + Vector3.UP * y, d * 1.034 + Vector3.UP * y, 0.018, 6, true, 0.010)
+	t.raw(PLATE_.darkened(0.12), 0.5, 0.4)
+	t.bbox(Vector3(0, 0.40, -1.00), Vector3(0.66, 0.50, 0.26), 0.05)
+	t.lathe_on(Vector3(0, 0.42, -1.10), Vector3(0, 0.03, -1).normalized(), PackedVector2Array([Vector2(0.17, 0), Vector2(0.17, 0.35), Vector2(0.115, 0.40), Vector2(0.090, 1.95), Vector2(0.115, 1.98), Vector2(0.115, 2.16), Vector2(0.050, 2.16), Vector2(0.048, 1.9)]), 20, true, 32.0)
+	t.raw(IRON, 0.45, 0.6)                                      # the lid, open: that's where you look out
+	t.cyl(Vector3(0.0, 0.90, 0.25), Vector3(0.0, 0.97, 0.25), 0.36, 22)
+	t.raw(Color(0.015, 0.015, 0.015), 0.95)
+	t.cyl(Vector3(0.0, 0.965, 0.25), Vector3(0.0, 0.975, 0.25), 0.29, 22)
+	t.raw(PLATE_.lightened(0.02), 0.5, 0.35)
+	t.push_at(Vector3(0.0, 1.0, 0.62), Basis(Vector3.RIGHT, 1.15))
+	t.cyl(Vector3(0, 0, 0.32), Vector3(0, 0.035, 0.32), 0.33, 22)
+	t.pop()
+	K.mesh_node(root, "Turret", t.commit("bruno_turret"), Vector3(0, 2.94, -2.0))
+	return root
+
+
+static func _bruno_men() -> Node3D:
+	var root := Node3D.new()
+	root.name = "bruno_men"
+	var long: float = BRUNO_LONG["bruno_men"]
+	var l := long * 0.5
+	var h := MB.new()
+	h.dirt_top = 2.4
+	h.dirt = 0.55
+	var col := PLATE_.lerp(Color(0.30, 0.27, 0.21), 0.35)          # another workshop, another pot of paint
+	_bruno_under(h, long)
+	var sec := PackedVector2Array([Vector2(-1.38, 1.04), Vector2(1.38, 1.04), Vector2(1.45, 1.14), Vector2(1.45, 2.92), Vector2(0.85, 3.34), Vector2(-0.85, 3.34), Vector2(-1.45, 2.92), Vector2(-1.45, 1.14)])
+	_plated(h, sec, -l, l, col)
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-3.7, -2.5, -1.3, 1.3, 2.5, 3.7]:
+			_slit(h, s, 1.45, 2.28, z, col, int(absf(z) * 10.0) % 3 != 1)
+			if absf(z) > 2.0 and absf(z) < 3.0:
+				_slit(h, s, 1.45, 1.55, z, col, false)
+		_doorway(root, h, s, 1.45, 1.18, 2.78, 0.0, col, s > 0.0)
+	h.raw(col.darkened(0.15), 0.55, 0.35)                        # two machine-gun cupolas and air vents
+	for z: float in [-2.9, 2.9]:
+		h.lathe_on(Vector3(0, 3.34, z), Vector3.UP, PackedVector2Array([Vector2(0.52, 0), Vector2(0.52, 0.40), Vector2(0.44, 0.50), Vector2(0, 0.54)]), 22, true, 30.0)
+		h.raw(IRON, 0.4, 0.7)
+		var way := signf(z)
+		h.cyl(Vector3(0.12, 3.58, z + 0.45 * way), Vector3(0.12, 3.62, z + 1.25 * way), 0.055, 12)
+		h.cyl(Vector3(0.12, 3.62, z + 1.25 * way), Vector3(0.12, 3.63, z + 1.42 * way), 0.020, 8)
+		h.raw(col.darkened(0.15), 0.55, 0.35)
+	for z: float in [-1.2, 0.0, 1.2]:
+		h.bbox(Vector3(0, 3.40, z), Vector3(0.36, 0.14, 0.50), 0.04)
+	h.raw(Color(0.46, 0.40, 0.29), 0.95)
+	for i in 9:
+		h.sphere(Vector3(0.62 * (1.0 if i % 2 == 0 else -1.0), 3.44, -1.75 + 0.43 * i), 0.24, 10, 6, Vector3(0.75, 0.48, 1.0))
+	K.mesh_node(root, "Hull", h.commit("bruno_men"))
+	return root
+
+
+## The engine: a boiler and its fittings under plate, the wheels showing below, a cab you can look into, and the tender with its coal. It goes +z
+static func _bruno_loco() -> Node3D:
+	var root := Node3D.new()
+	root.name = "bruno_loco"
+	var long: float = BRUNO_LONG["bruno_loco"]
+	var l := long * 0.5
+	var h := MB.new()
+	h.dirt_top = 2.4
+	h.dirt = 0.6
+	var col := PLATE_.darkened(0.06)
+	h.raw(Color(0.10, 0.10, 0.105), 0.65, 0.4)
+	h.bbox(Vector3(0, 0.98, 0), Vector3(2.30, 0.20, long - 0.15), 0.02)
+	_buffers(h, long)
+	var round_ := PackedVector2Array([Vector2(-1.22, 1.08), Vector2(1.22, 1.08), Vector2(1.26, 1.16), Vector2(1.26, 2.20)])          # over the boiler
+	for i in 9:
+		var a := PI * i / 8.0
+		round_.append(Vector2(cos(a) * 1.02, 2.42 + sin(a) * 0.72))
+	round_.append(Vector2(-1.26, 2.20))
+	round_.append(Vector2(-1.26, 1.16))
+	_plated(h, round_, -0.10, l - 0.25, col, 1.5)
+	h.raw(Color(0.07, 0.07, 0.075), 0.7, 0.3)                    # the smokebox door, its hinges and handle; the lamp
+	h.lathe_on(Vector3(0, 2.12, l - 0.27), Vector3.BACK, PackedVector2Array([Vector2(0.80, 0), Vector2(0.80, 0.05), Vector2(0.70, 0.10), Vector2(0.35, 0.17), Vector2(0, 0.19)]), 30, true, 30.0)
+	h.raw(Color(0.40, 0.40, 0.39), 0.4, 0.8)
+	h.cyl(Vector3(0, 2.12, l - 0.10), Vector3(0, 2.12, l - 0.02), 0.05, 10)
+	h.cyl(Vector3(-0.18, 2.12, l - 0.03), Vector3(0.18, 2.12, l - 0.03), 0.018, 7)
+	for s: float in [-1.0, 1.0]:
+		h.raw(Color(0.09, 0.09, 0.095), 0.5, 0.5)
+		h.cyl(Vector3(0.85 * s, 1.36, l - 0.15), Vector3(0.85 * s, 1.36, l + 0.08), 0.13, 16)
+		h.lamp(Color(0.95, 0.88, 0.66), 0.35)
+		h.cyl(Vector3(0.85 * s, 1.36, l + 0.08), Vector3(0.85 * s, 1.36, l + 0.09), 0.10, 16)
+	h.raw(Color(0.055, 0.055, 0.06), 0.8, 0.2)                   # chimney, dome, whistle
+	h.lathe_on(Vector3(0, 3.06, l - 1.25), Vector3.UP, PackedVector2Array([Vector2(0.36, 0), Vector2(0.26, 0.12), Vector2(0.23, 0.62), Vector2(0.30, 0.70), Vector2(0.30, 0.78), Vector2(0.20, 0.78), Vector2(0.18, 0.3)]), 24, true, 32.0)
+	h.raw(col.lightened(0.04), 0.5, 0.35)
+	h.lathe_on(Vector3(0, 3.08, l - 3.2), Vector3.UP, PackedVector2Array([Vector2(0.48, 0), Vector2(0.42, 0.10), Vector2(0.40, 0.34), Vector2(0.26, 0.50), Vector2(0, 0.55)]), 24, true, 32.0)
+	h.raw(Color(0.62, 0.47, 0.20), 0.3, 0.9)
+	h.cyl(Vector3(0.28, 3.1, 0.35), Vector3(0.28, 3.48, 0.35), 0.035, 10)
+	h.cyl(Vector3(0.28, 3.36, 0.35), Vector3(0.28, 3.48, 0.35), 0.060, 12)
+	for s: float in [-1.0, 1.0]:                                # pipes and handrails along it, the cylinder with its rod, the brake's air pump
+		h.raw(Color(0.42, 0.42, 0.41), 0.4, 0.8)
+		pipe(h, [Vector3(1.30 * s, 2.30, 0.2), Vector3(1.30 * s, 2.30, l - 0.6)], 0.020, 7)
+		h.raw(Color(0.11, 0.11, 0.115), 0.55, 0.5)
+		h.cyl(Vector3(1.28 * s, 0.72, l - 1.9), Vector3(1.28 * s, 0.72, l - 0.95), 0.27, 20)
+		h.cyl(Vector3(1.28 * s, 0.72, l - 1.96), Vector3(1.28 * s, 0.72, l - 0.89), 0.20, 16)
+		h.raw(Color(0.50, 0.50, 0.49), 0.3, 0.9)
+		h.cyl(Vector3(1.28 * s, 0.72, l - 2.7), Vector3(1.28 * s, 0.72, l - 1.9), 0.035, 8)
+		h.raw(col.darkened(0.05), 0.6, 0.3)
+		h.bbox(Vector3(1.27 * s, 1.20, 2.4), Vector3(0.05, 0.22, 6.4), 0.01)
+		rivets(h, Vector3(1.297 * s, 1.24, -0.5), Vector3(1.297 * s, 1.24, 5.4), Vector3(s, 0, 0), 0.24, 0.016)
+	for z: float in [3.95]:                                      # a pair of small wheels in front
+		_axle(h, z, 0.42, Color(0.32, 0.07, 0.055))
+	# the cab: walls of plate with a doorway on each side, so that you can see the fire
+	var c0 := -2.35
+	var c1 := -0.12
+	for s: float in [-1.0, 1.0]:
+		h.raw(col, 0.58, 0.25)
+		h.bbox(Vector3(1.43 * s, 2.36, c1 - 0.34), Vector3(0.07, 2.64, 0.68), 0.012)
+		h.bbox(Vector3(1.43 * s, 2.36, c0 + 0.24), Vector3(0.07, 2.64, 0.48), 0.012)
+		h.bbox(Vector3(1.43 * s, 3.38, (c0 + c1) * 0.5), Vector3(0.07, 0.60, c1 - c0), 0.012)
+		h.bbox(Vector3(1.43 * s, 1.34, (c0 + c1) * 0.5), Vector3(0.07, 0.62, c1 - c0), 0.012)
+		h.raw(col.lightened(0.08), 0.5, 0.35)
+		rivets(h, Vector3(1.468 * s, 3.62, c0 + 0.1), Vector3(1.468 * s, 3.62, c1 - 0.1), Vector3(s, 0, 0), 0.20, 0.016)
+		rivets(h, Vector3(1.468 * s, 1.12, c0 + 0.1), Vector3(1.468 * s, 1.12, c1 - 0.1), Vector3(s, 0, 0), 0.20, 0.016)
+		_slit(h, s, 1.46, 2.72, c1 - 0.36, col)
+		h.raw(IRON, 0.6, 0.5)
+		for i in 3:
+			h.bbox(Vector3(1.46 * s, 0.32 + i * 0.32, -1.28), Vector3(0.28, 0.035, 0.62), 0.008)
+			for k: float in [-0.29, 0.29]:
+				h.box(Vector3(1.42 * s, 0.48 + i * 0.32, -1.28 + k), Vector3(0.03, 0.34, 0.03))
+		h.raw(Color(0.42, 0.42, 0.41), 0.4, 0.8)
+		for z: float in [-0.80, -1.88]:
+			h.cyl(Vector3(1.52 * s, 1.55, z), Vector3(1.52 * s, 2.95, z), 0.018, 7)
+	h.raw(col, 0.58, 0.25)
+	h.stack_z(PackedVector2Array([Vector2(-1.54, 3.62), Vector2(1.54, 3.62), Vector2(1.54, 3.70), Vector2(0.9, 3.90), Vector2(-0.9, 3.90), Vector2(-1.54, 3.70)]), [[c0 - 0.30, 0.0], [c1 + 0.25, 0.0]])
+	h.bbox(Vector3(0, 2.36, c1), Vector3(2.80, 2.64, 0.07), 0.012)
+	h.raw(Color(0.06, 0.055, 0.05), 0.8, 0.2)                    # the floor and the back of the boiler, with its brass
+	h.bbox(Vector3(0, 1.20, (c0 + c1) * 0.5), Vector3(2.72, 0.10, c1 - c0), 0.01)
+	h.lathe_on(Vector3(0, 2.18, c1 - 0.02), Vector3.FORWARD, PackedVector2Array([Vector2(0.92, 0), Vector2(0.92, 0.30), Vector2(0.84, 0.38), Vector2(0, 0.40)]), 30, true, 30.0)
+	h.raw(Color(0.62, 0.47, 0.20), 0.3, 0.9)
+	for q: Vector2 in [Vector2(-0.42, 2.78), Vector2(0.0, 2.88), Vector2(0.42, 2.78)]:
+		h.cyl(Vector3(q.x, q.y, c1 - 0.40), Vector3(q.x, q.y, c1 - 0.48), 0.095, 18)
+		h.raw(Color(0.88, 0.87, 0.80), 0.5)
+		h.cyl(Vector3(q.x, q.y, c1 - 0.48), Vector3(q.x, q.y, c1 - 0.485), 0.078, 18)
+		h.raw(Color(0.62, 0.47, 0.20), 0.3, 0.9)
+	pipe(h, [Vector3(-0.60, 2.95, c1 - 0.45), Vector3(-0.68, 2.40, c1 - 0.48), Vector3(-0.62, 1.60, c1 - 0.46)], 0.022, 7)
+	pipe(h, [Vector3(0.60, 2.95, c1 - 0.45), Vector3(0.70, 2.30, c1 - 0.48), Vector3(0.62, 1.60, c1 - 0.46)], 0.022, 7)
+	h.raw(Color(0.45, 0.45, 0.44), 0.35, 0.8)
+	h.cyl(Vector3(0.0, 2.55, c1 - 0.42), Vector3(0.0, 2.55, c1 - 0.55), 0.03, 8)
+	h.cyl(Vector3(0.02, 2.55, c1 - 0.54), Vector3(0.40, 2.62, c1 - 0.56), 0.020, 8)          # the regulator
+	# the tender: water below, coal on top
+	_plated(h, PackedVector2Array([Vector2(-1.38, 1.08), Vector2(1.38, 1.08), Vector2(1.42, 1.16), Vector2(1.42, 2.70), Vector2(-1.42, 2.70), Vector2(-1.42, 1.16)]), -l + 0.12, c0 - 0.42, col.lerp(Color(0.20, 0.20, 0.19), 0.3), 1.6)
+	var g := RandomNumberGenerator.new()
+	g.seed = 1921
+	for i in 150:
+		var p := Vector3(g.randf_range(-1.15, 1.15), 0, g.randf_range(-l + 0.45, c0 - 0.75))
+		p.y = 2.66 + 0.42 * (1.0 - pow(absf(p.x) / 1.3, 2.0)) * (0.6 + 0.4 * sin(p.z * 1.3)) * g.randf_range(0.5, 1.0)
+		h.raw(Color(0.028, 0.028, 0.031).lightened(g.randf() * 0.05), 0.35, 0.1)
+		h.push_at(p, Basis(Vector3(g.randf() - 0.5, g.randf(), g.randf() - 0.5).normalized(), g.randf() * 6.0))
+		h.bbox(Vector3.ZERO, Vector3(g.randf_range(0.16, 0.34), g.randf_range(0.13, 0.26), g.randf_range(0.16, 0.34)), 0.05)
+		h.pop()
+	_bogie(h, -l + 1.85)
+	K.mesh_node(root, "Hull", h.commit("bruno_loco"))
+	for i in 3:                                                 # the big wheels turn, and the rod goes round with them
+		var w := MB.new()
+		w.dirt = 0.5
+		_axle(w, 0.0, 0.62, Color(0.38, 0.08, 0.06), 12)
+		K.mesh_node(root, "Wheel%d" % i, w.commit("bruno_wheel"), Vector3(0, 0.62, -0.10 + i * 1.42))
+	var r := MB.new()
+	r.dirt = 0.15
+	r.raw(Color(0.50, 0.50, 0.49), 0.3, 0.9)
+	for s: float in [-1.0, 1.0]:
+		r.bbox(Vector3(1.06 * s, 0, 1.32), Vector3(0.05, 0.10, 3.10), 0.01)
+		for i in 3:
+			r.cyl(Vector3(0.96 * s, 0, -0.10 + i * 1.42), Vector3(1.10 * s, 0, -0.10 + i * 1.42), 0.075, 12)
+	K.mesh_node(root, "Rod", r.commit("bruno_rod"), Vector3(0, 0.62, 0))
+	var f := MB.new()                                           # the fire's own door
+	f.raw(Color(0.05, 0.045, 0.04), 0.7, 0.4)
+	f.cyl(Vector3(-0.27, 0, 0.0), Vector3(-0.27, 0, -0.05), 0.27, 22)
+	f.raw(Color(0.40, 0.40, 0.39), 0.4, 0.8)
+	f.cyl(Vector3(-0.46, 0.0, -0.05), Vector3(-0.46, 0.0, -0.13), 0.02, 7)
+	K.mesh_node(root, "FireDoor", f.commit("bruno_firedoor"), Vector3(0.27, 1.92, c1 - 0.43))
+	return root
+
+
+## Two spoked wheels on their axle
+static func _axle(h: MB, z: float, r: float, col: Color, spokes := 9) -> void:
+	h.raw(Color(0.12, 0.11, 0.11), 0.5, 0.6)
+	var y := 0.0 if z == 0.0 else r
+	h.cyl(Vector3(-0.85, y, z), Vector3(0.85, y, z), 0.07, 10)
+	for s: float in [-1.0, 1.0]:
+		h.raw(Color(0.42, 0.40, 0.38), 0.35, 0.85)
+		h.lathe_on(Vector3(0.70 * s, y, z), Vector3(s, 0, 0), PackedVector2Array([Vector2(r - 0.07, 0.0), Vector2(r + 0.035, 0.0), Vector2(r + 0.035, 0.03), Vector2(r, 0.035), Vector2(r - 0.004, 0.14), Vector2(r - 0.07, 0.14), Vector2(r - 0.07, 0.0)]), 30, true, 40.0)
+		h.raw(col, 0.5, 0.2)
+		h.lathe_on(Vector3(0.71 * s, y, z), Vector3(s, 0, 0), PackedVector2Array([Vector2(r - 0.13, 0.02), Vector2(r - 0.07, 0.02), Vector2(r - 0.07, 0.12), Vector2(r - 0.13, 0.12), Vector2(r - 0.13, 0.02)]), 30, true, 40.0)
+		h.cyl(Vector3(0.70 * s, y, z), Vector3(0.87 * s, y, z), 0.13, 14)
+		for i in spokes:
+			var a := TAU * i / spokes
+			var d := Vector3(0, cos(a), sin(a))
+			h.cyl(Vector3(0.77 * s, y, z) + d * 0.10, Vector3(0.77 * s, y, z) + d * (r - 0.10), 0.030, 6, false, 0.022)
+		h.stack_x(PackedVector2Array([Vector2(z - r * 0.60, y - r * 0.30), Vector2(z - r * 0.30, y - r * 0.72), Vector2(z + r * 0.30, y - r * 0.72), Vector2(z + r * 0.60, y - r * 0.30)]), [[0.75 * s, 0.0], [0.83 * s, 0.0]])

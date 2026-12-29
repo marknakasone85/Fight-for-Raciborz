@@ -54,7 +54,7 @@ func _fill() -> void:
 					"spots": [[Vector2(-34, 96), "F   Slip it under the baker's door", 2.0], [Vector2(-48, -6), "F   Slip it into the brewer's barrel", 2.0], [Vector2(34, 2), "F   Slip it into the priest's hand", 2.0], [FORGE, "F   Give it to the smith", 2.0]],
 					"pay": [25, "The whole town has read it"], "after": [["The smith", "\"Every man with a scythe.\" ... Well. I've got eleven scythes, and a hammer."]]},
 				{"do": "wait", "secs": 9.0, "goal": "Into the forge, before they count heads", "mark": FORGE}]},
-		{"name": "The forge", "sub": "That night", "hour": "night", "home": Vector2(-20, 34), "arms": ["szabla", "kosa"],
+		{"name": "The forge", "sub": "That night", "hour": "night", "ease": 0.85, "home": Vector2(-20, 34), "arms": ["szabla", "kosa"],
 			"cut": [{"from": V(-4, 30, 62), "to": V(-10, 23, 48), "look": V(-25, 12, 28), "secs": 8.0, "title": "The scythe",
 				"text": "A scythe is for barley. But take the blade off, turn it, and fix it straight on the end of the pole, and a farmer can reach further than a bayonet."}],
 			"people": [["kosynier", Vector2(-18, 30)], ["kosynier", Vector2(-20, 24)], ["man", Vector2(-24, 34), {"n": 3, "spread": 3.0}]],
@@ -69,7 +69,7 @@ func _fill() -> void:
 					"call": "_follow", "say": [[BARTEK, "They've locked up the whole harvest. Our harvest. I cut that barley myself."]], "pay": [20, "The corn is back"]},
 				{"do": "points", "max": 420.0, "goal": "Now the east gate, so that nobody else walks in", "points": [[Vector2(96, -8), "The east gate", {"prussian": 3}]], "counter": [[2.0, {"prussian": 4}, Vector2(-60, -22)]], "stand": 35.0},
 				{"do": "wait", "secs": 10.0, "goal": "Eat something. In the morning, the guns", "say": [[TERESA, "They've put two cannon on the Rynek, pointing at the church. They think we'll stay indoors."]]}]},
-		{"name": "The guns on the Rynek", "sub": "Morning", "hour": "dawn", "home": Vector2(-22, 60), "arms": ["szabla", "kosa"], "drums": true,
+		{"name": "The guns on the Rynek", "sub": "Morning", "hour": "dawn", "ease": 0.82, "home": Vector2(-22, 60), "arms": ["szabla", "kosa"], "drums": true,
 			"cut": [{"from": V(-50, 40, 90), "to": V(-30, 20, 60), "look": V(14, 6, 10), "secs": 8.0, "title": "Two bronze cannon",
 				"text": "At Racławice in the spring, men with scythes ran straight at the Russian guns, and one of them put out the fuse with his cap. Everybody here has heard the story. Nobody here has tried it."}],
 			"people": [["kosynier", Vector2(-22, 56), {"n": 5, "spread": 4.0}], ["fieldgun", GUNS[0], {"stay": true}], ["fieldgun", GUNS[1], {"stay": true}],
@@ -85,7 +85,7 @@ func _fill() -> void:
 				{"do": "points", "max": 420.0, "goal": "Two of their posts are left. Take them", "points": [[Vector2(14, -34), "St James's", {"prussian": 3}], [Vector2(-58, -24), "The west gate", {"grenadier": 2}]]},
 				{"do": "fight", "left": 1, "min": 3.0, "max": 90.0, "goal": "Finish it", "pay": [40, "The Rynek is ours"]},
 				{"do": "wait", "secs": 9.0, "goal": "Eat something. There are two more guns across the river", "say": [[TERESA, "They've two more over there, on the castle's bank. And there's a whole column coming up the road to help them."]]}]},
-		{"name": "Across the river", "sub": "The same afternoon", "hour": "day", "home": Vector2(176, -226), "arms": ["szabla", "kosa"], "drums": true,
+		{"name": "Across the river", "sub": "The same afternoon", "hour": "day", "ease": 0.85, "home": Vector2(176, -226), "arms": ["szabla", "kosa"], "drums": true,
 			"cut": [{"from": V(120, 34, -190), "to": V(168, 22, -236), "look": V(206, 6, -320), "secs": 8.0, "title": "The bridge to the castle",
 					"text": "On the far bank two more cannon look down on the only bridge. Whoever has them has the river. Bartek has counted his men twice. It's the same number both times."},
 				{"from": V(214, 13, -384), "to": V(262, 12, -380), "look": V(238, 4, -270), "secs": 8.0, "title": "From up here you can see all of it",
@@ -96,9 +96,9 @@ func _fill() -> void:
 			"steps": [
 				{"do": "wait", "secs": 8.0, "goal": "Get your men together", "mark": Vector2(196, -262), "say": [[BARTEK, "I've got one cap left, and there are two of them. So: over the bridge fast, and don't stop on the planks."]]},
 				{"do": "clear", "tag": "bridge", "max": 240.0, "goal": "Lead the men across the river", "mark": Vector2(210, -350), "shell": [4.2, 24.0, 30.0], "call": "_follow", "pay": [15, "Everybody's over"]},
-				{"do": "clear", "tag": "crew", "max": 240.0, "goal": "Take the two cannon on the bank", "mark": BANK[0], "shell": [4.6, 24.0, 28.0], "call": "_follow", "pay": [20, "Four guns"],
+				{"do": "clear", "tag": "crew", "max": 240.0, "goal": "Take the two cannon on the bank", "home": Vector2(206, -352), "mark": BANK[0], "shell": [4.6, 24.0, 28.0], "call": "_follow", "pay": [20, "Four guns"],
 					"after": [[BARTEK, "Left one out, right one out. And I've still got my cap."]]},
-				{"do": "use", "goal": "Turn the guns round", "ours": [[BANK[0], SOUTH, 1.25, 0], [BANK[1], SOUTH, 1.25, 0]], "spots": [[BANK[0] + Vector2(-1.8, -0.8), "F   Put your shoulder to the wheel", 4.0], [BANK[1] + Vector2(1.8, -0.8), "F   Put your shoulder to the wheel", 4.0]],
+				{"do": "use", "goal": "Turn the guns round", "home": Vector2(226, -374), "ours": [[BANK[0], SOUTH, 1.25, 0], [BANK[1], SOUTH, 1.25, 0]], "spots": [[BANK[0] + Vector2(-1.8, -0.8), "F   Put your shoulder to the wheel", 4.0], [BANK[1] + Vector2(1.8, -0.8), "F   Put your shoulder to the wheel", 4.0]],
 					"say": [[TERESA, "There they are, on the other side! The whole column! And they think those guns are still theirs."]]},
 				{"do": "hold", "at": Vector2(238, -364), "r": 26.0, "secs": 100.0, "goal": "Fire across the river: F at a cannon. Ball for far off, grapeshot for the bridge", "cannon": true, "mass": true, "call": "_behind_guns",
 					"ours": [[BANK[0], SOUTH, 1.25, 1], [BANK[1], SOUTH, 1.25, 1]],
@@ -130,7 +130,7 @@ func _our_guns() -> void:
 	var go := _tries
 	for i in 7:
 		get_tree().create_timer(9.0 + i * 12.0, false, true).timeout.connect(func() -> void:
-			if _tries != go or view["party"] or Time.get_ticks_msec() * 0.001 - battery.last < 14.0 or battery.at >= 0:
+			if _tries != go or view["party"] or battery.ms() * 0.001 - battery.last < 14.0 or battery.at >= 0:
 				return
 			for id: int in fighters:
 				var f: Fighter = fighters[id]

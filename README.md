@@ -100,7 +100,7 @@ Solidarity, where nobody fires a shot. Six phases, eighteen stages, in the town 
 | ![1683: janissaries, raiders, the Pasha and a winged hussar](previews/1683-people.jpg) | ![Racibórz inside its wall](previews/1683-town.jpg) |
 | ![1794: the scythemen before they run at the guns](previews/1794-scythemen.jpg) | ![The Rynek in 1920](previews/1920-rynek.jpg) |
 | ![1794: firing a captured cannon across the river](previews/1794-cannon.jpg) | ![Christmas Eve, 1981](previews/1981-christmas-eve.jpg) |
-| ![1945: the prison on ul. Eichendorffa](previews/1945-prison.jpg) | |
+| ![1945: the prison on ul. Eichendorffa](previews/1945-prison.jpg) | ![1921: Bruno, the armoured train, with our flag on it](previews/1921-bruno.jpg) |
 
 **1943, Volhynia.** Franek, an engine driver from Racibórz, crosses the Bug to bring Polish families out before the bands of Bandera's movement reach them. Hold the church door on Bloody Sunday, get everybody
 through the wood, take the bridge. Petro, their Ukrainian neighbour, has four children under his hay. In full in [LEVEL-1943.md](LEVEL-1943.md).

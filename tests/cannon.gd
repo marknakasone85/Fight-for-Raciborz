@@ -10,6 +10,9 @@ func wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
 func _ready() -> void:
 	await wait(3.0)
+	if town.level_name == "1921":                      # (out of Bruno's turrets instead: --level=1921 --stage=2)
+		await _turrets()
+		return
 	var lv: Node = town.level
 	var w: CharacterBody3D = town.walker
 	var b: Node3D = lv.battery
@@ -69,4 +72,44 @@ func _ready() -> void:
 	await wait(0.10)
 	snap()
 	print("CANNON fired %d hit %d" % [b.fired, b.hits])
+	get_tree().quit()
+
+
+func _turrets() -> void:
+	var lv: Node = town.level
+	var w: CharacterBody3D = town.walker
+	var b: Node3D = lv.battery
+	lv.god = true
+	for id: int in lv.fighters.keys():
+		if lv.fighters[id].d["side"] == 1:
+			lv.drop(id)
+	lv._off_the_roofs()
+	lv._i = 2
+	lv._next_step()
+	await wait(9.0)
+	w.place(b.stand(1) + Vector3.UP * 0.1, 1.5)
+	await wait(0.6)
+	print("OFFER ", lv.offer())
+	snap()
+	lv.interact()
+	await wait(1.0)
+	var f: Node3D = null
+	for id: int in lv.fighters:
+		if b._theirs(lv.fighters[id]):
+			f = lv.fighters[id]
+	for i in 12:
+		var to: Vector3 = f.heart() - w.cam.global_position
+		w.rotation.y = lerp_angle(w.rotation.y, atan2(-to.x, -to.z), 0.5)
+		w.cam.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
+		await wait(0.12)
+	snap()
+	b.fire()
+	await wait(0.10)
+	snap()
+	await wait(1.1)
+	snap()
+	lv.interact()
+	await wait(0.5)
+	snap()
+	print("CANNON fired %d hit %d, back on my feet at %s, tied %s" % [b.fired, b.hits, w.global_position.round(), w.tied])
 	get_tree().quit()

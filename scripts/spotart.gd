@@ -19,9 +19,10 @@ const WHAT := {"Beat out the fire": "fire", "Slip it under the baker's door": "b
 	"Out of the fountain": "tubwheel", "Tighten the nuts": "bus", "All together: push!": "gate", "Tighten the bolts": "bolts", "Look at the footprint": "print", "Put the pot of pierogi down": "pot",
 	"Shoulder a sack of malt": "sack", "Take a comb of honey": "honey", "Open the old brewmaster's chest": "chest", "Plant the oak": "hole", "Pour the salt": "salt", "Put the sheep down": "stake",
 	"Pick up the book in the ashes": "ashes", "Look into the hut": "bundle", "Spring the snare": "snare", "Cut the ropes": "ropes", "Hold the cup for him": "cot", "Dig out the clay": "clay", "Uncouple the wagons": "coupling",
-	"Open the boiler door": "boiler", "Get the gunners out": "hatch", "Look under the operator's seat": "seat",
+	"Open the boiler door": "boiler", "Get the gunners out": "hatch", "Shovel coal into the fire": "coal", "Raise our flag on the train": "trainflag", "Look under the operator's seat": "seat",
 	"Carry the crate of medicine": "chest", "Start the generator": "press", "Open the water main": "lever", "Hand out the pierogi": "pot", "Turn the signpost round": "stake", "Cut the telephone wire": "pole", "Let the air out of the tyre": "vanwheel",
 	"Cut the wires on the charge": "charge", "Boil the pierogi": "pot", "Cut the padlock": "gate"}
+const TRAIN := ["hatch", "boiler", "coupling", "coal", "trainflag"]          # these happen on the armoured train itself (bruno.gd)
 const WALLS := ["bakery", "letterbox", "cell"]          # these belong on the nearest wall, if there's one
 
 var st := SurfaceTool.new()
@@ -61,6 +62,8 @@ static func show_all(lv: Node, spots: Array, fresh: bool) -> void:
 			n.what = w
 			n.position = Vector3(float(q[1]), lv.town.floor_at(float(q[1]), float(q[2])), float(q[2]))
 			n.spot = Vector2(float(q[1]), float(q[2]))
+			if w == "phone" and "phone_turn" in lv:          # (on the wall of its hut)
+				n.turned = lv.phone_turn
 			lv.add_child(n)
 			have[k] = n
 	for k: String in have:
@@ -121,12 +124,16 @@ func progress(k: float) -> void:
 				c.scale = Vector3.ONE * lerpf(1.0, 0.30, k)
 			elif c is OmniLight3D:
 				c.light_energy = lerpf(2.2, 0.5, k)
+	elif what in TRAIN and _train():
+		_train().work(what, k)
 	elif what == "flagpole" and _before:       # up it goes
 		_before.position.y = 4.8 * k
 
 
 func finish() -> void:
 	_done = true
+	if what in TRAIN and _train():
+		_train().done(what)
 	if _before:
 		_before.visible = false
 		for l in _before.find_children("*", "AudioStreamPlayer3D", true, false):
@@ -542,7 +549,13 @@ func done_phone(_n: Node3D) -> void:
 	bar(P(0.12, 0.0, -0.10), P(0.45, 0.12, 0.20), 0.02, DARK)
 
 
-func both_lever(_n: Node3D) -> void:          # a points lever with its white and black weight
+func both_lever(n: Node3D) -> void:           # a points lever with its white and black weight, and a lantern on it that you can find at night
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.82, 0.45)
+	l.light_energy = 0.9
+	l.omni_range = 3.6
+	l.position = P(0, 1.75, 0.25)
+	n.add_child(l)
 	box(0, 0, 0, 1.1, 0.12, 0.40, WOOD.darkened(0.4))
 	box(0, 0.12, 0, 0.34, 0.24, 0.26, IRON)
 	bar(P(0, 0.12, -0.1), P(0, 0.12, -2.0), 0.03, IRON)
@@ -586,23 +599,29 @@ func done_flagpole(_n: Node3D) -> void:
 	_flag(5.9)
 
 
-func both_hatch(_n: Node3D) -> void:          # steps up to the armoured train, for whoever wants in
-	_steps()
+func _train() -> Node3D:
+	return town.era.bruno if "bruno" in town.era else null
 
 
-func _steps() -> void:
-	for i in 3:
-		box(0, 0.0, -0.3 - i * 0.32, 0.8, 0.25 + i * 0.25, 0.32, WOOD.darkened(0.1 * i))
+func both_hatch(_n: Node3D) -> void:          # (the armoured train has its own steps and doors: bruno.gd)
+	pass
 
 
 func both_boiler(_n: Node3D) -> void:
-	_steps()
-	box(1.0, 0.0, -0.4, 0.8, 0.35, 0.6, Color(0.06, 0.06, 0.065))                     # coal, and a shovel in it
-	bar(P(1.0, 0.3, -0.3), P(1.35, 1.2, 0.1), 0.02, WOOD)
+	pass
 
 
-func done_boiler(n: Node3D) -> void:
-	smoke(n, P(0, 1.5, -1.2), 0.5)
+func both_coal(_n: Node3D) -> void:            # a heap that fell off the tender
+	for i in 22:
+		box(1.35 + 0.28 * sin(i * 2.4) * (i % 5) * 0.3, 0.0 + 0.09 * (i % 3), -0.2 + 0.26 * cos(i * 2.4) * (i % 5) * 0.3, 0.2, 0.13, 0.18, Color(0.04, 0.04, 0.045), i * 1.1)
+
+
+func both_trainflag(_n: Node3D) -> void:
+	pass
+
+
+func done_boiler(_n: Node3D) -> void:
+	pass
 
 
 func both_coupling(_n: Node3D) -> void:
@@ -610,9 +629,8 @@ func both_coupling(_n: Node3D) -> void:
 	pot(0.7, 0.3, -0.4, [[0.07, 0.0], [0.07, 0.16], [0.04, 0.22]], Color(0.85, 0.15, 0.10))
 
 
-func done_coupling(_n: Node3D) -> void:       # the chain, on the ground
-	for i in 9:
-		box(-0.7 + i * 0.15, 0.0, 0.1 * sin(i * 1.4), 0.17, 0.05, 0.08, IRON, 0.5 * i)
+func done_coupling(_n: Node3D) -> void:
+	pass
 
 
 func both_seat(_n: Node3D) -> void:

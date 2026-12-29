@@ -5,9 +5,19 @@ extends "res://scripts/level_story.gd"
 const WOJCIECH := "Wojciech, a miner from Rybnik"
 const ROZALIA := "Rozalia, who knows the railway"
 const STATION := Vector2(420, 215)
-const TRAIN := [Vector2(489, 156), Vector2(446, 240)]
+const TRAIN := [Vector2(489, 156), Vector2(446, 240)]          # Bruno's line, from its last wagon southwards (bruno.gd); the places on it, as you get at them from the platform:
+const HATCH := Vector2(464.43, 197.52)
+const CAB := Vector2(474.20, 178.44)
+const LINK := Vector2(476.76, 173.44)
+const FRONT := Vector2(471.52, 183.68)
+const SIDE := Vector2(472.7, 178.0)
+const HUT := Vector2(434.98, 174.93)          # the railway's telephone hut
 const YARD := Vector2(60, -405)
+const YARDS := [Vector2(545, 176), Vector2(520, 246), Vector2(548, 214)]          # over the tracks: open ground
 const NESTS := [Vector2(150, -392), Vector2(132, -424)]
+
+
+var phone_turn := 0.0                      # which way the telephone on the hut's wall faces (spotart.gd)
 
 
 func _fill() -> void:
@@ -29,7 +39,8 @@ func _fill() -> void:
 		"basket": {"name": "Rozalia's basket", "at": Vector2(376, 196), "who": ["woman", 374.0, 198.5, 40.0], "say": "Bread on top. Dynamite underneath. Don't mix them up.", "goods": ["revolver", "axe", "hat", "mail", "grenade", "bread", "kluski", "aid"], "from": 1, "to": 2},
 		"lorry": {"name": "The home-made armoured lorry", "at": Vector2(101, -176), "who": ["insurgent", 98.5, -175.0, 100.0], "say": "We call her Korfanty. She goes, mostly.", "goods": ["revolver", "grenade", "fence", "hat", "mail", "bread", "kluski", "beer", "aid"], "from": 3, "to": 3},
 	}
-	PROPS = [["bruno", TRAIN[0], TRAIN[1]], ["crates", Vector2(97, -179), 0.3], ["cart", Vector2(95, -172), 0.5, Color(0.24, 0.24, 0.24)],
+	phone_turn = atan2(434.0 - HUT.x, 176.0 - HUT.y)
+	PROPS = [["bruno", TRAIN[0], TRAIN[1]], ["phonehut", HUT, phone_turn], ["crates", Vector2(97, -179), 0.3], ["cart", Vector2(95, -172), 0.5, Color(0.24, 0.24, 0.24)],
 		["sandbags", NESTS[0] + Vector2(-3, 3), NESTS[0] + Vector2(3, 5)], ["sandbags", NESTS[1] + Vector2(3, -4), NESTS[1] + Vector2(3, 4)]]
 	FEAST = {"at": Vector2(60, -405), "title": "1921.  The castle is ours", "sub": "The flag, a brass band of eleven miners, and Silesian dumplings", "hour": "dusk"}
 	ENDING = "The points, the train and the castle: %d of the Freikorps gave it up.\nIt took you %s."
@@ -58,12 +69,14 @@ func _fill() -> void:
 			"roofs": [[0, Vector2(398, 200), "freikorps", 2, "roofs"]],
 			"steps": [
 				{"do": "clear", "tag": "roofs", "max": 220.0, "goal": "Marksmen on the roofs cover the square. Watch for the glint, and shoot first", "shell": [5.0, 30.0, 34.0], "say": [[WOJCIECH, "They're up on the roofs, and Bruno shelling us for his breakfast. Keep moving!"]]},
-				{"do": "clear", "tag": "crew", "max": 240.0, "goal": "Clear the platform", "mark": Vector2(470, 180), "shell": [6.0, 30.0, 34.0], "call": "_with_you", "pay": [15, "The platform is clear"]},
-				{"do": "use", "goal": "Take the train: the guns, the boiler, the coupling", "spots": [[Vector2(482, 158), "F   Get the gunners out", 4.0], [Vector2(463, 192), "F   Open the boiler door", 4.0], [Vector2(445, 226), "F   Uncouple the wagons", 4.0]],
+				{"do": "clear", "tag": "crew", "max": 240.0, "goal": "Clear the platform", "mark": SIDE, "shell": [6.0, 30.0, 34.0], "call": "_with_you", "pay": [15, "The platform is clear"]},
+				{"do": "use", "goal": "Take the train: the guns, the boiler, the coupling", "home": Vector2(462, 184), "spots": [[HATCH, "F   Get the gunners out", 4.0], [CAB, "F   Open the boiler door", 4.0], [LINK, "F   Uncouple the wagons", 4.0]],
 					"wave": [[{"freikorps": 4}, Vector2(360, 100)]]},
-				{"do": "hold", "at": Vector2(462, 196), "r": 36.0, "secs": 60.0, "goal": "They want it back. Hold the train", "waves": [[3.0, {"freikorps": 5}, Vector2(425, 114)], [30.0, {"freikorps": 5}, Vector2(396, 262)]], "call": "_with_you", "pay": [25, "Bruno works for us now"],
-					"after": [[ROZALIA, "Father would be proud. He'd also say you've left the damper open."]]},
-				{"do": "wait", "secs": 9.0, "goal": "Next stop, the river"}]},
+				{"do": "hold", "at": SIDE, "r": 40.0, "secs": 75.0, "goal": "They want it back, over the tracks. Climb into a turret (F) and let Bruno answer", "cannon": true, "mass": true,
+					"ours": [[Vector2(487.50, 158.94), 1.2, 3.2, 1, 0], [Vector2(464.99, 202.91), 1.2, 3.2, 1, 1]], "waves": [[3.0, {"freikorps": 6}, YARDS[0]], [28.0, {"freikorps": 6}, YARDS[1]], [52.0, {"freikorps": 5}, YARDS[2]]], "call": "_with_you", "pay": [25, "Bruno works for us now"],
+					"say": [[WOJCIECH, "They're coming over the goods yard! There's a gun at each end of this thing. Up you go!"]], "after": [[ROZALIA, "Father would be proud. He'd also say you've left the damper open."]]},
+				{"do": "use", "goal": "Get Bruno ready to go: coal on the fire, and our flag", "spots": [[CAB, "F   Shovel coal into the fire", 6.0], [FRONT, "F   Raise our flag on the train", 4.0]]},
+				{"do": "wait", "secs": 19.0, "goal": "Next stop, the river", "call": "_steam_away", "say": [[ROZALIA, "Stand clear! I've always wanted to say that."]]}]},
 		{"name": "Over the water", "sub": "Ostróg and the castle", "hour": "day", "home": Vector2(107, -187), "arms": ["wz29", "wz28"], "drums": true,
 			"cut": [{"from": V(90, 60, -150), "to": V(110, 30, -200), "look": V(110, 8, -400), "secs": 8.0, "title": "What they couldn't take",
 				"text": "Three thousand Racibórz men fought along this river in 1921, and never got across. This time there's a train on our side."}],
@@ -92,11 +105,35 @@ func _bridges_go() -> void:
 		get_tree().create_timer(2.0 + i * 1.7, false, true).timeout.connect(func() -> void: _hear("blast", Vector3(560 + i * 60, 10, 300)))
 
 
+## Off it goes, on every computer
+func _steam_away() -> void:
+	_show({"train": 1})
+
+
+## Bruno shells you as long as it's theirs: you hear it, and see which gun it was
+func _shells(dt: float) -> void:
+	var was := _shell_t
+	super(dt)
+	if _shell_t > was and int(view["stage"]) == 2 and not standing().is_empty():
+		_hear("cannon", town.era.bruno.turret_at(randi() % 2))
+
+
+func sound(nm: String, at: Vector3, db := 0.0) -> void:
+	super(nm, at, db)
+	if nm == "cannon" and (view.get("guns", []) as Array).is_empty() and town.era.bruno != null:
+		town.era.bruno.fires(at, town.walker.global_position)
+
+
 func _flag_up() -> void:
 	_show({"flag": 1})
 
 
 func _view_changed(was: Dictionary) -> void:
 	super(was)
+	if town.era.bruno != null:
+		if int(view.get("stage", 0)) != int(was.get("stage", 0)) or int(view.get("tries", 0)) != int(was.get("tries", 0)):
+			town.era.bruno.reset(int(view.get("stage", 1)))
+		if int(view.get("train", 0)) == 1 and int(was.get("train", 0)) == 0:
+			town.era.bruno.go()
 	if int(view.get("flag", 0)) == 1 and int(was.get("flag", 0)) == 0:
 		town.era.raise_flag()

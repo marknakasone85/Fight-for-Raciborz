@@ -129,6 +129,10 @@ func _draw() -> void:
 			elif int(q[4]) == 0 and _in(at) and (lv._told_where or Vector2(q[2], q[3]).distance_to(Vector2(town.walker.global_position.x, town.walker.global_position.z)) < 28.0):
 				draw_rect(Rect2(at - Vector2.ONE * 4.0 * k, Vector2.ONE * 8.0 * k), Color(0.1, 0.08, 0.02))
 				draw_rect(Rect2(at - Vector2.ONE * 2.8 * k, Vector2.ONE * 5.6 * k), Color(0.80, 0.52, 0.24))
+		if lv.battery:                                        # the turrets of the train that's ours now
+			for i in (lv.view.get("guns", []) as Array).size():
+				if lv.battery.turret(i) >= 0 and _in(_to(lv.battery.place(i))):
+					_cannon(_to(lv.battery.place(i)), k, float(lv.battery._yaw.get(i, 0.0)), int(lv.view["guns"][i][4]) == 1)
 		for id: int in lv.fighters:
 			var f: Node3D = lv.fighters[id]
 			if not is_instance_valid(f) or f.down:

@@ -350,7 +350,7 @@ func _next_step() -> void:
 			if q.size() > 4:
 				_tags[q[4]] = who
 	if _st.has("ours"):
-		_show({"guns": _st["ours"].map(func(q: Array) -> Array: return [q[0].x, q[0].y, q[1], q[2], q[3]])})
+		_show({"guns": _st["ours"].map(func(q: Array) -> Array: return [q[0].x, q[0].y] + q.slice(1))})
 	if _st.get("call", "") != "":
 		call(_st["call"])
 	if _st.has("give"):
