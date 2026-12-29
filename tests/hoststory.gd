@@ -30,6 +30,17 @@ func _ready() -> void:
 	lv._begin(2)
 	await get_tree().create_timer(1.0).timeout
 	say(await until(func() -> bool: return lv._left.size() == 1, 30), "they heated a blade at the forge, one spot of two done")
+	lv._begin(4)                              # over the river, the guns taken and turned round
+	await get_tree().create_timer(1.5).timeout
+	for id: int in lv.fighters.keys():
+		if lv.battery._theirs(lv.fighters[id]):          # (the men round the guns)
+			lv.drop(id)
+	lv._i = 3
+	lv._next_step()
+	say(lv.view["guns"].size() == 2 and lv.battery.gun(0) != null, "the two guns on the bank are ours")
+	say(await until(func() -> bool: return lv.battery.fired >= 1, 40), "my friend fired one of them")
+	say(await until(func() -> bool: return lv.battery.fired >= 2, 20), "and then grapeshot")
+	await get_tree().create_timer(3.0).timeout
 	lv._begin(3)
 	await get_tree().create_timer(1.5).timeout
 	lv._party()

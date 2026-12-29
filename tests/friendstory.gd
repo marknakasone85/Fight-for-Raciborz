@@ -36,7 +36,29 @@ func _ready() -> void:
 	say(lv.offer().size() > 0 and str(lv.offer()[0]).begins_with("spot:"), "F would work the blade, not open the shop (%s)" % str(lv.offer()))
 	lv.interact()
 	say(await until(func() -> bool: return (lv.view.get("spots", []) as Array).size() < 2, 15), "I held it in the fire until it was done")
-	say(await until(func() -> bool: return lv.view["party"], 25), "the feast")
+	say(await until(func() -> bool: return int(lv.view["stage"]) == 4 and (lv.view.get("guns", []) as Array).size() == 2 and lv.battery.gun(1) != null and int(lv.battery.gun(1).d["side"]) == 0, 40), "stage 4: two cannon, and they're ours on my screen too")
+	var g: Node3D = lv.battery
+	town.walker.place(g.place(1) + Vector3(0, 0.2, -2.5), 3.12)
+	await get_tree().create_timer(1.0).timeout
+	say(lv.offer().size() > 0 and lv.offer()[0] == "gun", "F would put me behind it (%s)" % str(lv.offer()))
+	lv.interact()
+	await get_tree().create_timer(1.0).timeout
+	say(g.at == 1 and town.walker.tied and not lv.can_fight(), "I'm at the gun")
+	town.walker.cam.rotation.x = -0.05
+	await get_tree().create_timer(0.3).timeout
+	var p: Vector3 = g.aim()
+	say(p.distance_to(g.place(1)) > 12.0 and p.is_finite(), "it points %d m away" % int(p.distance_to(g.place(1))))
+	g.fire()
+	say(not g.loaded(1), "and it's being loaded again")
+	g.fire()                                                  # (twice as fast: nothing happens)
+	await until(func() -> bool: return g.loaded(1), 8)
+	g.choose(1)
+	await get_tree().create_timer(0.3).timeout
+	g.fire()
+	await get_tree().create_timer(1.0).timeout
+	lv.interact()
+	say(g.at < 0 and not town.walker.tied, "F again, and I'm free to walk")
+	say(await until(func() -> bool: return lv.view["party"], 40), "the feast")
 	Settings.args.erase("test")
 	say(await until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.get("year") == 1803 and get_tree().current_scene.get("level") != null, 40), "the host took me on to Haiti")
 	town = get_tree().current_scene

@@ -15,7 +15,7 @@ const OF := {
 	"1683": ["Sobieski rides for Vienna", "Racibórz, August 1683", "King Jan Sobieski is on his way to save Vienna, and tonight he sleeps in Racibórz with his army.",
 		"Stop the night riders, keep the King safe at supper, and ride with the winged hussars."],
 	"1794": ["The scythes", "Racibórz, September 1794", "Poland is being divided up, and Kościuszko has called on the farmers. In the forge on ul. Długa scythes are being beaten straight.",
-		"Get past the patrols, bring the iron to the forge, and take the guns on the Rynek with scythes in your hands."],
+		"Get past the patrols, bring the iron to the forge, take the guns on the Rynek with scythes in your hands, then lead the men across the river and turn the enemy's own cannon on them."],
 	"haiti": ["The Poles of Haiti", "Saint-Domingue, 1802 to 1803", "Wojtek joined Napoleon's army to win Poland back, and was sent across the ocean to put down people fighting to stop being slaves.",
 		"Look round, listen, and choose the right side. You never fight the Haitians: they win their own freedom, and you help."],
 	"1920": ["The Miracle", "Poland, August 1920", "The Red Army is marching on Warsaw. In a back room Lieutenant Kowalewski has broken its code.",

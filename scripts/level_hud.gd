@@ -201,7 +201,7 @@ func _point_at(dt: float) -> void:
 		var best := 0.0
 		for id: int in level.fighters:
 			var f: Node3D = level.fighters[id]
-			if not is_instance_valid(f) or f.down:
+			if not is_instance_valid(f) or f.down or (f.kind == "fieldgun" and int(f.d["side"]) == 0):          # (a cannon of ours isn't somebody)
 				continue
 			var to: Vector3 = f.heart() - a
 			var d := to.length()

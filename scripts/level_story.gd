@@ -14,6 +14,7 @@ extends "res://scripts/level.gd"
 ##   hold  {"at", "r", "secs", "waves": [[when, {kind: n}, where], ...]}      escort {"tag", "to", "r", "waves"}: they walk while one of you is near
 ##   points {"points": [[where, name, {guards}], ...], "r", "counter": [[when, {kind: n}, where], ...], "stand": seconds}: take them all, then hold the last one
 ##   ("roofs" in a stage: [[at which step, round where, kind, how many, tag]]: marksmen up high; "clear" with the tag "roofs" shows where they lie)
+##   ("ours" in a step: [[where, which way (radians), how far it turns either side, 1 if it can be fired], ...]: cannon that are yours from now on, battery.gd. "mass": they come sixteen at a time. "cannon": the tests' player uses them)
 ##   boss  {"kind", "at", "with": {kind: n}, "who", "hp"}: until he's down
 ## "watch" in a stage: {"sight", "after": seconds, "wave": {...}, "at", "say"}: what happens when somebody calm has seen you for that long.
 
@@ -168,7 +169,7 @@ func _stage_start(s: int) -> void:
 	if _walled() or _gated(s):
 		_shut(_gated(s))
 	_posts.clear()
-	_show({"spots": [], "work": [], "seen": 0, "posts": []})
+	_show({"spots": [], "work": [], "seen": 0, "posts": [], "guns": []})
 
 
 func _stage(s: int) -> void:
@@ -207,6 +208,11 @@ func _prowl_here(s: int) -> bool:         # no patrols where you mustn't be seen
 
 func _ease() -> float:
 	return float({"escort": 0.78, "hold": 0.85, "boss": 0.8}.get(_st.get("do", ""), 1.0)) * float(PLAY[int(view["stage"])].get("ease", 1.0))
+
+
+## You've got cannon: they come in a column, not in dribs and drabs
+func _at_once() -> int:
+	return maxi(super(), 16) if _st.get("mass", false) else super()
 
 
 func _home() -> Vector3:
@@ -343,6 +349,8 @@ func _next_step() -> void:
 			var who := _perch(q[2], q[1], int(q[3]))
 			if q.size() > 4:
 				_tags[q[4]] = who
+	if _st.has("ours"):
+		_show({"guns": _st["ours"].map(func(q: Array) -> Array: return [q[0].x, q[0].y, q[1], q[2], q[3]])})
 	if _st.get("call", "") != "":
 		call(_st["call"])
 	if _st.has("give"):

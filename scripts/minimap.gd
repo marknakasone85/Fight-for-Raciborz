@@ -136,7 +136,9 @@ func _draw() -> void:
 			var q := _to(f.global_position)
 			if not _in(q):
 				continue
-			if f.kind == "horse" or f.kind == "cart":
+			if f.kind == "fieldgun":                         # a cannon is a thing and not somebody to fight (asked): green, hollow until it's yours
+				_cannon(q, 1.0 * k, (float(lv.battery._yaw.get(_gun_no(f), f.yaw)) if lv.battery else f.yaw), int(f.d["side"]) == 0)
+			elif f.kind == "horse" or f.kind == "cart":
 				draw_circle(q, 3.2 * k, Color(0.45, 0.28, 0.14))
 			elif f.d["side"] == 1:
 				if f.has_meta("calm"):                       # not yet: a ring, and what he can see
@@ -165,6 +167,27 @@ func _draw() -> void:
 	var n := mid + Vector2(0, -1).rotated(-_turn()) * (size.x * 0.5 - 12.0)
 	draw_circle(n, 8.0, Color(0, 0, 0, 0.55))
 	draw_string(_font, n + Vector2(-5, 5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1))
+
+
+func _gun_no(f: Node3D) -> int:
+	var l: Array = town.level.view.get("guns", [])
+	for i in l.size():
+		if Vector2(f.global_position.x - l[i][0], f.global_position.z - l[i][1]).length() < 3.0:
+			return i
+	return -1
+
+
+const GREEN := Color(0.40, 0.92, 0.46)
+func _cannon(q: Vector2, k: float, yaw: float, ours: bool) -> void:
+	var way := Vector2(-sin(yaw), -cos(yaw)).rotated(-_turn())
+	var side := way.orthogonal()
+	for o: Array in [[2.0, Color(0.02, 0.10, 0.04)], [0.0, GREEN]]:
+		var w: float = o[0]
+		draw_line(q - way * (5.0 * k + w), q + way * (9.5 * k + w), o[1], 3.6 * k + w * 1.4, true)
+		for s: float in [-1.0, 1.0]:
+			draw_line(q + side * s * 4.6 * k - way * (3.6 * k + w * 0.5), q + side * s * 4.6 * k + way * (3.6 * k + w * 0.5), o[1], 2.6 * k + w * 1.4, true)
+	if not ours:
+		draw_line(q - way * 3.4 * k, q + way * 8.0 * k, Color(0.03, 0.12, 0.05), 1.7 * k, true)
 
 
 func _star(q: Vector2, r: float) -> void:

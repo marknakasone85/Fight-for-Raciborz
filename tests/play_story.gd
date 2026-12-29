@@ -94,6 +94,10 @@ func _physics_process(dt: float) -> void:
 	if log_t < 0.0 and Settings.has_arg("chatty"):
 		log_t = 15.0
 		print("     %3d s  health %d  gold %d  at %d %d  %s  foes %d | %s" % [int(t), int(lv.hp), town.gold, int(w.global_position.x), int(w.global_position.z), w.arms.LIST[w.arms.now]["id"], lv._foes(), lv.view["note"]])
+		if Settings.has_arg("where"):
+			for id: int in lv.fighters:
+				if lv.fighters[id].d["side"] == 1 and not lv.fighters[id].down:
+					print("         %s at %s post %s hunt %s target %d speed %.1f" % [lv.fighters[id].kind, lv.fighters[id].global_position.round(), lv.fighters[id].post.round(), lv.fighters[id].hunt, lv.choose(lv.fighters[id]), lv.fighters[id].speed_now])
 		if lv._st.get("do", "") == "escort":          # (who isn't there yet, and where they are)
 			for id: int in lv._up(lv._st["tag"]):
 				var f: Node3D = lv.fighters[id]
@@ -104,6 +108,8 @@ func _physics_process(dt: float) -> void:
 			for q: String in lv._late_steps:
 				if not q.ends_with("fight") and not q.ends_with("buy"):
 					say(false, "step %s only ended because time ran out" % q)
+			if lv.battery.fired > 0:
+				print("     %d shots with the cannon, %d hit somebody" % [lv.battery.fired, lv.battery.hits])
 			print("ok   stage %d won in %d s, down %d times, begun again %d times, lowest health %d, %d gold, %d fallen" % [stage, int(t), downs, again, int(low), town.gold, lv._killed])
 		after += dt
 		w.drive = Vector3.ZERO
@@ -143,6 +149,8 @@ func play(dt: float) -> void:
 	if _shopping(dt):
 		return
 	var st: Dictionary = lv._st
+	if _gunner(dt):
+		return
 	var foe := _foe()
 	if foe and foe.global_position.distance_to(w.global_position) < (60.0 if st.get("do", "") in ["go", "use", "escort"] else 120.0):
 		_fight(foe, dt)
@@ -172,6 +180,58 @@ func play(dt: float) -> void:
 		_walk(to, 5.5, dt)
 	else:
 		w.drive = Vector3.ZERO
+
+
+## At the cannon we've taken: whoever's far off gets a ball, whoever's nearer the grapeshot, and with somebody at my throat I leave it
+func _gunner(dt: float) -> bool:
+	var b: Node3D = lv.battery
+	if not lv._st.get("cannon", false) or lv.view.get("guns", []).is_empty():
+		if b.at >= 0:
+			b.leave()
+		return false
+	var best: Node3D = null
+	var most := 0.0
+	var close := 1e9
+	for id: int in lv.fighters:
+		var f: Node3D = lv.fighters[id]
+		if not b._theirs(f):
+			continue
+		var d := _flat(f.global_position)
+		close = minf(close, d)
+		if d < 16.0 or d > 225.0 or not lv.sees(w.cam.global_position, f.heart()):
+			continue
+		var n := 0.0
+		for o: int in lv.fighters:
+			if b._theirs(lv.fighters[o]) and lv.fighters[o].global_position.distance_to(f.global_position) < 7.0:
+				n += 1.0
+		n -= d * 0.004
+		if n > most:
+			most = n
+			best = f
+	if close < 13.0:
+		if b.at >= 0:
+			b.leave()
+		return false
+	if b.at >= 0 and b.loaded(b.at) == false and b.guns().size() > 1 and b.loaded(1 - b.at):          # the other one's ready
+		b.leave()
+	if b.at < 0:
+		var i := 0
+		for k in b.guns().size():
+			if b.loaded(k) and (not b.loaded(i) or _flat(b.place(k)) < _flat(b.place(i))):
+				i = k
+		if b.near() == i:
+			lv.interact()
+		else:
+			_walk(b.place(i) + Vector3(0, 0, -2.6), 5.5, dt)
+		return true
+	w.drive = Vector3.ZERO
+	if best == null:
+		return true
+	b.choose(1 if _flat(best.global_position) < 80.0 else 0)
+	var lead: Vector3 = best.global_position + (Vector3(-sin(best.yaw), 0, -cos(best.yaw)) * best.speed_now * b.flight(b.place(b.at), best.global_position) if b.kind == 0 else Vector3.ZERO)
+	if _look(lead + Vector3.UP * 1.0, dt) < 0.02 and b.loaded(b.at) and b._since > 0.4 and absf(angle_difference(b._yaw[b.at], w.rotation.y)) < 0.05:
+		b.fire()
+	return true
 
 
 ## Somebody calm is about to see me: stand behind something, or let them pass

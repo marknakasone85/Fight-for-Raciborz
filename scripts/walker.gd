@@ -10,6 +10,7 @@ var flying := false
 var frozen := false
 var drive := Vector3.INF         # a test's own player walks with this instead of the keys
 var lying := false
+var tied := false                # behind a cannon (battery.gd): it says where you stand
 var _pitch := 0.0
 var _bob := 0.0
 var _shake := 0.0
@@ -403,7 +404,7 @@ func _step_up(way: Vector3) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if frozen or lying:
+	if frozen or lying or tied:
 		return
 	var still: bool = town.hud.paused()
 	var k := func(a: Key, b: Key) -> float: return 0.0 if still else float(Input.is_physical_key_pressed(b)) - float(Input.is_physical_key_pressed(a))

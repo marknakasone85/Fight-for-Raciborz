@@ -40,6 +40,7 @@ const OF := {
 		1: [["Teresa", "who prints things", "woman", "", "The press is under the hay. The ink is soot and linseed oil. If they find it, it's the fortress for life, so she'd be glad if you didn't dawdle."]],
 		2: [["Bartek", "the reaper", "kosynier", "pl", "He cut this summer's barley, and somebody else locked it up. He isn't a soldier. He's a man who's very good with a scythe, and very cross."]],
 		3: [["Bartek", "the reaper", "kosynier", "pl", "They say a man called Bartosz Głowacki put his cap over a cannon's fuse at Racławice. Bartek has a cap too. He's been looking at it since dawn."]],
+		4: [["Teresa", "who prints things", "woman", "", "She has printed tomorrow's sheet already. It says the river is ours. She'd be glad if somebody made it true before the ink is dry."]],
 		"end": [["Teresa", "who prints things", "woman", "", "For once she can print it in daylight. It has two spelling mistakes in it, and nobody has ever loved a page more."]]},
 	"haiti": {
 		1: [["Kuba", "from the next village", "polonais", "pl", "They were promised that if they fought for France, France would give them Poland back. They were given a ship, and nobody would say where it was going."]],

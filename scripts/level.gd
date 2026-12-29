@@ -76,6 +76,7 @@ var bot_block := false
 var god := false                  # (for tests)
 
 var extras: Node3D
+var battery: Node3D                # cannon you can fire (battery.gd)
 var purse: Node                   # what you have and take along (purse.gd)
 var replay: Node3D                # how you went down, once more (replay.gd)
 var _kits := {}                   # the host: player's own id -> what they have
@@ -142,6 +143,11 @@ func _ready() -> void:
 	purse.level = self
 	purse.town = town
 	add_child(purse)
+	battery = preload("res://scripts/battery.gd").new()        # cannon you've taken, and can fire
+	battery.name = "Battery"
+	battery.level = self
+	battery.town = town
+	add_child(battery)
 	replay = preload("res://scripts/replay.gd").new()
 	replay.name = "Replay"
 	replay.level = self
@@ -497,7 +503,7 @@ func cheer() -> void:
 
 # ------------------------------------------------------------------ what everybody's computer does
 func can_fight() -> bool:
-	return not down and not blocking and not (kit["arms"] as Array).is_empty() and not carrying()
+	return not down and not blocking and not (kit["arms"] as Array).is_empty() and not carrying() and battery.at < 0
 
 
 ## The music goes by how many of them are near you, awake
@@ -861,6 +867,10 @@ func offer() -> Array:
 	var s: int = view["stage"]
 	if town.high and town.high.offer() != "":
 		return ["climb", town.high.offer()]
+	if battery.at >= 0:
+		return ["gunoff", ""]                 # (battery.gd says it, out of your way)
+	if battery.near() >= 0:
+		return ["gun", "F   Fire this cannon"]
 	if town.walker.ride != "":
 		return ["getoff", "F   Get down" if town.walker.ride == "horse" else "F   Get off the wagon"]
 	for id: int in fighters:
@@ -915,6 +925,12 @@ func interact() -> void:
 		return
 	if o[0] == "rest":
 		_rest_a_while()
+		return
+	if o[0] == "gun":
+		battery.man(battery.near())
+		return
+	if o[0] == "gunoff":
+		battery.leave()
 		return
 	if o[0] == "climb":                      # (up a tower: every computer for itself, the others see where you are)
 		town.high.use()
@@ -980,6 +996,9 @@ func _go_on() -> void:
 
 
 func number(n: int) -> void:
+	if battery.at >= 0:                     # (at a cannon: which shot)
+		battery.choose(n - 1)
+		return
 	if shop == "" and not view["party"] and _number(n):           # (the level's own use for 1, 2, 3: answering a riddle)
 		return
 	if shop == "":                          # the weapon with that number (weapon_bar.gd)
