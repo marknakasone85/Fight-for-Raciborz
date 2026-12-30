@@ -176,6 +176,14 @@ def lines():
         for said in (m[4], m[5]):
             for i, t in enumerate(re.finditer(STR, said)):
                 add(m[1], "oath:%s:%s:%d" % (m[3], face(kinds, len(re.findall(STR, said)), i, m[3] == "quiet", '"foe": []' not in m[0], plain(t[1])), i), plain(t[1]))
+    honour = bare(read("scripts/data/honour.gd"))          # when you fall: whoever tells the story
+    for t in re.finditer(r'const (?:TITLE|UNDER) := ' + STR, honour):
+        add("honour", "", plain(t[1]))
+    for m in re.finditer(r'const (?:MONSTERS|QUIET|LINES) := \[([^\]]*)\]', honour):
+        for t in re.finditer(STR, m[1]):
+            add("honour", "", plain(t[1]))
+    for t in re.finditer(r'\t\[' + STR + r', "', honour):
+        add("honour", "", plain(t[1]))
     show = bare(read("scripts/show.gd"))
     for m in re.finditer(r'\bshot\(', show):
         a = parts(show[m.end():closing(show, m.end() - 1)])

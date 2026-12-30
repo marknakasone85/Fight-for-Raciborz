@@ -33,6 +33,12 @@ func _ready() -> void:
 			bad += 1
 	# what every level sells and says about itself, the briefings, and the pages of the menus
 	var lines := {}
+	var hon := preload("res://scripts/data/honour.gd")
+	for t: String in [hon.TITLE, hon.UNDER] + hon.MONSTERS + hon.QUIET + hon.LINES:
+		lines[t] = "honour"
+	for q: Array in hon.QUOTES:
+		lines[q[0]] = "honour"
+		lines[q[1]] = "honour"
 	for b: Array in preload("res://scripts/data/briefs.gd").OF.values():
 		for t: String in b:
 			lines[t] = "briefs"

@@ -76,6 +76,7 @@ var bot_block := false
 var god := false                  # (for tests)
 
 var extras: Node3D
+var squads: Node                   # groups and their flags (squads.gd)
 var battery: Node3D                # cannon you can fire (battery.gd)
 var purse: Node                   # what you have and take along (purse.gd)
 var replay: Node3D                # how you went down, once more (replay.gd)
@@ -143,6 +144,11 @@ func _ready() -> void:
 	purse.level = self
 	purse.town = town
 	add_child(purse)
+	squads = preload("res://scripts/squads.gd").new()          # your men fight in groups, and theirs come in groups with a flag
+	squads.name = "Squads"
+	squads.level = self
+	squads.town = town
+	add_child(squads)
 	battery = preload("res://scripts/battery.gd").new()        # cannon you've taken, and can fire
 	battery.name = "Battery"
 	battery.level = self
@@ -427,6 +433,7 @@ func _crowd(at: Vector2, n := 44) -> void:
 			f.rotation.y = atan2(p.x - at.x, p.y - at.y) + 0.5 * float(i % 3 - 1)
 			add_child(f)
 			_enjoy(f, taken.size())
+			_guests.append(f)
 		ring += 1
 	for s: Vector2 in [Vector2(0, -5.6), Vector2(0, 5.6), Vector2(-8.5, 0), Vector2(8.5, 0)]:           # two platters, where there's room
 		var g := at + s
@@ -437,6 +444,96 @@ func _crowd(at: Vector2, n := 44) -> void:
 			_platters += 1
 			if _platters == 2:
 				break
+
+
+## Everybody has a place of their own at the feast (asked: people stood inside each other, and in the tables): the same places on every computer, worked out once the tables are there.
+## The first of them are for those who were in the story (the host sends them there), the rest for the town
+var _guests: Array[Node3D] = []
+var _seated := Vector3.INF               # the middle of it, once everybody has a place
+const FIRST := 40
+func _seat() -> void:
+	var c := _crowd_at()
+	if c == Vector2.INF and "FEAST" in self and not (get("FEAST") as Dictionary).is_empty():
+		c = get("FEAST")["at"]
+	if c == Vector2.INF:
+		return
+	for i in 4:                              # (the tables are solid from the next step of the physics on)
+		await get_tree().physics_frame
+	if not is_inside_tree() or not view["party"]:
+		return
+	var mid := Vector3(c.x, town.floor_at(c.x, c.y), c.y)
+	var not_: Array = []
+	for q: Array in _cast:
+		if is_instance_valid(q[1]):
+			not_.append(q[1].global_position)
+	var space := town.get_world_3d().direct_space_state
+	var s := SphereShape3D.new()
+	s.radius = 0.50
+	var look := PhysicsShapeQueryParameters3D.new()
+	look.shape = s
+	look.collision_mask = 1
+	look.margin = 0.0
+	look.exclude = [town.walker.get_rid()]
+	var spots: Array[Vector3] = []
+	var r := 3.4
+	while r < 21.0 and spots.size() < FIRST + 52:
+		var n := int(TAU * r / 1.65)
+		for i in n:
+			var a := TAU * i / n + r * 0.7
+			var p := Vector3(c.x + cos(a) * r, 0, c.y + sin(a) * r)
+			if not paths.open(p):
+				continue
+			p.y = town.floor_at(p.x, p.z)
+			if absf(p.y - mid.y) > 2.6 or not_.any(func(o: Vector3) -> bool: return Vector2(o.x - p.x, o.z - p.z).length() < 1.25):
+				continue
+			var free := true
+			for h: float in [0.62, 1.35]:
+				look.transform.origin = p + Vector3.UP * h
+				free = free and space.intersect_shape(look, 1).is_empty()
+			if free:
+				spots.append(p)
+		r += 1.6
+	_seated = mid
+	for q: Array in _cast:                                     # (somebody by name, and there's a table there now)
+		if not is_instance_valid(q[1]) or spots.size() < 12:
+			continue
+		look.transform.origin = q[1].global_position + Vector3.UP * 0.62
+		if not space.intersect_shape(look, 1).is_empty():
+			var k := 0
+			for i in mini(30, spots.size()):
+				if spots[i].distance_to(q[1].global_position) < spots[k].distance_to(q[1].global_position):
+					k = i
+			q[1].global_position = spots[k]
+			q[1].rotation.y = atan2(spots[k].x - c.x, spots[k].z - c.y)
+			spots.remove_at(k)
+	var first := mini(FIRST, spots.size())
+	if _host():
+		var left: Array[int] = []
+		for i in first:
+			left.append(i)
+		for id: int in fighters:
+			var f: Fighter = fighters[id]
+			if f.down or int(f.d["side"]) != 0 or f.kind in Fighter.MACHINES or f.kind in Fighter.BEASTS or f.kind == "pope" or (f.global_position.distance_to(mid) > 60.0 and not cut.playing) or left.is_empty():
+				continue
+			var best := 0
+			for k in left.size():
+				if spots[left[k]].distance_to(f.global_position) < spots[left[best]].distance_to(f.global_position):
+					best = k
+			f.post = spots[left[best]]
+			if cut.playing:                          # (nobody walks while the end scene plays: they're there already)
+				f.global_position = f.post
+				f.yaw = atan2(f.post.x - c.x, f.post.z - c.y)
+			left.remove_at(best)
+	for i in _guests.size():
+		var g := _guests[i]
+		if not is_instance_valid(g):
+			continue
+		if first + i >= spots.size():
+			g.queue_free()
+			continue
+		var p := spots[first + i]
+		g.position = p
+		g.rotation.y = atan2(p.x - c.x, p.z - c.y) + 0.4 * float(i % 3 - 1)
 
 
 var _platters := 0
@@ -1156,9 +1253,11 @@ func choose(f: Fighter) -> int:
 		if d < far:
 			far = d
 			best = id
-	var limit := 400.0 if f.hunt else (float(f.d["reach"]) if f.has_meta("hold") else 26.0)
+	var limit := 400.0 if f.hunt else (float(f.d["reach"]) if f.has_meta("hold") else (26.0 if f.alert <= 0.0 else 150.0))          # (awake: somebody has been shooting at them)
 	if f.d["side"] == 0:
 		limit = 46.0 if f.d["how"] == "bow" else (58.0 if f.d["how"] == "gun" else (90.0 if f.kind == "hero" else 24.0))
+		if f.task != Vector3.INF and f.busy:          # (in a squad that has somebody to fight)
+			limit = 75.0 if f.d["how"] == "gun" else 48.0
 	return best if far < limit else 0
 
 
@@ -1424,6 +1523,8 @@ func _take(id: int, dmg: float, dir: Vector3, who: int) -> void:
 	if f.kind == "chief" and dmg < 900.0:          # only the arrow from the well, and only yours
 		return
 	f.hp -= dmg
+	if f.d["side"] == 1:
+		squads.stir(f.global_position, 24.0)
 	if f.hp > 0.0:
 		f.folk.flinch()
 		if who > 0:
@@ -2033,7 +2134,7 @@ func _ease() -> float:
 
 
 func _at_once() -> int:
-	return mini(26, roundi(8.0 * float(_hard()["many"]) * _ease()) + 4 * (standing().size() - 1))
+	return mini(28, roundi(8.0 * float(_hard()["many"]) * _ease()) + 4 * (standing().size() - 1) + squads.help())          # (more at once when there are more of yours to meet them)
 
 
 func _fighting() -> int:
@@ -2061,6 +2162,11 @@ func _send_more(dt: float) -> void:
 		at = side
 	_waited = 0
 	_spawn(q[0], at, float(q[2]))
+	for i in 3:                                          # (they come in groups, not one by one)
+		if _reserve.is_empty() or _fighting() >= _at_once() or _reserve[0][1] != q[1]:
+			break
+		_spawn(_reserve.pop_front()[0], at, float(q[2]))
+	_reserve_t = 4.0
 
 
 var _waited := 0
@@ -2355,12 +2461,15 @@ func _seen(was: Dictionary) -> void:
 		_face_it = 0
 	if view["party"] and not was["party"]:
 		if _cuts():
-			cut.done.connect(_feast, CONNECT_ONE_SHOT)
+			cut.done.connect(func() -> void:
+				_feast()
+				_seat(), CONNECT_ONE_SHOT)
 			cut.play(_big_end() + _with_cast(CUTS.get("end", [])))
 		else:
 			_feast()
 		if _crowd_at() != Vector2.INF:
 			_crowd(_crowd_at())
+		_seat()                                            # (and once more when the tables are there)
 	_view_changed(was)
 	for id: int in town.together.people:
 		town.together.people[id].lie(view["downs"].has(id))

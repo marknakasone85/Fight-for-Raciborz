@@ -66,6 +66,22 @@ func _ready() -> void:
 		l.add_theme_font_size_override("font_size", q[1])
 		l.add_theme_color_override("font_color", q[2])
 		_ui.add_child(l)
+	for q: Array in [[_vow, 58, Color(1.0, 0.86, 0.50), 0.075, 0.185, 12], [_vow2, 26, Color(0.96, 0.95, 0.92), 0.18, 0.25, 8], [_quote, 22, Color(1.0, 0.90, 0.66), 0.835, 0.985, 6]]:
+		var l: Label = q[0]
+		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		l.anchor_left = 0.08
+		l.anchor_right = 0.92
+		l.anchor_top = q[3]
+		l.anchor_bottom = q[4]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", q[1])
+		l.add_theme_color_override("font_color", q[2])
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		l.add_theme_constant_override("outline_size", q[5])
+		l.visible = false
+		_ui.add_child(l)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -236,7 +252,10 @@ func tell() -> Array:
 # ------------------------------------------------------------------ and again
 func show_it() -> void:
 	words = tell()
-	if not on() or cause.is_empty() or _frames.size() < 8 or level.cut.playing or level.view["party"]:
+	if level.cut.playing or level.view["party"]:
+		return
+	var again_: bool = on() and not cause.is_empty() and _frames.size() >= 8
+	if not again_ and not honours():
 		return
 	_run += 1
 	var run := _run
@@ -245,9 +264,221 @@ func show_it() -> void:
 	if run != _run or not is_inside_tree() or not level.down:
 		playing = false
 		return
-	await _play(run)
+	_skip = false
+	if again_:
+		await _play(run)
+	if run == _run and honours():
+		await _honour(run)
 	if run == _run:
 		stop()
+
+
+# ------------------------------------------------------------------ and what it was for (asked: epic; data/honour.gd)
+const Honour := preload("res://scripts/data/honour.gd")
+var _skip := false
+var _vow := Label.new()
+var _vow2 := Label.new()
+var _quote := Label.new()
+var _env_was := {}
+var _embers: CPUParticles3D
+var _friend: Node3D
+var _last_quote := ""
+var _fell := 0                         # how often, in this stage: the first time it takes longer
+var _fell_in := -1
+
+
+func honours() -> bool:
+	return not level.NAME in Honour.NOWHERE and (not (Settings.has_arg("test") or Settings.has_arg("shots")) or Settings.has_arg("replay"))
+
+
+func _drain(on_: bool) -> void:
+	var env: Environment = town._env.environment
+	if on_ and _env_was.is_empty():
+		_env_was = {"on": env.adjustment_enabled, "sat": env.adjustment_saturation, "con": env.adjustment_contrast, "bri": env.adjustment_brightness}
+		env.adjustment_enabled = true
+		create_tween().tween_property(env, "adjustment_saturation", 0.42, 0.8)
+		env.adjustment_contrast = 1.16
+	elif not on_ and not _env_was.is_empty():
+		env.adjustment_enabled = _env_was["on"]
+		env.adjustment_saturation = _env_was["sat"]
+		env.adjustment_contrast = _env_was["con"]
+		env.adjustment_brightness = _env_was["bri"]
+		_env_was = {}
+
+
+## You, falling slowly, sparks in the air; the words; and somebody who runs up and stands over you with the flag
+func _honour(run: int) -> void:
+	_skip = false
+	for id: int in _ghosts:
+		if is_instance_valid(_ghosts[id]):
+			_ghosts[id].queue_free()
+	_ghosts.clear()
+	for n: Node3D in [_line, _ball, _name, _you]:
+		n.visible = false
+	if is_instance_valid(_me):
+		_me.queue_free()
+	if _fell_in != int(level.view["stage"]):
+		_fell_in = int(level.view["stage"])
+		_fell = 0
+	_fell += 1
+	var quiet: bool = level.NAME == "1943"
+	var tale: bool = level.NAME in ["hunt", "beasts", "dragon", "brewery", "maze"]
+	_hide_real()
+	for k: String in level._signs:                             # (nobody's selling anything just now)
+		if level._signs[k].visible:
+			level._signs[k].visible = false
+			_hidden.append(level._signs[k])
+	_drain(true)
+	var at: Vector3 = town.walker.global_position
+	at.y = town.floor_at(at.x, at.z) if at.y < town.floor_at(at.x, at.z) + 4.0 else at.y
+	var from: Vector3 = cause.get("from", at - town.walker.global_basis.z * 5.0)
+	var fwd := Vector3(from.x - at.x, 0, from.z - at.z)          # he goes down facing them
+	fwd = fwd.normalized() if fwd.length() > 0.4 else -town.walker.global_basis.z
+	fwd = Vector3(fwd.x, 0, fwd.z).normalized()
+	var eye := at + Vector3.UP * 1.2
+	var best := -1.0
+	for i in 12:                                             # with the most room round him for the camera, as near to that as can be
+		var d := fwd.rotated(Vector3.UP, (i + 1) / 2 * 0.5 * (1.0 if i % 2 == 0 else -1.0))
+		var room := _clear(eye, eye + d * 4.0).distance_to(eye) + 0.7 * _clear(eye, eye - d * 5.0).distance_to(eye) - 0.12 * i
+		if room > best + 0.2:
+			best = room
+			fwd = d
+	var side := fwd.cross(Vector3.UP)
+	_me = Folk.new()
+	_me.setup(Person.AGES.get(town.level_name, "today") if town.old_book == "" else "player", 3)
+	add_child(_me)
+	_me.global_position = at
+	_me.rotation.y = atan2(-fwd.x, -fwd.z)
+	if town.walker.arms.owned.size() > 0 and not (level.kit["arms"] as Array).is_empty() and str(Arms.LIST[town.walker.arms.now]["id"]) != "fists":
+		_me.hold(str(Arms.LIST[town.walker.arms.now]["id"]))
+	var kind: String = {"hunt": "trooper", "beasts": "trooper", "dragon": "trooper", "brewery": "trooper", "maze": "hajduk", "allotment": "trooper", "pocket": "trooper", "1943": "partisan", "1683": "hajduk"}.get(level.NAME, "")
+	if kind == "":
+		kind = str((preload("res://scripts/show.gd").SIDES.get(level.NAME, [["trooper"]]) as Array)[0][0])
+	_friend = Fighter.new()
+	_friend.setup(level, -900001, kind, at - fwd * 9.0, true)
+	_friend.collision_layer = 0
+	_friend.remove_from_group("target")
+	add_child(_friend)
+	_friend.set_physics_process(false)
+	_friend.set_process(false)                               # (told where to be from here)
+	_friend.carry_flag("pl")
+	_friend.visible = false
+	_embers = CPUParticles3D.new()
+	_embers.amount = 60
+	_embers.lifetime = 5.0
+	_embers.preprocess = 3.0
+	_embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_embers.emission_box_extents = Vector3(5, 0.3, 5)
+	_embers.direction = Vector3(0.3, 1, 0.1)
+	_embers.spread = 30.0
+	_embers.gravity = Vector3(0.15, 0.22, 0.0)
+	_embers.initial_velocity_min = 0.2
+	_embers.initial_velocity_max = 0.7
+	_embers.scale_amount_min = 0.5
+	_embers.scale_amount_max = 1.3
+	var q := QuadMesh.new()
+	q.size = Vector2(0.05, 0.05)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_color = Color(1.0, 0.62, 0.25) if not quiet else Color(0.85, 0.85, 0.90)
+	m.albedo_texture = preload("res://scripts/old_town.gd")._soft()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	q.material = m
+	_embers.mesh = q
+	add_child(_embers)
+	_embers.global_position = at + Vector3.UP * 0.2
+	var said: Array = Honour.pick(level.NAME, town.year, _last_quote)
+	_last_quote = said[0]
+	var head: Array = Honour.QUIET if quiet else (Honour.MONSTERS if tale else [Honour.TITLE, Honour.UNDER])
+	_vow.text = Words.of(head[0]).to_upper()
+	_vow2.text = Words.of(head[1])
+	_quote.text = "„" + Words.of(said[0]) + "”" + ("\n" + Words.of(said[1]) if said[1] != "" else "") if said[1] != "" else Words.of(said[0])
+	for l: Label in [_vow, _vow2, _quote]:
+		l.modulate.a = 0.0
+		l.visible = true
+	_big.text = ""
+	_small.text = ""
+	_rec.text = Words.of("Space: skip it")
+	_ui.visible = true
+	town.hud.visible = false
+	level.screen.visible = false
+	_cam.current = true
+	_cam.fov = 52.0
+	Sfx.near("doom", -3.0)
+	if not quiet:
+		Sfx.near("heart")
+	var t := 0.0
+	var fell := false
+	var came := false
+	var spoke := 0
+	var hush := 2.5                                              # when the next line may be spoken
+	var brisk := 1.0 if _fell <= 1 else 1.5                      # (not the first time: quicker)
+	var secs := 10.5
+	var low := _clear(eye, at + fwd * 2.7 + side * 1.0 + Vector3.UP * 0.55)
+	var high := _clear(eye, at + fwd * 2.1 - side * 0.9 + Vector3.UP * 1.05)
+	var last := _clear(eye, at + fwd * 3.4 - side * 0.9 + Vector3.UP * 0.42)
+	var slow_ := not Net.is_online()
+	while run == _run and is_inside_tree() and t < secs:
+		var dt := get_process_delta_time() / maxf(Engine.time_scale, 0.05)
+		t += dt * brisk
+		if _skip:
+			break
+		if slow_:
+			Engine.time_scale = 0.34 if t > 0.35 and t < 2.6 else 1.0
+		if t > 0.45 and not fell:
+			fell = true
+			_me.fall(-fwd)
+			Sfx.near("hurt", -5.0)
+			level.bleed(at + Vector3.UP * 1.3, -fwd, 9)
+		_friend.visible = t > 3.5
+		if t > 3.5:                                             # he runs up, stops over you and turns to them
+			var go := clampf((t - 3.5) / 1.6, 0.0, 1.0)
+			var p := at - fwd * lerpf(8.0, 1.25, 1.0 - pow(1.0 - go, 1.6)) + side * 0.75
+			p.y = town.floor_at(p.x, p.z) if at.y < town.floor_at(p.x, p.z) + 4.0 else at.y
+			_friend.folk.pace = 5.2 * (1.0 - go) if go < 1.0 else 0.0
+			_friend.global_position = p
+			_friend.rotation.y = atan2(-fwd.x, -fwd.z)
+			if is_instance_valid(_friend._sail):
+				var see := _cam.global_position - _friend.global_position
+				_friend._sail.global_rotation.y = atan2(see.x, see.z) + 0.25 * sin(t * 0.9)
+			if go >= 1.0 and not came:
+				came = true
+				if not quiet:
+					Sfx.near("horn", -9.0)
+		var a := smoothstep(0.0, 2.6, t)
+		var pos := low.lerp(high, a * 0.75) if t < 3.3 else low.lerp(high, 0.75).lerp(last, smoothstep(3.3, 5.0, t))
+		var look := (at + Vector3.UP * lerpf(1.35, 0.35, smoothstep(0.6, 2.0, t))).lerp(at - fwd * 1.2 - side * 0.35 + Vector3.UP * 2.05, smoothstep(3.4, 5.1, t))
+		pos += side * 0.25 * sin(t * 0.35)
+		pos.y = maxf(pos.y, town.floor_at(pos.x, pos.z) + 0.28)
+		_cam.global_position = pos
+		if pos.distance_to(look) > 0.05:
+			_cam.look_at(look)
+		_cam.fov = lerpf(50.0, 62.0, smoothstep(3.3, 5.2, t))
+		_vow.modulate.a = smoothstep(1.3, 2.3, t)
+		_vow2.modulate.a = smoothstep(3.0, 4.0, t)
+		_quote.modulate.a = smoothstep(5.4, 6.6, t)
+		var lines_: Array = [[1.3, head[0]], [3.0, head[1]], [5.4, said[0]]]
+		if spoke < 3 and t > float(lines_[spoke][0]) and not Sfx.voices.talking():
+			Sfx.voices.say(lines_[spoke][1])
+			hush = t + float(Sfx.voices.secs(lines_[spoke][1])) * brisk + 0.8
+			secs = maxf(secs, hush + 0.6) if spoke == 2 else maxf(secs, hush + 4.0)
+			spoke += 1
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+
+
+func _tidy_honour() -> void:
+	Engine.time_scale = 1.0
+	_drain(false)
+	for l: Label in [_vow, _vow2, _quote]:
+		l.visible = false
+	for n: Variant in [_friend, _embers]:
+		if is_instance_valid(n):
+			n.queue_free()
+	_friend = null
+	_embers = null
 
 
 func stop() -> void:
@@ -255,6 +486,9 @@ func stop() -> void:
 	if not playing:
 		return
 	playing = false
+	if Sfx.voices.talking():
+		Sfx.voices.hush()
+	_tidy_honour()
 	for id: int in _ghosts:
 		if is_instance_valid(_ghosts[id]):
 			_ghosts[id].queue_free()
@@ -291,7 +525,9 @@ func stop() -> void:
 func _input(e: InputEvent) -> void:
 	if playing and _ui.visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_SPACE, KEY_ESCAPE, KEY_ENTER]:
 		get_viewport().set_input_as_handled()
-		stop()
+		if e.physical_keycode == KEY_ESCAPE:
+			stop()
+		_skip = true                                         # (space: on to the next bit)
 
 
 ## How it was at that moment: [where I was, my yaw, {who: [where, yaw, down]}], between two of the frames
@@ -397,7 +633,7 @@ func _play(run: int) -> void:
 	var fell := false
 	var start := t
 	var was := {}
-	while run == _run and is_inside_tree():
+	while run == _run and is_inside_tree() and not _skip:
 		var dt := get_process_delta_time()
 		var k := clampf((t - (t1 - slow)) / slow, 0.0, 1.0)          # how far through the slow bit
 		t += dt * (1.0 if k <= 0.0 else slow / secs_slow) if t < t1 else 0.0

@@ -264,6 +264,8 @@ func _c_move(p: Vector3, yaw: float, pitch: float, arm: int, pace: float, ride: 
 
 ## I've used what I'm holding (so the others see it)
 func used(arm: int) -> void:
+	if town.level != null and (not Net.is_online() or multiplayer.is_server()):          # (whoever's near them hears it: squads.gd)
+		town.level.squads.heard(1, arm, town.walker.cam.global_position, -town.walker.cam.global_basis.z)
 	if not Net.is_online():
 		return
 	if multiplayer.is_server():
@@ -282,6 +284,8 @@ func _c_use(arm: int) -> void:
 		_tell_used(id, arm)
 		if people.has(id):
 			people[id].use(arm)
+			if town.level != null:
+				town.level.squads.heard(id, arm, people[id].global_position + Vector3.UP * 1.6, -people[id].global_basis.z)
 
 
 func _tell_used(who: int, arm: int) -> void:

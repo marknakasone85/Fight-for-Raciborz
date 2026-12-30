@@ -5,6 +5,7 @@ extends Control
 const NEAR := 85.0               # metres from the middle to the edge
 const FAR := 260.0
 
+const Marks := preload("res://scripts/marks.gd")
 var town: Node3D
 var big := false
 var _face := ColorRect.new()
@@ -155,6 +156,22 @@ func _draw() -> void:
 					draw_circle(q, 3.8 * k, Color(1.0, 0.16, 0.12))
 			else:
 				draw_circle(q, 3.4 * k, Color(0.35, 0.65, 1.0) if f.d["how"] != "" else Color(0.94, 0.94, 0.90))
+	if lv != null and lv.squads:                              # the groups' flags, theirs and yours: at the edge when they're further off, so that you know where they're coming from
+		for id: int in lv.squads.banners:
+			var f: Node3D = lv.fighters.get(id)
+			if f == null or not is_instance_valid(f) or f.down:
+				continue
+			var q := _to(f.global_position)
+			var inside := _in(q)
+			if not inside:
+				if f.global_position.distance_to(town.walker.global_position) > 260.0:
+					continue
+				q = mid + (q - mid).normalized() * (size.x * 0.5 - 15.0 * k)
+			var w := (15.0 if inside else 12.0) * k
+			var hue := Color(1.0, 0.20, 0.14) if int(f.d["side"]) == 1 else Color(0.40, 0.70, 1.0)
+			draw_line(q, q + Vector2(0, -17.0 * k), Color(0.05, 0.04, 0.03), 3.4 * k)
+			draw_rect(Rect2(q + Vector2(-1.6 * k, -19.0 * k), Vector2(w + 3.2 * k, w * 0.62 + 3.2 * k)), hue)
+			draw_texture_rect(Marks.cloth(lv.squads.banners[id]), Rect2(q + Vector2(0, -17.4 * k), Vector2(w, w * 0.62)), false)
 	for id: int in town.together.people:
 		var q := _to(town.together.people[id].global_position)
 		if _in(q):

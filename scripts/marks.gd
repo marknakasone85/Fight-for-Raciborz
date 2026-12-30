@@ -147,3 +147,51 @@ static func band(st: SurfaceTool, what: String, wide := 1.0) -> void:
 				star(st, o, u, Vector3.UP, 0.040, GOLD)
 			"turk":
 				star(st, o, u, Vector3.UP, 0.034, WHITE)
+
+
+## An army's flag as a picture, for the big ones they carry (squads.gd) and the small map: its colours from the top down, and its sign
+static var _cloth := {}
+static func cloth(what: String) -> Texture2D:
+	if _cloth.has(what):
+		return _cloth[what]
+	if what in ["pl", "us", "gb", "jp", "haiti"]:
+		_cloth[what] = load("res://scripts/nametag.gd").flag("ht" if what == "haiti" else what)
+		return _cloth[what]
+	var l: Array = COLOURS[what]
+	var im := Image.create_empty(96, 60, false, Image.FORMAT_RGBA8)
+	for y in 60:
+		for x in 96:
+			var c: Color = l[mini(l.size() - 1, y * l.size() / 60)]
+			var p := Vector2((x - 47.5) / 60.0, (y - 29.5) / 60.0)
+			match what:
+				"cross":                                          # the army's cross on field grey: nothing else
+					c = Color(0.36, 0.38, 0.35)
+					if minf(absf(p.x), absf(p.y)) < 0.105 and maxf(absf(p.x), absf(p.y)) < 0.375:
+						c = WHITE
+					if minf(absf(p.x), absf(p.y)) < 0.065 and maxf(absf(p.x), absf(p.y)) < 0.340:
+						c = BLACK
+				"red":
+					c = GOLD if _in_star(p - Vector2(-0.45, -0.18), 0.20) else c
+				"eu":
+					for i in 12:
+						if _in_star(p - Vector2(cos(TAU * i / 12.0), sin(TAU * i / 12.0)) * 0.32, 0.075):
+							c = GOLD
+				"turk":
+					if (p - Vector2(-0.12, 0)).length() < 0.29 and (p - Vector2(-0.03, 0)).length() > 0.235 or _in_star(p - Vector2(0.19, 0), 0.12):
+						c = WHITE
+				"sky":
+					if minf(absf(p.x), absf(p.y)) < 0.05 and maxf(absf(p.x), absf(p.y)) < 0.36:
+						c = GOLD
+				"mongol":                                         # a dark sun on yellow
+					c = BLACK if p.length() < 0.17 or (p.length() < 0.33 and p.length() > 0.28) else c
+			if x < 2 or y < 2 or x >= 94 or y >= 58:
+				c = Color(0.05, 0.05, 0.06)
+			im.set_pixel(x, y, Color(c.r, c.g, c.b))
+	im.generate_mipmaps()
+	_cloth[what] = ImageTexture.create_from_image(im)
+	return _cloth[what]
+
+
+static func _in_star(p: Vector2, r: float) -> bool:          # five points, one of them up
+	var a := fposmod(p.angle() + PI * 0.5 + TAU / 10.0, TAU / 5.0) - TAU / 10.0
+	return p.length() < r * lerpf(1.0, 0.40, absf(a) / (TAU / 10.0))

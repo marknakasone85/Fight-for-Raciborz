@@ -147,6 +147,14 @@ var _air_side := 1.0
 var post := Vector3.INF           # where a guard belongs; where a townsperson is going
 var hunt := true                  # goes looking for somebody, however far
 var fleeing := false
+var task := Vector3.INF           # in a squad (squads.gd): where to be just now
+var task_look := Vector3.INF      # and which way to look there
+var task_t := 0.0                 # until when
+var alert := 0.0                  # one of theirs who keeps to his place: somebody's shooting at them, for this long yet
+var busy := false                 # there's somebody to fight
+var banner := ""                  # the flag he carries (marks.gd's names)
+var _pole: Node3D
+var _sail: Node3D                 # the cloth on it: the wind always blows so that you can see whose it is
 const Tag := preload("res://scripts/nametag.gd")
 var tag: Node3D
 var _lift := 0.0                  # the leader with the wings: how high he's gliding
@@ -497,6 +505,11 @@ func _process(dt: float) -> void:
 		return
 	folk.pace = speed_now
 	rotation.y = yaw
+	if is_instance_valid(_pole):
+		var eye := get_viewport().get_camera_3d()
+		if eye:
+			var to := eye.global_position - global_position
+			_sail.global_rotation.y = lerp_angle(_sail.global_rotation.y, atan2(to.x, to.z) + 0.35 * sin(Time.get_ticks_msec() * 0.0007 + id), minf(1.0, dt * 1.6))
 	if (folk._low > 0.5) != _knelt:
 		_knelt = not _knelt
 		_box.shape.height = 1.46 if _knelt else 1.85
@@ -571,6 +584,7 @@ func think(dt: float) -> void:
 	_cool -= dt
 	_look_t -= dt
 	slow = maxf(0.0, slow - dt)
+	alert = maxf(0.0, alert - dt)
 	if has_meta("aboard"):             # riding on somebody's wagon: the level moves them
 		speed_now = 0.0
 		return
@@ -581,6 +595,14 @@ func think(dt: float) -> void:
 		_perched(dt)
 		return
 	speed_now = lerpf(speed_now, 0.0, minf(1.0, dt * 9.0))
+	if level.view["party"] and d["side"] == 0 and level._seated != Vector3.INF and post != Vector3.INF and not kind in MACHINES:          # at the feast: to your own place, and look at the table
+		if _flat(post) > 0.3:
+			_go(post, float(d["speed"]) * (1.0 if _flat(post) > 5.0 else 0.45), dt)
+			if _flat(post) < 1.0 and not level.paths.open(global_position):
+				global_position = global_position.lerp(post, minf(1.0, dt * 2.0))
+		elif kind != "pope":
+			_turn(level._seated - global_position, dt, 3.0)
+		return
 	if _wind > 0.0:                    # the arm is up: a moment to step back or raise your shield
 		_wind -= dt
 		_turn(level.place_of(_wind_at) - global_position, dt, 6.0)
@@ -635,10 +657,14 @@ func think(dt: float) -> void:
 		target = level.choose(self)
 	var to: Vector3 = level.place_of(target) if target != 0 else Vector3.INF
 	if to == Vector3.INF:
-		if post != Vector3.INF and _flat(post) > 1.5:
+		if task != Vector3.INF and d["side"] == 0:
+			_soldier(to, dt)
+		elif post != Vector3.INF and _flat(post) > 1.5:
 			_go(post, d["speed"], dt)
 		return
-	if d["side"] == 0 and post != Vector3.INF and global_position.distance_to(post) > 22.0 and _flat(to) > 5.0:
+	if task != Vector3.INF and d["side"] == 0 and _soldier(to, dt):
+		return
+	if task == Vector3.INF and d["side"] == 0 and post != Vector3.INF and global_position.distance_to(post) > 22.0 and _flat(to) > 5.0:
 		_go(post, d["speed"], dt)          # guards don't wander off
 		return
 	if d["side"] == 0 and d["how"] != "bow" and level.gate_between(to, global_position):
@@ -682,6 +708,8 @@ func think(dt: float) -> void:
 		else:
 			_stand_t = 0.0
 	if d["side"] == 1 and _clever(to, far, shoots, dt):
+		return
+	if d["side"] == 1 and alert > 0.0 and not hunt and post != Vector3.INF and absi(id) % 3 == 0 and _stay_by(to, far, shoots, dt):          # one in three stays with what they're guarding
 		return
 	if shoots and (_backed < 2.5 or kind in WHEELS) and far < (6.0 if not kind in WHEELS else (0.0 if kind == "hydrant" else 22.0)) and d["side"] == 1 and level.paths.open(global_position + (global_position - to).normalized() * 1.5):
 		_go(global_position + (global_position - to).normalized() * 4.0, d["speed"], dt)          # archers back off, a few steps; then they stand and fight (one ran the whole length of the town in front of an axe)
@@ -727,6 +755,114 @@ func think(dt: float) -> void:
 	_go(to, d["speed"], dt)
 
 
+## Shot at from further than he can shoot back: behind the nearest corner, and wait for them there
+func _stay_by(to: Vector3, far: float, shoots: bool, dt: float) -> bool:
+	if far < (float(d["reach"]) if shoots else 14.0):
+		return false
+	_stand_t -= dt
+	if _stand_t <= 0.0:
+		_stand_t = randf_range(5.0, 8.0)
+		_stand = _corner(to)
+	if _stand != Vector3.INF and _flat(_stand) > 0.8 and _stand.distance_to(post) < 16.0:
+		_go(_stand, float(d["speed"]) * 1.2, dt)
+	else:
+		_turn(to - global_position, dt, 5.0)
+	return true
+
+
+func squad_no(_q: Dictionary) -> int:
+	return absi(id) / 5 % 3
+
+
+## One of yours, in a squad: on the way to where it's needed he stops to shoot whenever he can; there, he fires, gets behind the corner for a moment, and fires again. false: do as anybody does (blades, close to)
+func _soldier(to: Vector3, dt: float) -> bool:
+	var shoots: bool = d["how"] in ["bow", "gun", "mg"]
+	var home := _flat(task)
+	if to != Vector3.INF:
+		var far := _flat(to)
+		if not shoots:
+			if busy or far < 12.0:
+				return false
+		else:
+			if home < 3.0 and _clever(to, far, true, dt):
+				return true
+			if far < float(d["reach"]) and level.sees(heart(), to + Vector3.UP * 1.2):
+				if _cool <= 0.3:
+					_turn(to - global_position, dt, 9.0)
+					if _cool <= 0.0:
+						_begin(0.75 if d["how"] == "bow" else 0.3)
+					return true
+				if home > 1.6:
+					_go(task, float(d["speed"]) * 1.1, dt)
+				else:
+					_turn(to - global_position, dt, 6.0)
+				return true
+	if home > 1.6:
+		_go(task, float(d["speed"]) * (1.25 if home > 14.0 else (1.1 if busy else 0.85)), dt)
+	else:
+		var see := to if to != Vector3.INF else task_look
+		if see != Vector3.INF:
+			_turn(see - global_position, dt, 3.0)
+	return true
+
+
+## A big flag on a pole, so that you see from far away whose they are
+static var _cloths := {}
+func carry_flag(what: String) -> void:
+	banner = what
+	if is_instance_valid(_pole):
+		_pole.queue_free()
+		_pole = null
+		_sail = null
+	if what == "":
+		return
+	_pole = Node3D.new()
+	var up := 1.05 if folk.riding else 0.0
+	_pole.position = Vector3(-0.24, 0.75 + up, 0.24)
+	_pole.rotation = Vector3(0.10, 0, 0.05)
+	var p := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.018
+	c.bottom_radius = 0.024
+	c.height = 3.9
+	c.radial_segments = 8
+	c.material = level.town._paintbox(Color(0.42, 0.31, 0.19))
+	p.mesh = c
+	p.position.y = 1.95
+	_pole.add_child(p)
+	var tip := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.05
+	s.height = 0.14
+	s.radial_segments = 8
+	s.rings = 4
+	s.material = level.town._paintbox(Color(0.72, 0.56, 0.20), 0.4, 0.7)
+	tip.mesh = s
+	tip.position.y = 3.95
+	_pole.add_child(tip)
+	if not _cloths.has(what):
+		var q := PlaneMesh.new()
+		q.size = Vector2(2.7, 1.65)
+		q.subdivide_width = 14
+		q.subdivide_depth = 3
+		q.orientation = PlaneMesh.FACE_Z
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://scripts/data/made.gd").shader("bigflag")
+		m.set_shader_parameter("cloth", preload("res://scripts/marks.gd").cloth(what))
+		q.material = m
+		_cloths[what] = q
+	var f := MeshInstance3D.new()
+	f.mesh = _cloths[what]
+	f.position = Vector3(-1.36, 0, 0)                    # (its own +x is at the pole: the shader's UV.x = 1)
+	f.visibility_range_end = 380.0
+	_sail = Node3D.new()
+	_sail.position.y = 3.02
+	_sail.rotation.y = PI * 0.5
+	_sail.add_child(f)
+	_pole.add_child(_sail)
+	add_child(_pole)
+
+
 ## They don't all come straight at you (asked): two in five go round to your left or your right, and whoever shoots gets behind a corner after a few shots, or when hit
 func _clever(to: Vector3, far: float, shoots: bool, dt: float) -> bool:
 	if kind in MACHINES or kind in HORSEMEN or kind in WILD or folk.riding or has_meta("hold") or has_meta("calm"):
@@ -749,7 +885,7 @@ func _clever(to: Vector3, far: float, shoots: bool, dt: float) -> bool:
 		if _cover != Vector3.INF:
 			_cover_t = randf_range(2.2, 3.6)
 			return true
-	if not hunt:
+	if not hunt or d["side"] == 0:                          # (yours go round in whole squads: squads.gd)
 		return false
 	if _round_for != target:
 		_round_for = target

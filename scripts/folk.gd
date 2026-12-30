@@ -1432,9 +1432,10 @@ func fall(dir: Vector3) -> void:
 	if Vector2(d.x, d.z).length() < 0.1:
 		d = Vector3(0, 0, 1)
 	d = Vector3(d.x, 0, d.z).normalized()
+	_on_back = d.z > 0.35
 	var over := Vector3(d.z, 0, -d.x)                    # (what he turns about to go down that way)
 	var from := _body.transform
-	var spin: float = [0.0, 0.9, -0.7, 0.0][how]
+	var spin: float = [0.0, 0.9, -0.7, 0.0][how] * (0.15 if _on_back else 1.0)          # (rolled on his side, one arm would point at the sky)
 	if how == 3 and dir.length() < 1.5:                  # to his knees first, and then on his face
 		for i in 2:
 			t.tween_property(_leg[i], "rotation", Vector3(0.12, 0, 0.10 - 0.20 * i), 0.34)
@@ -1471,12 +1472,19 @@ static func _dropped(a: Transform3D, b: Transform3D, k: float) -> Transform3D:
 	return t
 
 
-## Arms and head let go
+## Arms and head let go. On his back they lie on the ground and don't stand up in the air (seen in the scene when you fall, December 2026)
+var _on_back := false
 func _limp(t: Tween, wait: float, secs: float, how: int) -> void:
 	for i in 2:
 		var s := 1.0 if i == 0 else -1.0
-		t.tween_property(_arm[i], "rotation", Vector3([0.35, 2.75, -0.15, 0.60][(how + i) % 4], 0, s * [0.9, 0.5, 0.7, 1.1][(how + i) % 4]), secs).set_delay(wait)
-		t.tween_property(_elbow[i], "rotation", Vector3([0.55, 0.25, 0.10, 0.75][(how + i * 2) % 4], 0, 0), secs).set_delay(wait)
+		var x: float = [0.35, 2.75, -0.15, 0.60][(how + i) % 4]
+		var bend: float = [0.55, 0.25, 0.10, 0.75][(how + i * 2) % 4]
+		if _on_back:
+			x = 3.02 if x > 2.0 else -0.04
+			bend *= 0.15
+		var wide: float = s * [0.9, 0.5, 0.7, 1.1][(how + i) % 4]
+		t.tween_property(_arm[i], "rotation", Vector3(x, 0, wide), secs).set_delay(wait)
+		t.tween_property(_elbow[i], "rotation", Vector3(bend, 0, 0), secs).set_delay(wait)
 	t.tween_property(_head, "rotation", Vector3(0.15, 0.5 if how % 2 == 0 else -0.6, 0.12), secs).set_delay(wait)
 
 

@@ -28,6 +28,24 @@ func _process(dt: float) -> void:
 	if DisplayServer.get_name() != "headless" and t > n * float(Settings.arg("every", "2.5")) + 1.0:
 		get_viewport().get_texture().get_image().save_jpg("res://shots/end_%s_%02d.jpg" % [town.level_name, n], 0.88)
 		n += 1
+	if Settings.has_arg("crowded") and int(t * 2.0) != int((t - dt) * 2.0):          # (--crowded: who stands inside whom, in which picture)
+		var l: Array = []
+		var lv0: Node = town.level
+		for root: Node in [lv0, town.era] + lv0.get_children() + town.get_children():
+			for c: Node in root.get_children():
+				if c is Node3D and (c as Node3D).is_visible_in_tree() and not c in l and (c.get_script() == lv0.Folk or (c.get_script() == lv0.Fighter and not c.down)):
+					if c.get_script() == lv0.Folk and ("_down" in c and c._down or c.rotation.x < -0.8 or c.rotation.x > 0.8):
+						continue
+					l.append(c)
+		var n2 := 0
+		var eg := ""
+		for i in l.size():
+			for j in range(i + 1, l.size()):
+				if l[i].global_position.distance_to(l[j].global_position) < 0.5 and not l[i].is_ancestor_of(l[j]) and not l[j].is_ancestor_of(l[i]):
+					n2 += 1
+					eg = "%s + %s" % [l[i].get_path(), l[j].get_path()]
+		if n2 > 0:
+			print("CROWDED %s %.0f s \"%s\": %d of %d   %s" % [town.level_name, t, lv0.cut._title.text if "_title" in lv0.cut else "", n2, l.size(), eg])
 	if Settings.has_arg("mix") and int(t / 2.0) != int((t - dt) / 2.0):          # (--mix --sound: what's playing, how loud)
 		var l: Array = []
 		for v: Node in Sfx.find_children("*", "", true, false):
