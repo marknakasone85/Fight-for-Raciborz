@@ -349,6 +349,7 @@ void fragment() {
 		float on_ = box(vec2(bx, by - 0.62), vec2(1.45, 0.52), aa);
 		float pick = hash(vec2(floor(p.x / (len / bn)), floor((p.y - 0.75) / 2.8) + h0 * 7.0));
 		vec3 pc = pick < 0.3 ? vec3(0.07, 0.24, 0.16) : (pick < 0.5 ? vec3(0.32, 0.09, 0.06) : base.rgb * 1.2);
+		if (length(wp.xz - vec2(26.0, 20.0)) < 46.0) pc = vec3(0.58, 0.60, 0.60);          // (on the Rynek: milky glass)
 		float slat = 0.8 + 0.2 * step(0.25, fract(bx * 7.0));
 		float shade = box(vec2(bx, by - 1.75), vec2(1.45, 0.62), aa);
 		col = mix(col, col * 0.45, shade * 0.7);

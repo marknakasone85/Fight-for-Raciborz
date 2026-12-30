@@ -14,6 +14,7 @@ const Atlas := preload("res://scripts/atlas.gd")
 const Landmarks := preload("res://scripts/landmarks.gd")
 const Ambience := preload("res://scripts/ambience.gd")
 const Rynek := preload("res://scripts/rynek.gd")
+const Fronts := preload("res://scripts/fronts.gd")
 const Ages := preload("res://scripts/ages.gd")
 const Rooms := preload("res://scripts/rooms.gd")
 const High := preload("res://scripts/highground.gd")
@@ -193,6 +194,13 @@ func _ready() -> void:
 		add_child(arboretum)
 		arboretum.build()
 		_tick("arboretum.build()")
+	if map == "centre" and old_book == "":
+		var fronts := Fronts.new()
+		fronts.name = "Fronts"
+		fronts.town = self
+		add_child(fronts)
+		fronts.build()
+		_tick("fronts.build()")
 	if new_rynek():
 		var station := Station.new()
 		station.name = "Station"
@@ -206,6 +214,13 @@ func _ready() -> void:
 		add_child(rynek)
 		rynek.build()
 		_tick("rynek.build()")
+		if year == 0 and walk_season() == "christmas":
+			var xmas := preload("res://scripts/christmas.gd").new()
+			xmas.name = "Christmas"
+			xmas.town = self
+			add_child(xmas)
+			xmas.build()
+			_tick("christmas.build()")
 	if map == "centre":
 		rooms = Rooms.new()
 		rooms.name = "Rooms"
@@ -236,7 +251,7 @@ func _ready() -> void:
 	add_child(hud)
 	_tick("add_child(hud)")
 	walker.arms.take(walker.arms.now)
-	for p in [[-13, 30], [-9, 31], [-5, 32], [-14, 24], [10, 28]] if year == 0 and not Ages.on() else []:        # straw men on the Rynek to practise on
+	for p in [[-13, 30], [-9, 31], [-5, 32], [-14, 24], [10, 28]] if year == 0 and not Ages.on() and walk_season() != "christmas" else []:        # straw men on the Rynek to practise on
 		var d := Dummy.new()
 		d.town = self
 		d.n = men.size()
@@ -263,8 +278,7 @@ func _ready() -> void:
 		add_child(level)
 	if Net.is_online() and year == 0:              # side by side, not inside each other
 		walker.global_position += Vector3(together.seat(multiplayer.get_unique_id()) * 1.4 - 2.1, 0, 1.5)
-	if Settings.has_arg("season"):              # (for pictures: --season=winter)
-		set_season(Settings.arg("season"))
+	set_season({"christmas": "bare"}.get(walk_season(), walk_season()))          # (for pictures: --season=winter)
 	if Ages.on():
 		var ages := Ages.new()
 		ages.name = "Ages"
@@ -365,6 +379,8 @@ func _read() -> void:
 		Prison.pave(self, _pics[0])
 	if house_book != "":
 		_pics[3] = solid_picture()
+	if new_rynek():
+		Fronts.mark(self, _pics[3])
 	for w in head["water"]:
 		if w["river"]:
 			river = w["level"]
@@ -752,6 +768,8 @@ func _houses() -> void:
 				continue
 		if new_rynek() and key.ends_with("_6_5"):                   # the station of 1979 was rebuilt in 2024 (station.gd)
 			b = _without(b, Station.old_one(b, key))
+		if map == "centre" and kb[1] == map:                       # St James's as it really looks (fronts.gd)
+			b = Fronts.repaint(b, key, new_rynek())
 		if map == "centre" and key.begins_with("wall_"):          # doorways, where you can go in (rooms.gd)
 			b = Rooms.cut(b, key, doorways, self)
 		var c := b.size() / 56                                      # 14 numbers for each corner
@@ -1023,6 +1041,8 @@ func _plants() -> void:
 			continue
 		if map == "centre" and old_book == "" and Prison.yard(t[0], t[1], 1.5):
 			continue
+		if new_rynek() and Fronts.here(t[0], t[1], 2.0):
+			continue
 		by[int(t[3]) % 3].append(t)
 	for k in 3:
 		var spots: Array[Transform3D] = []
@@ -1086,6 +1106,29 @@ func _far_tree(k: int) -> Mesh:
 ## leaves, no snow), "winter" (snow on the ground, the roofs and the walls, snowy firs, no grass) or "autumn" (dry, yellowing).
 ## Today's town only; 1241 has its own snow.
 var season := "summer"
+## What time of year it is on a walk in today's town: as it is outside, unless you've chosen something else in the Settings (alone; friends all have the calendar's).
+## "christmas": bare trees, no snow, and the tree and the carousel on the Rynek (christmas.gd). Levels say it themselves (SEASONS)
+func walk_season() -> String:
+	if Settings.has_arg("season"):
+		return Settings.arg("season")
+	if year != 0 or level_name != "" or Ages.on() or Settings.has_arg("test") or Settings.has_arg("shots") or Settings.has_arg("probe"):
+		return "summer"
+	var chosen := str(Profile.data.get("walk", "now"))
+	if not Net.is_online() and chosen in ["summer", "autumn", "winter", "christmas"]:
+		return chosen
+	var d := Time.get_date_dict_from_system()
+	var day := int(d["month"]) * 100 + int(d["day"])
+	if day >= 1201 or day <= 110:
+		return "christmas"
+	if day <= 310:
+		return "winter"
+	if day <= 415:
+		return "bare"
+	if day <= 930:
+		return "summer"
+	return "autumn" if day <= 1105 else "bare"
+
+
 var _tree_groups: Array = []
 var seasonal: Array = []          # single trees that change with the season too: [MeshInstance3D, which kind]
 func set_season(s: String) -> void:
@@ -1183,6 +1226,16 @@ func _huts() -> void:
 	_many(m, spots, 200.0, 700.0, cols)
 
 
+## The Column of Our Lady on the Rynek (scripts/column.gd)
+func _column(at: Vector3) -> void:
+	var col := preload("res://scripts/column.gd").new()
+	col.name = "Column"
+	col.town = self
+	col.position = at
+	add_child(col)
+	col.build()
+
+
 # ------------------------------------------------------------------ things made by hand
 func _street_things() -> void:
 	_column(Vector3(-1.0, height(-1.0, 3.5), 3.5))
@@ -1233,116 +1286,6 @@ func _flag(at: Vector3, tall: float) -> void:
 		mi.mesh = q
 		mi.position = Vector3(at.x + 2.15, y + tall + 4.2 - i * 1.3, at.z)
 		add_child(mi)
-
-
-## The Column of Our Lady on the Rynek (1725-27): steps, a carved base, a twisting cloud column, the gilded figure
-func _column(at: Vector3) -> void:
-	var stone := _paintbox(Color(0.74, 0.655, 0.52), 0.95)
-	var gold := _paintbox(Color(0.86, 0.64, 0.25), 0.35, 0.85)
-	var add := func(m: Mesh, y: float, mat: Material, x := 0.0, z := 0.0, turn := 0.0) -> void:
-		var mi := MeshInstance3D.new()
-		mi.mesh = m
-		mi.material_override = mat
-		mi.position = at + Vector3(x, y, z)
-		mi.rotation.y = turn
-		add_child(mi)
-	for i in 3:
-		var b := CylinderMesh.new()
-		b.radial_segments = 6
-		b.top_radius = 4.3 - i * 0.62
-		b.bottom_radius = b.top_radius + 0.05
-		b.height = 0.28
-		add.call(b, 0.1 + i * 0.26, stone, 0.0, 0.0, PI / 6)
-	for q: Array in [[1.75, 1.55, 1.5, 1.4], [1.95, 1.75, 0.26, 2.2], [1.25, 1.62, 1.9, 3.2], [1.80, 1.45, 0.34, 4.3], [0.95, 1.2, 0.7, 4.8]]:      # the base: it swells and draws in, like the real one
-		var bx := CylinderMesh.new()
-		bx.radial_segments = 6
-		bx.top_radius = q[0]
-		bx.bottom_radius = q[1]
-		bx.height = q[2]
-		add.call(bx, q[3], stone, 0.0, 0.0, PI / 6)
-	for k in 3:                                   # three saints round the base
-		var a := k * TAU / 3.0 + 0.5
-		_figure(at + Vector3(cos(a) * 1.75, 2.35, sin(a) * 1.75), 2.2, stone, -a + PI / 2)
-	var puff := SphereMesh.new()                  # clouds winding up the column, thick and lumpy, with little angels' heads looking out of them
-	puff.radius = 1.0
-	puff.height = 1.7
-	puff.radial_segments = 14
-	puff.rings = 7
-	puff.material = stone
-	var lumps: Array[Transform3D] = []
-	for i in 96:
-		var f := i / 95.0
-		var a := f * TAU * 9.0 + 0.7 * float((i * 5) % 3)
-		var s := lerpf(0.60, 0.40, f) * (0.62 + 0.5 * float((i * 7) % 5) / 5.0)
-		var out := lerpf(0.62, 0.40, f) * (0.9 + 0.30 * sin(f * TAU * 4.0))
-		lumps.append(Transform3D(Basis(Vector3.UP, a).scaled(Vector3(s, s * 0.9, s)), at + Vector3(cos(a) * out, 5.1 + f * 6.6, sin(a) * out)))
-		if i % 8 == 3:
-			lumps.append(Transform3D(Basis().scaled(Vector3.ONE * 0.17), at + Vector3(cos(a) * (out + s * 0.92), 5.2 + f * 6.6, sin(a) * (out + s * 0.92))))
-	_many(puff, lumps, 200.0, 900.0)
-	var core := CylinderMesh.new()
-	core.top_radius = 0.42
-	core.bottom_radius = 0.72
-	core.height = 7.4
-	add.call(core, 8.6, stone)
-	_figure(at + Vector3(0, 11.9, 0), 3.3, stone, 0.0)
-	_figure(at + Vector3(0.50, 13.3, -0.20), 1.15, stone, 0.6)          # the child on her arm
-	var halo := TorusMesh.new()
-	halo.inner_radius = 0.46
-	halo.outer_radius = 0.56
-	var hi := MeshInstance3D.new()
-	hi.mesh = halo
-	hi.material_override = gold
-	hi.position = at + Vector3(0, 15.0, 0)
-	hi.rotation.x = PI / 2
-	add_child(hi)
-	var st := SurfaceTool.new()                   # the iron fence
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 6:                                   # (six-sided, seen from above)
-		var a := Vector3(cos(i * TAU / 6), 0, sin(i * TAU / 6)) * 5.0
-		var b := Vector3(cos((i + 1) * TAU / 6), 0, sin((i + 1) * TAU / 6)) * 5.0
-		for h in [0.18, 0.98]:
-			_bar(st, a + Vector3.UP * h, b + Vector3.UP * h, 0.022)
-		for j in 22:
-			var p := a.lerp(b, j / 22.0)
-			_bar(st, p, p + Vector3.UP * (1.3 if j == 0 else 1.12), 0.035 if j == 0 else 0.012)
-	st.generate_normals()
-	var fence := MeshInstance3D.new()
-	fence.mesh = st.commit()
-	fence.mesh.surface_set_material(0, _paintbox(Color(0.05, 0.05, 0.055), 0.5, 0.5))
-	fence.position = at
-	add_child(fence)
-	var body := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = 4.9
-	cyl.height = 3.0
-	cs.shape = cyl
-	body.add_child(cs)
-	body.position = at + Vector3.UP
-	add_child(body)
-
-
-func _figure(at: Vector3, tall: float, mat: Material, turn: float) -> void:
-	var s := tall / 1.8
-	for q in [[0.34, 0.16, 1.25, 0.62], [0.20, 0.22, 0.5, 1.28]]:
-		var c := CylinderMesh.new()
-		c.bottom_radius = q[0] * s
-		c.top_radius = q[1] * s
-		c.height = q[2] * s
-		var mi := MeshInstance3D.new()
-		mi.mesh = c
-		mi.material_override = mat
-		mi.position = at + Vector3(0, q[3] * s, 0)
-		mi.rotation = Vector3(0.05, turn, 0.04)
-		add_child(mi)
-	var hd := SphereMesh.new()
-	hd.radius = 0.14 * s
-	hd.height = 0.32 * s
-	var m2 := MeshInstance3D.new()
-	m2.mesh = hd
-	m2.material_override = mat
-	m2.position = at + Vector3(0.03 * s, 1.68 * s, 0)
-	add_child(m2)
 
 
 ## The street you're standing in, by its real name

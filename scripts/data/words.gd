@@ -794,6 +794,7 @@ const PL := {
 	"of the parish": "z parafii",
 	"Grandmother Ela": "Babcia Ela",
 	"who remembers": "która pamięta",
+	"The season on a free walk (from the next walk on)": "Pora roku na spacerze (od następnego spaceru)", "Today's date": "Jak dziś", "Autumn": "Jesień", "Winter": "Zima", "Christmas": "Święta",
 	"The picture": "Obraz", "Low": "Niski", "High": "Wysoki", "Ultra": "Najwyższy", "Fill the whole screen": "Pełny ekran",
 	"For slow computers: less light and shade, fewer leaves.": "Dla wolnych komputerów: mniej świateł i cieni, mniej liści.",
 	"Sharp and smooth: best for most computers.": "Ostry i płynny: najlepszy dla większości komputerów.",

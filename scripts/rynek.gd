@@ -1,18 +1,23 @@
 extends Node3D
 ## The Rynek as it is since the autumn of 2026 (asked): pale sandstone in the middle, eighteen young plane trees in round beds of grasses and flowers, and two very
-## large curved seats of white concrete with wooden backs (11.5 m by 4.2 m, eleven pieces each), one on each side of the Column of Our Lady; the restaurants' big umbrellas.
-## Sizes and numbers from the town's own announcements and the local papers; exactly where each thing stands is my reading of them. Today, 2027 and 2032 only: town.new_rynek().
+## large seats of white concrete with wooden backs (11.5 m by 4.2 m, eleven pieces each: three rings in a row, two of them open), one on each side of the Column of Our Lady;
+## the restaurants' big umbrellas. Sizes and numbers from the town's own announcements and the local papers; the rings' shape and place, the trees' stakes and the dry winter
+## grass from the owner's photographs and film (30 December 2026). Today, 2027 and 2032 only: town.new_rynek().
 ## /root/Town/Rynek. The paving is in shaders/ground.gdshader ("rynek").
 
 const Trees := preload("res://scripts/battle/props_trees.gd")
 const COLUMN := Vector2(-1.0, 3.5)
 const SOUTH := Vector2(-0.24, 0.971)                       # along the square, and across it
 const EAST := Vector2(0.971, 0.24)
-const SEATS := [-12.5, 13.0]                                # how far along from the column the two seats' middles are
+const SEATS := [-14.6, 17.0]                                # how far along from the column the two seats' middles are
+const RINGS := [[4.0, -0.35, -0.95], [0.0, 0.35, 0.0], [-4.0, -0.35, 2.1]]          # along, across, and which way it's open (0: closed)
+const R_OUT := 1.72
+const R_IN := 0.96
 const UMBRELLAS := [[16.0, 12.5, 4, "round"], [10.0, 38.0, 4, "tent"], [-22.5, 37.0, 4, "round"], [-19.5, 1.5, 4, "tent"], [-21.5, 17.5, 6, "tent"]]
 
 var town: Node3D
 var _flowers: Array = []
+var _grass: Array = []
 var _trees: Array = []
 
 
@@ -20,12 +25,14 @@ static func at(along: float, across: float) -> Vector2:
 	return COLUMN + SOUTH * along + EAST * across
 
 
-## Where the trees stand: [x, z]
+## Where the trees stand: round the pale oval, six on each long side, four round its northern end and two at the southern one (from the owner's films)
 static func trees() -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	for i in 9:
+	for i in 6:
 		for s: float in [-1.0, 1.0]:
-			out.append(at(-35.5 + i * 7.0, s * (8.6 + 0.5 * float(i % 2))))
+			out.append(at(-13.0 + i * 7.6, s * 8.6))
+	for q: Array in [[-17.9, 7.3], [-21.6, 3.6], [-17.9, -7.3], [-21.6, -3.6], [31.4, 4.6], [31.4, -4.6]]:
+		out.append(at(q[0], q[1]))
 	return out
 
 
@@ -34,20 +41,16 @@ static func seats(year: int) -> Array:
 	return [SEATS[0]] if year == 2032 else SEATS
 
 
-## Along one seat, k 0 to 1: a bean-shaped ring, open at one end
-static func _ring(k: float) -> Vector2:
-	var a := lerpf(0.30, TAU - 0.30, k)
-	return Vector2(cos(a) * 5.35, sin(a) * 1.70 * (0.74 + 0.26 * cos(a) * cos(a)))
-
-
 ## Things to walk round: [x, z, how wide]
 static func blocks(year: int) -> Array:
 	var out := []
 	for s: float in seats(year):
-		for i in 9:                                         # (the whole ring: nobody needs to get inside it)
-			for j: float in [-1.0, 0.0, 1.0]:
-				var p := at(s - 5.0 + i * 1.25, j * 1.3)
-				out.append([p.x, p.y, 1.2])
+		for q: Array in RINGS:                              # (the whole ring: nobody needs to get inside it)
+			var p := at(s + q[0], q[1])
+			out.append([p.x, p.y, 2.0])
+		for m: float in [-2.0, 2.0]:                         # (where they touch)
+			var p := at(s + m, 0.0)
+			out.append([p.x, p.y, 1.0])
 	for t in trees():
 		out.append([t.x, t.y, 0.6])
 	return out
@@ -56,7 +59,7 @@ static func blocks(year: int) -> Array:
 static func is_open(p: Vector2, year: int) -> bool:
 	if p.distance_to(COLUMN) < 6.2:
 		return false
-	for q: Array in blocks(year):
+	for q: Array in blocks(year) + (preload("res://scripts/christmas.gd").blocks() if year == 0 else []):          # (kept clear all year round: it's only where people stroll)
 		if p.distance_to(Vector2(q[0], q[1])) < float(q[2]) + 0.8:
 			return false
 	for u: Array in UMBRELLAS if year == 0 else []:
@@ -75,7 +78,7 @@ func build() -> void:
 	for q: Array in town._many(Trees.tree_mesh("young", 0), spots, 200.0, 420.0):
 		if not q[0] in _trees:
 			_trees.append(q[0])
-	if town.year == 0:
+	if town.year == 0 and town.walk_season() in ["summer", "autumn"]:          # (nobody sits outside in the cold)
 		_umbrellas()
 
 
@@ -107,61 +110,85 @@ func _begin() -> SurfaceTool:
 	return st
 
 
+## One board: its middle, half its length along x, half its height along y, half its thickness along z
+func _board(st: SurfaceTool, o: Vector3, x: Vector3, y: Vector3, z: Vector3) -> void:
+	for q: Array in [[x, y, z], [y, x, -z], [y, z, x], [z, y, -x], [z, x, y], [x, z, -y]]:
+		var a: Vector3 = q[0]
+		var b: Vector3 = q[1]
+		var n: Vector3 = q[2]
+		town._quad(st, o + n - a - b, o + n - a + b, o + n + a + b, o + n + a - b)
+
+
 func _seats() -> void:
 	var stone := _begin()
 	var wood := _begin()
 	var steel := _begin()
 	for s: float in seats(town.year):
-		var n := 66
-		var inner: Array[Vector2] = []
-		var outer: Array[Vector2] = []
-		for i in n + 1:
-			var k := float(i) / n
-			var d := (_ring(minf(k + 0.004, 1.0)) - _ring(maxf(k - 0.004, 0.0))).normalized().orthogonal() * 0.395
-			var c := _ring(k)
-			for q: Array in [[inner, c + d], [outer, c - d]]:
-				(q[0] as Array).append(at(s + (q[1] as Vector2).x, (q[1] as Vector2).y))
-		var y: float = town.floor_at(at(s, 0).x, at(s, 0).y)
+		var mid := at(s, 0)
+		var y: float = town.floor_at(mid.x, mid.y)
 		var lo := y - 0.25
-		var hi := y + 0.45
-		for i in n:
-			if i % 6 == 5:                                  # (the joints between the eleven pieces)
-				hi = y + 0.44
-			else:
-				hi = y + 0.45
-			var a := inner[i]
-			var b := inner[i + 1]
-			var c := outer[i + 1]
-			var d := outer[i]
-			town._quad(stone, Vector3(a.x, hi, a.y), Vector3(b.x, hi, b.y), Vector3(c.x, hi, c.y), Vector3(d.x, hi, d.y))
-			town._quad(stone, Vector3(a.x, lo, a.y), Vector3(b.x, lo, b.y), Vector3(b.x, hi, b.y), Vector3(a.x, hi, a.y))
-			town._quad(stone, Vector3(c.x, lo, c.y), Vector3(d.x, lo, d.y), Vector3(d.x, hi, d.y), Vector3(c.x, hi, c.y))
-		for e: Array in [[inner[0], outer[0]], [outer[n], inner[n]]]:
-			town._quad(stone, Vector3(e[0].x, lo, e[0].y), Vector3(e[1].x, lo, e[1].y), Vector3(e[1].x, y + 0.45, e[1].y), Vector3(e[0].x, y + 0.45, e[0].y))
-		for m in 11:                                        # a wooden seat with a back on every piece
-			var k := (m + 0.5) / 11.0
-			var c2 := _ring(k)
-			var along2 := (_ring(k + 0.004) - _ring(k - 0.004)).normalized()
-			var out2 := -along2.orthogonal()
-			if out2.dot(c2) < 0.0:
-				out2 = -out2
-			if m % 3 == 1:                                  # (some look in, at the grass)
-				out2 = -out2
-			var t := Vector3((SOUTH * along2.x + EAST * along2.y).x, 0, (SOUTH * along2.x + EAST * along2.y).y)
-			var o := Vector3((SOUTH * out2.x + EAST * out2.y).x, 0, (SOUTH * out2.x + EAST * out2.y).y)
-			var p := Vector3(at(s + c2.x, c2.y).x, y + 0.45, at(s + c2.x, c2.y).y)
-			for j in 4:
-				var q := p + o * (0.27 - j * 0.16) + Vector3.UP * 0.035
-				town._bar(wood, q - t * 0.72, q + t * 0.72, 0.035)
-				town._bar(wood, q - t * 0.72 + Vector3.RIGHT * 0.001 + o * 0.07, q + t * 0.72 + o * 0.07, 0.034)
-			for j in 4:
-				var q := p - o * (0.30 + j * 0.035) + Vector3.UP * (0.13 + j * 0.13)
-				town._bar(wood, q - t * 0.72, q + t * 0.72, 0.045)
-			for e: float in [-0.62, 0.62]:
-				town._bar(steel, p - o * 0.27 + t * e, p - o * 0.44 + t * e + Vector3.UP * 0.58, 0.018)
-	_mesh(stone, town._paintbox(Color(0.84, 0.80, 0.71), 0.7), true)
-	_mesh(wood, town._paintbox(Color(0.66, 0.47, 0.25), 0.7))
-	_mesh(steel, town._paintbox(Color(0.35, 0.35, 0.36), 0.4, 0.8))
+		for ring: Array in RINGS:
+			var o := Vector2(s + float(ring[0]), ring[1])
+			var open: float = 0.0 if ring[2] == 0.0 else 0.56          # (half the gap, as an angle)
+			var n := 48
+			for i in n:
+				var a0: float = ring[2] + open + (TAU - open * 2.0) * i / n
+				var a1: float = ring[2] + open + (TAU - open * 2.0) * (i + 1) / n
+				var hi := y + (0.39 if i % 12 == 11 else 0.40)          # (the joints between the pieces; no higher than a step, so nobody's ever shut in a ring)
+				var p: Array[Vector3] = []
+				for q: Array in [[a0, R_IN], [a1, R_IN], [a1, R_OUT], [a0, R_OUT]]:
+					var w := at(o.x + cos(q[0]) * float(q[1]), o.y + sin(q[0]) * float(q[1]))
+					p.append(Vector3(w.x, 0, w.y))
+				var t := Vector3.UP * hi
+				var f := Vector3.UP * lo
+				town._quad(stone, p[0] + t, p[1] + t, p[2] + t, p[3] + t)
+				town._quad(stone, p[0] + f, p[1] + f, p[1] + t, p[0] + t)
+				town._quad(stone, p[2] + f, p[3] + f, p[3] + t, p[2] + t)
+				if open > 0.0 and i == 0:
+					town._quad(stone, p[3] + f, p[0] + f, p[0] + t, p[3] + t)
+				if open > 0.0 and i == n - 1:
+					town._quad(stone, p[1] + f, p[2] + f, p[2] + t, p[1] + t)
+			for m in [[PI * 0.5, 1], [PI * 1.02, 1], [PI * 1.5, 1], [PI * 0.02, 1]] if open == 0.0 else [[ring[2] + PI * 0.52, 1], [ring[2] + PI, 1], [ring[2] + PI * 1.48, 1]]:
+				_seat(wood, steel, o, m[0], y + 0.40)
+		for e: Array in [[RINGS[0], RINGS[1]], [RINGS[1], RINGS[2]]]:          # the short piece from one ring to the next
+			var a := Vector2(e[0][0], e[0][1])
+			var b := Vector2(e[1][0], e[1][1])
+			var d := (b - a).normalized()
+			var side := Vector2(-d.y, d.x) * 0.38
+			var p: Array[Vector3] = []
+			for q: Vector2 in [a + d * (R_OUT - 0.06) - side, a + d * (R_OUT - 0.06) + side, b - d * (R_OUT - 0.06) + side, b - d * (R_OUT - 0.06) - side]:
+				var w := at(s + q.x, q.y)
+				p.append(Vector3(w.x, 0, w.y))
+			var t := Vector3.UP * (y + 0.395)
+			var f := Vector3.UP * lo
+			town._quad(stone, p[0] + t, p[1] + t, p[2] + t, p[3] + t)
+			town._quad(stone, p[1] + f, p[2] + f, p[2] + t, p[1] + t)
+			town._quad(stone, p[3] + f, p[0] + f, p[0] + t, p[3] + t)
+	var pale: StandardMaterial3D = town._paintbox(Color(0.85, 0.81, 0.73), 0.75)
+	pale.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mesh(stone, pale, true)
+	var brown: StandardMaterial3D = town._paintbox(Color(0.43, 0.25, 0.155), 0.55)
+	brown.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mesh(wood, brown)
+	_mesh(steel, town._paintbox(Color(0.13, 0.13, 0.14), 0.45, 0.6))
+
+
+## A wooden seat on a ring, its back to the outside: three boards to sit on, three to lean on, two arm rests
+func _seat(wood: SurfaceTool, steel: SurfaceTool, o: Vector2, a: float, y: float) -> void:
+	var c := at(o.x + cos(a) * 1.34, o.y + sin(a) * 1.34)
+	var out2 := (SOUTH * cos(a) + EAST * sin(a)).normalized()
+	var out := Vector3(out2.x, 0, out2.y)
+	var t := Vector3(-out.z, 0, out.x)
+	var p := Vector3(c.x, y, c.y)
+	for j in 3:
+		_board(wood, p + out * (0.12 - j * 0.155) + Vector3.UP * 0.045, t * 0.56, out * 0.070, Vector3.UP * 0.022)
+	var up := (Vector3.UP + out * 0.16).normalized()
+	for j in 3:
+		_board(wood, p + out * 0.24 + up * (0.12 + j * 0.185), t * 0.56, up * 0.086, out * 0.024)
+	for e: float in [-0.50, 0.50]:
+		var b := p + t * e
+		town._bar(steel, b + out * 0.27 + Vector3.UP * 0.34, b - out * 0.17 + Vector3.UP * 0.26, 0.014)
+		town._bar(steel, b - out * 0.17 + Vector3.UP * 0.26, b - out * 0.23 + Vector3.UP * 0.03, 0.014)
 
 
 ## Round the trees and inside the seats: dark edging, soil, ornamental grasses, purple flowers
@@ -176,8 +203,6 @@ func _beds() -> void:
 	var spots := []
 	for t in trees():
 		spots.append([t, 1.9, 1.9])
-	for s: float in seats(town.year):
-		spots.append([at(s, 0), 4.4, 0.75])
 	for q: Array in spots:
 		var c: Vector2 = q[0]
 		var y: float = town.floor_at(c.x, c.y)
@@ -210,11 +235,25 @@ func _beds() -> void:
 		for i in range(from, town.get_child_count()):
 			var f := town.get_child(i) as GeometryInstance3D
 			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_flowers.append(f)
+			(_grass if q[1] == tufts else _flowers).append(f)
+	var post := _begin()                                       # three stakes round every tree, and the black band that holds it
+	var band := _begin()
+	for t in trees():
+		var o := _up(t)
+		var turn := float(absi(hash(t)) % 100) / 16.0
+		var p: Array[Vector3] = []
+		for k in 3:
+			var a := turn + TAU * k / 3.0
+			p.append(o + Vector3(cos(a) * 0.55, 0, sin(a) * 0.55))
+			town._bar(post, p[k] - Vector3.UP * 0.2, p[k] + Vector3.UP * 1.45, 0.045)
+		for k in 3:
+			town._bar(band, p[k] + Vector3.UP * 1.30, o + Vector3.UP * 1.36, 0.018)
+	_mesh(post, town._paintbox(Color(0.56, 0.43, 0.29), 0.9))
+	_mesh(band, town._paintbox(Color(0.05, 0.05, 0.05), 0.8))
 
 
 ## A tuft of thin grass bending outwards: 26 blades
-func _tuft() -> Mesh:
+func _tuft(dry := false) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 26:
@@ -226,6 +265,8 @@ func _tuft() -> Mesh:
 		var m := o + d * 0.10 + Vector3.UP * h * 0.7
 		var e := o + d * (0.24 + 0.05 * float(i % 3)) + Vector3.UP * h
 		var c := Color(0.50, 0.52, 0.26).lerp(Color(0.72, 0.64, 0.38), float((i * 5) % 7) / 7.0)
+		if dry:                                                # (cut short by the winter)
+			c = Color(0.62, 0.50, 0.33).lerp(Color(0.74, 0.64, 0.46), float((i * 5) % 7) / 7.0)
 		st.set_normal(Vector3.UP)
 		st.set_color(c.darkened(0.35))
 		for v: Vector3 in [o - w, o + w]:
@@ -285,6 +326,10 @@ func _painted(st: SurfaceTool) -> Mesh:
 func season(s: String) -> void:
 	for f: Node3D in _flowers:
 		f.visible = not s in ["winter", "bare"]
+	if not _grass.is_empty():
+		var g := _tuft(s in ["winter", "bare", "autumn"])
+		for f: MultiMeshInstance3D in _grass:
+			f.multimesh.mesh = g
 	for t: MultiMeshInstance3D in _trees:
 		t.multimesh.mesh = Trees.tree_mesh("young_bare" if s in ["winter", "bare"] else "young", 0)
 

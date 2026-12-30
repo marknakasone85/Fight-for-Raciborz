@@ -294,6 +294,24 @@ static func settings() -> Control:
 		v.add_child(text("How hard it is", 20))
 		v.add_child(row)
 		v.add_child(says)
+	if not Net.is_online():
+		var walk := HBoxContainer.new()
+		walk.add_theme_constant_override("separation", 8)
+		for q: Array in [["now", "Today's date"], ["summer", "Summer"], ["autumn", "Autumn"], ["winter", "Winter"], ["christmas", "Christmas"]]:
+			var b := Button.new()
+			b.text = q[1]
+			b.custom_minimum_size = Vector2(134, 46)
+			b.add_theme_font_size_override("font_size", 20)
+			b.toggle_mode = true
+			b.button_pressed = str(Profile.data.get("walk", "now")) == q[0]
+			b.pressed.connect(func() -> void:
+				Profile.data["walk"] = q[0]
+				Profile.save()
+				for o: Button in walk.get_children():
+					o.set_pressed_no_signal(o == b))
+			walk.add_child(b)
+		v.add_child(text("The season on a free walk (from the next walk on)", 20))
+		v.add_child(walk)
 	v.add_child(text("The picture", 20))
 	var pics := HBoxContainer.new()
 	pics.add_theme_constant_override("separation", 8)

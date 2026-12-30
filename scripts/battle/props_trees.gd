@@ -799,9 +799,7 @@ static func tree_mesh(biome: String, variant: int) -> Mesh:
 		"plane": mesh = _broadleaf(rng, {"h": 7.4, "r": 0.075, "fork": 2.3, "crown": Vector3(0, 4.9, 0), "cr": Vector3(1.65, 2.4, 1.65),
 			"limbs": 6, "cards": 96, "size": [1.0, 1.5], "leaf": "broad", "tint": Color(1.25, 1.22, 0.95), "bark": 0,
 			"bark_a": Color(0.62, 0.57, 0.46), "bark_b": Color(0.36, 0.33, 0.26), "moss": 0.0, "leader": 0.95})
-		"plane_bare": mesh = _broadleaf(rng, {"h": 7.4, "r": 0.075, "fork": 2.3, "crown": Vector3(0, 4.9, 0), "cr": Vector3(1.65, 2.4, 1.65),
-			"limbs": 6, "cards": 0, "size": [1.0, 1.5], "leaf": "broad", "tint": Color(1.25, 1.22, 0.95), "bark": 0,
-			"bark_a": Color(0.62, 0.57, 0.46), "bark_b": Color(0.36, 0.33, 0.26), "moss": 0.0, "leader": 0.95})
+		"plane_bare": mesh = _sapling(rng, 7.4, 0.075)
 		"emergent": mesh = _emergent(rng)
 		"jungle_tree": mesh = _broadleaf(rng, {"h": 15.0, "r": 0.4, "fork": 6.0, "crown": Vector3(0, 11.5, 0), "cr": Vector3(5.5, 3.6, 5.5),
 			"limbs": 5, "cards": 126, "size": [2.8, 3.8], "leaf": "tropical", "tint": Color(1, 1, 1), "bark": 4,
@@ -927,6 +925,46 @@ static func _broadleaf(rng: RandomNumberGenerator, p: Dictionary) -> ArrayMesh:
 	var leaf_mat := leaf_material(p["leaf"], p["tint"], 0.0)
 	var bark_mat := bark_material(p["bark"], p["bark_a"], p["bark_b"], p.get("moss", 0.0), 0.0)
 	return _finish(bark, leaves, bark_mat, leaf_mat)
+
+
+## A young tree in winter (the Rynek's planes, from photographs): one straight leader, thin branches reaching up all round it, twigs, and a few brown leaves still hanging on
+static func _sapling(rng: RandomNumberGenerator, H: float, R: float) -> ArrayMesh:
+	var bark := MB.new()
+	var leaves := _leaf_mb()
+	var pts := [Vector3(0, -0.4, 0), Vector3(0, 0, 0)]
+	var radii := [R * 1.3, R * 1.15]
+	for k in range(1, 7):
+		var t := float(k) / 6.0
+		pts.append(_wobble(rng, Vector3(0, H * t, 0), 0.05))
+		radii.append(lerpf(R, 0.010, pow(t, 0.85)))
+	tube(bark, pts, radii, 7, H, 2.0, 0.0, 0.7)
+	var cc := Vector3(0, H * 0.62, 0)
+	var n := 24
+	for k in n:
+		var t := float(k) / n
+		var y := lerpf(2.1, H * 0.93, pow(t, 0.9))
+		var a := k * 2.39996 + rng.randf_range(-0.35, 0.35)
+		var out := Vector3(cos(a), 0, sin(a))
+		var ln := lerpf(1.95, 0.55, pow(t, 1.3)) * rng.randf_range(0.8, 1.15)
+		var r0 := R * lerpf(0.34, 0.16, t)
+		var p0 := Vector3(0, y, 0)
+		var p1 := p0 + (out + Vector3.UP * 0.75).normalized() * ln * 0.5
+		var p2 := p1 + (out * 0.75 + Vector3.UP * 1.0).normalized() * ln * 0.5
+		tube(bark, [p0, p1, p2], [r0, r0 * 0.62, 0.006], 4, H, 1.0, y)
+		for j in 4:
+			var q := p0.lerp(p1, 0.55 + j * 0.2) if j < 2 else p1.lerp(p2, 0.15 + (j - 2) * 0.45)
+			var side := out.cross(Vector3.UP) * (1.0 if j % 2 == 0 else -1.0)
+			var d := (out * 0.6 + side * rng.randf_range(0.5, 1.0) + Vector3.UP * rng.randf_range(0.5, 1.0)).normalized()
+			var e := q + d * ln * rng.randf_range(0.28, 0.45)
+			tube(bark, [q, e], [r0 * 0.42, 0.004], 3, H, 1.0, y)
+			var f := q.lerp(e, 0.5)
+			tube(bark, [f, f + (d + side * -0.8).normalized() * ln * 0.16], [0.006, 0.003], 3, H, 1.0, y)
+			if rng.randf() < 0.55:
+				var fr := _random_frame(rng, Vector3.UP, 0.9)
+				var s := rng.randf_range(0.09, 0.15)
+				card(leaves, e, fr[0] * s, fr[1] * s, cc, H, 0.9, rng.randf())
+	var leaf_mat := leaf_material("broad", Color(1.25, 0.72, 0.42), 0.0)
+	return _finish(bark, leaves, bark_material(0, Color(0.50, 0.46, 0.38), Color(0.28, 0.25, 0.20), 0.0, 0.0), leaf_mat)
 
 
 ## Spruce and fir: whorls of drooping needle sprays round a straight trunk (snow on them when snow > 0).

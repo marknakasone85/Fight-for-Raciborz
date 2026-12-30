@@ -963,6 +963,8 @@ func _lamps() -> void:
 				var p := pts[i] + t * 0.5 + out * 4.6
 				if town.paint(1, 0, p.x, p.z) > 0.6 and town.paint(0, 0, p.x, p.z) < 0.3 and town.paint(0, 1, p.x, p.z) < 0.3 and town.paint(3, 0, p.x, p.z) < 0.1:
 					var at := Vector3(p.x, town.height(p.x, p.z), p.z)
+					if town.new_rynek() and preload("res://scripts/fronts.gd").here(at.x, at.z, 0.8):
+						continue
 					if town.map == "centre" and Vector2(p.x + 20, p.z + 10).length() < 330.0:
 						old_town.append(Transform3D(Basis(Vector3.UP, atan2(-out.z, out.x)), at))
 					else:
@@ -1051,6 +1053,8 @@ func roofs() -> void:
 	var walls := PackedColorArray()
 	var tiles := PackedColorArray()
 	for q in town.head["dormers"]:
+		if town.new_rynek() and q[0] > -16.0 and q[0] < -3.0 and q[2] > 64.0 and q[2] < 94.0:          # (the grey corner house has none: fronts.gd)
+			continue
 		at.append(Transform3D(Basis(Vector3.UP, q[3]), Vector3(q[0], q[1], q[2])))
 		walls.append(Color(q[4], q[5], q[6]).lightened(0.15).srgb_to_linear())
 		tiles.append(Color(q[7], q[8], q[9]).srgb_to_linear())

@@ -120,7 +120,7 @@ void fragment() {
 		vec2 l = vec2(dot(o, vec2(0.971, 0.24)), dot(o, vec2(-0.24, 0.971)));      // across the square, and along it
 		float on = step(abs(l.x), 40.0) * step(abs(l.y - 2.0), 62.0);
 		cc = mix(cc, cc * 1.22 + vec3(0.02, 0.018, 0.014), on);
-		float mid = length(vec2(l.x, l.y + 7.0 - clamp(l.y + 7.0, -25.0, 25.0))) - 6.4;      // the long oval in the middle
+		float mid = length(vec2(l.x, l.y - 5.0 - clamp(l.y - 5.0, -19.6, 19.6))) - 6.5;      // the long oval in the middle
 		vec2 s2;
 		vec2 sb = setts(l + rag * 0.15, vec2(1.20, 0.60), 0.005, aa, 0.05, s2);
 		s2 = vec2(0.971, 0.24) * s2.x + vec2(-0.24, 0.971) * s2.y;
