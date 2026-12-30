@@ -595,7 +595,7 @@ func think(dt: float) -> void:
 		_perched(dt)
 		return
 	speed_now = lerpf(speed_now, 0.0, minf(1.0, dt * 9.0))
-	if level.view["party"] and d["side"] == 0 and level._seated != Vector3.INF and post != Vector3.INF and not kind in MACHINES:          # at the feast: to your own place, and look at the table
+	if level.view["party"] and level._seated != Vector3.INF and post != Vector3.INF and not kind in MACHINES:          # at the feast: to your own place, and look at the table
 		if _flat(post) > 0.3:
 			_go(post, float(d["speed"]) * (1.0 if _flat(post) > 5.0 else 0.45), dt)
 			if _flat(post) < 1.0 and not level.paths.open(global_position):

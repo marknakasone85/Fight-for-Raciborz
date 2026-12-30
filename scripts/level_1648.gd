@@ -183,7 +183,7 @@ func _stage(s: int) -> void:
 
 
 func _ease() -> float:                    # the wagon fort: they come from everywhere as it is
-	return 0.75 if int(view["stage"]) == 3 else 1.0
+	return {1: 0.72, 3: 0.75}.get(int(view["stage"]), 1.0)          # (and the first part you do nearly alone)
 
 
 func _home() -> Vector3:

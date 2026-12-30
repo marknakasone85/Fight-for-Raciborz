@@ -207,7 +207,7 @@ func _prowl_here(s: int) -> bool:         # no patrols where you mustn't be seen
 
 
 func _ease() -> float:
-	return float({"escort": 0.78, "hold": 0.85, "boss": 0.8}.get(_st.get("do", ""), 1.0)) * float(PLAY[int(view["stage"])].get("ease", 1.0))
+	return float({"escort": 0.64, "hold": 0.85, "boss": 0.8}.get(_st.get("do", ""), 1.0)) * float(PLAY[int(view["stage"])].get("ease", 1.0)) * (0.68 if NAME in squads.OFF else 1.0)          # (nobody fights beside you there)
 
 
 ## You've got cannon: they come in a column, not in dribs and drabs

@@ -450,7 +450,7 @@ func _crowd(at: Vector2, n := 44) -> void:
 ## The first of them are for those who were in the story (the host sends them there), the rest for the town
 var _guests: Array[Node3D] = []
 var _seated := Vector3.INF               # the middle of it, once everybody has a place
-const FIRST := 40
+const FIRST := 56
 func _seat() -> void:
 	var c := _crowd_at()
 	if c == Vector2.INF and "FEAST" in self and not (get("FEAST") as Dictionary).is_empty():
@@ -476,7 +476,7 @@ func _seat() -> void:
 	look.exclude = [town.walker.get_rid()]
 	var spots: Array[Vector3] = []
 	var r := 3.4
-	while r < 21.0 and spots.size() < FIRST + 52:
+	while r < 24.0 and spots.size() < FIRST + 52:
 		var n := int(TAU * r / 1.65)
 		for i in n:
 			var a := TAU * i / n + r * 0.7
@@ -513,7 +513,7 @@ func _seat() -> void:
 			left.append(i)
 		for id: int in fighters:
 			var f: Fighter = fighters[id]
-			if f.down or int(f.d["side"]) != 0 or f.kind in Fighter.MACHINES or f.kind in Fighter.BEASTS or f.kind == "pope" or (f.global_position.distance_to(mid) > 60.0 and not cut.playing) or left.is_empty():
+			if f.down or f.kind in Fighter.MACHINES or f.kind in Fighter.BEASTS or f.kind == "pope" or (f.global_position.distance_to(mid) > 60.0 and not cut.playing) or left.is_empty():
 				continue
 			var best := 0
 			for k in left.size():
