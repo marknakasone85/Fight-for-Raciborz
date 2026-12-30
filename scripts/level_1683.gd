@@ -64,7 +64,7 @@ func _fill() -> void:
 					"say": [["The King's cook", "Mind the dumplings! If one of those raiders touches the dumplings I shall fight him myself."]], "pay": [25, "The King dines"]},
 				{"do": "wait", "secs": 15.0, "goal": "The King is at table. Get your breath back",
 					"say": [[KING, "Now that is a dumpling. Tell me: what do they put in the beer here, that it's better than Kraków's?"], [CAPTAIN, "Sire. Riders from the south. The Pasha knows you're here. He's coming along the river with everything he has."]]}]},
-		{"name": "The Charge", "sub": "Before dawn", "hour": "dawn", "home": YARD, "gate": true, "drums": true, "arms": ["szabla", "hornbow"],
+		{"name": "The Charge", "sub": "Before dawn", "hour": "dawn", "ease": 0.74, "home": YARD, "gate": true, "drums": true, "arms": ["szabla", "hornbow"],
 			"cut": [{"from": V(300, 60, -470), "to": V(250, 30, -440), "look": V(205, 6, -418), "secs": 8.0, "title": "The Pasha's camp",
 					"text": "By morning there are tents in front of the castle gate, silk ones, and drums that don't stop. The King has two hundred hussars in the yard. The Pasha has two thousand men."},
 				{"from": V(20, 30, -370), "to": V(45, 16, -390), "look": V(70, 6, -408), "secs": 8.0, "title": "The winged hussars",
