@@ -16,6 +16,7 @@ A line's name is its English text in the scripts, so nothing has to be marked. A
 
     python3 -I tools/voices.py --check      # which lines have no recording, or an old one
     python3 -I tools/voices.py --cast       # who has which voice (VOICES and WHO in that file)
-    <python with chatterbox-tts> tools/voices_make.py --work=DIR --pack
+    tools/voices_get.sh                     # once: the voice maker, about 5 GB, into material/voice_maker
+    HF_HUB_OFFLINE=1 PYTORCH_ENABLE_MPS_FALLBACK=1 material/voice_maker/env/bin/python tools/voices_make.py --work=material/voice_maker --pack
 
 `tools/voices_make.py` says at its top what has to be in DIR. The recordings are in `data/voices_<level>.bin`; `scripts/audio/voices.gd` plays them. `tests/voices.gd` checks them in the game.

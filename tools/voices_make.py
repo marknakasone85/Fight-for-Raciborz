@@ -75,6 +75,10 @@ def like(a, b):
 
 def main():
     want = V.wanted()
+    for name, (_lv, _secs, mark, b) in V.read_packs().items():          # what's in the game already is as good as made: out of its own files, if it isn't here
+        p = os.path.join(LINES, "%s_%s.mp3" % (name, mark))
+        if not os.path.exists(p):
+            open(p, "wb").write(b)
     todo = [(en, q) for en, q in want.items() if not os.path.exists(path_of(en, q[4]))
             and (not arg("only") or q[0] in arg("only").split(",")) and (not arg("voice") or q[1] in arg("voice").split(","))]
     if arg("redo"):                                          # --redo=words from some lines, one after another with |: those again, with other luck
