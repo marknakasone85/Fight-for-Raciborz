@@ -1,5 +1,6 @@
 extends Node
 ## Films another test, without the screen's words (tests/movie.sh): --test=movie --run=oath --secs=40 [--hud: with them] [--from=5: "FILM from" is said that late]. Best picture, 30 pictures a second, the game's own sounds
+const TAG := preload("res://scripts/nametag.gd")
 var town: Node3D
 var _t := 0.0
 var _said := false
@@ -46,6 +47,15 @@ func _process(dt: float) -> void:
 			town.level.screen.visible = false
 			for k: String in ["_top", "_bottom", "_title", "_text", "_skip", "_vow"]:          # (the voices stay; the video has its own words)
 				town.level.cut.get(k).visible = false
+	if not Settings.has_arg("hud") and Engine.get_process_frames() % 3 == 0:          # nobody's name over their head either
+		var stack: Array[Node] = [town]
+		while stack.size() > 0:
+			var o: Node = stack.pop_back()
+			if o.get_script() == TAG:
+				o.visible = false
+				o.process_mode = Node.PROCESS_MODE_DISABLED
+				continue
+			stack.append_array(o.get_children())
 	var cam := get_viewport().get_camera_3d()              # filmed square (SIZE=1920x1920), its middle is what the game shows at 16:9: one film for wide and tall
 	var size := get_viewport().get_visible_rect().size
 	if cam != null and size.x < size.y * 1.1:

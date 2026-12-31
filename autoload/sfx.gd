@@ -225,6 +225,8 @@ func burn(n: Node3D, nm := "fire", far := 26.0, db := -11.0) -> void:
 	p.volume_db = db
 	p.bus = "World"
 	n.add_child(p)
+	if not p.is_inside_tree():                             # (somebody who's only just being made: until 0.9.25 the drones of the first wave were silent)
+		await p.tree_entered
 	p.play(randf() * 3.0)
 
 

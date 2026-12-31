@@ -840,12 +840,12 @@ func _houses() -> void:
 			b = _without(b, out)
 			if b.is_empty():
 				continue
-		if new_rynek() and key.ends_with("_6_5"):                   # the station of 1979 was rebuilt in 2024 (station.gd)
-			b = _without(b, Station.old_one(b, key))
-		if fresh.has("skip") and fresh["skip"].has(key) and kb[1] == map:
+		if fresh.has("skip") and fresh["skip"].has(key) and kb[1] == map:          # (first of all: it counts the corners as they are in the file. In 0.9.24 and 0.9.25 the station went first, and a whole square of walls was gone)
 			b = _without(b, fresh["skip"][key])
 			if b.is_empty():
 				continue
+		if new_rynek() and key.ends_with("_6_5"):                   # the station of 1979 was rebuilt in 2024 (station.gd)
+			b = _without(b, Station.old_one(b, key))
 		if map == "centre" and kb[1] == map:                       # St James's as it really looks (fronts.gd)
 			b = Fronts.repaint(b, key, new_rynek())
 		if map == "centre" and key.begins_with("wall_"):          # doorways, where you can go in (rooms.gd)
