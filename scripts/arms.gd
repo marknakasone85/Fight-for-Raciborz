@@ -175,6 +175,8 @@ func take(i: int) -> void:
 	for k in _models.size():
 		_models[k].visible = k == now
 	busy = maxf(0.25, float(int(_loaded.get(now, 0)) - Time.get_ticks_msec()) * 0.001)          # (it went on loading while it was away: asked)
+	_cyc = float(LIST[now]["every"])
+	_shot_t = busy if busy > 0.25 else 0.0
 	_hand.position = _rest + Vector3(0, -0.25, 0)
 	if town.hud:
 		town.hud.show_arm(LIST[now])
@@ -289,6 +291,7 @@ func _process(dt: float) -> void:
 	_eating(dt)
 	_aiming(dt)
 	busy = maxf(0.0, busy - dt)
+	_shot_t = minf(maxf(0.0, _shot_t - dt), busy)
 	if firing and LIST[now]["kind"] == "auto":
 		use()
 	_kick = lerpf(_kick, 0.0, minf(1.0, dt * 14.0))
@@ -312,14 +315,76 @@ func _process(dt: float) -> void:
 		var g: Vector3 = m.get_meta("grip")
 		var b := Basis(ax, 1.30 * smoothstep(0.0, 1.0, aim))
 		h.transform = Transform3D(b, g - b * g + Vector3(0.004, -0.022, 0.030) * aim)
+		m.transform = Transform3D()
+		if m.has_node("action"):
+			_work_bolt(m, h, g)
+		elif m.has_node("rod"):
+			_ram(m, h, g)
 	_hand.position = _hand.position.lerp(at + Vector3(0, _kick * lerpf(0.02, 0.004, aim), _kick * lerpf(0.07, 0.035, aim)), minf(1.0, dt * lerpf(12.0, 26.0, aim)))
+
+
+var _cyc := 1.0                       # how long that takes in all (less once it's been made better)
+var _shot_t := 0.0                    # how long the weapon still loads after a shot (and only then: "busy" is also said for other reasons)
+func _since() -> float:
+	return clampf(1.0 - _shot_t / _cyc, 0.0, 1.0) if _shot_t > 0.0 else 1.0
+
+
+## Up, back, forward, down: the hand goes to the bolt after each shot
+func _work_bolt(m: Node3D, h: Node3D, g: Vector3) -> void:
+	var a: Node3D = m.get_node("action")
+	var k := _since()
+	var up := smoothstep(0.24, 0.34, k) - smoothstep(0.68, 0.78, k)
+	var back := smoothstep(0.35, 0.47, k) - smoothstep(0.52, 0.66, k)
+	a.rotation.z = 1.15 * up
+	a.position.z = 0.082 * back
+	var on := smoothstep(0.12, 0.24, k) - smoothstep(0.78, 0.96, k)
+	if on > 0.0:
+		var knob := a.transform * Vector3(0.050, -0.045, 0.012)
+		h.position += (knob + Vector3(0.012, -0.010, 0.046) - g) * on
+		m.rotation = Vector3(0.05 * back, 0, 0.10 * up) * on       # (it moves in your hands)
+		m.position = Vector3(0.0, -0.018, 0.010) * up
+
+
+## Powder and ball: the musket goes down with its muzzle up, the ramrod out, three times down the barrel, and home
+func _ram(m: Node3D, h: Node3D, g: Vector3) -> void:
+	var r: Node3D = m.get_node("rod")
+	var k := _since()
+	var low := smoothstep(0.08, 0.22, k) - smoothstep(0.82, 0.96, k)
+	var home := Vector3(0, -0.012, -0.560)
+	var y: float = m.get_meta("bore")
+	r.position = home
+	if m.has_node("reach"):
+		m.get_node("reach").visible = false
+	if low <= 0.0:
+		return
+	m.rotation = Vector3(0.92, 0.10, 0.10) * low
+	m.position = Vector3(-0.10, -0.40, 0.08) * low
+	var out := smoothstep(0.28, 0.38, k) - smoothstep(0.72, 0.80, k)
+	var stroke := 0.0
+	if k > 0.38 and k < 0.72:
+		stroke = 0.5 - 0.5 * cos(TAU * 3.0 * (k - 0.38) / 0.34)
+	var over := Vector3(0, y, -1.240 + 0.40 * stroke)
+	r.position = home.lerp(over, out)
+	var hold := smoothstep(0.18, 0.28, k) - smoothstep(0.80, 0.90, k)
+	var to := g + (r.position + Vector3(0.0, 0.0, -0.22) - g) * hold
+	var b := Basis(Vector3.RIGHT, -0.62 * hold)
+	h.transform = Transform3D(b, to - b * g) * h.transform
+	if not m.has_node("reach"):                             # so far away you see the whole arm, up to the shoulder
+		var u := MeshInstance3D.new()
+		u.name = "reach"
+		u.mesh = Hands.upper(_worn()[0])
+		m.add_child(u)
+	var e: Vector3 = h.transform * (m.get_meta("elbow") as Vector3)
+	var from := m.global_transform.affine_inverse() * (cam.global_transform * Vector3(0.36, -0.50, 0.18))
+	var arm: Node3D = m.get_node("reach")
+	arm.visible = true
+	arm.transform = Hands.between(from, e + (e - from).normalized() * 0.02)
 
 
 ## The bow in your hands: half drawn at the hip, all the way at your cheek; after a shot the right hand goes for the next arrow, lays it on and draws again
 func _draw_bow(m: Node3D) -> void:
 	var h: Node3D = m.get_node_or_null("right")
-	var every: float = LIST[now]["every"]
-	var k := clampf(1.0 - busy / every, 0.0, 1.0) if busy > 0.0 else 1.0
+	var k := _since()
 	var full := lerpf(0.42, 1.0, smoothstep(0.0, 1.0, aim))
 	var d := full * smoothstep(0.72, 1.0, k)
 	var away := smoothstep(0.02, 0.30, k) - smoothstep(0.45, 0.70, k)          # down to the quiver and back
@@ -351,6 +416,8 @@ func use() -> void:
 		return
 	busy = w["every"]
 	_loaded[now] = Time.get_ticks_msec() + int(busy * 1000.0)
+	_shot_t = busy
+	_cyc = busy
 	town.together.used(now)
 	match w["kind"]:
 		"cut":
@@ -734,6 +801,8 @@ func _glove(m: Node3D, id: String) -> void:
 		a.mesh = Hands.sleeve(_worn()[0], _worn()[1], not real)
 		a.transform = Hands.between(elbow, wrist)
 		into.add_child(a)
+		if straight:
+			m.set_meta("elbow", elbow)
 
 
 ## An open hand somewhere, with its arm: where the fingers point, where the palm looks, where the elbow is

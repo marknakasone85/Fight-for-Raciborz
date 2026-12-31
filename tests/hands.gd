@@ -23,7 +23,15 @@ func _ready() -> void:
 			await get_tree().create_timer(float(Settings.arg("eat", "0.5"))).timeout
 		if Settings.has_arg("shot"):                       # (--shot=0.3: that long after a shot)
 			A.use()
-			await get_tree().create_timer(float(Settings.arg("shot", "0.3"))).timeout
+			var was := 0.0
+			var all := Settings.arg("shot", "0.3").split(",")
+			for q in all.size():                           # (--shot=0.3,0.6: several, the last one's the usual picture)
+				await get_tree().create_timer(float(all[q]) - was).timeout
+				was = float(all[q])
+				if q < all.size() - 1:
+					await RenderingServer.frame_post_draw
+					var j := get_viewport().get_texture().get_image()
+					j.get_region(Rect2i(int(j.get_width() * 0.25), int(j.get_height() * 0.1), int(j.get_width() * 0.75), int(j.get_height() * 0.9))).save_jpg("res://shots/hands_%s_%d.jpg" % [id, q], 0.92)
 		await RenderingServer.frame_post_draw
 		var im := get_viewport().get_texture().get_image()
 		var s := im.get_size()

@@ -8,7 +8,7 @@ func people() -> Array:
 	var lv: Node = town.level
 	for id: int in lv.fighters:
 		var f: Node3D = lv.fighters[id]
-		if not f.down and not f.kind in f.MACHINES:
+		if not f.down and not f.kind in f.MACHINES and f.global_position.distance_to(lv._seated) < 70.0:          # (not a patrol that's still out there: the test goes straight to the feast)
 			l.append([f, "%s %d" % [f.kind, id]])
 	for q: Array in lv._cast:
 		if is_instance_valid(q[1]):

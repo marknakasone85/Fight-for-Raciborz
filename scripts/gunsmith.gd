@@ -630,7 +630,12 @@ static func _mp5(m: Node3D) -> void:
 
 
 # ------------------------------------------------------------------ bolt rifles, flintlocks
-static func _bolt(m: Node3D, y: float) -> void:
+static func _bolt(on: Node3D, at_y: float) -> void:
+	var m := Node3D.new()                                    # (it turns about its own middle: arms.gd _work_bolt())
+	m.name = "action"
+	m.position.y = at_y
+	on.add_child(m)
+	var y := 0.0
 	turned(m, "bt_body", [[0.066, 0.0055], [0.062, 0.0100], [0.036, 0.0104], [0.034, 0.0084], [-0.085, 0.0084]], y, bright(), 18)
 	plate(m, "bt_wing", [[0.060, y + 0.006], [0.060, y + 0.022], [0.052, y + 0.023], [0.050, y + 0.006]], 0.0065, blued())
 	add(m, tube("bt_arm", [Vector3(0.005, y - 0.001, 0.014), Vector3(0.022, y - 0.004, 0.013), Vector3(0.036, y - 0.016, 0.011), Vector3(0.044, y - 0.034, 0.010)], [Vector2(0.0056, 0.0052), Vector2(0.0048, 0.0044), Vector2(0.0042, 0.0038), Vector2(0.0044, 0.0040)], Vector3.BACK, 12, 5), bright())
@@ -694,7 +699,12 @@ static func _flint(m: Node3D, french: bool) -> void:
 	barrel(m, "fl_brl%s" % french, 0.030, -0.940, y, 0.0142, 0.0104, 0.0085, met)
 	add(m, loft("fl_fore", [[0.042, -0.006, 0, 0], [0.042, -0.006, 0.0180, 0.0225], [0.020, -0.004, 0.0222, 0.0250], [-0.110, -0.003, 0.0224, 0.0240], [-0.260, 0.002, 0.0205, 0.0195], [-0.600, 0.006, 0.0168, 0.0150], [-0.860, 0.009, 0.0145, 0.0122], [-0.860, 0.009, 0, 0]], 24, 2.5), w)
 	stock(m, "fl_stk", w, brass(), 0.335, 0.012)
-	pin(m, 0.0042, 0.700, Vector3(0, -0.012, -0.560), ash() if not french else bright(), Vector3(PI / 2, 0, 0))
+	var rod := Node3D.new()                                   # the ramrod: arms.gd _ram()
+	rod.name = "rod"
+	rod.position = Vector3(0, -0.012, -0.560)
+	m.add_child(rod)
+	pin(rod, 0.0042, 0.700, Vector3.ZERO, ash() if not french else bright(), Vector3(PI / 2, 0, 0))
+	m.set_meta("bore", y)
 	for z: float in [-0.330, -0.590, -0.840]:
 		var k := 1.0 + (z + 0.330) * 0.35
 		add(m, loft("fl_band%d" % int(z * 1000), [[z + 0.011, 0.008, 0.0192 * k, 0.0282 * k], [z + 0.010, 0.008, 0.0206 * k, 0.0296 * k], [z - 0.010, 0.008, 0.0203 * k, 0.0292 * k], [z - 0.011, 0.008, 0.0188 * k, 0.0278 * k]], 22, 2.3), brass())

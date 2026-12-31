@@ -2007,6 +2007,11 @@ func _spawn(k: String, at: Vector2, spread := 5.0) -> Fighter:
 	_next -= 1
 	var p := Vector3(at.x + randf_range(-spread, spread), 0, at.y + randf_range(-spread, spread))
 	var c := paths.place(paths.nearest(p)) if k != "utopek" else Vector3(p.x, maxf(town.height(p.x, p.z), town.river - 1.1), p.z)
+	for i in 8:                                              # (nobody turns up inside somebody else)
+		if spread <= 0.0 or k == "utopek" or not fighters.values().any(func(f: Fighter) -> bool: return not f.down and absf(f.global_position.x - c.x) < 0.9 and absf(f.global_position.z - c.z) < 0.9):
+			break
+		var wide := spread + 0.4 * i
+		c = paths.place(paths.nearest(Vector3(at.x + randf_range(-wide, wide), 0, at.y + randf_range(-wide, wide))))
 	return _make(_next, k, c, false)
 
 
