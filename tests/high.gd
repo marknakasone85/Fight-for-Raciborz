@@ -35,6 +35,8 @@ func _ready() -> void:
 	if lv:
 		lv.god = true
 	for i in h.LOOKOUTS.size():
+		if not h.here(i):
+			continue
 		var q: Dictionary = h.LOOKOUTS[i]
 		var f: Vector2 = q["foot"]
 		w.place(Vector3(f.x, town.floor_at(f.x, f.y) + 0.2, f.y), 0.0)

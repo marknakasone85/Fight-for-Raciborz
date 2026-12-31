@@ -9,6 +9,7 @@ const Words := preload("res://scripts/data/words.gd")
 const LOOKOUTS := [
 	{"name": "the church tower", "at": Vector2(38.2, 87.05), "along": Vector2(0.992, 0.127), "up": 31.0, "wide": 5.6, "deep": 2.5, "foot": Vector2(28.9, 90.0), "door": Vector2(31.2, 90.3), "legs": false},
 	{"name": "the lookout", "at": Vector2(83.4, -394.0), "along": Vector2(0.0, 1.0), "up": 9.6, "wide": 3.8, "deep": 3.6, "foot": Vector2(81.6, -392.8), "legs": true},
+	{"name": "the castle wall", "at": Vector2(91.4, -400.0), "along": Vector2(0.0, 1.0), "up": 5.2, "wide": 13.0, "deep": 2.6, "foot": Vector2(86.6, -403.0), "legs": false, "only": "pocket", "sign": "NA MUR  ↑"},          # (the siege of 2032: over the wall, above whoever comes)
 ]
 const WOOD := Color(0.40, 0.29, 0.19)
 const BAG := Color(0.55, 0.49, 0.37)
@@ -21,6 +22,11 @@ var _dark: ColorRect
 ## Not before there were rifles to see that far with, nor in the levels where nobody shoots
 static func stands(town_: Node3D) -> bool:
 	return town_.map == "centre" and (town_.level_name == "" or (town_.year >= 1920 and not town_.level_name in ["1981", "1983", "teams", "ages", "brewery"]))
+
+
+## Is that one built in this level?
+func here(i: int) -> bool:
+	return not LOOKOUTS[i].has("only") or LOOKOUTS[i]["only"] == town.level_name
 
 
 func _along(q: Dictionary) -> Vector2:
@@ -45,7 +51,8 @@ func deck(i: int) -> Vector3:
 
 func build() -> void:
 	for i in LOOKOUTS.size():
-		_lookout(i)
+		if here(i):
+			_lookout(i)
 
 
 func _lookout(i: int) -> void:
@@ -80,9 +87,10 @@ func _lookout(i: int) -> void:
 			b.slab("soft", minf(0.0, s * (w + 0.35)), maxf(0.0, s * (w + 0.35)), -0.3, d + 0.35, y + 2.5, y + 2.58, WOOD.darkened(0.25))
 		_ladder(b, w - 0.75, -0.12, g, y + 1.0)
 	else:
-		for s: float in [-w + 0.2, 0.0, w - 0.2]:            # struts down to the wall
+		for s: float in ([-w + 0.2, 0.0, w - 0.2] if w < 4.0 else [-w + 0.2, -w * 0.5, 0.0, w * 0.5, w - 0.2]):            # struts down to the wall
 			b.bar("soft", b.p3(s, d - 0.15, y - 0.2), b.p3(s, 0.0, y - 2.3), 0.09, WOOD.darkened(0.1))
-		_ladder(b, -w + 0.5, 0.16, y - 14.0, y)
+		if not q.has("only"):
+			_ladder(b, -w + 0.5, 0.16, y - 14.0, y)
 		b.bar("soft", b.p3(-w + 0.2, 0.0, y + 2.9), b.p3(-w + 0.2, 1.6, y + 2.3), 0.05, WOOD)          # and a lantern on an arm
 	for s: float in [-w + 0.06, w - 0.06]:                   # railings
 		for h: float in [0.55, 1.05]:
@@ -141,7 +149,7 @@ func _sign(q: Dictionary) -> void:
 	var way := (to - p).normalized()
 	var at := p + way * (minf(p.distance_to(to) - 0.35, 1.7) if q.has("door") else 1.35)
 	var l := Label3D.new()
-	l.text = "WIEŻA  ↑"
+	l.text = q.get("sign", "WIEŻA  ↑")
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	l.font_size = 64
 	l.pixel_size = 0.0042
@@ -173,7 +181,7 @@ func _sign(q: Dictionary) -> void:
 func _which_deck(p: Vector3) -> int:
 	for i in LOOKOUTS.size():
 		var c := deck(i)
-		if absf(p.y - c.y) < 2.5 and Vector2(p.x - c.x, p.z - c.z).length() < float(LOOKOUTS[i]["wide"]) * 0.5 + 1.0:
+		if here(i) and absf(p.y - c.y) < 2.5 and Vector2(p.x - c.x, p.z - c.z).length() < float(LOOKOUTS[i]["wide"]) * 0.5 + 1.0:
 			return i
 	return -1
 
@@ -191,7 +199,7 @@ func rail(p: Vector3) -> Vector3:
 func near(p: Vector3) -> bool:
 	for i in LOOKOUTS.size():
 		var c := deck(i)
-		if Vector2(p.x - c.x, p.z - c.z).length() < 9.0:
+		if here(i) and Vector2(p.x - c.x, p.z - c.z).length() < 9.0:
 			return true
 	return false
 
@@ -209,8 +217,9 @@ func offer() -> String:
 	var p := w.global_position
 	if up(p):
 		return "F   Climb down"
-	for q: Dictionary in LOOKOUTS:
-		if Vector2(p.x, p.z).distance_to(q["foot"]) < 2.6 and p.y < town.height(p.x, p.z) + 2.0:
+	for i in LOOKOUTS.size():
+		var q: Dictionary = LOOKOUTS[i]
+		if here(i) and Vector2(p.x, p.z).distance_to(q["foot"]) < 2.6 and p.y < town.height(p.x, p.z) + 2.0:
 			return "F   Climb up to %s" % q["name"]
 	return ""
 
@@ -226,7 +235,7 @@ func use() -> void:
 		w.place(Vector3(f.x, town.floor_at(f.x, f.y) + 0.15, f.y), w.rotation.y)
 		return
 	for k in LOOKOUTS.size():
-		if Vector2(w.global_position.x, w.global_position.z).distance_to(LOOKOUTS[k]["foot"]) < 3.0:
+		if here(k) and Vector2(w.global_position.x, w.global_position.z).distance_to(LOOKOUTS[k]["foot"]) < 3.0:
 			var o := _out(LOOKOUTS[k])
 			w.place(deck(k) + Vector3.UP * 0.12, atan2(-o.x, -o.y))
 			return

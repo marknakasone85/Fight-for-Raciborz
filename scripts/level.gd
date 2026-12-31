@@ -1340,7 +1340,7 @@ func _hard() -> Dictionary:
 
 func blow(f: Fighter, key: int, dmg: float) -> void:
 	if key > 0:
-		dmg *= float(_hard()["hurt"])
+		dmg *= float(_hard()["hurt"]) * _cover(key)
 	if over():
 		return
 	if key > 0:
@@ -1361,6 +1361,11 @@ func blow(f: Fighter, key: int, dmg: float) -> void:
 		_take(key, dmg, dir, 0)
 		if fighters.has(key):
 			fighters[key].stagger(dir.normalized(), 0.6 if f.kind != "hero" else 3.0)
+
+
+## How much of a shot gets to you where you're standing (behind sandbags on the castle's wall: level_pocket.gd)
+func _cover(_key: int) -> float:
+	return 1.0
 
 
 ## The leader's fists: seen and heard on every computer

@@ -590,6 +590,11 @@ func _words() -> void:
 	if int(k.get("good", 0)) > 0:
 		_carry.append([[], "%s: %d" % [Words.of(level.ammo_name()), int(k["good"])]])
 	var o: Array = level.offer()
+	if not o.is_empty() and o[0] == "climb":                 # up there it would sit right where you're aiming: only at first, and when you look down at your feet
+		if not level.town.high.up(level.town.walker.global_position):
+			_up_since = Time.get_ticks_msec()
+		elif Time.get_ticks_msec() - _up_since > 3500 and level.town.walker.cam.rotation.x > -0.6:
+			o = []
 	level.town.hud.prompt("" if level.town.walker.arms.doing and level.town.walker.arms.doing.words != "" else "F   Get out of here" if level.town.walker.boxed > 1.0 else (o[1] if o.size() > 0 and level.shop == "" else ""))
 	_shop.visible = level.shop != ""
 	_shop.queue_redraw()
@@ -610,6 +615,9 @@ const GOLD := Color(1.0, 0.80, 0.22)
 func _where() -> String:
 	var b: Array = Briefs.OF.get(level.NAME, [])
 	return "" if b.size() < 2 else Words.of(str(b[1])) + "   ·   "
+
+
+var _up_since := 0
 
 
 func targets() -> Array:

@@ -1,5 +1,5 @@
 extends Node
-## Films another test, without the screen's words (tests/movie.sh): --test=movie --run=oath --secs=40 [--hud: with them] [--from=5: "FILM from" is said that late]. Best picture, 30 pictures a second, the game's own sounds
+## Films another test, without the screen's words (tests/movie.sh): --test=movie --run=oath --secs=40 [--hud: with them] [--no-blood] [--from=5: "FILM from" is said that late]. Best picture, 30 pictures a second, the game's own sounds
 const TAG := preload("res://scripts/nametag.gd")
 var town: Node3D
 var _t := 0.0
@@ -38,6 +38,8 @@ class Before extends Node:
 
 func _process(dt: float) -> void:
 	_t += dt
+	if Settings.has_arg("no-blood") and town.level != null:
+		town.level.blood = false
 	if not _said and _t >= float(Settings.arg("from", "0")):
 		_said = true
 		print("FILM from %d" % Engine.get_process_frames())

@@ -568,7 +568,7 @@ func _chat(g: Group, at: Vector3) -> void:
 func _process(dt: float) -> void:
 	if not level._ready_ or int(level.view["stage"]) < 1:
 		return
-	if level.view["party"]:                               # (the whole town's at the table: level.gd _crowd())
+	if level.view["party"] or level.has_method("nobody_about") and level.nobody_about():                               # (the whole town's at the table: level.gd _crowd())
 		for g in groups.duplicate():
 			_end(g)
 		return

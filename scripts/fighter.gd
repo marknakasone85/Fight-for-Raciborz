@@ -621,6 +621,21 @@ func think(dt: float) -> void:
 		if _wind <= 0.0:
 			_land()
 		return
+	if has_meta("wall"):               # ours, up on the castle's wall: he doesn't move, and shoots at whoever he sees
+		if _look_t <= 0.0:
+			_look_t = randf_range(0.5, 0.9)
+			target = 0
+			var far_ := float(d["reach"])
+			for k: int in level.fighters:
+				var o: Node3D = level.fighters[k]
+				if not o.down and int(o.d["side"]) == 1 and o.global_position.distance_to(global_position) < far_ and level.sees(heart() + Vector3.UP * 0.3, o.heart()):
+					far_ = o.global_position.distance_to(global_position)
+					target = k
+		if target != 0 and level.place_of(target) != Vector3.INF:
+			_turn(level.place_of(target) - global_position, dt, 6.0)
+			if _cool <= 0.0:
+				_begin(0.3)
+		return
 	if kind == "ram":
 		_roll(dt)
 		return
@@ -1107,7 +1122,7 @@ func _burst(key: int, n: int) -> void:
 
 ## Knocked back a little by a blow, and put off their stroke
 func stagger(dir: Vector3, k: float) -> void:
-	if has_meta("perch"):              # (up on his roof: it puts him off his aim, but he stays up there)
+	if has_meta("perch") or has_meta("wall"):              # (up on his roof: it puts him off his aim, but he stays up there)
 		_aim = 0.0
 		_cool = maxf(_cool, 2.0)
 		return

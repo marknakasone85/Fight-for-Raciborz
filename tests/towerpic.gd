@@ -8,6 +8,8 @@ func _ready() -> void:
 	lv.god = true
 	lv._clear(true)
 	for i in town.high.LOOKOUTS.size():
+		if not town.high.here(i):
+			continue
 		var f: Vector2 = town.high.LOOKOUTS[i]["foot"]
 		w.place(Vector3(f.x, town.floor_at(f.x, f.y) + 0.2, f.y), 0.0)
 		await get_tree().physics_frame

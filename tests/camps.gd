@@ -1,6 +1,6 @@
 extends Node
 ## The five camps of 2032 (--test=camps --level=pocket --stage=1; the last one: --stage=4): walk up, the guards fall, the chain's cut, and everybody inside has to get out, by themselves.
-## In a window (--hud if you like) pictures: shots/camp_<which>_<n>.jpg. --only=1: one of them. --siege (with --stage=3): the siege instead, seen from the lookout.
+## In a window (--hud if you like) pictures: shots/camp_<which>_<n>.jpg. --only=1: one of them. --siege (with --stage=3): the siege instead, seen from the castle wall.
 var town: Node3D
 var bad := 0
 var pics := DisplayServer.get_name() != "headless"
@@ -85,8 +85,7 @@ func _one(lv: Node, w: CharacterBody3D, i: int) -> void:
 
 
 func _siege(lv: Node, w: CharacterBody3D) -> void:
-	var up: Dictionary = town.high.LOOKOUTS[1]
-	w.place(Vector3(up["at"].x, town.floor_at(up["at"].x, up["at"].y) + float(up["up"]) + 0.2, up["at"].y), -PI * 0.5)
+	w.place(town.high.rail(town.high.deck(2)) + Vector3.UP * 0.15, -PI * 0.5)
 	lv._step = 10 + 2 * int(Settings.arg("wave", "4"))
 	var most := 0
 	for k in 8:

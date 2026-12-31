@@ -26,6 +26,7 @@ var started := Time.get_ticks_msec()
 var after := 0.0
 var shots := 0
 var most := 0
+var idle := 0.0
 
 
 func _ready() -> void:
@@ -141,15 +142,31 @@ func play(dt: float) -> void:
 			else:
 				_walk(g, 6.0, dt)
 			return
-	if stage == 3 and town.era.gate_shut > 0.5:                 # behind the barricade: whoever's in sight, and otherwise back to the gate
-		if foe and lv.sees(w.cam.global_position, foe.heart()):
-			_fight(foe, dt)
-			if _flat(Vector3(86, 0, -417.5)) > 9.0:
-				_walk(Vector3(86, 0, -417.5), 5.0, dt, false)
-		elif _flat(Vector3(86, 0, -417.5)) > 1.5:
-			_walk(Vector3(86, 0, -417.5), 6.0, dt)
+	if stage == 3 and town.era.gate_shut > 0.5 and not Settings.has_arg("below"):          # up on the wall, as you're told
+		var foot: Vector2 = town.high.LOOKOUTS[2]["foot"]
+		if town.high.up(w.global_position):
+			w.drive = Vector3.ZERO
+			if foe and lv.sees(w.cam.global_position, foe.heart()):
+				_fight(foe, dt)
+				idle = 0.0
+			idle += dt
+			if idle > 14.0 and lv._step % 2 == 1 and lv._step < 30:          # (nobody to be seen from up here: down to the gate, for a while)
+				idle = -25.0
+				_press()
+			var home: Vector3 = town.high.rail(w.global_position)
+			w.drive = (home - w.global_position) * Vector3(1, 0, 1) if _flat(home) > 0.3 else Vector3.ZERO
+			stuck_t = 0.0                                      # (he stands there on purpose: that isn't being stuck)
+		elif idle < 0.0:
+			idle += dt
+			_below(foe, dt)
+		elif _flat(Vector3(foot.x, 0, foot.y)) > 1.6:
+			_walk(Vector3(foot.x, 0, foot.y), 6.0, dt)
 		else:
 			w.drive = Vector3.ZERO
+			_press()
+		return
+	if stage == 3 and town.era.gate_shut > 0.5:
+		_below(foe, dt)
 		return
 	if foe:
 		_fight(foe, dt)
@@ -163,6 +180,19 @@ func play(dt: float) -> void:
 		to = Vector3(lv.RYNEK.x, 0, lv.RYNEK.y) if v["mark"] == null else Vector3(v["mark"][0], 0, v["mark"][1])
 	if _flat(to) > 4.0:
 		_walk(to, 6.0, dt)
+	else:
+		w.drive = Vector3.ZERO
+
+
+## Behind the barricade: whoever's in sight, and otherwise back to the gate
+func _below(foe: Node3D, dt: float) -> void:
+	var at := Vector3(86, 0, -417.5)
+	if foe and lv.sees(w.cam.global_position, foe.heart()):
+		_fight(foe, dt)
+		if _flat(at) > 9.0:
+			_walk(at, 5.0, dt, false)
+	elif _flat(at) > 1.5:
+		_walk(at, 6.0, dt)
 	else:
 		w.drive = Vector3.ZERO
 

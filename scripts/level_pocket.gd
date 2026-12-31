@@ -25,7 +25,7 @@ const CAMPS := [
 ]
 const SEEN := 195.0                                # this near, and there's somebody in it (all of them at once would be two hundred people)
 const RONDO := Vector2(222, -412)                  # the roundabout by the castle
-const GUNS_UP := Vector2(83.4, -394.0)             # the lookout in the yard (highground.gd)
+const GUNS_UP := Vector2(86.6, -403.0)             # where you climb the wall (highground.gd "the castle wall")
 const BOSACKA := Vector2(430, -395)
 const RYNEK := Vector2(2, 30)
 const RUINS := [[Vector2(-28, 8), 14.0], [Vector2(36, 52), 12.0], [Vector2(-60, -20), 13.0], [Vector2(70, -110), 11.0], [Vector2(-140, -70), 12.0], [Vector2(20, -60), 15.0]]
@@ -39,6 +39,7 @@ var _saved_before := 0
 var _shell_t := 0.0
 var _broken := false
 var _wave_n := 0
+var _on_wall: Array = []
 var _wave_at := 0                                  # the siege: begun again, it goes on with the wave you fell in
 var _hero := 0
 var _wall: Node3D
@@ -118,7 +119,7 @@ func _init() -> void:
 func _paths() -> void:
 	paths.setup(town, [], AREA, 2.0)
 	paths.inside_of = inside
-	paths.gate = town.era.gate_cells
+	paths.gate = town.era.gate_cells + [[105.0, -419.0, 0.9], [105.0, -417.0, 0.9], [105.0, -415.0, 0.9]]          # (and the car on its roof in front of it)
 	paths.add(town.era.opens, false)
 	var more: Array = town.era.blocks.duplicate()
 	var street := town.get_node_or_null("Street")
@@ -148,6 +149,16 @@ func inside(p: Vector3) -> bool:
 
 func _gated(s: int) -> bool:
 	return s == 3
+
+
+## The siege: everybody who can't shoot is in the cellars (they ran about in the gateway)
+func nobody_about() -> bool:
+	return int(view["stage"]) == 3
+
+
+## Behind the sandbags on the wall
+func _cover(key: int) -> float:
+	return 0.38 if int(view["stage"]) == 3 and town.high and town.high.up(place_of(key)) else 1.0
 
 
 func up_high(_p: Vector3) -> bool:
@@ -284,7 +295,7 @@ func _stage(s: int) -> void:
 				mine["mail"] = maxi(1, int(mine["mail"]))
 				mine["traps"]["pitch"] = maxi(3, int(mine["traps"].get("pitch", 0)))
 				_give(k, mine, _index("ukm"))
-			_everyone("Captain Sowa", "They're coming with everything: three armies and all their machines. The barricade's in the gate. Machine guns up on the lookout, rockets for whatever walks or drives.")
+			_everyone("Captain Sowa", "They're coming with everything: three armies and all their machines. The barricade's in the gate. Machine guns up on the wall, rockets for whatever walks or drives.")
 		4:
 			_show({"ruins": true})
 			var i_ := 0                                    # the four of them in a row, so that you can see who's come (asked)
@@ -619,7 +630,7 @@ func _siege(dt: float) -> void:
 		view["gate"] = maxf(0.0, _gate / GATE_HP)
 	if _step == 0:
 		_step = 1
-		_show({"goal": "Get ready: rockets and wire in the armoury, and up the lookout with the machine gun", "mark": [GUNS_UP.x, GUNS_UP.y]})
+		_show({"goal": "Get ready: rockets and wire in the armoury, and up on the castle wall with the machine gun", "mark": [GUNS_UP.x, GUNS_UP.y]})
 	elif _step == 1:
 		_note("They'll be here in: %d" % maxi(0, int((32.0 if _wave_at == 0 else 18.0) - _t)))
 		if _t > (32.0 if _wave_at == 0 else 18.0):
@@ -640,7 +651,7 @@ func _siege(dt: float) -> void:
 			_note("%d of them" % _foes())
 			if n >= 1:
 				_shells(dt)
-			if _t > 12.0 and (_foes() <= (0 if n == WAVES.size() - 1 else (2 if _t < 40.0 else maxi(5, roundi(_wave_n * 0.3)))) or _t > (230.0 if n == WAVES.size() - 1 else 110.0)):
+			if _t > 12.0 and (_foes() <= ((2 if _t < 40.0 else 6) if n == WAVES.size() - 1 else (2 if _t < 40.0 else maxi(5, roundi(_wave_n * 0.3)))) or _t > (230.0 if n == WAVES.size() - 1 else 110.0)):
 				_step = 50 if n == WAVES.size() - 1 else 30 + n
 				_t = 0.0
 				if _step < 50:
@@ -657,7 +668,12 @@ func _siege(dt: float) -> void:
 	elif _step == 50:
 		_step = 51
 		_t = 0.0
-		_clear(false)
+		_reserve.clear()
+		for id: int in fighters:                             # those who are left turn and run
+			var f: Fighter = fighters[id]
+			if f.d["side"] == 1 and not f.down and not f.kind in Fighter.MACHINES:
+				f.fleeing = true
+				f.post = paths.place(paths.nearest(Vector3(RONDO.x + randf_range(40, 70), 0, RONDO.y + randf_range(-15, 15))))
 		for k: int in _downs.keys():
 			if k > 0:
 				_raise(k, 60.0)
@@ -669,6 +685,7 @@ func _siege(dt: float) -> void:
 		_everyone("Captain Sowa", "They're running. Look at them run! ... Somebody write it down: the castle of Racibórz, April 2032. Still Polish.")
 		_everyone("President Karol Nawrocki", "And now I have some phone calls to make. Washington first. Then London, and Tokyo.")
 	elif _step == 51 and _t > 15.0:
+		_clear(false)
 		_shut(false)
 		_show({"gate": -1.0})
 		_begin(4)
@@ -696,18 +713,34 @@ func _mend() -> void:
 
 
 ## Ten soldiers at their places; between two waves others come up from the cellars for those who've fallen (without them you were alone by the last wave, and everybody shot at you)
-const PLACES_ := [Vector2(86, -419.5), Vector2(86, -415.5), Vector2(80, -412), Vector2(80, -423), Vector2(74, -384), Vector2(60, -384), Vector2(48, -380), Vector2(36, -379), Vector2(70, -398), Vector2(54, -396)]
+const PLACES_ := [Vector2(92.5, -419.6), Vector2(92.5, -415.2), Vector2(80, -412), Vector2(80, -423), Vector2(74, -384), Vector2(60, -384), Vector2(48, -380), Vector2(36, -379), Vector2(70, -398), Vector2(54, -396)]
 func _man_the_walls() -> void:
 	var up := 0
 	for id: int in fighters:
 		var f: Fighter = fighters[id]
 		if f.kind == "trooper" and not f.down:
 			f.hp = float(f.d["hp"])
-			up += 1
+			up += int(not f.has_meta("wall"))
 	for i in maxi(0, PLACES_.size() - up):
 		var q: Vector2 = PLACES_[i]
 		var f := _spawn("trooper", q if _step == 0 else Vector2(56, -410), 0.3 if _step == 0 else 3.0)
 		f.post = paths.place(paths.nearest(Vector3(q.x, 0, q.y)))
+	if town.high == null:
+		return
+	_on_wall = _still_up(_on_wall)                         # and three up on the wall beside you
+	for z: float in [-5.2, -3.4, 4.9]:
+		var at: Vector3 = town.high.rail(town.high.deck(2)) + Vector3(0, 0.02, z)
+		if _on_wall.any(func(id: int) -> bool: return fighters[id].global_position.distance_to(at) < 1.0):
+			continue
+		var f := _spawn("trooper", YARD, 1.0)
+		f.set_meta("wall", true)
+		f.set_meta("hold", true)
+		f.d = f.d.duplicate()
+		f.d["reach"] = 95.0
+		f.global_position = at
+		f.post = at
+		f.yaw = -PI * 0.5
+		_on_wall.append(f.id)
 
 
 ## What the people in the castle carry out to you between two waves
