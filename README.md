@@ -194,6 +194,10 @@ from one knee. Fireballs and black smoke, bullets you can see and the holes they
 
 ![A hussar in 1683, a townsman in 1241, a legionnaire in 1920, a young woman in 2027](previews/faces.jpg)
 
+Your own hands are real ones too: they close round a sabre, draw a bow, work a rifle's bolt, hold the reins or a steering wheel. And in the round restaurant on the Rynek (at Christmas) you can sit down to a plate of pierogi.
+
+![A hussar's lance and reins, a drawn bow, the bolt of a rifle, a steering wheel, the round restaurant and a plate of pierogi](previews/hands.jpg)
+
 The machines have turning tracks, spoked wheels, rivets and mud, the robots walk on real legs, and the town is full of proper cars, wagons and barrels.
 
 ![The tank of 1945, an armoured car of 1921, a walking robot of 2032, a bus of the 1980s, a farm wagon, a soldiers' car of 2027](previews/machines.jpg)
