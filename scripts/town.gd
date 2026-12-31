@@ -15,6 +15,7 @@ const Landmarks := preload("res://scripts/landmarks.gd")
 const Ambience := preload("res://scripts/ambience.gd")
 const Rynek := preload("res://scripts/rynek.gd")
 const Fronts := preload("res://scripts/fronts.gd")
+const Yards := preload("res://scripts/yards.gd")
 const Ages := preload("res://scripts/ages.gd")
 const Rooms := preload("res://scripts/rooms.gd")
 const High := preload("res://scripts/highground.gd")
@@ -194,6 +195,13 @@ func _ready() -> void:
 		add_child(arboretum)
 		arboretum.build()
 		_tick("arboretum.build()")
+	if not fresh.is_empty():
+		var yards := Yards.new()
+		yards.name = "Yards"
+		yards.town = self
+		add_child(yards)
+		yards.build()
+		_tick("yards.build()")
 	if map == "centre" and old_book == "":
 		var fronts := Fronts.new()
 		fronts.name = "Fronts"
@@ -391,6 +399,7 @@ func _read() -> void:
 		Fronts.mark(self, _pics[3])
 	if not fresh.is_empty():
 		_mark_fresh()
+		Yards.mark(self)
 		head["huts"] = (head["huts"] as Array).filter(func(h: Array) -> bool: return not built_since(h[0], h[1], 2.0))
 	for w in head["water"]:
 		if w["river"]:
@@ -1103,7 +1112,7 @@ func _plants() -> void:
 			continue
 		if map == "centre" and old_book == "" and Prison.yard(t[0], t[1], 1.5):
 			continue
-		if new_rynek() and Fronts.here(t[0], t[1], 2.0) or built_since(t[0], t[1], 2.0):
+		if new_rynek() and Fronts.here(t[0], t[1], 2.0) or built_since(t[0], t[1], 2.0) or Yards.taken(self, t[0], t[1]):
 			continue
 		by[int(t[3]) % 3].append(t)
 	for k in 3:

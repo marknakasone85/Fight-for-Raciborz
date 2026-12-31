@@ -964,7 +964,7 @@ func _lamps() -> void:
 				var p := pts[i] + t * 0.5 + out * 4.6
 				if town.paint(1, 0, p.x, p.z) > 0.6 and town.paint(0, 0, p.x, p.z) < 0.3 and town.paint(0, 1, p.x, p.z) < 0.3 and town.paint(3, 0, p.x, p.z) < 0.1:
 					var at := Vector3(p.x, town.height(p.x, p.z), p.z)
-					if town.new_rynek() and preload("res://scripts/fronts.gd").here(at.x, at.z, 0.8) or town.built_since(at.x, at.z, 0.8):
+					if town.new_rynek() and preload("res://scripts/fronts.gd").here(at.x, at.z, 0.8) or town.built_since(at.x, at.z, 0.8) or (not town.fresh.is_empty() and preload("res://scripts/yards.gd").taken(town, at.x, at.z)):
 						continue
 					if town.map == "centre" and Vector2(p.x + 20, p.z + 10).length() < 330.0:
 						old_town.append(Transform3D(Basis(Vector3.UP, atan2(-out.z, out.x)), at))

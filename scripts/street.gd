@@ -350,7 +350,7 @@ func _cars() -> void:
 	var mine := [[], [], []]
 	var body := StaticBody3D.new()          # (filled before it goes into the world: one shape at a time in it is very slow)
 	for c in town.head["cars"]:
-		if town.new_rynek() and preload("res://scripts/fronts.gd").here(c[0], c[1], 2.6) or town.built_since(c[0], c[1], 2.6):          # (a house stands there now)
+		if town.new_rynek() and preload("res://scripts/fronts.gd").here(c[0], c[1], 2.6) or town.built_since(c[0], c[1], 2.6) or (not town.fresh.is_empty() and preload("res://scripts/yards.gd").taken(town, c[0], c[1])):          # (a house stands there now, or it's somebody's football pitch)
 			continue
 		var k := int(c[3])
 		var turn := Basis(Vector3.UP, c[2])

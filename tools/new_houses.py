@@ -217,6 +217,37 @@ def main():
         if out:
             skip[key] = out
 
+    # --- what lies on the ground between the houses: playgrounds, pitches, graves, petrol stations, monuments (scripts/yards.gd)
+    Q = bm.Topo(topo)
+    yards, marks, wires = [], [], []
+    WHAT = {"plac gier i zabaw": "play", "plac sportowy": "pitch", "kort tenisowy": "tennis", "basen": "pool", "stadion": "stadium", "cmentarz wyznaniowy": "graves", "cmentarz komunalny": "graves", "stacja paliw": "fuel",
+            "tężnia": "salt", "szklarnia niebędąca budynkiem": "glass", "wiata lub altana": "roof", "bieżnia": "track"}
+    for layer in ("BUSP_A", "BUSP_L", "KUSC_A", "KUKO_A", "BUIB_A", "OIOR_A"):
+        for a, p, _ in Q.layer(layer):
+            k = WHAT.get(a.get("rodzaj", ""))
+            p = [q for i, q in enumerate(p) if i == 0 or math.dist(q, p[i - 1]) > 0.05]
+            line = layer == "BUSP_L"
+            if not line and len(p) > 3 and math.dist(p[0], p[-1]) < 0.05:
+                p.pop()
+            if not k or not inside(p) or len(p) < (2 if line else 3):
+                continue
+            c, u, v, ha, hb, fill = box(p) if len(p) > 2 else ((np.array(p[0]) + np.array(p[-1])) / 2, (np.array(p[-1]) - np.array(p[0])) / max(math.dist(p[0], p[-1]), 0.1), np.zeros(2), math.dist(p[0], p[-1]) / 2, 0.0, 1.0)
+            if k == "roof" and share(p, now)[0] > 0.3:
+                continue
+            yards.append({"k": k, "p": [[round(q[0], 2), round(q[1], 2)] for q in p], "b": [round(float(q), 3) for q in (c[0], c[1], u[0], u[1], ha, hb)]})
+    for a, p, _ in Q.layer("BUIT_P"):
+        if a.get("rodzaj") == "zespół dystrybutorów paliwa" and inside(p):
+            marks.append(["pumps", "", round(p[0][0], 2), round(p[0][1], 2)])
+    for a, p, _ in Q.layer("OIOR_P"):
+        if a.get("rodzaj") in ("pomnik", "figura, kapliczka lub krzyż") and inside(p):
+            marks.append(["monument" if a["rodzaj"] == "pomnik" else "cross", a.get("nazwa", ""), round(p[0][0], 2), round(p[0][1], 2)])
+    for a, p, _ in Q.layer("BUWT_P"):
+        if inside(p) and a.get("rodzaj") in ("słup energetyczny", "maszt lub wieża telekomunikacyjna"):
+            marks.append(["pylon" if a["rodzaj"][0] == "s" else "mast", "", round(p[0][0], 2), round(p[0][1], 2)])
+    for a, p, _ in Q.layer("SULN_L"):
+        wires.append([[round(q[0], 1), round(q[1], 1)] for q in p])
+    print("yards:", {k: sum(1 for y in yards if y["k"] == k) for k in sorted({y["k"] for y in yards})}, "marks:", {k: sum(1 for m in marks if m[0] == k) for k in sorted({m[0] for m in marks})}, len(wires), "power lines")
+
     blob, toc = io.BytesIO(), {}
     def put(name, data):
         while blob.tell() % 16:
@@ -228,7 +259,7 @@ def main():
             if c[kd]:
                 arr = np.array(c[kd], dtype="<f4"); count += len(arr) // 3
                 put("%s_%d_%d" % (kd, i, j), np.concatenate([arr[:, a:b].ravel() for a, b in ((0, 3), (3, 6), (6, 8), (8, 10), (10, 14))]).tobytes())
-    h = json.dumps({"toc": toc, "new": new, "gone": [[[round(x, 1), round(z, 1)] for x, z in p] for p in gone], "skip": skip}, separators=(",", ":")).encode()
+    h = json.dumps({"toc": toc, "new": new, "gone": [[[round(x, 1), round(z, 1)] for x, z in p] for p in gone], "skip": skip, "yards": yards, "marks": marks, "wires": wires}, separators=(",", ":")).encode()
     h += b" " * (-(len(h) + 8) % 16)
     path = os.path.join(bm.ROOT, "data", bm.AREA + "_2026.bin")
     with open(path, "wb") as f:
