@@ -1371,6 +1371,8 @@ const PL := {
 	"F   Read the notice board": "F   Przeczytaj ogłoszenia",
 	"F   Warm yourself by the fire": "F   Ogrzej się przy ogniu",
 	"Warm yourself by the fire": "Ogrzewasz się przy ogniu",
+	"Sit down to a plate of pierogi": "Usiądź do talerza pierogów", "Take a pieróg": "Weź pieroga", "Get up": "Wstań",
+	"Pierogi ruskie are filled with potatoes, curd cheese and onion. Their name comes from Ruthenia, the old borderland in the east, and not from Russia.": "Pierogi ruskie mają w środku ziemniaki, twaróg i cebulę. Ich nazwa pochodzi od Rusi, dawnych ziem na wschodzie, a nie od Rosji.",
 	"F   Search the chest": "F   Przeszukaj skrzynię",
 	"F   Look into the barrel": "F   Zajrzyj do beczki",
 	"F   Search the haystack": "F   Przeszukaj stóg siana",

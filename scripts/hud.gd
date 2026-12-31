@@ -305,6 +305,8 @@ func _process(dt: float) -> void:
 			here = "F  get into the car"
 		elif town.high and town.high.offer() != "":
 			here = town.high.offer().replace("F   ", "F  ")
+		elif town.dome() != null and town.dome().hint() != "":
+			here = town.dome().hint()
 		elif town.rooms and town.rooms.hint() != "":
 			here = town.rooms.hint()
 		if town.walker.boxed > 1.0:

@@ -112,6 +112,8 @@ func _unhandled_input(e: InputEvent) -> void:
 					town.level.interact()
 				elif town.high and town.high.offer() != "":
 					town.high.use()
+				elif town.dome() != null and town.dome().hint() != "":
+					town.dome().use()
 				elif town.rooms and town.rooms.offer() != "":
 					town.rooms.use()
 				elif ride == "car" or town.street_car() >= 0:

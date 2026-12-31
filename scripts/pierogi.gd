@@ -101,6 +101,57 @@ static func mesh(bites := 0) -> ArrayMesh:
 	return m
 
 
+## One as it's really served, boiled: 7 cm long, pale and soft, with bacon, fried onion and spring onion on it (from a photograph of a plate of them)
+static var _boiled: ArrayMesh
+static func boiled() -> ArrayMesh:
+	if _boiled != null:
+		return _boiled
+	var a := mesh(0).surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var body := v.size() - 11 * 30                         # (what lies on top is made anew)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(1)
+	for i in body:
+		var g := c[i].get_luminance()
+		st.set_color(Color(0.79, 0.72, 0.58).lerp(Color(0.70, 0.54, 0.33), clampf((0.80 - g) * 1.1, 0.0, 0.55)))
+		st.add_vertex(v[i] * 0.098)
+	st.set_smooth_group(-1)
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	for i in 40:
+		var o := Vector3(r.randfn(0.0, 0.0105), 0.0, r.randfn(0.002, 0.007))
+		var up := 0.0
+		for k in range(0, body, 3):                            # lying on the skin
+			if v[k].y > 0.0 and Vector2(v[k].x * 0.098 - o.x, v[k].z * 0.098 - o.z).length() < 0.0022:
+				up = maxf(up, v[k].y * 0.098)
+		if up <= 0.0:
+			continue
+		o.y = up
+		var kind := i % 5
+		var col: Color = [Color(0.52, 0.25, 0.15), Color(0.60, 0.36, 0.15), Color(0.42, 0.17, 0.11), Color(0.36, 0.52, 0.17), Color(0.66, 0.42, 0.18)][kind]
+		var w: Vector3 = [Vector3(0.0027, 0.0020, 0.0022), Vector3(0.0050, 0.0010, 0.0014), Vector3(0.0022, 0.0018, 0.0026), Vector3(0.0022, 0.0014, 0.0022), Vector3(0.0044, 0.0010, 0.0013)][kind]
+		var b := Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randf_range(-0.3, 0.3))
+		for f: Array in [[0, 1, 2], [1, 2, 0], [2, 0, 1]]:
+			for s: float in [-1.0, 1.0]:
+				var n := Vector3.ZERO
+				n[f[0]] = s
+				var e1 := Vector3.ZERO
+				e1[f[1]] = 1.0
+				var e2 := Vector3.ZERO
+				e2[f[2]] = s
+				for q: Vector2 in [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+					st.set_color(col.darkened(0.2 * float(n.y <= 0.0)))
+					st.add_vertex(o + b * ((n + e1 * q.x + e2 * q.y) * w * 0.72) + Vector3.UP * w.y * 0.4)
+	st.generate_normals()
+	_boiled = st.commit()
+	var m: StandardMaterial3D = dough().duplicate()
+	m.roughness = 0.38
+	_boiled.surface_set_material(0, m)
+	return _boiled
+
+
 ## A platter as wide as a cartwheel, with a hill of them on it
 static func heap() -> Node3D:
 	var root := Node3D.new()

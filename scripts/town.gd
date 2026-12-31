@@ -633,6 +633,11 @@ func pixel(p: int, x: float, z: float) -> Color:
 	return _pics[p].get_pixel(clampi(int((x + half) / (2 * half) * s), 0, s - 1), clampi(int((z + half) / (2 * half) * s), 0, s - 1))
 
 
+## The round restaurant on the Rynek (dome.gd), on a walk at Christmas; or null
+func dome() -> Node3D:
+	return get_node_or_null("Christmas/Dome") if level == null else null
+
+
 ## What your footsteps sound like here
 var high: Node3D                    # towers you can climb (highground.gd), or null
 var rooms: Node3D                   # the buildings you can go into (rooms.gd), or null
@@ -640,6 +645,8 @@ var lodges: Node3D                  # and those of our own: a level's armouries 
 func underfoot() -> String:
 	var p: Vector3 = walker.global_position
 	if lodges != null and lodges.inside(p) >= 0:
+		return "step_wood"
+	if dome() != null and dome().inside(p):
 		return "step_wood"
 	var room: String = rooms.inside(p) if rooms != null else ""
 	if room != "":

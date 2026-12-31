@@ -1,6 +1,6 @@
 extends "res://scripts/brickwork.gd"
 ## Christmas on the Rynek, as the owner photographed and filmed it on 30 December 2026: the big tree in its golden drum with the town's name in lights, the golden carousel that goes round
-## (step up on it: it takes you along), a white dome with a bar in it, wooden huts, the fireworks tent beside St James's, small firs in front of the shops. Where each thing stands
+## (step up on it: it takes you along), the round restaurant (dome.gd), wooden huts, the fireworks tent beside St James's, small firs in front of the shops. Where each thing stands
 ## was worked out from two photographs and two films, to a metre or two; the huts are a guess. Names on the signs are made up.
 ## /root/Town/Christmas: on a walk in today's town, by the calendar or chosen in the Settings (town.gd walk_season()).
 
@@ -13,6 +13,7 @@ const FIRS := [[12.7, -41.1, 0.30], [2.6, -43.2, 0.26], [12.5, -50.0, 0.32], [15
 const TENT := Vector2(38.2, -26.1)                          # its near corner by the church wall
 const GOLD := Color(0.78, 0.58, 0.22)
 
+var dome: Node3D
 var _turning: AnimatableBody3D
 var _riders: Array[Node3D] = []
 var _t := 0.0
@@ -55,7 +56,7 @@ func build() -> void:
 		cs.position = Vector3(f[0], town.floor_at(f[0], f[1]) + 1.2, f[1])
 		body.add_child(cs)
 	add_child(body)
-	for q: Array in [[TREE, 5.0, Color(1.0, 0.82, 0.50), 11.0], [CAROUSEL, 2.9, Color(1.0, 0.80, 0.45), 7.0], [DOME, 1.8, Color(1.0, 0.72, 0.42), 8.0]]:
+	for q: Array in [[TREE, 5.0, Color(1.0, 0.82, 0.50), 11.0], [CAROUSEL, 2.9, Color(1.0, 0.80, 0.45), 7.0]]:
 		var l := OmniLight3D.new()
 		l.position = Vector3(q[0].x, town.floor_at(q[0].x, q[0].y) + float(q[1]), q[0].y)
 		l.light_color = q[2]
@@ -324,53 +325,13 @@ func _physics_process(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ the dome, the huts, the tent
+## The round restaurant, from outside and inside: dome.gd
 func _dome() -> void:
-	var y: float = town.floor_at(DOME.x, DOME.y)
-	var o := Vector3(DOME.x, y, DOME.y)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	var at := func(a: float, k: float) -> Vector3: return Vector3(cos(a) * 5.35 * cos(k * PI / 2), 2.35 + 2.35 * sin(k * PI / 2), sin(a) * 5.35 * cos(k * PI / 2))
-	for i in 16:
-		var a := TAU * i / 16.0
-		var b := TAU * (i + 1) / 16.0
-		for j in 6:
-			town._quad(st, at.call(b, j / 6.0), at.call(a, j / 6.0), at.call(a, (j + 1) / 6.0), at.call(b, (j + 1) / 6.0))
-		town._quad(st, at.call(a, 0.0), at.call(b, 0.0), at.call(b, 0.0) - Vector3.UP * 0.28, at.call(a, 0.0) - Vector3.UP * 0.28)
-	st.generate_normals()
-	var white := StandardMaterial3D.new()
-	white.albedo_color = Color(0.90, 0.90, 0.87)
-	white.roughness = 0.55
-	white.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_put(st.commit(), o, white)
-	var dark := Color(0.19, 0.12, 0.09)
-	for i in 16:                                               # a wall of dark wood and lit windows all round, and a counter on the side of the square
-		var a := TAU * i / 16.0
-		var b := TAU * (i + 1) / 16.0
-		var p := Vector2(cos(a), sin(a)) * 4.55 + DOME
-		var q := Vector2(cos(b), sin(b)) * 4.55 + DOME
-		var d := (q - p).normalized()
-		var len_ := p.distance_to(q)
-		frame(p, d, Vector2(-d.y, d.x))
-		slab("paint", 0.0, len_, 0.0, 0.15, y - 0.4, y + 0.85, dark)
-		slab("paint", 0.0, 0.14, 0.0, 0.15, y + 0.85, y + 2.4, dark)
-		slab("glow" if i % 3 != 1 else "glass", 0.14, len_, 0.06, 0.10, y + 0.85, y + 2.05, Color.WHITE)
-		slab("paint", 0.0, len_, 0.0, 0.15, y + 2.05, y + 2.4, dark)
-		slab("soft", 0.14, len_, 0.03, 0.06, y + 1.42, y + 1.48, dark)
-		slab("paint", -0.05, len_ + 0.05, -0.32, 0.0, y + 0.95, y + 1.02, Color(0.42, 0.27, 0.16))
-	for a: float in [-0.35, 1.5, 3.6]:
-		var d := Vector2(cos(a), sin(a))
-		var l := Label3D.new()
-		l.text = "GRZANIEC"
-		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		l.font_size = 110
-		l.pixel_size = 0.0075
-		l.outline_size = 0
-		l.modulate = Color(0.45, 0.10, 0.09)
-		l.position = Vector3(DOME.x + d.x * 4.95, y + 3.42, DOME.y + d.y * 4.95)
-		l.rotation = Vector3(-0.62, atan2(d.x, d.y), 0)
-		l.visibility_range_end = 120.0
-		add_child(l)
+	dome = preload("res://scripts/dome.gd").new()
+	dome.name = "Dome"
+	dome.town = town
+	add_child(dome)
+	dome.build()
 
 
 func _huts() -> void:
