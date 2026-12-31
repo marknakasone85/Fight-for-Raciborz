@@ -303,9 +303,11 @@ func _wreck_car(at: Vector3, turn: float) -> void:
 
 
 ## The level's fires that start later (where the drone hits)
-func blaze(at: Vector3) -> OmniLight3D:
-	_fire(at, true, 1.6)
-	_fire(at + Vector3(2.5, 0, 1.5), true, 1.0)
+## A machine's (wreck) has no logs under it: they used to hang in the air beside every tank and robot
+func blaze(at: Vector3, wreck := false) -> OmniLight3D:
+	_fire(at, true, 1.6, not wreck)
+	var by := at + (Vector3(0.5, 0, 0.4) if wreck else Vector3(2.5, 0, 1.5))
+	_fire(by, true, 1.0, not wreck)
 	return _fires[-1]
 
 

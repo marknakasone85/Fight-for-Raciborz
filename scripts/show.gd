@@ -252,6 +252,10 @@ func _process(dt: float) -> void:
 				if a["kind"] == "robot":
 					n.rotation.x = PI * 0.46
 					level.puff(n.global_position + Vector3.UP * 0.4, Color(0.35, 0.33, 0.30), 14)
+					Machines.burnt(n.get_child(0))              # and it burns where it lies
+					if town.fx != null:
+						town.fx._exp_air(n.global_position + Vector3.UP * 0.6, 0.8, town.fx._q)
+						town.fx.burn(n.global_position + Vector3.UP * 0.3, 1.1, 14.0)
 			elif a["kind"] == "robot":
 				n.rotation.x = minf(PI * 0.46, n.rotation.x + dt * 2.6)
 			continue

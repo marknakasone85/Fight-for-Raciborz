@@ -3,4 +3,4 @@
 cd "$(dirname "$0")/.."
 tests/game.pl 100 --headless --path . -- --test 2>&1 | grep -E "^(ok  |BAD |RESULT)|SCRIPT ERROR|res://"
 python3 -I tools/kinds.py --check          # (who comes in which level: made ahead while the town loads)
-print -l -- "--today" "--map=east" "--level=1241" "--level=1648" "--level=1683" "--level=1920" "--level=1945" "--level=1983" "--level=fall" "--level=pocket" "--level=haiti" "--level=grom" | xargs -P 4 -I{} sh -c 'echo "meshes {} $(tests/game.pl 60 --headless --path . -- --test=badmesh {} 2>&1 | grep -E "^BAD|^RESULT|SCRIPT ERROR|out of time")"'
+print -l -- "--today" "--map=east" "--level=1241" "--level=1648" "--level=1683" "--level=1920" "--level=1943" "--level=1945" "--level=1983" "--level=fall" "--level=pocket" "--level=haiti" "--level=grom" | xargs -P 4 -I{} sh -c 'echo "meshes {} $(tests/game.pl 60 --headless --path . -- --test=badmesh {} 2>&1 | grep -E "^BAD|^RESULT|SCRIPT ERROR|out of time")"'

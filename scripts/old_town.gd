@@ -501,9 +501,11 @@ func break_gate() -> void:
 
 
 # ------------------------------------------------------------------ fire, smoke, snow
-func _fire(at: Vector3, big: bool, strength := 1.0) -> void:
+func _fire(at: Vector3, big: bool, strength := 1.0, logs := true) -> void:
 	var o := at
-	if big:
+	if big and not logs:                                # (a wreck: what burns is the machine)
+		o += Vector3.UP * 0.35
+	elif big:
 		for i in 6:
 			var a := Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0)) * 0.55
 			beam(at + a, at - a * 0.2 + Vector3.UP * 0.6, 0.07, DARK.lightened(0.05))
@@ -514,7 +516,8 @@ func _fire(at: Vector3, big: bool, strength := 1.0) -> void:
 			var a := Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0))
 			beam(at + a * 0.14 + Vector3.UP * 1.45, at + a * 0.26 + Vector3.UP * 1.9, 0.02, DARK)
 		o += Vector3.UP * 1.65
-	_finish(false).visibility_range_end = 220.0
+	if logs:
+		_finish(false).visibility_range_end = 220.0
 	var p := CPUParticles3D.new()
 	p.amount = 22 if big else 14
 	p.lifetime = 0.75

@@ -1667,8 +1667,89 @@ func _sweep() -> void:
 	_wrecks.clear()
 
 
+## A walking robot that's finished (asked, 31 December 2026: "it is hard if they don't fall over when dead, maybe also blow up or catch fire"): a flash in its chest, its knees give, and down it comes, away from whoever did it,
+## to blow up and burn where it lies. One in three bursts instead: the top flies off, the legs fall apart. The same on every computer (it goes by its number).
+func _topple(f: Fighter, dir: Vector3) -> void:
+	_wrecks.append(f)
+	var m: Node3D = f.machine
+	var chest := f.global_position + Vector3.UP * 2.3
+	sound("blast", chest)
+	if town.fx != null:
+		town.fx.cloud(chest, Color(1.0, 0.45, 0.10), 36)                # (fire and no black smoke yet: that hid it as it fell)
+		town.fx.cloud(chest + Vector3.UP * 0.4, Color(1.0, 0.75, 0.25), 18)
+	if m == null:
+		return
+	var later := func(secs: float, what: Callable) -> void:             # (tied to it: swept away, and nothing more happens)
+		var w := f.create_tween()
+		w.tween_interval(secs)
+		w.tween_callback(what)
+	later.call(0.12, func() -> void: Fighter.Machines.burnt(m))
+	var way := Vector3(dir.x, 0, dir.z)
+	way = way.normalized() if way.length() > 0.05 else f.global_basis.z
+	for turn: float in [0.0, 0.8, -0.8, 1.6, -1.6, PI]:                 # where there's room to lie down
+		var w := way.rotated(Vector3.UP, turn)
+		if sees(f.global_position + Vector3.UP * 1.0, f.global_position + Vector3.UP * 1.0 + w * 3.6):
+			way = w
+			break
+	var there := f.global_position + way * 1.9
+	there.y = town.floor_at(there.x, there.z)
+	var l := (f.global_basis.inverse() * way).normalized()
+	var t := f.create_tween()
+	var hips := [m.get_node("Hip0") as Node3D, m.get_node("Hip1") as Node3D]
+	var top: Node3D = m.get_node("Top")
+	if posmod(f.id, 3) == 0 or dir.length() > 1.5:                     # it bursts (always, under the President's fists)
+		there = f.global_position
+		var off := l * 2.3
+		var from := top.position
+		var was: Array = [hips[0].position, hips[1].position]
+		t.tween_interval(0.22)
+		t.tween_callback(func() -> void:
+			sound("blast", chest, 4.0)
+			if town.fx != null:
+				town.fx.blast(there + Vector3.UP * 1.2, 1.9))
+		t.tween_method(func(k: float) -> void:
+			top.position = from.lerp(Vector3(off.x, 0.62, off.z), k) + Vector3.UP * 2.6 * sin(PI * k)
+			top.rotation = Vector3(k * 7.4, k * 2.0, k * 1.57)
+			for i in 2:                                             # and its legs fall one to each side
+				var q := minf(1.0, k * 1.4)
+				hips[i].position = (was[i] as Vector3).lerp(Vector3((was[i] as Vector3).x * 1.5, 0.34, 0.5 * (i * 2 - 1)), q * q)
+				hips[i].rotation = Vector3(-1.45 * q * q * (1.0 if i == 0 else -1.0), 0, 0.25 * q * (1.0 if i == 0 else -1.0)), 0.0, 1.0, 0.95)
+	else:                                                              # it goes down like a tree
+		var axis := Vector3.UP.cross(l).normalized()
+		t.tween_method(func(k: float) -> void:
+			hips[0].rotation.x = 0.45 * k
+			hips[1].rotation.x = 0.30 * k
+			(hips[0].get_node("Knee") as Node3D).rotation.x = -0.85 * k
+			(hips[1].get_node("Knee") as Node3D).rotation.x = -0.60 * k
+			m.position.y = -0.16 * k
+			top.rotation = Vector3(0.20 * k, 0.25 * sin(k * 9.0), 0.14 * k), 0.0, 1.0, 0.42)
+		t.tween_method(func(k: float) -> void:
+			var a := k * k * PI * 0.485 if k <= 1.0 else PI * 0.485 - 0.10 * sin((k - 1.0) / 0.35 * PI)          # (it bounces once)
+			m.transform = Transform3D(Basis(axis, a), Vector3(0, -0.16 + 0.58 * minf(1.0, k), 0)), 0.0, 1.35, 1.0)
+		later.call(0.42 + 1.0 / 1.35, func() -> void:
+			sound("scrap", there, 5.0)
+			if town.fx != null:
+				town.fx.blast(there, 1.3)
+			sound("blast", there, -2.0))
+	later.call(1.25, func() -> void:
+		if town.fx != null:
+			town.fx.burn(there + Vector3.UP * 0.35, 1.4, 60.0)
+		if town.era.has_method("blaze"):
+			var before: int = town.era.get_child_count()
+			Sfx.burn(town.era.blaze(there + Vector3.UP * 0.9, true))
+			for i in range(before, town.era.get_child_count()):
+				_wrecks.append(town.era.get_child(i)))
+	later.call(2.6 + 0.4 * posmod(f.id, 5), func() -> void:             # what's left of its ammunition
+		if town.fx != null:
+			town.fx._exp_air(there + Vector3.UP * 0.7, 0.7, town.fx._q)
+			sound("blast", there, -6.0))
+
+
 ## A machine that's been stopped burns where it stands
-func wreck(f: Fighter) -> void:
+func wreck(f: Fighter, dir := Vector3.ZERO) -> void:
+	if f.kind == "robot":
+		_topple(f, dir)
+		return
 	_wrecks.append(f)
 	var before: int = town.era.get_child_count()
 	if f.machine:                                        # black all over once the flash is gone
@@ -1682,7 +1763,7 @@ func wreck(f: Fighter) -> void:
 	for i in 2:                                          # (what came off it comes down)
 		get_tree().create_timer(0.55 + 0.7 * i, false).timeout.connect(func() -> void: sound("scrap", there + Vector3(randf_range(-4, 4), 0.3, randf_range(-4, 4)), -3.0 * i))
 	if town.era.has_method("blaze"):
-		Sfx.burn(town.era.blaze(f.global_position + Vector3.UP * 1.2))
+		Sfx.burn(town.era.blaze(f.global_position + Vector3.UP * 1.2, true))
 		for i in range(before, town.era.get_child_count()):
 			_wrecks.append(town.era.get_child(i))
 	var t := f.create_tween()

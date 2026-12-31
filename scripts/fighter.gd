@@ -406,18 +406,30 @@ func fall(dir: Vector3) -> void:
 	collision_layer = 0
 	remove_from_group("target")
 	if kind in WHEELS or kind in ["robot", "fieldgun"]:        # it burns where it stops
-		level.wreck(self)
-		if kind == "robot" and dir.length() > 1.5:          # knocked clean over on its back
-			var way := Vector3(dir.x, 0, dir.z).normalized()
-			var t := create_tween().set_parallel()
-			t.tween_property(self, "global_position", global_position + way * 2.6, 0.5).set_ease(Tween.EASE_OUT)
-			t.tween_property(self, "rotation", Vector3(0, atan2(way.x, way.z), 0), 0.12)
-			t.tween_property(self, "rotation:x", PI * 0.46, 0.55).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		level.wreck(self, dir)
 		return
 	if kind == "drone":                   # it falls out of the sky
 		level.sound("blast", heart(), -6.0)
+		var fx: Node = level.town.fx
+		if fx != null:                                         # hit, spinning down in a trail of smoke, and up it goes
+			fx._exp_air(heart(), 0.6, fx._q)
+		var ground: float = level.town.floor_at(global_position.x, global_position.z)
+		var from_y := global_position.y
 		var fall := create_tween()
-		fall.tween_property(self, "global_position:y", level.town.floor_at(global_position.x, global_position.z), 0.9).set_ease(Tween.EASE_IN)
+		fall.tween_method(func(k: float) -> void:
+			global_position.y = lerpf(from_y, ground + 0.12, k * k)
+			if machine:
+				machine.rotation = Vector3(sin(k * 9.0) * 0.6, k * 11.0, k * 0.7)
+			if fx != null:
+				fx.cloud(heart(), Color(0.12, 0.11, 0.11), 3), 0.0, 1.0, 0.9)
+		fall.tween_callback(func() -> void:
+			level.sound("scrap", global_position, 2.0)
+			if machine:
+				Machines.burnt(machine)
+			if fx != null:
+				fx.blast(global_position, 0.9)
+				fx.burn(global_position, 0.7, 9.0))
+		fall.tween_interval(9.0)
 		fall.tween_callback(queue_free)
 		return
 	if is_instance_valid(tag):
