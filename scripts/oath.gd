@@ -260,6 +260,9 @@ func _pictures(lines: Array) -> Array:
 			return [c, V(_o + _v * 22.0 + _u * 1.0, 1.3)], 50.0, 0.0],
 		"weapon": [func() -> void: _row(), func(k: float) -> Array:       # the weapon in his hand
 			var h: Vector3 = actors[_mid_one]["f"]._hand.global_position
+			if riding:                                                      # (from beside him: straight ahead is his horse's neck, and until 0.9.25 the camera went through it)
+				var out: float = signf((h - (actors[_mid_one]["f"] as Node3D).global_position).dot(u3))
+				return [h + v3 * lerpf(1.10, 0.80, k) + u3 * out * lerpf(1.05, 0.70, k) + Vector3.UP * lerpf(0.05, 0.28, k), h + u3 * out * 0.03 + v3 * 0.12 + Vector3.UP * 0.05]
 			return [h + v3 * lerpf(0.78, 0.62, k) + u3 * lerpf(-0.42, 0.34, k) + Vector3.UP * lerpf(-0.02, 0.24, k), h + u3 * lerpf(-0.12, 0.06, k) + Vector3.UP * 0.05], 38.0, 0.75],
 		"face": [func() -> void: _row(), func(k: float) -> Array:         # half a face, nearer and nearer
 			var h := _head(_mid_one)

@@ -109,6 +109,7 @@ func play(shots: Array) -> void:
 	_skip.text = Words.of("Space: the next picture      Esc: skip them all")
 	var w: Node3D = town.walker
 	w.process_mode = Node.PROCESS_MODE_DISABLED
+	w.cam.visible = false                                   # (your own hands with what's in them: they'd hang in the air where you stand)
 	var hud_on: bool = town.hud.visible
 	town.hud.visible = false
 	_cam.current = true
@@ -127,6 +128,7 @@ func play(shots: Array) -> void:
 	_cam.current = false
 	w.cam.current = true
 	w.process_mode = Node.PROCESS_MODE_INHERIT
+	w.cam.visible = true
 	town.hud.visible = hud_on
 	visible = false
 	playing = false
