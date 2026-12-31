@@ -26,11 +26,11 @@ func _ready() -> void:
 
 
 func _hour() -> String:
-	return str(town.level.view["hour"]) if town.level != null and town.level.view["hour"] != "" else "day"
+	return str(town.level.view["hour"]) if town.level != null and town.level.view["hour"] != "" else ("night" if town.get_node_or_null("NewYear") else "day")
 
 
 func _cold() -> bool:
-	return town.year == 1241 or (town.level != null and str(town.level.view.get("season", "summer")) in ["winter", "bare"])
+	return town.year == 1241 or town.season in ["winter", "bare"] or (town.level != null and str(town.level.view.get("season", "summer")) in ["winter", "bare"])
 
 
 ## How wooded it is just here, 0 to 1

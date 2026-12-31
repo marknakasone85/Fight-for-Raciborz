@@ -14,6 +14,8 @@ func _ready() -> void:
 	var car := Vector3(X.CAROUSEL.x, town.floor_at(X.CAROUSEL.x, X.CAROUSEL.y), X.CAROUSEL.y)
 	var stuck := 0
 	var goals := [X.TREE, X.DOME, X.TENT + Vector2(3, 2.5), Vector2(-5.4, 20.5), Vector2(4.4, -10.0), Vector2(22, -57)]
+	if town.get_node_or_null("NewYear"):
+		goals.append(town.get_node("NewYear").CARRIAGE)
 	for h: Array in X.HUTS:
 		goals.append(Vector2(h[0], h[1]))
 	for f: Array in X.FIRS:

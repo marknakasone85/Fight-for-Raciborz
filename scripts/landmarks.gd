@@ -907,6 +907,7 @@ func _lamps() -> void:
 	var globe := StandardMaterial3D.new()
 	globe.albedo_color = Color(0.92, 0.90, 0.83)
 	globe.roughness = 0.25
+	town.lamp_glass = globe
 	var g := SurfaceTool.new()
 	g.begin(Mesh.PRIMITIVE_TRIANGLES)
 	town._bar(g, Vector3(0, -0.3, 0), Vector3(0, 0.7, 0), 0.085)
@@ -963,7 +964,7 @@ func _lamps() -> void:
 				var p := pts[i] + t * 0.5 + out * 4.6
 				if town.paint(1, 0, p.x, p.z) > 0.6 and town.paint(0, 0, p.x, p.z) < 0.3 and town.paint(0, 1, p.x, p.z) < 0.3 and town.paint(3, 0, p.x, p.z) < 0.1:
 					var at := Vector3(p.x, town.height(p.x, p.z), p.z)
-					if town.new_rynek() and preload("res://scripts/fronts.gd").here(at.x, at.z, 0.8):
+					if town.new_rynek() and preload("res://scripts/fronts.gd").here(at.x, at.z, 0.8) or town.built_since(at.x, at.z, 0.8):
 						continue
 					if town.map == "centre" and Vector2(p.x + 20, p.z + 10).length() < 330.0:
 						old_town.append(Transform3D(Basis(Vector3.UP, atan2(-out.z, out.x)), at))
@@ -1035,6 +1036,8 @@ func roofs() -> void:
 	var stack := _take_mesh()
 	var spots: Array[Transform3D] = []
 	for q in town.head["stacks"]:
+		if town.pulled_down(q[0], q[2]):
+			continue
 		spots.append(Transform3D(Basis(Vector3.UP, -q[3]) * Basis().scaled(Vector3(1, 0.7 + q[4], 1)), Vector3(q[0], q[1], q[2])))
 	town._many(stack, spots, 240.0, 900.0)
 	var front := Color(1, 1, 1)
@@ -1053,6 +1056,8 @@ func roofs() -> void:
 	var walls := PackedColorArray()
 	var tiles := PackedColorArray()
 	for q in town.head["dormers"]:
+		if town.pulled_down(q[0], q[2]):
+			continue
 		if town.new_rynek() and q[0] > -16.0 and q[0] < -3.0 and q[2] > 64.0 and q[2] < 94.0:          # (the grey corner house has none: fronts.gd)
 			continue
 		at.append(Transform3D(Basis(Vector3.UP, q[3]), Vector3(q[0], q[1], q[2])))

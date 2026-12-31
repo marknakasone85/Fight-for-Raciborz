@@ -297,10 +297,10 @@ static func settings() -> Control:
 	if not Net.is_online():
 		var walk := HBoxContainer.new()
 		walk.add_theme_constant_override("separation", 8)
-		for q: Array in [["now", "Today's date"], ["summer", "Summer"], ["autumn", "Autumn"], ["winter", "Winter"], ["christmas", "Christmas"]]:
+		for q: Array in [["now", "Today's date"], ["summer", "Summer"], ["autumn", "Autumn"], ["winter", "Winter"], ["christmas", "Christmas"], ["newyear", "New Year's Eve"]]:
 			var b := Button.new()
 			b.text = q[1]
-			b.custom_minimum_size = Vector2(134, 46)
+			b.custom_minimum_size = Vector2(110, 46)
 			b.add_theme_font_size_override("font_size", 20)
 			b.toggle_mode = true
 			b.button_pressed = str(Profile.data.get("walk", "now")) == q[0]

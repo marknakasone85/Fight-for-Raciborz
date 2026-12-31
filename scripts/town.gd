@@ -214,7 +214,7 @@ func _ready() -> void:
 		add_child(rynek)
 		rynek.build()
 		_tick("rynek.build()")
-		if year == 0 and walk_season() == "christmas":
+		if year == 0 and walk_season() in ["christmas", "newyear"]:
 			var xmas := preload("res://scripts/christmas.gd").new()
 			xmas.name = "Christmas"
 			xmas.town = self
@@ -251,7 +251,7 @@ func _ready() -> void:
 	add_child(hud)
 	_tick("add_child(hud)")
 	walker.arms.take(walker.arms.now)
-	for p in [[-13, 30], [-9, 31], [-5, 32], [-14, 24], [10, 28]] if year == 0 and not Ages.on() and walk_season() != "christmas" else []:        # straw men on the Rynek to practise on
+	for p in [[-13, 30], [-9, 31], [-5, 32], [-14, 24], [10, 28]] if year == 0 and not Ages.on() and not walk_season() in ["christmas", "newyear"] else []:        # straw men on the Rynek to practise on
 		var d := Dummy.new()
 		d.town = self
 		d.n = men.size()
@@ -278,7 +278,13 @@ func _ready() -> void:
 		add_child(level)
 	if Net.is_online() and year == 0:              # side by side, not inside each other
 		walker.global_position += Vector3(together.seat(multiplayer.get_unique_id()) * 1.4 - 2.1, 0, 1.5)
-	set_season({"christmas": "bare"}.get(walk_season(), walk_season()))          # (for pictures: --season=winter)
+	set_season({"christmas": "bare", "newyear": "winter"}.get(walk_season(), walk_season()))          # (for pictures: --season=winter)
+	if year == 0 and level == null and map == "centre" and not Ages.on() and walk_season() == "newyear":
+		var ny := preload("res://scripts/newyear.gd").new()
+		ny.name = "NewYear"
+		ny.town = self
+		add_child(ny)
+		ny.build()
 	if Ages.on():
 		var ages := Ages.new()
 		ages.name = "Ages"
@@ -359,6 +365,8 @@ func _read() -> void:
 			return
 		for k: String in ["stacks", "dormers", "parapets"]:
 			head[k] = old[k]
+	if (year == 0 or year >= 2026) and map in ["centre", "east"] and not Settings.has_arg("houses-2017"):          # (what has been built and pulled down since the houses were measured: tools/new_houses.py)
+		fresh = _open(map + "_2026")
 	n = int(head["n"])
 	cell = head["cell"]
 	half = head["half"]
@@ -381,6 +389,9 @@ func _read() -> void:
 		_pics[3] = solid_picture()
 	if new_rynek():
 		Fronts.mark(self, _pics[3])
+	if not fresh.is_empty():
+		_mark_fresh()
+		head["huts"] = (head["huts"] as Array).filter(func(h: Array) -> bool: return not built_since(h[0], h[1], 2.0))
 	for w in head["water"]:
 		if w["river"]:
 			river = w["level"]
@@ -401,9 +412,53 @@ func _open(book: String) -> Dictionary:
 func _part(key: String, book := "") -> PackedByteArray:
 	if book == "":
 		book = map
-	var t: Array = (old if book != map else head)["toc"][key]
+	var t: Array = (head if book == map else (fresh if book == map + "_2026" else old))["toc"][key]
 	var from: int = _books[book][1] + int(t[0])
 	return (_books[book][0] as PackedByteArray).slice(from, from + int(t[1]))
+
+
+## What has changed since 2017 (data/<map>_2026.bin, from 2026 on): "new" houses, "gone" ones, "skip" (which of the map's triangles to leave out)
+var fresh := {}
+var _since: Array = []                    # the new houses' outlines and the boxes round them
+var _gone: Array = []
+func _mark_fresh() -> void:
+	var pic := _pics[3]
+	var k: float = pic.get_width() / (2.0 * half)
+	for what: String in ["gone", "new"]:
+		for h: Variant in fresh[what]:
+			var p := PackedVector2Array()
+			for q: Array in (h["p"] if what == "new" else h):
+				p.append(Vector2(q[0], q[1]))
+			var r := Rect2(p[0], Vector2.ZERO)
+			for q in p:
+				r = r.expand(q)
+			(_since if what == "new" else _gone).append([p, r])
+			var on := Color.WHITE if what == "new" else Color.BLACK
+			for j in range(maxi(0, int((r.position.y + half) * k) - 1), mini(pic.get_height(), int((r.end.y + half) * k) + 2)):
+				for i in range(maxi(0, int((r.position.x + half) * k) - 1), mini(pic.get_width(), int((r.end.x + half) * k) + 2)):
+					if Geometry2D.is_point_in_polygon(Vector2((i + 0.5) / k - half, (j + 0.5) / k - half), p):
+						pic.set_pixel(i, j, on)
+
+
+## Is there a house here that the map's trees, cars and lamps don't know about?
+func built_since(x: float, z: float, more := 0.0) -> bool:
+	return _in_any(_since, Vector2(x, z), more)
+
+
+func pulled_down(x: float, z: float) -> bool:
+	return _in_any(_gone, Vector2(x, z), 0.8)
+
+
+func _in_any(list: Array, p: Vector2, more: float) -> bool:
+	for q: Array in list:
+		if (q[1] as Rect2).grow(more).has_point(p):
+			if Geometry2D.is_point_in_polygon(p, q[0]):
+				return true
+			var o: PackedVector2Array = q[0]
+			for i in o.size():
+				if more > 0.0 and Geometry2D.get_closest_point_to_segment(p, o[i], o[(i + 1) % o.size()]).distance_to(p) < more:
+					return true
+	return false
 
 
 var _solid: Image
@@ -756,6 +811,9 @@ func _houses() -> void:
 	if house_book != "":
 		for key: String in old["toc"]:
 			keys.append([key, house_book])
+	if not fresh.is_empty():
+		for key: String in fresh["toc"]:
+			keys.append([key, map + "_2026"])
 	for kb: Array in keys:
 		var key: String = kb[0]
 		if not (key.begins_with("wall_") or key.begins_with("roof_")):
@@ -768,6 +826,10 @@ func _houses() -> void:
 				continue
 		if new_rynek() and key.ends_with("_6_5"):                   # the station of 1979 was rebuilt in 2024 (station.gd)
 			b = _without(b, Station.old_one(b, key))
+		if fresh.has("skip") and fresh["skip"].has(key) and kb[1] == map:
+			b = _without(b, fresh["skip"][key])
+			if b.is_empty():
+				continue
 		if map == "centre" and kb[1] == map:                       # St James's as it really looks (fronts.gd)
 			b = Fronts.repaint(b, key, new_rynek())
 		if map == "centre" and key.begins_with("wall_"):          # doorways, where you can go in (rooms.gd)
@@ -1041,7 +1103,7 @@ func _plants() -> void:
 			continue
 		if map == "centre" and old_book == "" and Prison.yard(t[0], t[1], 1.5):
 			continue
-		if new_rynek() and Fronts.here(t[0], t[1], 2.0):
+		if new_rynek() and Fronts.here(t[0], t[1], 2.0) or built_since(t[0], t[1], 2.0):
 			continue
 		by[int(t[3]) % 3].append(t)
 	for k in 3:
@@ -1106,18 +1168,21 @@ func _far_tree(k: int) -> Mesh:
 ## leaves, no snow), "winter" (snow on the ground, the roofs and the walls, snowy firs, no grass) or "autumn" (dry, yellowing).
 ## Today's town only; 1241 has its own snow.
 var season := "summer"
+var lamp_glass: StandardMaterial3D         # the old town's round lamps (landmarks.gd), to switch on at night
 ## What time of year it is on a walk in today's town: as it is outside, unless you've chosen something else in the Settings (alone; friends all have the calendar's).
-## "christmas": bare trees, no snow, and the tree and the carousel on the Rynek (christmas.gd). Levels say it themselves (SEASONS)
+## "christmas": bare trees, no snow, and the tree and the carousel on the Rynek (christmas.gd). "newyear": the same at night, in the snow, with fireworks (newyear.gd). Levels say it themselves (SEASONS)
 func walk_season() -> String:
 	if Settings.has_arg("season"):
 		return Settings.arg("season")
 	if year != 0 or level_name != "" or Ages.on() or Settings.has_arg("test") or Settings.has_arg("shots") or Settings.has_arg("probe"):
 		return "summer"
 	var chosen := str(Profile.data.get("walk", "now"))
-	if not Net.is_online() and chosen in ["summer", "autumn", "winter", "christmas"]:
+	if not Net.is_online() and chosen in ["summer", "autumn", "winter", "christmas", "newyear"]:
 		return chosen
 	var d := Time.get_date_dict_from_system()
 	var day := int(d["month"]) * 100 + int(d["day"])
+	if day == 1231 or day == 101:
+		return "newyear"
 	if day >= 1201 or day <= 110:
 		return "christmas"
 	if day <= 310:
