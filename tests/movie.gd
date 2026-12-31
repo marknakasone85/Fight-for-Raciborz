@@ -51,7 +51,8 @@ func _process(dt: float) -> void:
 		var stack: Array[Node] = [town]
 		while stack.size() > 0:
 			var o: Node = stack.pop_back()
-			if o.get_script() == TAG:
+			var sc: Script = o.get_script()
+			if sc != null and (sc == TAG or sc.get_base_script() == TAG):          # (and the green signs over the sellers)
 				o.visible = false
 				o.process_mode = Node.PROCESS_MODE_DISABLED
 				continue
