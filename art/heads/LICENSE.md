@@ -13,3 +13,5 @@ GPL-3.0; none of it is in this game or was run to make it: our own scripts only 
 
 The faces, ages, colours, beards and movement are our own. Nobody is modelled on a real person.
 The files here may be used under CC0 as well.
+
+`data/hands.bin` (your own hands) comes from the same human, by `tools/hands_dump.gd` and `tools/hands.py`: MakeHuman's base mesh and skin, CC0 too.

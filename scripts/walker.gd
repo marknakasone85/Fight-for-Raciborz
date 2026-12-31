@@ -22,6 +22,7 @@ var speed := 0.0                 # forward, when riding or driving
 var auto := Vector2.INF          # a test's steering (x) and throttle (y) instead of the keys
 var _shape: CollisionShape3D
 var _foot: Shape3D
+var saddle: Node3D                # what you see of yourself on a horse (saddle.gd)
 const RIDES := {                  # top speed, with Shift, how quick to pick up, where your eyes are, the shape that bumps into things
 	"horse": {"top": 7.0, "fast": 11.5, "pick": 4.0, "eye": Vector3(0, 2.14, 0.28), "box": Vector3(0.9, 1.9, 2.3), "mid": Vector3(0, 0.95, -0.05)},
 	"cart": {"top": 5.5, "fast": 7.5, "pick": 2.2, "eye": Vector3(0, 2.25, 1.35), "box": Vector3(2.0, 1.8, 5.6), "mid": Vector3(0, 0.9, 1.3)},
@@ -316,6 +317,28 @@ func mount_up(kind: String, which: int, model: Node3D) -> void:
 	speed = 0.0
 	arms.visible = kind != "car"
 	flying = false
+	saddle = null
+	if kind == "horse" and model.get("_hbody") != null:
+		saddle = preload("res://scripts/saddle.gd").new()
+		saddle.walker = self
+		saddle.horse = model
+		model.add_child(saddle)
+		saddle.build()
+	elif kind == "cart" and model.get("_hbody") != null:
+		saddle = preload("res://scripts/saddle.gd").new()
+		saddle.walker = self
+		saddle.horse = model
+		saddle.cart = true
+		model.add_child(saddle)
+		saddle.build()
+	elif kind == "car" and preload("res://scripts/hands.gd").there():
+		var st: Node3D = model.find_child("Steer", true, false)
+		if st:
+			saddle = preload("res://scripts/wheel.gd").new()
+			saddle.walker = self
+			saddle.wheel = st
+			st.get_parent().add_child(saddle)
+			saddle.build()
 
 
 func get_off() -> void:
@@ -325,6 +348,7 @@ func get_off() -> void:
 	if is_instance_valid(seat):
 		seat.queue_free()
 	seat = null
+	saddle = null
 	_shape.shape = _foot
 	_shape.position = Vector3(0, 0.875, 0)
 	cam.position = Vector3(0, 1.66, 0)
@@ -369,8 +393,15 @@ func _ride(dt: float, move: Vector3, fast: bool, still: bool) -> void:
 	if is_instance_valid(seat) and seat.get("pace") != null:
 		seat.pace = absf(speed)
 	_bob += absf(speed) * dt * 1.2
+	if ride == "car" and saddle != null:
+		saddle.steer(steer, speed, dt)
+	elif ride == "cart" and saddle != null:
+		cam.position = cam.position.lerp((r["eye"] as Vector3) + saddle.move(dt, speed), minf(1.0, dt * 22.0))
 	if ride == "horse":
-		cam.position.y = 2.14 + absf(sin(_bob * 1.6)) * 0.06 * minf(1.0, absf(speed) / 5.0)
+		if saddle != null:
+			cam.position = cam.position.lerp((r["eye"] as Vector3) + saddle.move(dt, speed), minf(1.0, dt * 22.0))
+		else:
+			cam.position.y = 2.14 + absf(sin(_bob * 1.6)) * 0.06 * minf(1.0, absf(speed) / 5.0)
 	if town.level != null:
 		town.level.ridden(self, dt)
 	elif town.has_method("driven"):

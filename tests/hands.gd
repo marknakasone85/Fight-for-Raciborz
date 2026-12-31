@@ -16,7 +16,14 @@ func _ready() -> void:
 		if not A.owned.has(i):
 			A.owned.append(i)
 		A.take(i)
+		A.aim_wish = Settings.has_arg("aim")
 		await get_tree().create_timer(0.9).timeout
+		if Settings.has_arg("eat"):                        # (--eat=0.6: that long after the first bite's begun)
+			A.bite()
+			await get_tree().create_timer(float(Settings.arg("eat", "0.5"))).timeout
+		if Settings.has_arg("shot"):                       # (--shot=0.3: that long after a shot)
+			A.use()
+			await get_tree().create_timer(float(Settings.arg("shot", "0.3"))).timeout
 		await RenderingServer.frame_post_draw
 		var im := get_viewport().get_texture().get_image()
 		var s := im.get_size()

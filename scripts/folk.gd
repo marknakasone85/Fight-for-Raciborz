@@ -1214,15 +1214,20 @@ static func _horse(key: String, v: int) -> Dictionary:
 		_loft(k, [[Vector3(0.076 * s, 0.560, -0.400), Vector3(0.003 * s, 0, 0), Vector3(0, 0.004, 0.008), tack], [Vector3(0.058 * s, 0.370, -0.665), Vector3(0.003 * s, 0, 0), Vector3(0, 0.004, 0.008), tack]], 5)
 		_loft(k, _smooth([[Vector3(0.056 * s, 0.330, -0.705), Vector3(0.003, 0, 0), Vector3(0, 0.009, 0), tack], [Vector3(0.115 * s, 0.200, -0.330), Vector3(0.003, 0, 0), Vector3(0, 0.009, 0), tack], [Vector3(0.050 * s, 0.245, 0.200), Vector3(0.003, 0, 0), Vector3(0, 0.009, 0), tack]], 4), 5)
 	_loft(k, [[Vector3(0, 0.378, -0.650), Vector3(0.057, 0, 0), Vector3(0, 0.072, 0.043), tack], [Vector3(0, 0.364, -0.670), Vector3(0.055, 0, 0), Vector3(0, 0.069, 0.042), tack]], 16, false)
-	for i in 22:                                          # the mane falls over to one side, lock by lock; the first ones over the forehead
-		var f := i / 21.0
-		var p := Vector3(0, 0.605, -0.385).lerp(Vector3(0, 0.155, 0.075), f) + Vector3(0, 0.035 * sin(PI * f), 0.030 * sin(PI * f))
-		var long := 0.12 + 0.10 * sin(PI * minf(1.0, f * 1.3)) + 0.018 * float(i % 3)
-		var out_ := 0.075 + 0.045 * f
-		if i < 3:
-			_loft(k, _smooth([[p, Vector3(0.018, 0, 0), Vector3(0, 0.012, 0.012), dk], [p + Vector3(0.016 * (i - 1), 0.010, -0.055), Vector3(0.016, 0, 0), Vector3(0, 0.010, 0.006), dk], [p + Vector3(0.026 * (i - 1), -0.105, -0.115), Vector3(0.004, 0, 0), Vector3(0, 0.003, 0.003), dk]], 3), 6)
-			continue
-		_loft(k, _smooth([[p + Vector3(-0.022, -0.004, 0), Vector3(0.010, 0, 0), Vector3(0, 0.022, 0.018), dk], [p + Vector3(0.018, 0.020, 0), Vector3(0.012, 0.008, 0), Vector3(0, 0.020, 0.020), dk.lightened(0.05 * float(i % 3))], [p + Vector3(out_, -0.045, -0.006), Vector3(0.010, 0.004, 0), Vector3(0, 0.014, 0.022), dk.lightened(0.05 * float((i + 1) % 3))], [p + Vector3(out_ + 0.012, -0.045 - long, -0.015), Vector3(0.003, 0, 0), Vector3(0, 0.003, 0.004), dk]], 3), 7)
+	for i in 6:                                           # the forelock
+		var a := (i - 2.5) * 0.010
+		_loft(k, _smooth([[Vector3(a * 0.6, 0.612, -0.380), Vector3(0.012, 0, 0), Vector3(0, 0.010, 0.010), dk], [Vector3(a * 1.3, 0.600, -0.440), Vector3(0.012, 0, 0), Vector3(0, 0.007, 0.006), dk.lightened(0.05 * float(i % 3))], [Vector3(a * 2.2, 0.500 + 0.012 * float(i % 3), -0.520), Vector3(0.003, 0, 0), Vector3(0, 0.003, 0.003), dk]], 3), 6)
+	for i in 46:                                          # the mane: two layers of locks that fall over to one side and lie on the neck, each its own length (31 December 2026: it looked like a fishbone from the saddle)
+		var f := clampf((i + 0.5 + 0.9 * (fposmod(sin(i * 3.77) * 9182.7, 1.0) - 0.5)) / 46.0, 0.0, 1.0)
+		var under := i % 2 == 0
+		var p := Vector3(0, 0.605, -0.375).lerp(Vector3(0, 0.165, 0.085), f) + Vector3(0, 0.035 * sin(PI * f), 0.030 * sin(PI * f))
+		var h := fposmod(sin(i * 12.9898) * 43758.5453, 1.0)
+		var g := fposmod(sin(i * 78.233) * 12543.123, 1.0)
+		var long := (0.15 + 0.09 * sin(PI * minf(1.0, f * 1.25))) * (0.78 + 0.42 * h)
+		var out_ := (0.070 + 0.052 * f) * (0.90 if under else 1.06)
+		var back := 0.018 + 0.040 * g                       # (they hang back as well as down)
+		var cl := dk.lightened(0.035 + 0.09 * h)
+		_loft(k, _smooth([[p + Vector3(-0.016, -0.006, 0), Vector3(0.008, 0, 0), Vector3(0, 0.010, 0.016), dk], [p + Vector3(0.012, 0.006, 0.002), Vector3(0.010, 0.004, 0), Vector3(0, 0.008, 0.019), cl], [p + Vector3(out_ * 0.72, -0.026, back * 0.35), Vector3(0.006, 0.006, 0), Vector3(0, 0.010, 0.019), cl], [p + Vector3(out_ + 0.004, -0.036 - long * 0.55, back * 0.8), Vector3(0.004, 0, 0), Vector3(0, 0.004, 0.015), cl.darkened(0.15)], [p + Vector3(out_ * (0.96 + 0.10 * g), -0.036 - long, back * 1.3), Vector3(0.002, 0, 0), Vector3(0, 0.002, 0.003), dk]], 2), 6)
 	out["neck"] = _done(k)
 	var l := _new()
 	_loft(l, _smooth([_y(0.12, 0.060, 0.090, c), _y(0.04, 0.088, 0.128, c), _y(-0.10, 0.072, 0.098, c), _y(-0.24, 0.052, 0.066, c), _y(-0.36, 0.044, 0.053, c), _y(-0.415, 0.047, 0.055, c.darkened(0.15)), _y(-0.450, 0.030, 0.036, c.darkened(0.2))], 3), 14)

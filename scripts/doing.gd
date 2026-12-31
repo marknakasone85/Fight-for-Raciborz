@@ -25,7 +25,7 @@ const HOW := {
 	"Hold the cup for him": ["give", "cup", "gulp", ""], "Spring the snare": ["heave", "lever", "twang", "leaf"], "Cut the ropes": ["saw", "knife", "step_grass", ""], "Pull the wires out and take the charge off": ["cut", "pliers", "tick", ""]}
 const EVERY := {"beat": 0.75, "hammer": 0.68, "dig": 1.25, "cut": 0.70, "turn": 0.80, "saw": 0.42, "tap": 0.19, "knock": 0.30, "crank": 0.95, "rope": 0.85, "push": 0.95, "heave": 1.10, "pour": 1.30, "stir": 1.10, "give": 1.60, "search": 1.0, "lift": 2.0, "sew": 0.95, "hold": 1.40, "pick": 0.65}
 const FLIES := {"steam": [Color(0.86, 0.86, 0.88), 0.07, 0.9], "spark": [Color(1.0, 0.72, 0.25), 0.012, -6.0], "dirt": [Color(0.26, 0.18, 0.11), 0.035, -8.0], "water": [Color(0.55, 0.72, 0.82), 0.022, -8.0], "leaf": [Color(0.42, 0.58, 0.22), 0.025, -3.0],
-	"salt": [Color(0.97, 0.97, 0.98), 0.012, -8.0], "dust": [Color(0.55, 0.52, 0.42), 0.04, 0.3], "paper": [Color(0.93, 0.91, 0.84), 0.05, -3.0]}
+	"salt": [Color(0.97, 0.97, 0.98), 0.012, -8.0], "dust": [Color(0.55, 0.52, 0.42), 0.04, 0.3], "paper": [Color(0.66, 0.64, 0.57), 0.05, -3.0]}
 
 var arms: Node3D
 var words := ""                    # what's being done, or ""
@@ -42,9 +42,72 @@ var _sleeves: Array[MeshInstance3D] = []
 var _light := OmniLight3D.new()
 
 
+# since 31 December 2026: real hands (hands.gd real()). [how it holds, how thick or which way]: "round" a handle, along Y (it turns about it as the elbow wants), or open: "easy", "flat", "pinch", with where the fingers point and where the palm looks
+const Hands := preload("res://scripts/hands.gd")
+const OPEN_DOWN := [Vector3(-0.22, 0.42, -0.88), Vector3(-0.12, -0.88, -0.42)]
+const HOLDS := {                      # movement or movement_tool -> [the right hand, the left hand]; the right one's ways are those of its tool, the left one's too when it hangs on the tool (ON)
+	"beat": [["round", 0.017], ["round", 0.017]], "hammer": [["round", 0.017], ["easy", OPEN_DOWN]], "dig": [["round", 0.017], ["round", 0.017]], "cut": [["round", 0.021], ["pinch", [Vector3(0.40, 0.50, -0.80), Vector3(0.45, -0.80, -0.35)]]],
+	"cut_cutters": [["round", 0.017], ["round", 0.017]], "turn": [["round", 0.017], ["easy", OPEN_DOWN]], "turn_pliers": [["round", 0.021], ["easy", OPEN_DOWN]], "turn_key": [["pinch", [Vector3(-0.25, 0.92, -0.30), Vector3(-0.85, -0.25, -0.1)]], ["easy", OPEN_DOWN]],
+	"saw": [["round", 0.017], ["easy", OPEN_DOWN]], "tap": [["easy", OPEN_DOWN], ["easy", OPEN_DOWN]], "knock": [["round", 0.017], []], "crank": [["round", 0.017], ["easy", OPEN_DOWN]], "rope": [["round", 0.017], ["round", 0.017]],
+	"push": [["flat", [Vector3(-0.10, 0.93, -0.36), Vector3(0.0, -0.36, -0.93)]], ["flat", [Vector3(0.10, 0.93, -0.36), Vector3(0.0, -0.36, -0.93)]]], "heave": [["round", 0.017], ["round", 0.017]],
+	"pour": [["easy", [Vector3(0.0, 0.10, -1.0), Vector3(-1.0, 0.10, 0.0)]], ["easy", [Vector3(0.0, 0.10, -1.0), Vector3(1.0, 0.10, 0.0)]]], "stir": [["round", 0.017], ["round", 0.017]],
+	"give": [["easy", [Vector3(-0.10, 0.45, -0.9), Vector3(-0.85, -0.50, -0.1)]], []], "give_cup": [["round", 0.036], []], "give_knife": [["round", 0.017], []], "give_plug": [["pinch", [Vector3(-0.30, 0.80, -0.55), Vector3(-0.80, -0.35, 0.0)]], []],
+	"give_leaflet": [["pinch", [Vector3(-0.45, 0.70, -0.55), Vector3(-0.60, -0.65, -0.2)]], []], "give_bowl": [["easy", [Vector3(-0.15, 0.10, -1.0), Vector3(-0.80, 0.60, 0.0)]], ["easy", [Vector3(0.15, 0.10, -1.0), Vector3(0.80, 0.60, 0.0)]]],
+	"give_pot": [["easy", [Vector3(-0.05, 0.10, -1.0), Vector3(-1.0, 0.15, 0.0)]], ["easy", [Vector3(0.05, 0.10, -1.0), Vector3(1.0, 0.15, 0.0)]]], "lift": [["easy", [Vector3(-0.40, 0.20, -0.9), Vector3(-0.85, 0.35, 0.3)]], ["easy", [Vector3(0.40, 0.20, -0.9), Vector3(0.85, 0.35, 0.3)]]],
+	"sew": [["pinch", [Vector3(-0.60, 0.25, -0.75), Vector3(-0.40, -0.90, 0.0)]], ["pinch", [Vector3(0.60, 0.25, -0.75), Vector3(0.40, -0.90, 0.0)]]], "hold": [["round", 0.017], []],
+	"pick": [["pinch", [Vector3(-0.35, 0.55, -0.75), Vector3(-0.70, -0.60, -0.2)]], ["pinch", [Vector3(0.35, 0.55, -0.75), Vector3(0.70, -0.60, -0.2)]]], "search": [["easy", OPEN_DOWN], ["easy", OPEN_DOWN]]}
+const ON := {"beat": Vector3(-0.115, 0.03, -0.01), "dig": Vector3(0, 0.36, 0), "heave": Vector3(-0.01, -0.17, 0), "stir": Vector3(0, 0.26, 0), "give_pot": Vector3(-0.300, 0.0, -0.08), "give_bowl": Vector3(-0.235, 0.0, -0.05), "pour_bucket": Vector3(-0.245, 0.02, -0.05), "pour": Vector3(-0.235, 0.0, -0.05), "lift": Vector3(-0.375, 0.02, -0.10)}          # where the left hand is on the same tool
+var _real := false
+var _mesh: Array[MeshInstance3D] = []
+var _hold: Array = [[], []]
+var _about := [INF, INF]               # how far each hand has gone round its handle
+
+
+## The hand on what it holds, its wrist towards the elbow: gives where the wrist is, in the camera's space
+func _fit(i: int, h: Node3D, elbow: Vector3, dt: float) -> Vector3:
+	var q: Array = _hold[i]
+	var s := 1.0 if i == 0 else -1.0
+	var m := _mesh[i]
+	var to := h.basis.inverse() * (elbow - h.position)
+	var which: String = q[0]
+	if which == "round":
+		which = Hands.pose(q[1])
+		var a := Hands.arm(which, s)
+		var want := atan2(-to.z, to.x) - atan2(-a.z, a.x)                # round the handle, until the forearm's under it
+		if Vector2(to.x, to.z).length() > 0.25 * to.length() or _about[i] == INF:
+			_about[i] = want if _about[i] == INF else lerp_angle(_about[i], want, minf(1.0, dt * 9.0))
+		m.basis = Basis(Vector3.UP, _about[i])
+	else:
+		var way: Array = q[1]
+		if way == OPEN_DOWN and i == 1:                                # (the left one: seen in a mirror)
+			way = [way[0] * Vector3(-1, 1, 1), way[1] * Vector3(-1, 1, 1)]
+		var x: Vector3 = -(way[1] as Vector3)
+		var z: Vector3 = -(way[0] as Vector3).normalized() * s
+		x = (x - z * x.dot(z)).normalized()
+		m.basis = Basis(x, z.cross(x), z)
+		if which != "pinch" or _how[1] == "":                          # (open hands keep their own way, however the tool tips)
+			m.basis = h.basis.inverse() * Basis.from_euler(h.rotation * 0.12) * m.basis
+	var w := Hands.wrist(which, s)
+	var arm := (m.basis.inverse() * to - w).normalized().snappedf(0.08)          # (in small steps: each one's a mesh, kept)
+	m.mesh = Hands.real(which, s, arms._worn()[1], arm)
+	return h.transform * (m.transform * w)
+
+
 func _ready() -> void:
 	add_child(_right)
 	add_child(_left)
+	_real = Hands.there()
+	if _real:
+		for h: Node3D in [_right, _left]:
+			var m := MeshInstance3D.new()
+			h.add_child(m)
+			_mesh.append(m)
+			var s := MeshInstance3D.new()
+			s.mesh = Hands.sleeve(arms._worn()[0], arms._worn()[1], false)
+			add_child(s)
+			_sleeves.append(s)
+		_lamp()
+		return
 	arms._glove(_right, "fists")
 	var l := Node3D.new()
 	_left.add_child(l)
@@ -61,6 +124,10 @@ func _ready() -> void:
 		s.mesh = preload("res://scripts/hands.gd").sleeve(arms._worn()[0], arms._worn()[1])
 		add_child(s)
 		_sleeves.append(s)
+	_lamp()
+
+
+func _lamp() -> void:
 	_light.omni_range = 1.6                            # (by night too you see what your hands are doing)
 	_light.light_energy = 0.35
 	_light.shadow_enabled = false
@@ -83,6 +150,8 @@ func start(what: String, seconds: float) -> void:
 	(_right if not _how[1] in ["rope", "crank"] else self).add_child(_tool)
 	if _how[1] != "":
 		call("_t_" + _how[1], _tool)
+	_about = [INF, INF]
+	_hold = HOLDS.get("%s_%s" % [_how[0], _how[1]], HOLDS.get(_how[0], HOLDS["search"]))
 
 
 func stop() -> void:
@@ -116,11 +185,18 @@ func _process(dt: float) -> void:
 	var n := t / every
 	var p := fposmod(n, 1.0)
 	_pose(_how[0], p, t)
+	if _real:
+		_both(p)
 	for i in 2:                                        # from the elbow, out of sight below, to the wrist
 		var h := _right if i == 0 else _left
 		_sleeves[i].visible = h.visible
 		var elbow := Vector3(0.36 if i == 0 else -0.36, -0.74, -0.06)
 		var wrist := h.position + (elbow - h.position).normalized() * 0.03
+		if _real:
+			if not h.visible:
+				continue
+			wrist = _fit(i, h, elbow, dt)
+			wrist -= (elbow - wrist).normalized() * 0.036             # (so that the cuff covers where the skin ends)
 		var y := wrist - elbow
 		var x := y.cross(Vector3.BACK).normalized()
 		_sleeves[i].transform = Transform3D(Basis(x, y, x.cross(y).normalized()), (elbow + wrist) * 0.5)
@@ -137,6 +213,29 @@ func _process(dt: float) -> void:
 # ------------------------------------------------------------------ how it moves: p goes 0 to 1 with each stroke
 const R := Vector3(0.20, -0.24, -0.50)
 const L := Vector3(-0.20, -0.26, -0.50)
+
+## With real hands both have to be where the tool is
+func _both(p: float) -> void:
+	var key := "%s_%s" % [_how[0], _how[1]]
+	_left.visible = not (_hold[1] as Array).is_empty()
+	match key:
+		"crank_crank":                                                   # on the red handle, which goes round with it
+			_put(_right, _tool.transform * Vector3(0.105, 0.10, 0), Vector3(0, 0, PI * 0.5))
+		"rope_rope":
+			for h: Node3D in [_right, _left]:
+				h.position = Vector3(0.01, h.position.y, -0.55)
+		"cut_cutters":                                                   # one handle each
+			var s := smoothstep(0.1, 0.5, p) - smoothstep(0.6, 0.95, p)
+			_put(_right, Vector3(0.045 + 0.055 * (1.0 - s), -0.24, -0.52), Vector3(-1.05, 0, 0.30 - 0.22 * s))
+			_put(_left, Vector3(-0.045 - 0.055 * (1.0 - s), -0.24, -0.52), Vector3(-1.05, 0, -0.30 + 0.22 * s))
+			_tool.transform = _right.transform.affine_inverse() * Transform3D(Basis.from_euler(Vector3(-1.05, 0, 0)), Vector3(0, -0.24, -0.52))
+			_tool.get_node("jaw").rotation.z = -0.30 + 0.22 * s
+			_tool.get_node("still").rotation.z = 0.30 - 0.22 * s
+		_:
+			var on: Vector3 = ON.get(key, ON.get(_how[0], Vector3.ZERO))
+			if on != Vector3.ZERO and _left.visible:
+				_left.transform = _right.transform * Transform3D(Basis(), on)
+
 
 func _put(n: Node3D, at: Vector3, turn := Vector3.ZERO) -> void:
 	n.position = at
@@ -159,7 +258,7 @@ func _pose(how: String, p: float, all: float) -> void:
 		"dig":
 			var dig := smoothstep(0.10, 0.35, p) - smoothstep(0.45, 0.70, p)
 			var toss := smoothstep(0.50, 0.70, p) - smoothstep(0.80, 1.0, p)
-			_put(_right, R + Vector3(-0.10 + 0.16 * toss, 0.10 - 0.16 * dig + 0.10 * toss, -0.12 - 0.10 * dig), Vector3(PI - 0.55 + 0.25 * dig - 0.75 * toss, 0.25 * toss, 0.15))
+			_put(_right, R + Vector3(-0.10 + (0.06 if _real else 0.16) * toss, 0.10 - 0.16 * dig + 0.10 * toss, -0.12 - 0.10 * dig), Vector3(PI - 0.55 + 0.25 * dig - (0.35 if _real else 0.75) * toss, 0.25 * toss, 0.15))
 			_put(_left, L + Vector3(0.20 + 0.16 * toss, -0.10 - 0.14 * dig + 0.14 * toss, -0.22 - 0.10 * dig), Vector3(-0.6, 0, 0.2))
 		"cut":
 			var s := smoothstep(0.1, 0.5, p) - smoothstep(0.6, 0.95, p)
@@ -249,6 +348,22 @@ func _fly(what: String) -> void:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	b.material = m
 	c.mesh = b
+	if what in ["dirt", "water", "salt", "dust"]:                      # crumbs and drops, not cubes
+		var o := SphereMesh.new()
+		o.radius = float(q[1]) * 0.62
+		o.height = float(q[1]) * (1.0 if what == "dirt" else 1.4)
+		o.radial_segments = 7
+		o.rings = 3
+		o.material = m
+		c.mesh = o
+		c.scale_amount_min = 0.35
+		c.scale_amount_max = 1.1
+		c.angle_max = 180.0
+	elif what == "leaf":
+		b.size = Vector3(float(q[1]) * 1.6, float(q[1]) * 0.9, 0.001)
+		c.angle_max = 360.0
+		c.angular_velocity_max = 500.0
+		c.scale_amount_min = 0.5
 	if what == "paper":
 		b.size = Vector3(0.10, 0.003, 0.14)
 	if what == "steam" and arms.town.get("era") and arms.town.era.has_method("_puff"):          # soft, not in cubes
@@ -294,7 +409,7 @@ func _t_hammer(n: Node3D) -> void:
 
 func _t_leaflet(n: Node3D) -> void:
 	for i in 3:
-		_p(n, "box", Vector3(0.13, 0.18, 0.002), Vector3(-0.03 + 0.004 * i, 0.11, -0.014 - 0.003 * i), Vector3(-0.35, 0, 0.05 * i), "white")
+		_p(n, "box", Vector3(0.13, 0.18, 0.002), Vector3(-0.03 + 0.004 * i, 0.11, -0.014 - 0.003 * i), Vector3(-0.35, 0, 0.05 * i), "paper")
 	for i in 5:
 		_p(n, "box", Vector3(0.09, 0.006, 0.002), Vector3(-0.026, 0.07 + 0.024 * i, -0.004 - 0.009 * i), Vector3(-0.35, 0, 0), "dark")
 
@@ -338,8 +453,8 @@ func _t_crank(n: Node3D) -> void:
 
 
 func _t_key(n: Node3D) -> void:
-	_p(n, "cyl", Vector3(0.007, 0.15, 0.007), Vector3(0, 0.12, 0), Vector3.ZERO, "brass")
-	_p(n, "box", Vector3(0.030, 0.035, 0.006), Vector3(0.016, 0.175, 0), Vector3.ZERO, "brass")
+	_p(n, "cyl", Vector3(0.006, 0.13, 0.006), Vector3(0, 0.060, 0), Vector3.ZERO, "brass")
+	_p(n, "box", Vector3(0.030, 0.035, 0.006), Vector3(0.016, 0.105, 0), Vector3.ZERO, "brass")
 	for i in 4:                                     # the rest of the bunch
 		_p(n, "cyl", Vector3(0.005, 0.09, 0.005), Vector3(0.02 + 0.012 * i, -0.07, 0.02), Vector3(0.2 * i, 0, 0.3), "steel")
 
@@ -384,7 +499,7 @@ func _t_needle(n: Node3D) -> void:
 
 
 func _t_cup(n: Node3D) -> void:
-	_p(n, "cyl", Vector3(0.032, 0.08, 0.038), Vector3(-0.01, 0.09, -0.02), Vector3.ZERO, "steel")
+	_p(n, "cyl", Vector3(0.034, 0.10, 0.036), Vector3(0, 0.012, 0), Vector3.ZERO, "steel")
 
 
 func _t_knife(n: Node3D) -> void:

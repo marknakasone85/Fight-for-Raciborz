@@ -27,17 +27,25 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		var seen := {}
 		w.cam.rotation.x = -0.35
+		if Settings.has_arg("only-pics"):
+			lv.screen.visible = false
+			town.hud.visible = false
+			town.era.set_hour("day")
 		for t: String in D.HOW:
 			var k: String = D.HOW[t][0] + "_" + D.HOW[t][1]
 			if seen.has(k):
 				continue
 			seen[k] = true
 			w.arms.work(t, 3.0)
-			await get_tree().create_timer(0.75).timeout
+			await get_tree().create_timer(0.75 if not Settings.has_arg("only-pics") else 0.55).timeout
 			await snap(k + "_1")
 			await get_tree().create_timer(0.36).timeout
 			await snap(k + "_2")
 		w.arms.work("", 0.0)
+	if Settings.has_arg("only-pics"):                      # (in half a minute, by daylight and without the words)
+		print("RESULT pictures")
+		get_tree().quit()
+		return
 	for q: String in D.HOW:                                # every one of them can be shown
 		w.arms.work(q, 1.0)
 		for i in 3:

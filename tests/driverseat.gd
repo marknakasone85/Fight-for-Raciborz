@@ -18,7 +18,8 @@ func _ready() -> void:
 	await snap(1)
 	w.cam.rotation = Vector3(-0.30, 0, 0)
 	await snap(2)
-	w.cam.rotation = Vector3(-0.1, 1.2, 0)
+	w.auto = Vector2(0.9, 0.35)                             # turning left
 	await snap(3)
+	w.auto = Vector2.INF
 	print("RESULT in the %s" % w.ride)
 	get_tree().quit()

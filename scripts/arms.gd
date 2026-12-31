@@ -1,6 +1,7 @@
 extends Node3D
 const Pierogi := preload("res://scripts/pierogi.gd")
 const Shot := preload("res://scripts/shot.gd")
+const Smith := preload("res://scripts/gunsmith.gd")
 const Hands := preload("res://scripts/hands.gd")
 const NETTING := 16                 # highground.gd RAIL, era_grom.gd _net
 ## What you're holding: Polish weapons through the ages. Mouse wheel or Q / E changes, left click uses.
@@ -92,8 +93,11 @@ func _ready() -> void:
 	_hand.position = _rest
 	for w in LIST:
 		var m := Node3D.new()
-		call("_make_" + w["id"], m)
-		_iron(m, w["id"])
+		if Smith.has(w["id"]):                                  # (what you see up close: gunsmith.gd)
+			Smith.fine(w["id"], m)
+		else:
+			call("_make_" + w["id"], m)
+			_iron(m, w["id"])
 		_glove(m, w["id"])
 		m.visible = false
 		_hand.add_child(m)
@@ -122,7 +126,11 @@ func bite() -> void:
 		_snack_mesh.scale = Vector3.ONE * 0.8
 		_snack_mesh.position = Vector3(-0.06, 0.09, -0.05)
 		_snack.add_child(_snack_mesh)
-		_glove(_snack, "fists")
+		if Hands.there():                                       # in both hands: it's a big one
+			for s: float in [1.0, -1.0]:
+				_open_hand(_snack, "easy", s, Vector3(-0.06 + 0.205 * s, 0.088, -0.045 - 0.05 * s), Vector3(-0.38 * s, 0.22, -0.90), Vector3(-0.90 * s, 0.42, -0.15), Vector3(-0.06 + 0.40 * s, -0.34, 0.36))
+		else:
+			_glove(_snack, "fists")
 	_snack_t = 0.0
 	_bites = 0
 
@@ -292,7 +300,40 @@ func _process(dt: float) -> void:
 	var at := _rest + (Vector3(-0.2, 0.12, 0.05) if town.level != null and town.level.blocking else Vector3.ZERO) + sway
 	if aim > 0.0:
 		at = at.lerp(Vector3(0, -float(s["y"]), s["z"]) if s.has("y") else _rest + Vector3(-0.10, 0.04, 0.0), smoothstep(0.0, 1.0, aim))
+	var m: Node3D = _models[now]
+	var l: Node3D = m.get_node_or_null("left")
+	if l:                                                     # (a lance on horseback: the other hand has the reins, saddle.gd)
+		l.visible = two_handed() or town.walker.ride != "horse"
+	if m.has_meta("bow"):
+		_draw_bow(m)
+	elif m.has_meta("stock"):                                 # (down the sights the hand comes round the stock, out of your eyes' way)
+		var h: Node3D = m.get_node("right")
+		var ax: Vector3 = m.get_meta("stock")
+		var g: Vector3 = m.get_meta("grip")
+		var b := Basis(ax, 1.30 * smoothstep(0.0, 1.0, aim))
+		h.transform = Transform3D(b, g - b * g + Vector3(0.004, -0.022, 0.030) * aim)
 	_hand.position = _hand.position.lerp(at + Vector3(0, _kick * lerpf(0.02, 0.004, aim), _kick * lerpf(0.07, 0.035, aim)), minf(1.0, dt * lerpf(12.0, 26.0, aim)))
+
+
+## The bow in your hands: half drawn at the hip, all the way at your cheek; after a shot the right hand goes for the next arrow, lays it on and draws again
+func _draw_bow(m: Node3D) -> void:
+	var h: Node3D = m.get_node_or_null("right")
+	var every: float = LIST[now]["every"]
+	var k := clampf(1.0 - busy / every, 0.0, 1.0) if busy > 0.0 else 1.0
+	var full := lerpf(0.42, 1.0, smoothstep(0.0, 1.0, aim))
+	var d := full * smoothstep(0.72, 1.0, k)
+	var away := smoothstep(0.02, 0.30, k) - smoothstep(0.45, 0.70, k)          # down to the quiver and back
+	if k < 0.12:                                              # the string sings
+		d = 0.05 * sin(k * 400.0) * (1.0 - k / 0.12)
+	var at: Vector3 = Smith.draw(m, d)
+	m.get_node("bolt").visible = k > 0.44
+	var loose := smoothstep(0.0, 0.04, k) * (1.0 - smoothstep(0.3, 0.7, k)) * 0.5
+	var back: Vector3 = Vector3(0.24, -0.30, 0.10) * away + Vector3(0.02, 0, 0.16) * loose * (1.0 - away)
+	if h:
+		h.position = at + back
+		h.rotation = Vector3(-0.5 * away, 0, 0)
+	if k > 0.44 and k < 0.72:
+		m.get_node("bolt").position += back
 
 
 func use() -> void:
@@ -484,7 +525,7 @@ static func held(id: String) -> Node3D:
 ## Every weapon's materials, once for everybody (weapon.gdshader): [colour, how rough, how much metal, what it is: 1 wood, 2 metal, 3 leather and cloth]
 const STUFF := {"steel": [Color(0.56, 0.57, 0.58), 0.38, 0.80, 2], "dark": [Color(0.090, 0.093, 0.100), 0.40, 0.62, 2], "wood": [Color(0.36, 0.21, 0.11), 0.52, 0.0, 1],
 	"ash": [Color(0.58, 0.43, 0.26), 0.62, 0.0, 1], "leather": [Color(0.19, 0.10, 0.055), 0.72, 0.0, 3], "brass": [Color(0.80, 0.58, 0.24), 0.28, 0.9, 2], "tan": [Color(0.38, 0.33, 0.23), 0.62, 0.05, 0],
-	"red": [Color(0.72, 0.05, 0.09), 0.85, 0.0, 3], "white": [Color(0.9, 0.9, 0.88), 0.85, 0.0, 3], "cord": [Color(0.75, 0.68, 0.52), 0.9, 0.0, 3], "stone": [Color(0.55, 0.52, 0.47), 0.95, 0.0, 0], "olive": [Color(0.20, 0.23, 0.12), 0.62, 0.1, 0],
+	"red": [Color(0.72, 0.05, 0.09), 0.85, 0.0, 3], "white": [Color(0.9, 0.9, 0.88), 0.85, 0.0, 3], "cord": [Color(0.75, 0.68, 0.52), 0.9, 0.0, 3], "paper": [Color(0.62, 0.60, 0.53), 0.9, 0.0, 3], "stone": [Color(0.55, 0.52, 0.47), 0.95, 0.0, 0], "olive": [Color(0.20, 0.23, 0.12), 0.62, 0.1, 0],
 	"skin": [Color(0.72, 0.52, 0.42), 0.6, 0.0, 0], "sleeve": [Color(0.20, 0.23, 0.20), 0.95, 0.0, 3]}
 static var _mats := {}
 static func _mat(k: String) -> Material:
@@ -596,17 +637,47 @@ func _part(to: Node3D, shape: String, size: Vector3, at: Vector3, turn: Vector3,
 	return mi
 
 
+const TWO := ["crossbow", "blyskawica", "grot", "kosa", "kopia", "lanca", "spear", "bow", "hunting", "ukm", "musket", "charleville", "hornbow", "wz29", "wz28", "ur", "komar", "ak", "mp5", "carbine"]
+func two_handed() -> bool:
+	return LIST[now]["id"] in TWO and not (LIST[now]["id"] in ["kopia", "lanca", "spear"] and town.walker.ride == "horse")
+
+
+const GRIPPED := ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "charleville", "pistol", "wz29", "wz28", "ur", "revolver", "komar", "ak", "mp5", "carbine"]          # a finger on the trigger
 func _glove(m: Node3D, id: String) -> void:
-	var two := id in ["crossbow", "blyskawica", "grot", "kosa", "kopia", "lanca", "spear", "bow", "hunting", "ukm", "musket", "charleville", "hornbow", "wz29", "wz28", "ur", "komar", "ak"]
+	if id == "fists" and Hands.there():                      # both of them up, as you'd stand to box
+		for s: float in [1.0, -1.0]:
+			var g := Vector3(-0.02, 0.02, -0.02) if s > 0.0 else Vector3(-0.32, 0.0, -0.10)
+			var elbow := g + Vector3(0.10 * s, -0.30, 0.30)
+			var y := Vector3(-0.30 * s, 0.86, 0.10).normalized()          # the thumb's end up, the palm inwards
+			var x := Vector3(s * 0.90, 0.20, 0.42)
+			if s < 0.0:
+				x = Vector3(-0.90, 0.20, 0.42)
+			x = (x - y * x.dot(y)).normalized()
+			var f := MeshInstance3D.new()
+			f.transform = Transform3D(Basis(x, y, x.cross(y)), g)
+			m.add_child(f)
+			var wrist := f.transform * Hands.wrist("clench", s)
+			f.mesh = Hands.real("clench", s, _worn()[1], f.transform.basis.inverse() * (elbow - wrist))
+			var a := MeshInstance3D.new()
+			a.mesh = Hands.sleeve(_worn()[0], _worn()[1], false)
+			a.transform = Hands.between(elbow, wrist - (elbow - wrist).normalized() * 0.012)
+			m.add_child(a)
+		return
+	var two := id in TWO
 	for k in (2 if two else 1):
 		var g := Vector3(0, -0.01, 0.0) if k == 0 else Vector3(-0.02, -0.05, {"crossbow": -0.42, "blyskawica": -0.34, "grot": -0.40, "kosa": -0.55, "kopia": -0.5, "lanca": -0.5, "spear": -0.55, "bow": -0.42, "hunting": -0.40, "ukm": -0.45, "musket": -0.42, "charleville": -0.42, "hornbow": -0.42, "wz29": -0.40, "wz28": -0.42, "komar": -0.30, "ak": -0.40, "mp5": -0.30, "carbine": -0.36, "ur": -0.45}[id])
 		if id in ["vis", "blyskawica", "grot", "crossbow", "vis100", "hunting", "ukm", "musket", "charleville", "pistol", "wz29", "wz28", "ur", "revolver", "komar", "ak", "mp5", "carbine"] and k == 0:
 			g = Vector3(0, -0.075, 0.03)
+		if k == 0 and id in ["kopia", "lanca"]:
+			g = Vector3(0.02, 0.03, 0)                            # (where the shaft is)
 		var blade := id in ["sword", "szabla", "machete", "axe", "mace", "nadziak", "koncerz", "hockey", "baton"]
 		var pole := id in ["spear", "kopia", "lanca", "kosa"]
 		var bow := id in ["bow", "hornbow"]
-		var up := Vector3(0, 0.81, -0.58) if blade else (Vector3(0, 0.2, -0.98) if pole else Vector3(0, 0.98, -0.2))          # along the handle, the thumb's end
-		var palm := Vector3(1, 0, 0) if blade or pole else Vector3(0.80, 0.0, 0.60)                                                 # which side of it the palm's on
+		var straight := k == 0 and Smith.has(id) and id in ["wz29", "hunting", "musket", "charleville", "ur", "crossbow"]          # (no pistol grip: you hold the stock behind the lock)
+		if straight:
+			g = Vector3(0, -0.040, 0.082) if id != "crossbow" else Vector3(0, -0.038, 0.085)
+		var up := Vector3(0, 0.80, -0.60) if straight else Vector3(0, 0.81, -0.58) if blade else (Vector3(0, 0.2, -0.98) if pole else Vector3(0, 0.98, -0.2))          # along the handle, the thumb's end
+		var palm := Vector3(1, 0, 0) if blade or pole or straight else Vector3(0.80, 0.0, 0.60)                                                 # which side of it the palm's on
 		if k == 1 and not bow:                                   # the other hand holds it from below
 			up = Vector3(0, 0.05, -1.0)
 			palm = Vector3(-0.42, -0.90, 0.0)
@@ -623,19 +694,81 @@ func _glove(m: Node3D, id: String) -> void:
 				g.y = {"komar": 0.02, "blyskawica": 0.02, "ukm": 0.028}.get(id, 0.002)
 		up = up.normalized()
 		palm = (palm - up * palm.dot(up)).normalized()
+		if Hands.there() and (straight or pole):                 # (a round handle: the hand goes round it until the wrist points at the elbow)
+			var to := (Vector3(0.13, -0.24, 0.36) if k == 0 else Vector3(-0.42, -0.50, 0.60)).normalized()
+			var best := -9.0
+			var p0 := palm
+			for i in (range(8, 20) if straight else range(37)):          # (on a stock the palm stays on the right, the thumb over the top)
+				var p1 := p0.rotated(up, (i - 18) * PI / 24.0)
+				var a1: Vector3 = Basis(p1, up, p1.cross(up)) * (Hands.arm(Hands.pose(0.017, straight), 1.0 if k == 0 else -1.0))
+				var s1 := a1.dot(to) - 0.0006 * absf(i - 18)
+				if s1 > best:
+					best = s1
+					palm = p1
+		if Hands.there() and bow and k == 0 and m.has_meta("bow"):          # two fingers and the thumb on the string
+			_on_string(m)
+			continue
+		var into := Node3D.new()
+		into.name = "right" if k == 0 else "left"
+		m.add_child(into)
+		if straight:
+			m.set_meta("stock", up)
+			m.set_meta("grip", g)
 		var side := 1.0 if k == 0 else -1.0
-		var thick: float = 0.017 if k == 0 or bow or pole else {"komar": 0.036, "blyskawica": 0.021}.get(id, 0.026)
+		var thick: float = 0.026 if id == "kopia" and k == 0 else 0.017 if k == 0 or bow or pole else {"komar": 0.036, "blyskawica": 0.021}.get(id, 0.026)
 		var f := MeshInstance3D.new()
-		f.mesh = Hands.fist(side, _worn()[1], thick)
 		f.transform = Transform3D(Basis(palm, up, palm.cross(up)), g)
-		m.add_child(f)
+		into.add_child(f)
 		var wrist := g + palm * 0.030 - up * 0.030
 		var elbow := g + (Vector3(0.13, -0.24, 0.36) if k == 0 else Vector3(-0.21, -0.25, 0.30) * (2.0 if pole else 1.0))
-		wrist += (elbow - wrist).normalized() * 0.012
+		var real := Hands.there()
+		if real:
+			var which := Hands.pose(thick, k == 0 and id in GRIPPED)
+			wrist = f.transform * Hands.wrist(which, side)
+			f.mesh = Hands.real(which, side, _worn()[1], f.transform.basis.inverse() * (elbow - wrist))
+			wrist += (elbow - wrist).normalized() * 0.004
+		else:
+			f.mesh = Hands.fist(side, _worn()[1], thick)
+			wrist += (elbow - wrist).normalized() * 0.012
 		var a := MeshInstance3D.new()
-		a.mesh = Hands.sleeve(_worn()[0], _worn()[1])
+		a.mesh = Hands.sleeve(_worn()[0], _worn()[1], not real)
 		a.transform = Hands.between(elbow, wrist)
-		m.add_child(a)
+		into.add_child(a)
+
+
+## An open hand somewhere, with its arm: where the fingers point, where the palm looks, where the elbow is
+func _open_hand(m: Node3D, which: String, s: float, at: Vector3, fingers: Vector3, palm: Vector3, elbow: Vector3) -> void:
+	var z := -fingers.normalized() * s
+	var x := -palm
+	x = (x - z * x.dot(z)).normalized()
+	var f := MeshInstance3D.new()
+	f.transform = Transform3D(Basis(x, z.cross(x), z), at)
+	m.add_child(f)
+	var wrist := f.transform * Hands.wrist(which, s)
+	f.mesh = Hands.real(which, s, _worn()[1], f.transform.basis.inverse() * (elbow - wrist))
+	var a := MeshInstance3D.new()
+	a.mesh = Hands.sleeve(_worn()[0], _worn()[1], false)
+	a.transform = Hands.between(elbow, wrist - (elbow - wrist).normalized() * 0.02)
+	m.add_child(a)
+
+
+func _on_string(m: Node3D) -> void:
+	var h := Node3D.new()
+	h.name = "right"
+	m.add_child(h)
+	var z := Vector3(0.42, 0.10, 0.90).normalized()          # the fingers point away from you and to the left, the palm looks at your cheek
+	var x := Vector3(0.86, 0.05, -0.42)
+	x = (x - z * x.dot(z)).normalized()
+	var f := MeshInstance3D.new()
+	f.basis = Basis(x, z.cross(x), z)
+	h.add_child(f)
+	var elbow := Vector3(0.20, -0.17, 0.42)
+	var wrist := f.basis * Hands.wrist("pinch", 1.0)
+	f.mesh = Hands.real("pinch", 1.0, _worn()[1], f.basis.inverse() * (elbow - wrist))
+	var a := MeshInstance3D.new()
+	a.mesh = Hands.sleeve(_worn()[0], _worn()[1], false)
+	a.transform = Hands.between(elbow, wrist - (elbow - wrist).normalized() * 0.02)
+	h.add_child(a)
 
 
 var _wear: Array = []

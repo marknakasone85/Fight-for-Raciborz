@@ -465,7 +465,12 @@ static func inside(k: int, eye: Vector3) -> Node3D:
 	h.bbox(Vector3(0.0, top - 0.15, z1 + 0.035), Vector3(0.24, 0.13, 0.03), 0.01)
 	h.raw(Color(0.25, 0.65, 0.95), 0.4, 0.0, 0.06)
 	h.box(Vector3(0.0, top - 0.125, z1 + 0.052), Vector3(0.15, 0.03, 0.004))
-	h.push_at(Vector3(eye.x, top - 0.075, z1 + 0.17), Basis(Vector3.RIGHT, -0.42))               # the steering wheel
+	var n := MeshInstance3D.new()
+	n.mesh = h.commit("inside")
+	n.set_surface_override_material(0, paint())
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	h = MB.new()                                                  # the steering wheel: it turns, with your hands on it (wheel.gd)
+	h.dirt = 0.0
 	h.raw(Color(0.045, 0.045, 0.05), 0.75)
 	var rim: Array = []
 	for i in 25:
@@ -474,9 +479,11 @@ static func inside(k: int, eye: Vector3) -> Node3D:
 	for a: float in [0.12, PI - 0.12, -PI * 0.5]:
 		h.cyl(Vector3(cos(a) * 0.05, sin(a) * 0.05, -0.02), Vector3(cos(a) * 0.18, sin(a) * 0.18, 0), 0.015, 7)
 	h.lathe_on(Vector3(0, 0, -0.06), Vector3.BACK, PackedVector2Array([Vector2(0.05, 0), Vector2(0.075, 0.03), Vector2(0.07, 0.055), Vector2(0, 0.062)]), 16)
-	h.pop()
-	var n := MeshInstance3D.new()
-	n.mesh = h.commit("inside")
-	n.set_surface_override_material(0, paint())
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var t := MeshInstance3D.new()
+	t.name = "Steer"
+	t.mesh = h.commit("steer")
+	t.set_surface_override_material(0, paint())
+	t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	t.transform = Transform3D(Basis(Vector3.RIGHT, -0.42), Vector3(eye.x, top - 0.075, z1 + 0.17))
+	n.add_child(t)
 	return n
