@@ -34,8 +34,8 @@ ul. Ogrodowa, where a patrol is going hut to hut. Then dig, plant and cook, and 
 
 ## 2032 (phase 9)
 
-Poland divided again, and Racibórz one of the last Polish pockets. Free the people from a camp in the snow north of the castle; hold the castle against
-drones and walking machines beside the President of Poland, who comes down on white wings and fights with his fists; and in the summer, with the
+Poland divided again, and Racibórz one of the last Polish pockets. Free the people from four camps in the snow round the town; hold the castle against
+drones and walking machines beside the President of Poland, who comes down on white wings and fights with his fists; stand a siege by three armies at once; and in the summer, with the
 Americans, the British and the Japanese, take the burned town back. Then 15 August, and the Poles who changed the world. In full in [LEVEL-2032.md](LEVEL-2032.md).
 
 | | |

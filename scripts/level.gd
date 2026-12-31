@@ -23,6 +23,7 @@ var SEASONS: Array = []           # and its season, in today's town: summer, bar
 var DRUM_STAGES: Array = []       # stages with war drums under them
 var CUTS := {}                    # cut-scenes: stage (or "end") -> shots for scripts/cutscene.gd
 var GATE_HP := 1500.0
+var gate_guns := false              # do rifles wear the gate down too, when there's nobody to shoot at?
 var START_GOLD := 40
 var GOODS := {}                   # what can be bought: [name, price, what it does]
 ## [food, health]: what each fills. Hunger drains as you go; you heal when you're fed, and starve slowly when you're not
@@ -92,6 +93,7 @@ var _alive := 14                  # townspeople
 var _killed := 0
 var _budget := 0
 var _net_t := 0.0
+var _net_n := 0
 var _gates_t := 0.0
 var _waves: Array = []
 var _calm := 0.0
@@ -712,10 +714,11 @@ func _send_fighters(dt: float) -> void:
 	_net_t += dt
 	if Net.is_online() and _net_t > 0.08:
 		_net_t = 0.0
+		_net_n += 1
 		var a := PackedFloat32Array()
 		for id: int in fighters:
 			var f: Fighter = fighters[id]
-			if not f.down:
+			if not f.down and (not f.has_meta("held") or f.speed_now > 0.05 or (id + _net_n) % 8 == 0):          # (two hundred people behind wire who stand still: now and then is enough)
 				a.append_array([id, Fighter.NAMES.find(f.kind), f.global_position.x, f.global_position.y, f.global_position.z, f.yaw, f.hp])
 		for from in range(0, a.size(), 7 * 40):          # (forty at a time: more doesn't fit in one packet, and a cut-up one gets lost far more often)
 			for id: int in town.together._here:
@@ -1242,6 +1245,8 @@ func choose(f: Fighter) -> int:
 	for id: int in fighters:
 		var o: Fighter = fighters[id]
 		if o.down or o.d["side"] == f.d["side"] or o.kind in ["ram", "horse", "cart", "fieldgun", "deer", "goat", "mothgone", "bigfriend"]:
+			continue
+		if o.has_meta("held"):          # (behind the wire, or running out of it: 2032)
 			continue
 		if f.kind in Fighter.QUIET and o.d["how"] == "":          # (today's soldiers have orders: they don't shoot at people walking away)
 			continue
@@ -1906,7 +1911,8 @@ func hit_gate(dmg: float) -> void:
 		_s_gate.rpc_id(p, broken, dmg)
 	if broken:
 		paths.shut_gate(false)
-		_everyone(GATE_GONE[0], GATE_GONE[1])
+		if GATE_GONE[1] != "":
+			_everyone(GATE_GONE[0], GATE_GONE[1])
 	var g := maxf(0.0, _gate / GATE_HP)
 	if absf(g - _gate_sent) > 0.02 or broken:
 		_gate_sent = g
@@ -3633,7 +3639,7 @@ func _s_fighters(a: PackedFloat32Array) -> void:
 		if _dead.has(id) or not at.is_finite():
 			continue
 		if not fighters.has(id):
-			if fighters.size() >= 200:
+			if fighters.size() >= 280:
 				return
 			_make(id, Fighter.NAMES[clampi(int(a[i + 1]), 0, Fighter.NAMES.size() - 1)], at, true)
 		if is_instance_valid(fighters[id]) and not fighters[id].down:

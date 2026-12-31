@@ -66,7 +66,7 @@ You can also pick any phase from the list and start it straight away; nothing is
 | 7 | **1945**, fire from both sides | the cellars · the prison · the Hour |
 | 8 | **1981**, Solidarity | the leaflets · the strike · the shields |
 | 8 | **1983**, Be not afraid | the wheels of the bus · the gate · the helicopter |
-| 9 | **2032**, the last Polish pocket | the camp · the machines · the counter-attack |
+| 9 | **2032**, the last Polish pocket | the four camps · the machines · the siege of the castle · the counter-attack |
 | end | **From 1241 to today** | eight hundred years on one square (F at the last feast, or from the list) |
 | + | **The beasts**, October 2026 | the moth man on the canal bridge · Bigfoot in the Obora forest · Baba Jaga on the Widok hill |
 | + | **The dragon**, October 2026 | the lord of the forest · the bies · the dragon |

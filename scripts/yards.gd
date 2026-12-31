@@ -139,9 +139,18 @@ func build() -> void:
 		mi.mesh = mesh
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		_flat.append(mi)
+	season(town.season)
 	_took["ground"] = Time.get_ticks_usec() - t0
 	if Settings.has_arg("clock"):
 		print("     yards, in thousandths: ", _took.keys().map(func(k: String) -> String: return "%s %d" % [k, _took[k] / 1000]))
+
+
+## In winter the snow lies on the pitches too (what's painted on the ground isn't seen, and the ground's own snow is)
+var _flat: Array[MeshInstance3D] = []
+func season(s: String) -> void:
+	for mi in _flat:
+		mi.visible = s != "winter"
 
 
 static func _new() -> SurfaceTool:

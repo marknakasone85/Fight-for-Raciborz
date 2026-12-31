@@ -1165,11 +1165,16 @@ func _at_gate(dt: float) -> void:
 		_cool = float(d["every"]) * 1.2
 		if far_:                                    # they shoot at whoever is up on the wall
 			target = level.on_the_wall()
+			if target != 0 and level.gate_guns and not level.sees(heart(), level.place_of(target) + Vector3.UP * 1.4):
+				target = 0
 			if target != 0:
 				_begin(0.75)
-			elif kind in WHEELS:                       # or into the barricade
+			elif kind in WHEELS or kind == "robot":     # or into the barricade
 				level.acted(id, "mg")
 				level.hit_gate(float(d["dmg"]) * 5.0)
+			elif level.gate_guns:                      # (2032: with nobody to shoot at, they shoot that to bits too)
+				level.acted(id, "gun")
+				level.hit_gate(float(d["dmg"]) * 0.2)
 			return
 		level.acted(id, d["how"])
 		level.hit_gate(float(d["dmg"]) * 0.35)

@@ -1,5 +1,5 @@
 extends Node
-## What each part of the picture costs the graphics card (--test=cost --level=pocket --stage=3, a window, --disable-vsync before the --, nothing else running): each is switched off by itself for a second.
+## What each part of the picture costs the graphics card (--test=cost --level=pocket --stage=4, a window, --disable-vsync before the --, nothing else running): each is switched off by itself for a second.
 var town: Node3D
 func _init() -> void:
 	process_mode = PROCESS_MODE_ALWAYS

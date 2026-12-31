@@ -25,17 +25,24 @@ var meal := 0.0
 var started := Time.get_ticks_msec()
 var after := 0.0
 var shots := 0
+var most := 0
 
 
 func _ready() -> void:
 	lv = town.level
 	w = town.walker
-	stage = clampi(int(Settings.arg("stage", "1")), 1, 3)
+	stage = clampi(int(Settings.arg("stage", "1")), 1, 4)
+	limit = [0.0, 1500.0, 600.0, 1100.0, 1100.0][stage]
 	seed(int(Settings.arg("seed", "1")))
 	if stage != 1:
 		return
 	lv.paths.finish()
-	var places := {"the camp gate": lv.CAMP + Vector2(0, lv.CAMP_D * 0.5 + 2.0), "the castle yard": lv.YARD, "the Rynek": lv.RYNEK, "ul. Bosacka": lv.BOSACKA, "the wall": lv.WALL + Vector2(0, 4)}
+	var places := {"the castle yard": lv.YARD, "the Rynek": lv.RYNEK, "ul. Bosacka": lv.BOSACKA, "the wall": lv.WALL + Vector2(0, 4)}
+	for i in lv.CAMPS.size():
+		places["the gate of: " + lv.CAMPS[i]["name"]] = lv._built[i]["gate"] + lv._built[i]["out"] * 2.5
+		places["where they come from: " + lv.CAMPS[i]["name"]] = lv.CAMPS[i]["more"]
+	for v: Vector2 in [lv.NORTH, lv.SOUTH, lv.RONDO]:
+		places["a wave's place %s" % v] = v
 	for k: String in lv.SHOPS:
 		if k.begins_with("in_") or k.begins_with("lodge_"):             # (you go in by the door: tests/rooms.gd, tests/lodgecheck.gd)
 			continue
@@ -62,6 +69,7 @@ func _physics_process(dt: float) -> void:
 		frame = int(t / 7.0)
 		get_viewport().get_texture().get_image().save_jpg("%s/fall%d_%02d.jpg" % [Settings.arg("film"), stage, frame], 0.88)
 	low = minf(low, lv.hp)
+	most = maxi(most, lv.fighters.size())
 	if lv.down and not was_down:
 		downs += 1
 		print("     down at %d s, step %d, %s" % [int(t), lv._step, lv.view["note"]])
@@ -77,11 +85,11 @@ func _physics_process(dt: float) -> void:
 		w.drive = Vector3.ZERO
 		if after > (40.0 if Settings.has_arg("film") else 3.0):
 			_well()
-			_end(downs < 3 and stuck < 12)
+			_end(downs < 6 and stuck < 12)
 		return
 	if int(lv.view["stage"]) != stage:
 		say(true, "stage %d won in %d s, down %d times, lowest health %d, %d gold, %d got past, %d fallen" % [stage, int(t), downs, int(low), town.gold, lv.get("_passed") if lv.get("_passed") != null else 0, lv._killed])
-		_end(downs < 3 and stuck < 12)
+		_end(downs < 6 and stuck < 12)
 		return
 	if t > limit:
 		say(false, "stage %d isn't over after %d s: step %d, %s, %s, I'm at %s" % [stage, int(t), lv._step, lv.view["goal"], lv.view["note"], w.global_position])
@@ -102,6 +110,7 @@ func _well() -> void:
 
 
 func _end(ok: bool) -> void:
+	print("     %d people freed, most fighters at once %d" % [maxi(0, lv._saved), most])
 	if stuck > 0:
 		print("     (I got stuck %d times)" % stuck)
 	print("RESULT ", "ALL GOOD" if ok else "PROBLEMS")
@@ -122,21 +131,35 @@ func play(dt: float) -> void:
 		return
 	var foe := _foe()
 	var v: Dictionary = lv.view
-	if stage == 1 and int(v.get("clear", 0)) == 1 and int(v.get("open", 0)) == 0:
-		var g: Vector3 = Vector3(lv.CAMP.x, 0, lv.CAMP.y + lv.CAMP_D * 0.5 + 1.5)
-		if _flat(g) < 2.6:
-			w.drive = Vector3.ZERO
-			_press()
+	for i in lv.CAMPS.size():
+		if lv.CAMPS[i]["stage"] == stage and lv._cleared(i) and not lv._opened(i):
+			var q: Vector2 = lv._built[i]["gate"] + lv._built[i]["out"] * 1.5
+			var g := Vector3(q.x, 0, q.y)
+			if _flat(g) < 2.6:
+				w.drive = Vector3.ZERO
+				_press()
+			else:
+				_walk(g, 6.0, dt)
+			return
+	if stage == 3 and town.era.gate_shut > 0.5:                 # behind the barricade: whoever's in sight, and otherwise back to the gate
+		if foe and lv.sees(w.cam.global_position, foe.heart()):
+			_fight(foe, dt)
+			if _flat(Vector3(86, 0, -417.5)) > 9.0:
+				_walk(Vector3(86, 0, -417.5), 5.0, dt, false)
+		elif _flat(Vector3(86, 0, -417.5)) > 1.5:
+			_walk(Vector3(86, 0, -417.5), 6.0, dt)
 		else:
-			_walk(g, 6.0, dt)
+			w.drive = Vector3.ZERO
 		return
 	if foe:
 		_fight(foe, dt)
 		return
-	var to: Vector3 = Vector3(lv.CAMP.x, 0, lv.CAMP.y + lv.CAMP_D * 0.5 + 8.0) if stage == 1 and int(v.get("open", 0)) == 0 else Vector3(lv.YARD.x, 0, lv.YARD.y)
+	var to := Vector3(lv.YARD.x, 0, lv.YARD.y)
+	if stage == 1 and v["mark"] != null:
+		to = Vector3(v["mark"][0], 0, v["mark"][1])
 	if stage == 2:
 		to = Vector3(115, 0, -417)
-	elif stage == 3:
+	elif stage == 4:
 		to = Vector3(lv.RYNEK.x, 0, lv.RYNEK.y) if v["mark"] == null else Vector3(v["mark"][0], 0, v["mark"][1])
 	if _flat(to) > 4.0:
 		_walk(to, 6.0, dt)
@@ -211,7 +234,7 @@ func _fight(f: Node3D, dt: float) -> void:
 	var heart: Vector3 = f.heart()
 	var sight: bool = lv.sees(w.cam.global_position, heart)
 	var arm := ""
-	for id: String in (["hunting", "ukm", "grot", "vis100"] if f.kind == "scout" else ["ukm", "grot", "hunting", "vis100", "fireaxe"]):
+	for id: String in (["komar", "hunting", "ukm", "grot", "vis100"] if f.kind == "scout" or (f.kind == "robot" and d > 12.0 and owns("komar")) else ["ukm", "grot", "hunting", "vis100", "fireaxe"]):
 		if owns(id):
 			arm = id
 			break

@@ -107,7 +107,7 @@ const OF := {
 		2: [["Lena", "his apprentice", "today_w", "", "\"It's only a hen,\" she says. \"A hen, with a snake. How bad can it be?\" She's holding a tray."]],
 		"end": [["Tadeusz", "master brewer", "brewer", "pl", "He tasted it, and didn't say a word for a whole minute. Then he poured one for the kettles."]]},
 	"pocket": {
-		1: [["Captain Sowa", "of the castle", "trooper", "pl", "Five years ago he held this gate for one night. He's still here. So are four hundred others, and more of ours are behind the wire on the hill."]],
+		1: [["Captain Sowa", "of the castle", "trooper", "pl", "Five years ago he held this gate for one night. He's still here. So are four hundred others, and more of ours are behind the wire all round the town."]],
 		"end": [["Captain Sowa", "of the castle", "trooper", "pl", "He has handed the castle's keys back to the museum. He kept one. He won't say which."]]},
 }
 

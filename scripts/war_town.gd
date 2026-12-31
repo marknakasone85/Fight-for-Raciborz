@@ -136,34 +136,68 @@ static func drone() -> Node3D:
 
 
 # ------------------------------------------------------------------ 2032: the camp, the bombed houses, the long table
-## A camp of wire on posts, with a gate on its south side and a watchtower; returns the gate (two leaves) and fills
-## blocks for the fence (the gate's own squares are in camp_gate, for the level to open)
-var camp_gate: Array = []
-func camp(o: Vector2, w: float, d: float) -> Array:
+## A camp of wire on posts (2032: five of them round the town, level_pocket.gd CAMPS): a gate in its south side (or the north one), two watchtowers, army tents along the back, lamps on poles.
+## Returns {"leaves": the gate's two, "cells": the squares it shuts (for the level to open), "gate": where it is, "out": which way is out, "towers": where somebody stands on top}, and fills blocks for the rest
+func camp(o: Vector2, w: float, d: float, north := false) -> Dictionary:
 	var corners := [o + Vector2(-w, -d) * 0.5, o + Vector2(w, -d) * 0.5, o + Vector2(w, d) * 0.5, o + Vector2(-w, d) * 0.5]
 	var wire := Color(0.35, 0.34, 0.32)
+	var side := 0 if north else 2
+	var out := -1.0 if north else 1.0
 	for i in 4:
 		var a: Vector2 = corners[i]
 		var b: Vector2 = corners[(i + 1) % 4]
 		var n := int(a.distance_to(b) / 3.0)
 		for j in n + 1:
 			var p := a.lerp(b, float(j) / n)
-			if i == 2 and absf(p.x - o.x) < 3.0:          # (the gate's gap)
+			if i == side and absf(p.x - o.x) < 3.0:          # (the gate's gap)
 				continue
 			var g := ground(p.x, p.y)
 			beam(g - Vector3.UP * 0.3, g + Vector3.UP * 2.6, 0.06, DARK.lightened(0.1))
 			if j < n:
 				var q := a.lerp(b, float(j + 1) / n)
-				if not (i == 2 and absf(q.x - o.x) < 3.0):
+				if not (i == side and absf(q.x - o.x) < 3.0):
 					var g2 := ground(q.x, q.y)
 					for h: float in [0.5, 1.2, 1.9, 2.5]:
 						beam(g + Vector3.UP * h, g2 + Vector3.UP * h, 0.012, wire)
 			blocks.append([p.x, p.y, 0.9])
-	var t := ground(corners[0].x + 3.0, corners[0].y + 3.0)          # the watchtower
-	for s2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		beam(t + Vector3(s2.x * 1.2, -0.3, s2.y * 1.2), t + Vector3(s2.x * 1.0, 5.5, s2.y * 1.0), 0.09, LOG)
-	box(t + Vector3.UP * 5.5, Vector3.RIGHT, Vector3.BACK, Vector3(2.8, 0.15, 2.8), PLANK)
-	box(t + Vector3.UP * 7.2, Vector3.RIGHT, Vector3.BACK, Vector3(3.2, 0.12, 3.2), DARK)
+	var towers: Array[Vector3] = []                                  # the watchtowers, in two corners: one by the back, one by the gate
+	for c: Vector2 in [Vector2(-1, -out), Vector2(1, out)]:
+		var tx := o.x + c.x * (w * 0.5 - 3.0)
+		var tz := o.y + c.y * (d * 0.5 - 3.0)
+		var t := ground(tx, tz)
+		for s2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			beam(t + Vector3(s2.x * 1.2, -0.3, s2.y * 1.2), t + Vector3(s2.x * 1.0, 7.1, s2.y * 1.0), 0.09, LOG)
+		for y: float in [1.8, 3.6]:                                   # braces
+			beam(t + Vector3(-1.1, y - 1.2, -1.1), t + Vector3(1.05, y + 0.6, -1.05), 0.05, LOG)
+			beam(t + Vector3(1.1, y - 1.2, 1.1), t + Vector3(-1.05, y + 0.6, 1.05), 0.05, LOG)
+		box(t + Vector3.UP * 5.5, Vector3.RIGHT, Vector3.BACK, Vector3(2.8, 0.15, 2.8), PLANK)
+		for e: float in [-1.35, 1.35]:                                 # planks as high as a man's belt
+			box(t + Vector3(0, 6.0, e), Vector3.RIGHT, Vector3.BACK, Vector3(2.8, 0.5, 0.06), PLANK.darkened(0.15))
+			box(t + Vector3(e, 6.0, 0), Vector3.RIGHT, Vector3.BACK, Vector3(0.06, 0.5, 2.8), PLANK.darkened(0.15))
+		box(t + Vector3.UP * 7.9, Vector3.RIGHT, Vector3.BACK, Vector3(3.2, 0.12, 3.2), DARK)
+		for s2 in [Vector2(-1, -1), Vector2(1, 1)]:
+			beam(t + Vector3(s2.x * 1.0, 7.0, s2.y * 1.0), t + Vector3(s2.x * 1.0, 7.9, s2.y * 1.0), 0.06, LOG)
+		towers.append(t + Vector3.UP * 5.6)
+		blocks.append([tx, tz, 1.7])
+	var tents := clampi(int((w - 24.0) / 12.0), 2, 5)               # where they've had to sleep
+	for i in tents:
+		var c := ground(o.x + (i - (tents - 1) * 0.5) * 12.0, o.y - out * (d * 0.5 - 7.0))
+		var cloth := Color(0.33, 0.36, 0.27).darkened(0.05 * float(i % 3))
+		for s2: float in [-1.0, 1.0]:
+			st.set_color(cloth)
+			var q := [c + Vector3(-3.6, 0.0, s2 * 2.3), c + Vector3(3.6, 0.0, s2 * 2.3), c + Vector3(3.6, 2.5, 0), c + Vector3(-3.6, 2.5, 0)]
+			quad(q[0], q[1], q[2], q[3])
+			quad(q[3] - Vector3.UP * 0.02, q[2] - Vector3.UP * 0.02, q[1], q[0])
+			beam(c + Vector3(s2 * 3.55, 0, 0), c + Vector3(s2 * 3.55, 2.65, 0), 0.05, LOG)
+			for k: float in [-1.0, 1.0]:
+				beam(c + Vector3(s2 * 3.6, 1.9, k * 0.5), c + Vector3(s2 * 4.9, -0.05, k * 2.5), 0.012, wire)
+		for x: float in [-2.6, 0.0, 2.6]:
+			blocks.append([c.x + x, c.z, 2.0])
+	for c: Vector2 in [Vector2(1, -out), Vector2(-1, out)]:          # lamps in the other two corners
+		var g := ground(o.x + c.x * (w * 0.5 - 1.6), o.y + c.y * (d * 0.5 - 1.6))
+		beam(g, g + Vector3.UP * 6.4, 0.07, DARK)
+		box(g + Vector3(-c.x * 0.3, 6.4, -c.y * 0.3), Vector3.RIGHT, Vector3.BACK, Vector3(0.9, 0.35, 0.5), Color(0.80, 0.80, 0.74))
+		blocks.append([g.x, g.z, 0.7])
 	_finish()
 	var leaves: Array = []
 	for s2: float in [-1.0, 1.0]:
@@ -184,12 +218,15 @@ func camp(o: Vector2, w: float, d: float) -> Array:
 			box(Vector3(-2.86, 0.80, 0.09), Vector3.RIGHT, Vector3.BACK, Vector3(0.13, 0.15, 0.06), Color(0.72, 0.55, 0.22))
 		var made := _finish(false)
 		made.reparent(leaf, false)
-		leaf.position = ground(o.x + s2 * 2.9, o.y + d * 0.5)
+		leaf.position = ground(o.x + s2 * 2.9 * out, o.y + d * 0.5 * out)
+		leaf.rotation.y = PI if north else 0.0                     # (its notice faces whoever comes)
+		leaf.set_meta("shut", leaf.rotation.y)
 		add_child(leaf)
 		leaves.append(leaf)
+	var cells: Array = []
 	for x in range(-2, 3):
-		camp_gate.append([o.x + x * 1.2, o.y + d * 0.5, 0.9])
-	return leaves
+		cells.append([o.x + x * 1.2, o.y + d * 0.5 * out, 0.9])
+	return {"leaves": leaves, "cells": cells, "gate": Vector2(o.x, o.y + d * 0.5 * out), "out": Vector2(0, out), "towers": towers}
 
 
 ## A house hit from the air: fire in its roof, a column of smoke, rubble in the street. rebuild() takes it all away again.

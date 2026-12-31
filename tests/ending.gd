@@ -1,5 +1,5 @@
 extends Node
-## Pictures of a level's ending (--test=ending --cuts --level=pocket --stage=3, a window): one every --every seconds into shots/end_<level>_NN.jpg. Without a window it only checks that it plays to the end.
+## Pictures of a level's ending (--test=ending --cuts --level=pocket --stage=4, a window): one every --every seconds into shots/end_<level>_NN.jpg. Without a window it only checks that it plays to the end.
 var town: Node3D
 var t := 0.0
 var n := 0

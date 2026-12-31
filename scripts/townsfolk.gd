@@ -401,6 +401,20 @@ func _cry(g: Group, i: int) -> void:
 	get_tree().create_timer(1.9, false).timeout.connect(func() -> void: l.visible = false)
 
 
+## Somebody who isn't one of these shouts something (the people running out of a camp, 2032)
+var _next_cry := 0
+func cry_over(who: Node3D, text: String) -> void:
+	if _cries.is_empty():
+		return
+	_next_cry = (_next_cry + 1) % _cries.size()
+	var l := _cries[_next_cry]
+	l.text = Words.of(text)
+	l.visible = true
+	l.set_meta("on", who)
+	Sfx.at("shout", who.global_position + Vector3.UP * 1.5, -5.0)
+	get_tree().create_timer(1.8, false).timeout.connect(func() -> void: l.visible = false)
+
+
 func _speak(g: Group, nm: String) -> void:
 	for i in _voices.size():
 		if not _voices[i].playing and not groups.any(func(o: Group) -> bool: return o.voice == i):

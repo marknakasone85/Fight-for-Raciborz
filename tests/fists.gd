@@ -1,5 +1,5 @@
 extends Node
-## The leaders of 2032, their names over their heads, and Karol Nawrocki's fists (--test=fists --hud --level=pocket --stage=3, a window): shots/fists_01.jpg ... : all of them, then the fight in pictures a sixth of a second apart.
+## The leaders of 2032, their names over their heads, and Karol Nawrocki's fists (--test=fists --hud --level=pocket --stage=4, a window): shots/fists_01.jpg ... : all of them, then the fight in pictures a sixth of a second apart.
 var town: Node3D
 var n := 0
 func snap() -> void:

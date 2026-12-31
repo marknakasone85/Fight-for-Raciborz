@@ -1,5 +1,5 @@
 extends Node
-## Frames a second in a level (tests/game.pl 60 --path . --resolution 1600x900 -- --test=fps --level=pocket --stage=3): after 7 s to settle, 5 s counted.
+## Frames a second in a level (tests/game.pl 60 --path . --resolution 1600x900 -- --test=fps --level=pocket --stage=4): after 7 s to settle, 5 s counted.
 ## Add --disable-vsync before the -- to see past the screen's own 60, and nothing else may run. --quality=0..2, --render-scale=0.7 (settings.gd).
 var town: Node3D
 var t := 0.0

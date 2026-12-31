@@ -1242,6 +1242,9 @@ func set_season(s: String) -> void:
 		g.visible = s != "winter"
 	if rynek:
 		rynek.season(s)
+	var yards := get_node_or_null("Yards")
+	if yards:
+		yards.season(s)
 
 
 ## How wet the streets are: puddles in the bare months and in autumn, between the snow in winter; dry in summer (the summers with rain in them: 1997's isn't here)
