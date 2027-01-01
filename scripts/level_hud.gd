@@ -30,7 +30,8 @@ var _gate_name := Label.new()
 var _end := PanelContainer.new()
 var _end_text := Label.new()
 var _say_t := 0.0
-var _queue: Array = []
+var _queue: Array = []             # [who, what, when it came]
+var _clock := 0.0
 var _title_t := 0.0
 var _tick := 0.0
 var _marks := Control.new()
@@ -159,13 +160,22 @@ func title(big: String, small: String) -> void:
 func say(who: String, text: String) -> void:
 	if _queue.size() > 0 and _queue[-1][1] == text:
 		return
-	_queue.append([who, text])
+	var at := _queue.size()                                 # somebody who has a name goes before the small hints that are waiting; and what only makes sense this very moment (a level's NOW) before everybody
+	if level.get("NOW") is Array and text in level.NOW:
+		at = 0
+	elif who != "":
+		while at > 0 and _queue[at - 1][0] == "":
+			at -= 1
+	_queue.insert(at, [who, text, _clock])
 	if log_.is_empty() or log_[-1][1] != text:
 		log_.append([who, text])
 		if log_.size() > 12:
 			log_.pop_front()
-	if _queue.size() > 6:
-		_queue.pop_front()
+	if _queue.size() > 6:                                  # too much at once: a small hint goes first
+		var i := 0
+		while i < _queue.size() - 1 and _queue[i][0] != "":
+			i += 1
+		_queue.remove_at(i if _queue[i][0] == "" else 0)
 
 
 func flash(k: float, side := "") -> void:
@@ -288,6 +298,9 @@ func _process(dt: float) -> void:
 	for l: Label in [_title, _under]:
 		l.modulate.a = (clampf(_title_t, 0.0, 1.0) if level.town.walker.arms.glass() == "" else 0.0) if not level.down else 1.0          # (not in the telescope)
 	_say_t -= dt
+	_clock += dt
+	while _queue.size() > 0 and level.get("NOW") is Array and _queue[0][1] in level.NOW and _clock - float(_queue[0][2]) > 5.0 and not level.cut.playing:
+		_queue.pop_front()                                  # (too late for it now)
 	if _say_t <= 0.0 and not level.cut.playing:          # (whatever is said meanwhile waits for the end of the cut-scene)
 		if _queue.size() > 0:
 			var q: Array = _queue.pop_front()

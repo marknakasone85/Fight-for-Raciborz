@@ -33,6 +33,7 @@ const BOSACKA := Vector2(430, -395)
 const RYNEK := Vector2(2, 30)
 const MAST := Vector2(4, 45)                       # Harmonia's, on the southern side of the Rynek
 const DOOR := Vector2(4, 47.1)                     # where you stand to open its cabinet
+const NOW := ["Look at them: they've stopped! It's getting in. Stay with it!", "Ania here, I built that thing you're holding! I'm from Gliwice, just up the road. A few more seconds, and I can come home!"]          # (said at once or not at all: level_hud.gd say())
 const PLUG := 14.0                                 # how long it takes (s)
 const PULL := 2.4                                  # and a drive out of a robot's chest
 const RUINS := [[Vector2(-28, 8), 14.0], [Vector2(36, 52), 12.0], [Vector2(-60, -20), 13.0], [Vector2(70, -110), 11.0], [Vector2(-140, -70), 12.0], [Vector2(20, -60), 15.0]]
