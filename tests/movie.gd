@@ -1,9 +1,10 @@
 extends Node
-## Films another test, without the screen's words (tests/movie.sh): --test=movie --run=oath --secs=40 [--hud: with them] [--no-blood] [--from=5: "FILM from" is said that late]. Best picture, 30 pictures a second, the game's own sounds
+## Films another test, without the screen's words (tests/movie.sh): --test=movie --run=oath --secs=40 [--hud: with them] [--no-blood] [--no-voice] [--from=5: "FILM from" is said that late]. Best picture, 30 pictures a second, the game's own sounds
 const TAG := preload("res://scripts/nametag.gd")
 var town: Node3D
 var _t := 0.0
 var _said := false
+var _forced := 0
 var _fovs := {}                                          # camera -> as the game wants it
 
 
@@ -15,6 +16,8 @@ func _ready() -> void:
 	get_tree().root.msaa_3d = Viewport.MSAA_4X
 	if not Settings.has_arg("music"):                      # (the video gets its own)
 		AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), true)
+	if Settings.has_arg("no-voice"):                       # (the video says it itself)
+		Profile.data["voices"] = 0.0
 	var first := Before.new()                              # (a square picture: see below)
 	first.of = self
 	first.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -64,6 +67,9 @@ func _process(dt: float) -> void:
 	if cam != null and size.x < size.y * 1.1:
 		_fovs[cam] = cam.fov
 		cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * 16.0 / 9.0))
+	if not DisplayServer.window_can_draw():             # (macOS stops drawing a window it thinks nobody can see, behind another one or with the screen asleep, and the film stands still: 1 January 2027)
+		RenderingServer.force_draw(false, dt)
+		_forced += 1
 	if _t > float(Settings.arg("secs", "20")):
-		print("FILM to %d" % Engine.get_process_frames())
+		print("FILM to %d, %d of them drawn by hand" % [Engine.get_process_frames(), _forced])
 		get_tree().quit()

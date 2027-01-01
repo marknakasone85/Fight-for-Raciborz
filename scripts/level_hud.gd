@@ -604,6 +604,23 @@ func _words() -> void:
 		_end_text.text = level.end_words(e) if level.end_words(e) != "" else (Words.of("%d people of Racibórz got to the castle alive.\n%d Mongols and drowned didn't.\nIt took you %s.\n\n" % [e["saved"], e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0)])
 			+ Words.of("WHAT'S TRUE\nIn January 1241 a Mongol army came to Racibórz, and the castle didn't fall. In April they beat the Polish knights at Legnica, and the next year they went home. The story of the single arrow, the hunter with Lasota, and the stone head that looks at the well is an old legend of this town.\n\n")
 			+ Words.of("Stay and eat as long as you like. Esc to leave."))
+		_fit_end()
+
+
+## The page at the end, as tall as its words, and smaller letters if they'd run off the screen (2032's did, 1 January 2027)
+func _fit_end() -> void:
+	var font := _end_text.get_theme_font("font")
+	var room: float = _end.get_viewport_rect().size.y - 150.0
+	var px := 20
+	var tall := 0.0
+	while true:
+		tall = font.get_multiline_string_size(_end_text.text, HORIZONTAL_ALIGNMENT_LEFT, 500.0, px).y + 3.0 * _end_text.text.count("\n") + 60.0
+		if tall <= room or px <= 13:
+			break
+		px -= 1
+	_end_text.add_theme_font_size_override("font_size", px)
+	_end.offset_top = -minf(tall, room) * 0.5 + 20.0
+	_end.offset_bottom = minf(tall, room) * 0.5 + 20.0
 
 
 ## Where to go, on the screen and on the small map: [place, words, colour, is it the main one]. The story's mark; every spot there's something to do;

@@ -53,6 +53,6 @@ func _process(dt: float) -> void:
 				var k: Variant = Sfx._have.find_key(v.stream)
 				l.append("%s %d" % [k if k else str(v.get_parent().name) + "/" + str(v.name), int(v.volume_db)])
 		print("MIX %.0f s  world %.0f  music %.0f  all %.0f  " % [t, AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index("World"), 0), AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index("Music"), 0), AudioServer.get_bus_peak_volume_left_db(0, 0)], ", ".join(l))
-	if not town.level.cut.playing or t > 260.0:
-		print("ENDING %s: %d s, %d pictures, slowest frame %d ms, %s" % [town.level_name, int(t), n, int(worst * 1000), "it played and ended" if t < 260.0 and t > 5.0 else "BAD"])
+	if not town.level.cut.playing or t > 340.0:
+		print("ENDING %s: %d s, %d pictures, slowest frame %d ms, %s" % [town.level_name, int(t), n, int(worst * 1000), "it played and ended" if t < 340.0 and t > 5.0 else "BAD"])
 		get_tree().quit()

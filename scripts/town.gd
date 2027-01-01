@@ -286,7 +286,8 @@ func _ready() -> void:
 		add_child(level)
 	if Net.is_online() and year == 0:              # side by side, not inside each other
 		walker.global_position += Vector3(together.seat(multiplayer.get_unique_id()) * 1.4 - 2.1, 0, 1.5)
-	set_season({"christmas": "bare", "newyear": "winter"}.get(walk_season(), walk_season()))          # (for pictures: --season=winter)
+	if level == null or Settings.has_arg("season"):          # (for pictures: --season=winter; a level has set its own by now)
+		set_season({"christmas": "bare", "newyear": "winter"}.get(walk_season(), walk_season()))
 	if year == 0 and level == null and map == "centre" and not Ages.on() and walk_season() == "newyear":
 		var ny := preload("res://scripts/newyear.gd").new()
 		ny.name = "NewYear"

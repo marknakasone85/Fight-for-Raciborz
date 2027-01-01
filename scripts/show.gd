@@ -396,10 +396,11 @@ func _finale() -> Array:
 	for i in HEROES.size():
 		out.append(_hero(HEROES[i], i))
 	out.append_array(_pope())
-	out.append(_leader(["Hakeem Al-Marylandi", "President of the United States", "leader", "us", "gun"], "Halina told him not to come home until it was done.", _rapid))
+	out.append(_four())
+	out.append(_leader(["Hakeem Al-Marylandi", "President of the United States", "leader", "us", "gun"], "His wife Halina comes from Tarnów. She told him not to come home until it was done.", _rapid))
 	out.append(_leader(["Dominik Tarczyński", "Prime Minister of the United Kingdom", "pmuk", "gb", "cut"], "He came with a sabre. In London they'd asked him to bring an umbrella.", _sabre))
-	out.append(_leader(["Yoshi Nakasone", "Prime Minister of Japan", "pmjp", "jp", "cut"], "One breath. One step. One line.", _one_line))
-	out.append(_leader(["Karol Nawrocki", "President of Poland", "hero", "pl", "punch"], "And then ours came down.", _from_above))
+	out.append(_leader(["Yoshi Nakasone", "Prime Minister of Japan", "pmjp", "jp", "cut"], "He draws his sword only once. One breath, one step, one line, and ten of them fall.", _one_line))
+	out.append(_leader(["Karol Nawrocki", "President of Poland", "hero", "pl", "punch"], "And then our own President came down out of the sky, with nothing but his fists.", _from_above))
 	out.append(_all_together())
 	out.append(_victory())
 	return out
@@ -483,10 +484,37 @@ func _pope() -> Array:
 	]
 
 
+## The four of them, side by side, before each has his turn (asked, 1 January 2027: "the cut scenes of the leaders at the end are unclear"): who they are, and that they came themselves
+func _four() -> Dictionary:
+	var across := _d.orthogonal()
+	return shot("They came themselves", "Four of them came in person: the President of the United States, the Prime Minister of the United Kingdom, the Prime Minister of Japan, and our own President. Their generals had told them to stay at home.", 13.0, func() -> void:
+		clean()
+		var i := 0
+		for h: Array in [["leader", "Hakeem Al-Marylandi", "President of the United States", "us", "gun"], ["pmuk", "Dominik Tarczyński", "Prime Minister of the United Kingdom", "gb", "cut"], ["pmjp", "Yoshi Nakasone", "Prime Minister of Japan", "jp", "cut"], ["hero", "Karol Nawrocki", "President of Poland", "pl", "punch"]]:
+			var a := add(h[0], _c - _d * 14.0 + across * (i - 1.5) * 2.5, 0, {"v": 3, "how": h[4], "name": h[1], "what": h[2], "flag": h[3]})
+			if h[0] in ["pmuk", "pmjp"]:
+				a["f"].hold("szabla" if h[0] == "pmuk" else "koncerz")
+			a["tag"].big = 1.25
+			go(a, flat(a) + _d * 13.0, 1.0)
+			i += 1
+		for k in 14:                                      # and their people behind them
+			var b := add("ally" if k % 2 == 0 else "trooper", _c - _d * (19.0 + 1.6 * int(k / 7.0)) + across * (k % 7 - 3.0) * 1.9, 0, {"v": k})
+			go(b, flat(b) + _d * 13.0, 1.0)
+		, func(k: float) -> Array:                         # along the four faces, and then all of them together
+			var p := _c - _d * (14.0 - 13.0 * k)
+			var e := smoothstep(0.0, 0.72, k)
+			var out_ := smoothstep(0.66, 0.95, k)
+			var x := lerpf(-3.75, 3.75, e) * (1.0 - out_)
+			return [V(p + _d * lerpf(3.1, 6.4, out_) + across * x, lerpf(1.6, 1.9, out_)), V(p + across * x, lerpf(1.72, 1.55, out_))])
+
+
 ## One of the leaders of 2032 and what they do to a crowd of invaders
 func _leader(h: Array, text: String, how: Callable) -> Dictionary:
 	var side := -_d.orthogonal()
-	return shot(h[0], text, 8.0 if h[2] != "hero" else 10.5, func() -> void:
+	var what: String = Tag.Words.of(h[1])
+	if what != h[1]:                                       # (in Polish it isn't a capital after a comma)
+		what = what[0].to_lower() + what.substr(1)
+	return shot("%s, %s" % [Tag.Words.of(h[0]), what], text, 8.5 if h[2] != "hero" else 10.5, func() -> void:          # (asked: it wasn't clear who they were)
 		clean()
 		var a := add(h[2], _c - _d * 7.0, 0, {"v": 3, "how": h[4], "name": h[0], "what": h[1], "flag": h[3]})
 		how.call(a)

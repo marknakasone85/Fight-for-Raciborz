@@ -11,7 +11,7 @@ const Heads := preload("res://scripts/heads.gd")
 const Limbs := preload("res://scripts/limbs.gd")
 const Hair := preload("res://scripts/hair.gd")
 const CAMO := ["soldier", "trooper", "ally", "operator", "seal", "marine"]          # who wears camouflage
-const SUITS := ["leader", "pmuk", "pmjp"]          # 2032: the President of the United States, the Prime Ministers of Britain and Japan
+const SUITS := ["leader", "pmuk", "pmjp", "president"]          # 2032: the President of the United States, the Prime Ministers of Britain and Japan, and ours when he isn't fighting (a suit, no wings: "hero" is the one who fights)
 ## What it's made of is in the colour's alpha (folk.gdshader): 1 cloth, 0.965 hair and fur, 0.90 skin, 0.85 leather, 0.75 bands and flags, 0.57 mail, 0.5 plate, 0.25 wet
 const A_HAIR := 0.965
 const A_CAMO := 253.3 / 255.0     # blotches of three colours (253, 254 and 252 once they are bytes)
@@ -624,7 +624,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 		legs = coat
 		skin = Color(0.90, 0.86, 0.80, A_SKIN)
 	elif k == "hero" or k in SUITS:                      # suits: his is a white shirt with the sleeves rolled up, he's got work to do; navy, midnight blue and charcoal
-		coat = {"hero": Color(0.90, 0.90, 0.88), "leader": Color(0.10, 0.14, 0.27), "pmuk": Color(0.07, 0.09, 0.19), "pmjp": Color(0.25, 0.25, 0.27)}[k]
+		coat = {"hero": Color(0.90, 0.90, 0.88), "leader": Color(0.10, 0.14, 0.27), "pmuk": Color(0.07, 0.09, 0.19), "pmjp": Color(0.25, 0.25, 0.27), "president": Color(0.06, 0.10, 0.20)}[k]
 		legs = {"hero": Color(0.07, 0.08, 0.12)}.get(k, coat.darkened(0.08))
 		if k == "leader":
 			skin = Color(0.62, 0.43, 0.30, A_SKIN)
@@ -645,8 +645,8 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 	if now_ or war or k in SUITS:
 		belt = coat
 	var hem: float = {"woman": 0.10, "monk": 0.12, "priest": 0.08, "poludnica": 0.04, "strzyga": 0.30, "guard": 0.52, "captain": 0.48, "heavy": 0.42, "today": 0.84, "today_w": 0.50, "soldier": 0.82, "trooper": 0.82,
-		"ally": 0.82, "hero": 0.90, "leader": 0.74, "pmuk": 0.76, "pmjp": 0.78, "hajduk": 0.55, "ataman": 0.40}.get(k, UNI[k]["hem"] if UNI.has(k) else (0.50 if mongol else 0.60))
-	var flare := 0.30 if k in ["woman", "monk", "hwoman"] else 0.22 if k == "pope" else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader", "pmuk", "pmjp"] else (0.24 if k == "priest" else 0.225))
+		"ally": 0.82, "hero": 0.90, "leader": 0.74, "pmuk": 0.76, "pmjp": 0.78, "president": 0.76, "hajduk": 0.55, "ataman": 0.40}.get(k, UNI[k]["hem"] if UNI.has(k) else (0.50 if mongol else 0.60))
+	var flare := 0.30 if k in ["woman", "monk", "hwoman"] else 0.22 if k == "pope" else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader", "pmuk", "pmjp", "president"] else (0.24 if k == "priest" else 0.225))
 	var chest: Color = coat
 	var skirt: Color = coat.darkened(0.08)
 	if k == "guard":
@@ -734,7 +734,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 			Marks.flag(t, own, Vector3(0, 1.20, 0.298), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.230, 0.155)
 	if k == "hero" or k in SUITS:                         # shirt, collar and tie; lapels, buttons and a flag pin on the suits; braces and the sash on him
 		var shirt := Color(0.94, 0.94, 0.92)
-		var tie: Color = {"hero": Color(0.74, 0.05, 0.10), "leader": Color(0.70, 0.08, 0.12), "pmuk": Color(0.62, 0.07, 0.14), "pmjp": Color(0.20, 0.26, 0.46)}[k]
+		var tie: Color = {"hero": Color(0.74, 0.05, 0.10), "leader": Color(0.70, 0.08, 0.12), "pmuk": Color(0.62, 0.07, 0.14), "pmjp": Color(0.20, 0.26, 0.46), "president": Color(0.74, 0.05, 0.10)}[k]
 		_loft(t, [_y(1.12, 0.020, 0.010, shirt, 0, -0.140), _y(1.30, 0.052, 0.018, shirt, 0, -0.136), _y(1.44, 0.070, 0.022, shirt, 0, -0.100)], 8)
 		_loft(t, [_y(1.435, 0.088, 0.078, shirt), _y(1.475, 0.074, 0.070, shirt)], 12, false)
 		_loft(t, [_y(1.07, 0.006, 0.008, tie, 0, -0.158), _y(1.13, 0.030, 0.010, tie, 0, -0.160), _y(1.36, 0.018, 0.010, tie, 0, -0.145), _y(1.40, 0.026, 0.014, tie, 0, -0.128), _y(1.425, 0.018, 0.012, tie, 0, -0.112)], 6)
@@ -785,10 +785,10 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 	if UNI.has(k) and UNI[k].has("hair"):
 		hair = UNI[k]["hair"]
 	if k == "hero" or k in SUITS:
-		hair = {"hero": Color(0.20, 0.16, 0.13), "leader": Color(0.13, 0.11, 0.10), "pmuk": Color(0.15, 0.10, 0.07), "pmjp": Color(0.34, 0.34, 0.35)}[k]
+		hair = {"hero": Color(0.20, 0.16, 0.13), "leader": Color(0.13, 0.11, 0.10), "pmuk": Color(0.15, 0.10, 0.07), "pmjp": Color(0.34, 0.34, 0.35), "president": Color(0.20, 0.16, 0.13)}[k]
 	hair.a = A_HAIR
 	if not dead:
-		var how := {"stubble": 0.0 if she or k in ["pope", "priest", "hero", "pmjp"] else [0.35, 0.10, 0.55, 0.0, 0.45][v]}
+		var how := {"stubble": 0.0 if she or k in ["pope", "priest", "hero", "pmjp", "president"] else [0.35, 0.10, 0.55, 0.0, 0.45][v]}
 		if k == "soldier":
 			how["mask"] = SKIN
 		if k in ["woman", "guard", "bowman", "babajaga"]:                # (under the scarf, under the mail)
@@ -799,7 +799,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 			out["real"] = {"who": Heads.pick(k, v, she, skin if k != "soldier" else SKIN), "skin": skin if k != "soldier" else SKIN, "hair": Color(0.55, 0.53, 0.50) if k == "captain" else (Color(0.10, 0.08, 0.07) if UNI.has(k) and UNI[k].get("beard", false) and not UNI[k].get("grey", false) else hair), "bald": k in Heads.BARE or cossack, "hat": 0.225 if k == "pope" else (0.178 if cover else 9.0),
 				"beard": 1.0 if full else float(how["stubble"]) * 0.7, "tash": UNI.has(k) and UNI[k].get("tash", false), "mask": 0.132 if k == "soldier" else -9.0}
 		else:
-			Face.face(h, skin, v if not k in SUITS and k != "hero" else {"hero": 1, "leader": 2, "pmuk": 3, "pmjp": 0}[k], she, hair.darkened(0.25) if hair.get_luminance() < 0.5 else hair.darkened(0.4), how)
+			Face.face(h, skin, v if not k in SUITS and k != "hero" else {"hero": 1, "leader": 2, "pmuk": 3, "pmjp": 0, "president": 1}[k], she, hair.darkened(0.25) if hair.get_luminance() < 0.5 else hair.darkened(0.4), how)
 	if dead:
 		hair = Color(0.12, 0.13, 0.09, 0.25)
 	if cossack or k == "hajduk":                          # the long moustache, hanging down past the chin
@@ -822,7 +822,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 		Hair.grow(h, "bun" if k == "today_w" and v in [1, 4] else "long", hair, 0.013, v, k == "witch")
 	elif not (k in ["woman", "guard", "soldier"]) and not cossack:
 		var hat: bool = (UNI.has(k) and UNI[k]["hat"] != "") or war or k in ["hajduk", "bowman"] or (k in ["man", "player"] and v % 2 == 1) or (k == "today" and v % 3 == 0)
-		var how: String = {"hero": "short", "leader": "short", "pmuk": "back", "pmjp": "thin", "monk": "thin", "captain": "back", "pope": "thin"}.get(k, ["short", "short", "back", "short", "thin"][v])
+		var how: String = {"hero": "short", "leader": "short", "pmuk": "back", "pmjp": "thin", "president": "short", "monk": "thin", "captain": "back", "pope": "thin"}.get(k, ["short", "short", "back", "short", "thin"][v])
 		Hair.grow(h, how, hair, 0.0065 if hat else (0.0125 if v != 1 or k in SUITS else 0.0055), v if k != "hero" else 0, hat)
 		if k == "today" and v % 3 == 0:                  # a woolly hat
 			var c := coat.lightened(0.25)

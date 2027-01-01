@@ -1054,6 +1054,8 @@ func _plug(dt: float) -> void:
 			_hear("tick", Vector3(MAST.x, 8, MAST.y))
 			if _stutter == 1:
 				_everyone("The President of the United States", "Look at them: they've stopped! It's getting in. Stay with it!")
+			else:
+				_everyone("Ania, an engineer", "Ania here, I built that thing you're holding! I'm from Gliwice, just up the road. A few more seconds, and I can come home!")
 	if _plugged >= PLUG or _t > 300.0:                     # (and if nobody does it, his own people do)
 		for who: int in _plugging.keys():
 			at_work(who)
@@ -1149,4 +1151,5 @@ func end_words(e: Dictionary) -> String:
 	return (W.of("%d people came home from the camps.\n%d of their soldiers and machines didn't.\nIt took you %s.\n\n" % [e["saved"], e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0)])
 		+ (W.of("You pulled %d of Harmonia's drives out with your own hands.\n\n" % int(e["drives"])) if int(e.get("drives", 0)) > 0 else "")
 		+ W.of("WHAT'S TRUE\nNone of this war has happened, and Harmonia and Liberty are made up: nobody in Brussels, Moscow or Pyongyang has done what they do in this story. The people at the end are real: Copernicus, Skłodowska-Curie, Łukasiewicz, Funk, Modrzejewski, Rejewski, Chopin, Banach, Pilecki, Sendler, John Paul II, Solidarity, and Eichendorff, born at Łubowice near Racibórz. So are the Polish Americans, the Polish British and 303 Squadron.\n\n")
+		+ W.of("Nobody has counted how many of America's engineers are Poles, so \"every third\" is made up too. But there are many. At the end of 1932 Rejewski, Różycki and Zygalski broke Enigma. Henryk Magnuski helped to build the American army's walkie-talkie. A Pole was one of the founders of OpenAI, and in 2024 another became its chief scientist.\n\n")
 		+ W.of("F: the end of the story. Stay at the table as long as you like. Esc to leave."))

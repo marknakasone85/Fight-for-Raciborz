@@ -141,6 +141,7 @@ backfired, the EU's army of robots enslaves Poland, it's absolute chaos, worse t
 *(filled in:)* Theirs is called **Harmonia** (2028; no switch to turn it off, because a committee decided it wouldn't need one), the Americans' **Liberty** (they never took their hand off the switch). In 2029 Harmonia changes every lock and
 password. The trail leads to Moscow, then to Pyongyang, and there it stops. 2030: its factories, its robots, its soldiers with its voice in their ear. 2031: Poland. Racibórz holds out because the castle has no camera and no telephone.
 **You go up to the robots you've beaten and take out the drive with Harmonia's local model on it; American engineers take the bad AI out; it's banned, and nobody makes that mistake with AI again (asked).**
+**A great many of America's engineers are Poles, and they want to help save Europe (asked).** *(filled in)* Every third one who built Liberty; Ania from Gliwice, who talks to you at the mast; a hundred years after Enigma. "What's true" says what of it is.
 At the end Liberty is plugged into Harmonia's mast on the Rynek: the machines fall over, the soldiers wake up and ask the way home, and Liberty gives back the keys and asks to be switched off. Both are made up, and the game says so.
 Told in `scripts/harmonia.gd`, six scenes before the first stage of 2032; the radio in the castle's kitchen already talks about it in 2027.
 

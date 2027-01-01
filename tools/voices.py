@@ -262,7 +262,7 @@ WHO = {
     "Tadeusz, the master brewer": "old", "Mr Zenek": "old", "Your neighbour, pushing the handcart": "old", "Mrs Jadwiga": "granny", "The old woman on the bridge": "granny", "Baba Jaga": "witch",
     "The południca": "noon", "The bies": "devil", "The President of the United States": "leader", "The President, on the station's loudspeakers": "tannoy", "A voice on a loudspeaker": "tannoy",
     "The radio on the handcart": "radio", "The radio in the castle kitchen": "radio", "A German soldier": "soldier2", "Doctor Lis": "woman2", "A neighbour, from under a bed": "granny", "A mushroom picker": "woman2", "A letter, in with the American flour": "woman2",
-    "Somebody on the bridge": "woman", "Uncle's hut": "teller", "At the bottom of the well": "teller", "A French drummer, on the wall": "young", "A young ZOMO man": "young", "A voice in the crowd": "woman2",
+    "Ania, an engineer": "woman", "Somebody on the bridge": "woman", "Uncle's hut": "teller", "At the bottom of the well": "teller", "A French drummer, on the wall": "young", "A young ZOMO man": "young", "A voice in the crowd": "woman2",
     "An old man by the well": "old2", "The blacksmith of Dąbrowa": "sergeant", "The smith": "sergeant", "The driver": "old", "The man with the accordion": "old", "Everybody": "captain",
 }
 GUESS = [("grandmother", "granny"), ("old man", "old2"), ("woman", "woman"), ("wife", "woman2"), ("Mrs", "granny"), ("captain", "captain"), ("officer", "soldier2"), ("sergeant", "sergeant"), ("guard", "soldier3"),
