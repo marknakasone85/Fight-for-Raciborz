@@ -704,6 +704,9 @@ func _gate_stage() -> void:
 		if _t > 16.0 and not view.has("legend"):
 			_show({"legend": 1})
 			_everyone("An old man by the well", "In 1241 the Mongols stood where they'll stand. One arrow from these walls killed their leader. They carved his head in stone. It's in the museum over the river.")
+		if _t > 34.0 and not view.has("brussels"):         # (five years later: 2032)
+			_show({"brussels": 1})
+			_everyone("The radio in the castle kitchen", "... and in Brussels they have announced a European artificial intelligence, to put an end to wars and to queues. It will have no switch, because it will never need one. And now, the weather.")
 		if _t > 50.0:
 			_step = 2
 			_t = 0.0

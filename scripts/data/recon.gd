@@ -7,7 +7,7 @@ const NONE := ["1943", "1981", "1983", "hunt", "beasts", "brewery", "dragon", "t
 const BY_HAND := {
 	"fall": {2: {"scout": 1, "soldier": 10}, 3: {"scout": 1, "soldier": 12}, 4: {"scout": 1, "soldier": 20}},
 	"allotment": {1: {"scout": 1, "soldier": 2}, 2: {"soldier": 8}},
-	"pocket": {1: {"scout": 1, "robot": 3, "drone": 17, "soldier": 60}, 2: {"scout": 1, "robot": 2, "drone": 7, "soldier": 9}, 3: {"scout": 4, "robot": 5, "drone": 17, "soldier": 80}, 4: {"scout": 1, "robot": 4, "drone": 7, "soldier": 32}},
+	"pocket": {1: {"scout": 1, "robot": 3, "drone": 17, "soldier": 60}, 2: {"scout": 1, "robot": 2, "drone": 7, "soldier": 9}, 3: {"scout": 4, "robot": 5, "drone": 17, "soldier": 80}, 4: {"scout": 1, "robot": 7, "drone": 11, "soldier": 38}},
 	"1241": {1: {"heavy": 1, "rider": 4, "archer": 2, "raider": 10}, 2: {"heavy": 1, "rider": 2, "archer": 2, "raider": 8}, 3: {"ram": 1, "heavy": 3, "rider": 2, "archer": 7, "raider": 16}, 4: {"heavy": 2, "archer": 2, "raider": 3}},
 	"1648": {1: {"tatar": 9, "musketeer": 2, "cossack": 6}, 2: {"tatar": 2, "musketeer": 4, "cossack": 10}, 3: {"ataman": 1, "tatar": 5, "musketeer": 4, "cossack": 16}},
 }
@@ -103,7 +103,7 @@ static func of(lv: Node, s: int) -> Array:
 		var n: int = f[k]
 		var nm := "A marksman on a roof" if k == "roofs" else str(Marks.NAMES.get(k, ""))
 		if k == "soldier":
-			nm = {"ru": "Russian soldier", "de": "German soldier", "eu": "EU soldier"}[lv.ARMIES.get(s, ["ru"])[0]]
+			nm = {"ru": "Russian soldier", "de": "German soldier", "eu": "EU soldier", "kp": "North Korean soldier"}[lv.ARMIES.get(s, ["ru"])[0]]
 		if nm == "":
 			continue
 		out.append([nm, "1" if n == 1 else ("2-5" if n < 6 else ("6-14" if n < 15 else "15+")), stops(lv, k, s), STOPS.get(k, [[], ""])[1]])

@@ -172,6 +172,11 @@ func _shot(s: Dictionary) -> void:
 		_tween = v
 	_title.text = Words.of(s.get("title", ""))
 	_text.text = Words.of(s.get("text", ""))
+	var more := 17.0 * maxi(0, _text.get_line_count() - 2)          # (three lines or four: they ran into the words about Space)
+	_title.offset_top = -158.0 - more * 1.6
+	_text.offset_top = -112.0 - more * 1.6
+	if vow == "":
+		_bottom.offset_top = -170.0 - more * 1.6
 	_title.modulate.a = 0.0
 	_text.modulate.a = 0.0
 	var fade := create_tween()

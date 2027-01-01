@@ -189,6 +189,11 @@ def lines():
         a = parts(show[m.end():closing(show, m.end() - 1)])
         if len(a) > 2 and re.fullmatch(STR, a[1]):
             add("show", "", plain(a[1][1:-1]))
+    how = bare(read("scripts/harmonia.gd"))                           # how it came to 2032
+    for m in re.finditer(r'\bshot\(', how):
+        a = parts(how[m.end():closing(how, m.end() - 1)])
+        if len(a) > 2 and re.fullmatch(STR, a[1]):
+            add("pocket", "", plain(a[1][1:-1]))
     heroes = show[show.index("const HEROES := ["):]
     for ln in heroes[:heroes.index("\n]")].split("\n"):
         t = re.findall(STR, ln)
@@ -256,7 +261,7 @@ WHO = {
     "Ala, a printer": "woman", "Grandmother Ela": "granny", "Olek, the forest ranger": "young", "Mirek, who drives a lorry": "sergeant", "Lena, his apprentice": "girl", "Lena, from the brewery": "girl",
     "Tadeusz, the master brewer": "old", "Mr Zenek": "old", "Your neighbour, pushing the handcart": "old", "Mrs Jadwiga": "granny", "The old woman on the bridge": "granny", "Baba Jaga": "witch",
     "The południca": "noon", "The bies": "devil", "The President of the United States": "leader", "The President, on the station's loudspeakers": "tannoy", "A voice on a loudspeaker": "tannoy",
-    "The radio on the handcart": "radio", "Doctor Lis": "woman2", "A neighbour, from under a bed": "granny", "A mushroom picker": "woman2", "A letter, in with the American flour": "woman2",
+    "The radio on the handcart": "radio", "The radio in the castle kitchen": "radio", "A German soldier": "soldier2", "Doctor Lis": "woman2", "A neighbour, from under a bed": "granny", "A mushroom picker": "woman2", "A letter, in with the American flour": "woman2",
     "Somebody on the bridge": "woman", "Uncle's hut": "teller", "At the bottom of the well": "teller", "A French drummer, on the wall": "young", "A young ZOMO man": "young", "A voice in the crowd": "woman2",
     "An old man by the well": "old2", "The blacksmith of Dąbrowa": "sergeant", "The smith": "sergeant", "The driver": "old", "The man with the accordion": "old", "Everybody": "captain",
 }
@@ -340,6 +345,8 @@ def spoken(pl):
     s = re.sub(r"((?:\b[Ww]|\b[Oo]d|\b[Zz]e?|\bokoło|\bdo|stycz\w+|czerw\w+) )(\d{4})", y, s)
     s = re.sub(r'["„”*]', "", s)
     s = re.sub(r"\b[A-ZĄĆĘŁŃÓŚŹŻ]{2,}\b", lambda m: m[0].lower(), s)
+    for a, b in (("Liberty", "Liberti"), ("covid", "kowid"), ("Görlitz", "Gerlitz")):          # (foreign names, as a Pole says them)
+        s = s.replace(a, b)
     s = re.sub(r"([.!?])\s*\.\.\.\s*", r"\1 ", s)
     s = re.sub(r"\s*\.\.\.\s*", "… ", s).strip(" …")
     s = re.sub(r"(^|[.!?] )(\w)", lambda m: m[1] + m[2].upper(), s)

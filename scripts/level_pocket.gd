@@ -4,9 +4,12 @@ extends "res://scripts/level.gd"
 ## in any order; the machines at the castle, where the President of Poland, Karol Nawrocki, comes down on wings and fights beside you; the siege in April (asked the same day: "holding the castle against a big force
 ## of the different enemies... you must use your machine gun, rockets"): everything they have, wave after wave, against the barricade in the castle's gate; and the counter-attack in summer with the Americans,
 ## the British and the Japanese, over the bridge to the bombed Rynek, and the last camp, by the Church of the Assumption. Then 15 August, the town rebuilt, and what Poles gave
-## the world. The leaders are the owner's (STORY.md): real public figures named with the owner's OK (22 December 2026), made-up ones otherwise.
+## the world. Before all that (asked, 1 January 2027): how it came to this. Brussels built an artificial intelligence of its own, Harmonia, and it got out of control; Moscow and Pyongyang made the most of it, and
+## may have been behind it. At the end of the last stage you plug the Americans' one, Liberty, into Harmonia's mast on the Rynek (_plug): the machines fall over and its soldiers wake up.
+## The leaders are the owner's (STORY.md): real public figures named with the owner's OK (22 December 2026), made-up ones otherwise.
 
 const WarTown := preload("res://scripts/war_town.gd")
+const Harmonia := preload("res://scripts/harmonia.gd")          # how it came to this (five scenes before the first stage), and its mast
 const AREA := Rect2(-260, -720, 760, 1040)
 const YARD := Vector2(60, -405)
 ## The camps: where, how big, which way the gate is, who guards it, how many are inside, which stage it's freed in, where more of theirs come from once it's open, and who says something then.
@@ -28,6 +31,10 @@ const RONDO := Vector2(222, -412)                  # the roundabout by the castl
 const GUNS_UP := Vector2(86.6, -403.0)             # where you climb the wall (highground.gd "the castle wall")
 const BOSACKA := Vector2(430, -395)
 const RYNEK := Vector2(2, 30)
+const MAST := Vector2(4, 45)                       # Harmonia's, on the southern side of the Rynek
+const DOOR := Vector2(4, 47.1)                     # where you stand to open its cabinet
+const PLUG := 14.0                                 # how long it takes (s)
+const PULL := 2.4                                  # and a drive out of a robot's chest
 const RUINS := [[Vector2(-28, 8), 14.0], [Vector2(36, 52), 12.0], [Vector2(-60, -20), 13.0], [Vector2(70, -110), 11.0], [Vector2(-140, -70), 12.0], [Vector2(20, -60), 15.0]]
 const WALL := Vector2(104, -478)                   # their wall across ul. Zamkowa
 
@@ -45,6 +52,18 @@ var _hero := 0
 var _wall: Node3D
 var _wall_down := false
 var _wall_body: StaticBody3D
+var _mast: Node3D
+var _mast_body: StaticBody3D
+var _plugging := {}                                # who's at the cabinet
+var _plugged := 0.0                                # how far it is (let go, and it stays where it was)
+var _stutter := 0
+var _pulling := {}                                 # who's pulling a drive out -> [which, how long]
+var _pulled := 0
+var _pulled_before := 0
+var _drive_n := 0
+var _drives := {}                                  # every computer: the boxes in the robots' chests
+var _told_drive := false
+const MAST_CELLS := [[4.0, 45.0, 1.5]]
 const WALL_CELLS := [[99.0, -478.0, 1.2], [101.5, -478.0, 1.2], [104.0, -478.0, 1.2], [106.5, -478.0, 1.2], [109.0, -478.0, 1.2]]
 
 
@@ -63,7 +82,7 @@ func _init() -> void:
 	START_GOLD = 30
 	FOOD_HINT = "the castle kitchen has pierogi"
 	CARRY_STAGES = []
-	ARMIES = {1: ["eu", "de"], 2: ["de", "ru"], 3: ["ru", "de", "eu"], 4: ["eu", "de", "ru"]}
+	ARMIES = {1: ["eu", "de"], 2: ["de", "ru"], 3: ["ru", "de", "eu"], 4: ["eu", "de", "ru", "kp"]}
 	START_KIT = {"arms": [], "hat": true, "shield": false, "mail": false, "food": {"pierogi": 2}, "traps": {}}
 	GOODS = {
 		"pierogi": ["Pierogi", 4, "ruskie, with potato and cheese: +45 food, +35 health"], "bigos": ["Bigos", 5, "hunter's stew: +50 food, +30 health"],
@@ -80,7 +99,9 @@ func _init() -> void:
 	}
 	var V := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, y, z)
 	CUTS = {
-		1: [{"from": V.call(-200, 260, -900), "to": V.call(0, 200, -600), "look": V.call(80, 10, -420), "secs": 9.0, "title": "2032",
+		1: [{"from": V.call(200, 70, -330), "to": V.call(128, 34, -384), "look": V.call(60, 12, -430), "secs": 10.0, "title": "The first one that isn't human",          # (asked, 1 January 2027)
+			"text": "Mongols, Cossacks, Prussians, the Reich, the Red Army: for eight hundred years everybody who came for this castle was a human being. You could frighten them, or feed them, or outlast them. This is the first enemy Poland has ever had that isn't human."},
+			{"from": V.call(-200, 260, -900), "to": V.call(0, 200, -600), "look": V.call(80, 10, -420), "secs": 9.0, "title": "2032",
 			"text": "Poland has been divided again. A treaty, a temporary administration, and one morning the lights, the phones and the money were switched off from far away. Racibórz is one of the last pockets still Polish."},
 			{"from": V.call(334, 26, -532), "to": V.call(314, 12, -546), "look": V.call(300, 2, -598), "secs": 8.0, "title": "The camps",
 			"text": "All round the town they've put up wire: by St John's church, on the meadow by the Oder, even on the roundabout. The people they took from the villages are in there. The castle can see them from its windows."},
@@ -98,6 +119,8 @@ func _init() -> void:
 			"text": "All winter the town burned. In the summer the counter-attack comes, and this time Racibórz isn't alone."},
 			{"from": V.call(120, 40, -330), "to": V.call(100, 22, -380), "look": V.call(70, 8, -410), "secs": 9.0, "who": "leader", "title": "The Americans",
 			"text": "The President of the United States, Hakeem Al-Marylandi, leads his soldiers himself. He's a devout Muslim, and his wife Halina is Polish: he learnt the anthem from her and the pierogi from her mother. About nine million Americans have Polish roots, and Chicago is one of the biggest Polish cities in the world."},
+			{"from": V.call(-34, 22, 78), "to": V.call(-12, 7, 62), "look": V.call(4, 9, 45), "secs": 9.0, "title": "Harmonia's mast",
+			"text": "On the Rynek stands one of Harmonia's masts, and every machine in Europe listens to it. The Americans have brought Liberty along, in a box no bigger than a loaf of bread. Somebody has to walk up to that mast and plug it in."},
 			{"who": "pmuk", "from": V.call(40, 30, -370), "to": V.call(55, 18, -390), "look": V.call(70, 8, -412), "secs": 8.0, "title": "The British",
 			"text": "The British Prime Minister, Dominik Tarczyński, has come with his soldiers. In England Polish is the most spoken language after English, and Britain remembers the Polish pilots of 303 Squadron."},
 			{"who": "pmjp", "from": V.call(40, 30, -370), "to": V.call(55, 18, -390), "look": V.call(70, 8, -412), "secs": 7.0, "title": "The Japanese",
@@ -106,6 +129,8 @@ func _init() -> void:
 			"text": "Karol Nawrocki has rolled his sleeves up. Their robots have a big plate on the chest. It makes a good target."}],
 		"end": [{"from": V.call(-120, 70, -60), "to": V.call(-40, 40, 10), "look": V.call(0, 12, 35), "secs": 8.0, "title": "15 August",
 			"text": "The Assumption, and the day of the 1920 miracle. The houses that burned are going up again, as they always have here. The young ones set the long table themselves."},
+			{"from": V.call(-160, 110, 120), "to": V.call(-60, 130, 200), "look": V.call(0, 25, 0), "secs": 9.0, "title": "Europe",
+			"text": "The same night the lights came on again in Berlin, in Paris, in Rome. People walked out from behind the wire and asked what year it was. And Liberty gave back the keys and asked to be switched off. That was the whole difference."},
 			{"from": V.call(40, 150, 250), "to": V.call(10, 120, 120), "look": V.call(0, 20, 0), "secs": 9.0, "title": "Poles in the world",
 			"text": "Copernicus put the Sun in the middle. Maria Skłodowska-Curie won two Nobel prizes. Łukasiewicz lit the first paraffin lamp. Funk found vitamins. Modrzejewski bridged American rivers. Rejewski's team broke the Enigma."},
 			{"from": V.call(10, 120, 120), "to": V.call(-30, 90, 60), "look": V.call(0, 20, 0), "secs": 9.0, "title": "And more",
@@ -134,7 +159,7 @@ func _paths() -> void:
 				for e: float in [-1.2, 1.2]:
 					var q := tr.origin + tr.basis.z * e
 					more.append([q.x, q.z, 1.0])
-	paths.add(more, true)
+	paths.add(more + MAST_CELLS, true)
 	paths.way = []
 
 
@@ -196,6 +221,11 @@ func _level_ready() -> void:
 	add_child(_wall)
 	_wall.visible = false
 	_wall_body = _solid(Vector3(12.0, 2.6, 1.0), _wall.position + Vector3(0, 1.3, 0))          # (solid while it stands)
+	_mast = Harmonia.mast(self)
+	_mast.position = Vector3(MAST.x, town.floor_at(MAST.x, MAST.y), MAST.y)
+	add_child(_mast)
+	_mast_body = _solid(Vector3(2.3, 4.0, 2.7), _mast.position + Vector3(0, 2.0, 0.2))
+	_mast_body.collision_layer = 1
 
 
 func _solid(size: Vector3, at: Vector3) -> StaticBody3D:
@@ -265,7 +295,15 @@ func _stage_start(s: int) -> void:
 	elif _saved > 0 and not _again:
 		_saved_before = _saved
 	_saved = _saved_before
-	_show({"open": free, "clear": free, "posts": [], "wall": 0, "ruins": s >= 4, "rebuilt": false})
+	if not _again:
+		_pulled_before = _pulled if s > 1 else 0
+	_pulled = _pulled_before
+	_show({"open": free, "clear": free, "posts": [], "wall": 0, "ruins": s >= 4, "rebuilt": false, "mast": 0, "drives": []})
+	_plugging.clear()
+	_plugged = 0.0
+	_stutter = 0
+	_pulling.clear()
+	hush = 0.0
 
 
 func _stage(s: int) -> void:
@@ -283,6 +321,7 @@ func _stage(s: int) -> void:
 			var h := _spawn("hero", Vector2(110, -417), 0.5)
 			_hero = h.id
 			_everyone("President Karol Nawrocki", "I'm told this is the last castle. Then this is where we stop running.")
+			_everyone("Captain Sowa", "Harmonia looks through every camera and every telephone in Europe. This castle has neither. That's why we're still here.")
 		3:
 			_man_the_walls()
 			var h := _spawn("hero", Vector2(77, -417), 0.4)
@@ -311,6 +350,7 @@ func _stage(s: int) -> void:
 				_spawn("ally", YARD + Vector2(randf_range(17, 26), randf_range(-11, 11)), 1.0).yaw = PI * 0.5
 			_everyone("The President of the United States", "Mr President. We'd have been here sooner, but the pierogi line at O'Hare was very long.")
 			_everyone("The President of the United States", "My wife's family is from Tarnów. She told me: go and help them, or sleep in the Oval Office. I would have come anyway. I love this country.")
+			_everyone("The President of the United States", "And we've brought Liberty. Harmonia has a mast on your market square. Get that box to it, and every one of those machines goes to sleep.")
 			_everyone("A letter, in with the American flour", "From Cazale, in Haiti. \"Our great-great-grandfather was one of yours. He did what was right when it was hard. We hear it's your turn. Here is some flour. Save us some soup.\"")
 			_everyone("Prime Minister Dominik Tarczyński", "London is with Racibórz. Our lads are on the bridge, and half of them have a Polish grandmother.")
 
@@ -351,11 +391,28 @@ func _offer(p: Vector2) -> Array:
 	for i in _built.size():
 		if CAMPS[i]["stage"] == int(view["stage"]) and _cleared(i) and not _opened(i) and p.distance_to(_built[i]["gate"]) < 4.6:
 			return ["gate:%d" % i, "F   Cut the chain on the camp gate"]
+	if int(view["stage"]) == 4 and int(view.get("mast", 0)) == 1 and p.distance_to(DOOR) < 3.6:
+		return ["mast", "F   Plug Liberty into the mast"]
+	for q: Array in view.get("drives", []):
+		if p.distance_to(Vector2(q[1], q[2])) < 3.2:
+			return ["drive:%d" % int(q[0]), "F   Pull out its drive"]
 	return []
 
 
 func _use(who: int, what: String) -> void:
 	var p := place_of(who)
+	if what == "mast" and p != Vector3.INF and int(view.get("mast", 0)) == 1 and not _plugging.has(who) and _near(who, DOOR, 5.0):
+		_plugging[who] = true
+		at_work(who, "F   Plug Liberty into the mast", PLUG - _plugged, DOOR)
+		if _plugged == 0.0:
+			_tell(who, "", "You don't have to hold F: just stay close.")
+		return
+	if what.begins_with("drive:") and p != Vector3.INF and not _pulling.has(who):
+		for q: Array in view.get("drives", []):
+			if int(q[0]) == int(what.trim_prefix("drive:")) and _near(who, Vector2(q[1], q[2]), 4.6):
+				_pulling[who] = [int(q[0]), 0.0]
+				at_work(who, "F   Pull out its drive", PULL, Vector2(q[1], q[2]))
+		return
 	if p == Vector3.INF or not what.begins_with("gate:"):
 		return
 	var i := int(what.trim_prefix("gate:"))
@@ -399,6 +456,16 @@ func _view_changed(was: Dictionary) -> void:
 				t.tween_property(c, "rotation", Vector3(randf_range(-1, 1), randf(), randf_range(-1.5, 1.5)), 0.6)
 			sound("break", _wall.position + Vector3.UP * 2.0)
 			town.walker.shake(0.4)
+	_show_drives()
+	var mast_ := int(view.get("mast", 0))
+	if mast_ != int(was.get("mast", 0)) or view["stage"] != was["stage"] or view["party"] != was["party"]:
+		_mast.visible = not view["party"]                  # (on the 15th of August it isn't there any more)
+		_mast_body.collision_layer = 0 if view["party"] else 1
+		if mast_ == 2 and not view["party"]:
+			Harmonia.dark(_mast, int(was.get("stage", 0)) == 0)
+			if int(was.get("stage", 0)) != 0:
+				sound("scrap", _mast.position + Vector3.UP * 11.0)
+				sound("faraway", _mast.position + Vector3.UP * 11.0)
 	if bool(view.get("rebuilt", false)) and not bool(was.get("rebuilt", false)):
 		town.era.rebuild()
 		town.era.table_at(RYNEK + Vector2(0, -12), 30.0)
@@ -406,6 +473,7 @@ func _view_changed(was: Dictionary) -> void:
 
 # ------------------------------------------------------------------ the host: the story
 func _story(dt: float) -> void:
+	_pull(dt)
 	match int(view["stage"]):
 		1: _winter(dt)
 		2: _machines(dt)
@@ -853,11 +921,32 @@ func _counter(_dt: float) -> void:                    # (the summer: over the br
 			_step = 4
 			_t = 0.0
 			_now = -1
-			_show({"posts": [], "goal": "Back to the Rynek", "mark": [RYNEK.x, RYNEK.y], "note": ""})
+			_everyone("The President of the United States", "That's everybody out. Now for the mast. My people will cover you, but it's your square: you do the honours.")
+			_show({"posts": [], "goal": "Plug Liberty into Harmonia's mast on the Rynek", "mark": [DOOR.x, DOOR.y], "note": "", "mast": 1})
 	elif _step == 4:
-		if (_t > 6.0 and standing().any(func(k: int) -> bool: return _near(k, RYNEK, 34.0))) or _t > 120.0:
+		if standing().any(func(k: int) -> bool: return _near(k, MAST, 60.0)) or _t > 90.0:          # it knows what you've got there
+			_step = 5
+			_t = 0.0
+			_everyone("Captain Sowa", "It's seen you! Everything that still walks or flies is coming for that mast!")
+			_wave({"robot": 2, "soldier": 4}, Vector2(-70, 20), 8.0)
+			_wave({"robot": 1, "drone": 4, "soldier": 2}, Vector2(14, -50), 8.0)
+	elif _step == 5:
+		_plug(_dt)
+	elif _step == 6:
+		if _t > 9.0:                                       # the last ones, on the Rynek itself: by hand
+			_step = 7
+			_t = 0.0
+			_show({"drives": (view["drives"] as Array).filter(func(q: Array) -> bool: return Vector2(q[1], q[2]).distance_to(MAST) < 75.0)})
+			if not (view["drives"] as Array).is_empty():
+				_everyone("The President of the United States", "One more thing. There's a copy of Harmonia in every one of those. Open them up and pull out the drives, all of them, so that nobody ever starts it again.")
+				_show({"goal": "Pull the drives out of the robots on the Rynek"})
+	elif _step == 7:
+		var left := (view["drives"] as Array).size()
+		_note("Drives to pull out: %d" % left if left > 0 else "")
+		if left == 0 or _t > 150.0:                        # (and if nobody goes, the Americans do it)
 			_step = 50
 			_t = 0.0
+			_show({"drives": []})
 			for id: int in fighters.keys():                 # (they've gone to find their own people)
 				if fighters[id].has_meta("held"):
 					drop(id)
@@ -873,13 +962,130 @@ func _counter(_dt: float) -> void:                    # (the summer: over the br
 		if _t > 8.0:
 			_step = 52
 			_purse(50, "Racibórz is free")
-			_show({"party": true, "rebuilt": true, "end": {"saved": _saved, "killed": _killed, "secs": int(_all), "bank": town.gold}})
+			_show({"party": true, "rebuilt": true, "end": {"saved": _saved, "killed": _killed, "secs": int(_all), "bank": town.gold, "drives": _pulled}})
 			var i := 0
 			for id: int in fighters:
 				var f: Fighter = fighters[id]
 				var a := TAU * i / 16.0
 				f.post = paths.place(paths.nearest(Vector3(RYNEK.x + cos(a) * 14.0, 0, RYNEK.y - 12.0 + sin(a) * 7.0)))
 				i += 1
+
+
+## A beaten robot: there's a copy of Harmonia in its chest (asked: "go up to their robot bodies and take out the hard drive that has the local model"). Not in the siege: the gate's shut, and they lie outside it
+func _fell(id: int, dir: Vector3) -> void:
+	var f: Fighter = fighters.get(id)
+	super(id, dir)
+	if f == null or f.kind != "robot" or not _host() or int(view["stage"]) == 3 or view["party"] or _step >= 50:
+		return
+	var at: Vector3 = f.get_meta("chest", f.global_position)
+	var l: Array = (view.get("drives", []) as Array).duplicate()
+	_drive_n += 1
+	l.append([_drive_n, snappedf(at.x, 0.01), snappedf(at.z, 0.01)])
+	_show({"drives": l.slice(-14)})
+	if not _told_drive and int(view["stage"]) < 4:
+		_told_drive = true
+		_everyone("Captain Sowa", "There's a piece of Harmonia in every one of those. Go up to it and pull the drive out, or they'll have it walking again by Friday.")
+
+
+func _pull(dt: float) -> void:
+	for who: int in _pulling.keys():
+		var n: int = _pulling[who][0]
+		var here: Array = (view.get("drives", []) as Array).filter(func(q: Array) -> bool: return int(q[0]) == n)
+		if here.is_empty() or place_of(who) == Vector3.INF or not _near(who, Vector2(here[0][1], here[0][2]), 4.6):
+			_pulling.erase(who)
+			at_work(who)
+			continue
+		_pulling[who][1] += dt
+		if _pulling[who][1] >= PULL:
+			_pulling.erase(who)
+			at_work(who)
+			_pulled += 1
+			_hear("scrap", Vector3(here[0][1], town.floor_at(here[0][1], here[0][2]) + 0.8, here[0][2]))
+			town.together.pay(who, 12)
+			_tell(who, "", "One of Harmonia's drives: 12 gold złoty for it.")
+			_show({"drives": (view["drives"] as Array).filter(func(q: Array) -> bool: return int(q[0]) != n)})
+
+
+func _show_drives() -> void:
+	var here := {}
+	for q: Variant in view.get("drives", []):
+		if typeof(q) != TYPE_ARRAY or q.size() != 3:
+			continue
+		here[int(q[0])] = true
+		if not _drives.has(int(q[0])):
+			var d := Harmonia.drive()
+			d.position = Vector3(q[1], town.floor_at(q[1], q[2]) + 1.0, q[2])
+			d.rotation = Vector3(0.5, float(q[0]), 0.2)
+			d.visible = false
+			add_child(d)
+			_drives[int(q[0])] = d
+			d.create_tween().tween_callback(d.show).set_delay(2.0)          # (once it lies there)
+	for n: int in _drives.keys():
+		if not here.has(n):
+			_drives[n].queue_free()
+			_drives.erase(n)
+
+
+## The last ones are all marked
+func _marks() -> Array:
+	if int(view.get("mast", 0)) != 2:
+		return super()
+	return (view.get("drives", []) as Array).map(func(q: Array) -> Array: return [Vector3(q[1], town.floor_at(q[1], q[2]), q[2]), "Pull out its drive"])
+
+
+func _asleep() -> bool:
+	return int(view.get("mast", 0)) == 2
+
+
+## At the mast's cabinet: stay by it. Let go, and it goes on from there. Twice on the way the machines stop dead for a moment
+func _plug(dt: float) -> void:
+	for who: int in _plugging.keys():
+		if place_of(who) == Vector3.INF or not _near(who, DOOR, 5.0):
+			_plugging.erase(who)
+			at_work(who)
+	if _plugging.is_empty():
+		_note("%d of them" % _foes())
+	else:
+		_plugged += dt * (1.0 + 0.35 * (_plugging.size() - 1))
+		_note("Liberty: %d%%" % mini(100, int(100.0 * _plugged / PLUG)))
+		if _stutter < 2 and _plugged > PLUG * (0.30 + 0.35 * _stutter):
+			_stutter += 1
+			hush = 3.2
+			_hear("tick", Vector3(MAST.x, 8, MAST.y))
+			if _stutter == 1:
+				_everyone("The President of the United States", "Look at them: they've stopped! It's getting in. Stay with it!")
+	if _plugged >= PLUG or _t > 300.0:                     # (and if nobody does it, his own people do)
+		for who: int in _plugging.keys():
+			at_work(who)
+		_plugging.clear()
+		_step = 6
+		_t = 0.0
+		_silence()
+
+
+## Harmonia's gone: one after another the machines fall over, and its soldiers take the thing out of their ear and go home
+func _silence() -> void:
+	_reserve.clear()
+	hush = 600.0
+	_show({"mast": 2, "goal": "", "mark": null, "note": ""})
+	var n := 0
+	var go := _tries
+	for id: int in fighters.keys():
+		var f: Fighter = fighters[id]
+		if f.d["side"] != 1 or f.down:
+			continue
+		if f.kind in Fighter.MACHINES:
+			n += 1
+			get_tree().create_timer(1.6 + 0.5 * n, false).timeout.connect(func() -> void:
+				if _tries == go and fighters.has(id) and not fighters[id].down:
+					_take(id, 99999.0, Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized(), 0))
+		else:
+			f.set_meta("held", true)                       # (nobody shoots at them any more)
+			f.fleeing = true
+			f.post = paths.place(paths.nearest(Vector3(randf_range(150, 190), 0, randf_range(-240, -200))))
+	_everyone("A German soldier", "It's gone quiet in my ear. Two years it told me what to do. ... Excuse me. Which way is Görlitz?")
+	_hear("cheer", Vector3(RYNEK.x, 6, RYNEK.y))
+	_purse(40, "Harmonia is switched off")
 
 
 ## The allies, the leader and the hero keep up with you
@@ -914,8 +1120,12 @@ func _feast() -> void:
 	town.walker.arms.visible = false
 
 
+func _first_of_all(s: int) -> Array:
+	return Harmonia.prologue(self) if s == 1 else []
+
+
 func _big_end() -> Array:
-	return preload("res://scripts/show.gd").finale(self)
+	return preload("res://scripts/show.gd").finale(self) + Harmonia.epilogue(self)
 
 
 func _crowd_at() -> Vector2:
@@ -937,5 +1147,6 @@ func cheer() -> void:
 func end_words(e: Dictionary) -> String:
 	var W := preload("res://scripts/data/words.gd")
 	return (W.of("%d people came home from the camps.\n%d of their soldiers and machines didn't.\nIt took you %s.\n\n" % [e["saved"], e["killed"], "1 minute" if int(e["secs"]) < 90 else "%d minutes" % roundi(float(e["secs"]) / 60.0)])
-		+ W.of("WHAT'S TRUE\nNone of this war has happened. The people at the end are real: Copernicus, Skłodowska-Curie, Łukasiewicz, Funk, Modrzejewski, Rejewski, Chopin, Banach, Pilecki, Sendler, John Paul II, Solidarity, and Eichendorff, born at Łubowice near Racibórz. So are the Polish Americans, the Polish British and 303 Squadron.\n\n")
+		+ (W.of("You pulled %d of Harmonia's drives out with your own hands.\n\n" % int(e["drives"])) if int(e.get("drives", 0)) > 0 else "")
+		+ W.of("WHAT'S TRUE\nNone of this war has happened, and Harmonia and Liberty are made up: nobody in Brussels, Moscow or Pyongyang has done what they do in this story. The people at the end are real: Copernicus, Skłodowska-Curie, Łukasiewicz, Funk, Modrzejewski, Rejewski, Chopin, Banach, Pilecki, Sendler, John Paul II, Solidarity, and Eichendorff, born at Łubowice near Racibórz. So are the Polish Americans, the Polish British and 303 Squadron.\n\n")
 		+ W.of("F: the end of the story. Stay at the table as long as you like. Esc to leave."))

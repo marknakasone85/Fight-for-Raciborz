@@ -336,6 +336,11 @@ func _big_end() -> Array:
 	return preload("res://scripts/show.gd").ending(self)
 
 
+## What's shown before anything else in a stage: how it came to this (harmonia.gd)
+func _first_of_all(_s: int) -> Array:
+	return []
+
+
 ## A stage's cut-scene, and then a close look at each of them
 func _with_cast(shots: Array) -> Array:
 	var out := shots.duplicate()
@@ -685,6 +690,7 @@ func _physics_process(dt: float) -> void:
 		_send_fighters(dt)
 		return
 	_budget = 2
+	hush = maxf(0.0, hush - dt)
 	var c0 := Time.get_ticks_usec()
 	_queue_up()
 	_tick_traps(dt)
@@ -805,6 +811,7 @@ func who_is(f: Fighter) -> Array:
 
 
 ## Which army a soldier of 2027 or 2032 belongs to: by the stage, a handful at a time (ids come one after another, and are the same on every computer)
+var hush := 0.0                    # (the host) this long the machines stand still (level_pocket.gd: Liberty's getting in)
 var ARMIES := {}                  # stage -> ["ru", "de", "eu"]
 func army(id: int) -> String:
 	var l: Array = ARMIES.get(int(view["stage"]), ["ru", "de", "eu"])
@@ -1677,14 +1684,19 @@ func _sweep() -> void:
 	_wrecks.clear()
 
 
+func _asleep() -> bool:                      # (switched off, not beaten: it falls over, and nothing burns: level_pocket.gd)
+	return false
+
+
 ## A walking robot that's finished (asked, 31 December 2026: "it is hard if they don't fall over when dead, maybe also blow up or catch fire"): a flash in its chest, its knees give, and down it comes, away from whoever did it,
 ## to blow up and burn where it lies. One in three bursts instead: the top flies off, the legs fall apart. The same on every computer (it goes by its number).
 func _topple(f: Fighter, dir: Vector3) -> void:
+	var off_ := _asleep()
 	_wrecks.append(f)
 	var m: Node3D = f.machine
 	var chest := f.global_position + Vector3.UP * 2.3
-	sound("blast", chest)
-	if town.fx != null:
+	sound("blast" if not off_ else "scrap", chest)
+	if town.fx != null and not off_:
 		town.fx.cloud(chest, Color(1.0, 0.45, 0.10), 36)                # (fire and no black smoke yet: that hid it as it fell)
 		town.fx.cloud(chest + Vector3.UP * 0.4, Color(1.0, 0.75, 0.25), 18)
 	if m == null:
@@ -1693,7 +1705,8 @@ func _topple(f: Fighter, dir: Vector3) -> void:
 		var w := f.create_tween()
 		w.tween_interval(secs)
 		w.tween_callback(what)
-	later.call(0.12, func() -> void: Fighter.Machines.burnt(m))
+	if not off_:
+		later.call(0.12, func() -> void: Fighter.Machines.burnt(m))
 	var way := Vector3(dir.x, 0, dir.z)
 	way = way.normalized() if way.length() > 0.05 else f.global_basis.z
 	for turn: float in [0.0, 0.8, -0.8, 1.6, -1.6, PI]:                 # where there's room to lie down
@@ -1703,11 +1716,12 @@ func _topple(f: Fighter, dir: Vector3) -> void:
 			break
 	var there := f.global_position + way * 1.9
 	there.y = town.floor_at(there.x, there.z)
+	f.set_meta("chest", f.global_position + way * 2.95)                # (where its chest comes to lie: 2032's drives)
 	var l := (f.global_basis.inverse() * way).normalized()
 	var t := f.create_tween()
 	var hips := [m.get_node("Hip0") as Node3D, m.get_node("Hip1") as Node3D]
 	var top: Node3D = m.get_node("Top")
-	if posmod(f.id, 3) == 0 or dir.length() > 1.5:                     # it bursts (always, under the President's fists)
+	if (posmod(f.id, 3) == 0 or dir.length() > 1.5) and not off_:                     # it bursts (always, under the President's fists)
 		there = f.global_position
 		var off := l * 2.3
 		var from := top.position
@@ -1738,9 +1752,14 @@ func _topple(f: Fighter, dir: Vector3) -> void:
 			m.transform = Transform3D(Basis(axis, a), Vector3(0, -0.16 + 0.58 * minf(1.0, k), 0)), 0.0, 1.35, 1.0)
 		later.call(0.42 + 1.0 / 1.35, func() -> void:
 			sound("scrap", there, 5.0)
+			if off_:
+				puff(there, Color(0.55, 0.52, 0.48), 18)
+				return
 			if town.fx != null:
 				town.fx.blast(there, 1.3)
 			sound("blast", there, -2.0))
+	if off_:
+		return
 	later.call(1.25, func() -> void:
 		if town.fx != null:
 			town.fx.burn(there + Vector3.UP * 0.35, 1.4, 60.0)
@@ -2538,7 +2557,7 @@ func _seen(was: Dictionary) -> void:
 		var s: int = view["stage"]
 		if _cuts() and CUTS.has(s):
 			cut.done.connect(func() -> void: screen.title("%d.  %s" % [s, STAGES[s]], SUBTITLES[s]), CONNECT_ONE_SHOT)
-			cut.play(preload("res://scripts/oath.gd").shots(self, s) + _with_cast(CUTS[s]))
+			cut.play(_first_of_all(s) + preload("res://scripts/oath.gd").shots(self, s) + _with_cast(CUTS[s]))
 		else:
 			screen.title("%d.  %s" % [s, STAGES[s]], SUBTITLES[s])
 		for k: String in _keepers:

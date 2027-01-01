@@ -13,15 +13,16 @@ const NAVY := Color(0.05, 0.13, 0.52, 0.75)
 ## From the top down
 const COLOURS := {"pl": [WHITE, RED], "ru": [WHITE, BLUE, RED], "de": [BLACK, RED, GOLD], "eu": [NAVY], "red": [RED], "cross": [WHITE], "kaiser": [BLACK, WHITE, RED], "fr": [BLUE, WHITE, RED], "pr": [WHITE, BLACK],
 	"turk": [RED], "sky": [Color(0.20, 0.52, 0.86, 0.75)], "mongol": [GOLD], "haiti": [BLUE, RED], "zomo": [WHITE, NAVY, WHITE], "black": [BLACK],
-	"us": [NAVY, NAVY, NAVY, RED, WHITE, RED], "gb": [NAVY], "jp": [WHITE]}
+	"kp": [BLUE, WHITE, RED, RED, RED, WHITE, BLUE], "us": [NAVY, NAVY, NAVY, RED, WHITE, RED], "gb": [NAVY], "jp": [WHITE]}
 const WHO := {"guardsman": "black", "gunman": "black", "bodyguard": "black", "kingpin": "black", "soldier": "", "bolshevik": "red", "soviet": "red", "wehr": "cross", "freikorps": "kaiser", "french": "fr", "frofficer": "fr", "grenadier": "ru", "prussian": "pr", "janissary": "turk", "akinji": "turk",
 	"sipahi": "turk", "pasha": "turk", "cossack": "sky", "musketeer": "sky", "ataman": "sky", "raider": "mongol", "archer": "mongol", "heavy": "mongol", "rider": "mongol", "chief": "mongol", "tatar": "mongol",
 	"zomo": "zomo", "colonel": "zomo", "upa": "black", "kruk": "black",
 	"trooper": "pl", "operator": "pl", "seal": "us", "marine": "gb", "ally": "pl", "guard": "pl", "bowman": "pl", "captain": "pl", "hajduk": "pl", "hussar": "pl", "kosynier": "pl", "polonais": "pl", "legion": "pl", "insurgent": "pl", "partisan": "pl", "striker": "pl", "hero": "pl", "leader": "us", "pmuk": "gb", "pmjp": "jp",
 	"indigene": "haiti", "maroon": "haiti", "capois": "haiti", "player": "pl"}
-## The three armies of 2027 and 2032: [coat, helmet, the flag's name]
-const ARMY := {"ru": [Color(0.24, 0.29, 0.17), Color(0.20, 0.25, 0.14)], "de": [Color(0.42, 0.43, 0.40), Color(0.33, 0.34, 0.32)], "eu": [Color(0.20, 0.29, 0.47), Color(0.13, 0.24, 0.58)]}
-const NAMES := {"soldier/ru": "Russian soldier", "soldier/de": "German soldier", "soldier/eu": "EU soldier", "bolshevik": "Red Army soldier", "soviet": "Soviet soldier", "wehr": "German soldier", "freikorps": "Freikorps soldier",
+## The armies of 2027 and 2032 (North Korea's only in 2032: asked, 1 January 2027): [coat, helmet, the flag's name]
+const ARMY := {"ru": [Color(0.24, 0.29, 0.17), Color(0.20, 0.25, 0.14)], "de": [Color(0.42, 0.43, 0.40), Color(0.33, 0.34, 0.32)], "eu": [Color(0.20, 0.29, 0.47), Color(0.13, 0.24, 0.58)],
+	"kp": [Color(0.47, 0.41, 0.26), Color(0.38, 0.33, 0.20)]}
+const NAMES := {"soldier/ru": "Russian soldier", "soldier/de": "German soldier", "soldier/eu": "EU soldier", "soldier/kp": "North Korean soldier", "bolshevik": "Red Army soldier", "soviet": "Soviet soldier", "wehr": "German soldier", "freikorps": "Freikorps soldier",
 	"french": "French soldier", "frofficer": "French officer", "grenadier": "Russian grenadier", "prussian": "Prussian soldier", "janissary": "Janissary", "akinji": "Turkish raider", "sipahi": "Turkish horseman", "pasha": "The Pasha",
 	"cossack": "Cossack", "musketeer": "Cossack with a musket", "ataman": "The ataman", "raider": "Mongol warrior", "archer": "Mongol archer", "heavy": "Mongol in armour", "rider": "Mongol horseman", "chief": "The Mongol chief", "tatar": "Tatar horseman",
 	"zomo": "Riot policeman", "guardsman": "One of the dictator's guards", "gunman": "Kidnapper", "bodyguard": "Bodyguard", "kingpin": "The kidnappers' leader", "upa": "One of the band", "kruk": "The band's leader", "utopek": "Drowned man", "strzyga": "The strzyga", "leszy": "The leszy", "leszyfriend": "The leszy", "bies": "The bies", "smok": "The dragon", "mothman": "The moth man", "witch": "Witch", "babajaga": "Baba Jaga", "bigfoot": "Bigfoot", "bear": "Bear", "wolf": "Wolf", "skrzat": "Cellar goblin", "basilisk": "The basilisk", "poludnica": "The noon lady", "scout": "Armoured car", "armcar": "Armoured car", "tank": "Tank",
@@ -89,6 +90,10 @@ static func flag(st: SurfaceTool, what: String, o: Vector3, u: Vector3, v: Vecto
 			quad(st, m + n * 0.001, u * h * 0.11, v * h * 0.36, BLACK)
 		"red":
 			star(st, m, u, v, h * 0.32, GOLD)
+		"kp":                                            # a red star on a white round, towards the pole
+			for i in 8:
+				quad(st, m - u * w * 0.16, (u * cos(PI * i / 8.0) + v * sin(PI * i / 8.0)) * h * 0.20, (v * cos(PI * i / 8.0) - u * sin(PI * i / 8.0)) * h * 0.08, WHITE)
+			star(st, m + n * 0.002 - u * w * 0.16, u, v, h * 0.19, RED)
 		"turk":                                          # a crescent and a star
 			for i in 11:
 				var a := deg_to_rad(50.0 + 26.0 * i)
@@ -145,6 +150,10 @@ static func band(st: SurfaceTool, what: String, wide := 1.0) -> void:
 				quad(st, o + n * 0.001, u * 0.013, Vector3.UP * 0.044, BLACK)
 			"red":
 				star(st, o, u, Vector3.UP, 0.040, GOLD)
+			"kp":
+				for j in 8:
+					quad(st, o, (u * cos(PI * j / 8.0) + Vector3.UP * sin(PI * j / 8.0)) * 0.042, (Vector3.UP * cos(PI * j / 8.0) - u * sin(PI * j / 8.0)) * 0.017, WHITE)
+				star(st, o + n * 0.001, u, Vector3.UP, 0.038, RED)
 			"turk":
 				star(st, o, u, Vector3.UP, 0.034, WHITE)
 
@@ -170,6 +179,10 @@ static func cloth(what: String) -> Texture2D:
 						c = WHITE
 					if minf(absf(p.x), absf(p.y)) < 0.065 and maxf(absf(p.x), absf(p.y)) < 0.340:
 						c = BLACK
+				"kp":
+					c = BLUE if absf(p.y) > 0.36 else (WHITE if absf(p.y) > 0.31 else RED)
+					if (p - Vector2(-0.22, 0)).length() < 0.235:
+						c = RED if _in_star(p - Vector2(-0.22, 0), 0.215) else WHITE
 				"red":
 					c = GOLD if _in_star(p - Vector2(-0.45, -0.18), 0.20) else c
 				"eu":

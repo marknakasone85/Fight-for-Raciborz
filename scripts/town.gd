@@ -108,7 +108,7 @@ func _ready() -> void:
 		year = LEVELS[level_name][0]
 	load("res://scripts/folk.gd").year = year
 	if level_name != "":
-		load("res://scripts/folk.gd").ahead(level_name, {"teams": ["eu"]}.get(level_name, ["ru", "de", "eu"]))          # (its people, before the fighting starts)
+		load("res://scripts/folk.gd").ahead(level_name, {"teams": ["eu"], "pocket": ["ru", "de", "eu", "kp"]}.get(level_name, ["ru", "de", "eu"]))          # (its people, before the fighting starts)
 	map = str(Settings.arg("map", Net.cfg.get("map", "centre")))
 	if not map in ["centre", "east"] or year == 1241 or ERAS.has(year):
 		map = "centre"

@@ -90,6 +90,7 @@ Anything at all, in any words: "1794, the second bit, too hard" is plenty. These
 - **The replay when you go down** (new): too long, too short, does it show what you wanted to know?
 - **The four new things**: is a side job worth the walk (30 złotych)? Are the caskets too hard to find, or too easy? Is anything in your house in the way?
 - **The armoury, the money and the number of enemies**: can you buy what you want by the end of a level, without being able to buy everything at once? Is there enough to do on the walks now?
+- **How it came to 2032** (new): six scenes before the first stage. Do you understand now where the robots come from? Is it too long? And at the end of the last stage: is it clear what to do at the mast on the Rynek, and is it exciting enough?
 - **The rocket launcher and the scouts' report**: is 45 złoty the right price for the RPG-76 Komar in 2027 and 2032, and does the report at the start of a stage say what you need, for long enough?
 - **The Polish voices** (made by a computer: `VOICES.md`): a wrong stress, a word that sounds foreign, a voice that doesn't suit somebody: say who and roughly what they said. Settings has their loudness.
 - **The music and the sounds**: I can measure them but not hear them. Too loud, too much of it, the wrong mood: say where. (Music has its own tick on the first screen.)

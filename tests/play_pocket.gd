@@ -108,6 +108,9 @@ func _physics_process(dt: float) -> void:
 ## The chest in the well, at the end
 func _well() -> void:
 	say(lv.view.get("rebuilt", false), "the town is rebuilt at the end")
+	say(lv._plugged >= lv.PLUG, "Liberty went into the mast (%d%%)" % int(100.0 * lv._plugged / lv.PLUG))
+	say(lv._pulled > 0 and lv._t < 900.0, "%d drives pulled out of the robots" % lv._pulled)
+	say(not lv._mast.visible, "and the mast is gone")
 
 
 func _end(ok: bool) -> void:
@@ -167,6 +170,32 @@ func play(dt: float) -> void:
 		return
 	if stage == 3 and town.era.gate_shut > 0.5:
 		_below(foe, dt)
+		return
+	if stage == 4 and lv._step == 7:                       # the drives out of the robots' chests
+		var near := Vector3.INF
+		for q: Array in v.get("drives", []):
+			var p := Vector3(q[1], 0, q[2])
+			if near == Vector3.INF or _flat(p) < _flat(near):
+				near = p
+		if near != Vector3.INF and _flat(near) > 2.4:
+			_walk(near, 6.0, dt)
+		else:
+			w.drive = Vector3.ZERO
+			if near != Vector3.INF and lv._pulling.is_empty():
+				_press()
+		return
+	if stage == 4 and int(v.get("mast", 0)) == 1 and lv._step == 5:          # Liberty into the mast: stay there, whoever comes
+		var door := Vector3(lv.DOOR.x, 0, lv.DOOR.y + 0.6)
+		if _flat(door) > 1.6:
+			_walk(door, 6.0, dt)
+		else:
+			stuck_t = 0.0
+			w.drive = Vector3.ZERO
+			if lv._plugging.is_empty():
+				_press()
+			elif foe and lv.sees(w.cam.global_position, foe.heart()):
+				_fight(foe, dt)
+				w.drive = Vector3.ZERO
 		return
 	if foe:
 		_fight(foe, dt)

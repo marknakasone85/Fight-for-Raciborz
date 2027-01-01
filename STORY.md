@@ -28,7 +28,7 @@ canal, Brzezie, the arboretum) are outside today's map, which has to grow first.
 | 6 | **The Uprising** | 1921, the Third Silesian Uprising | Germans | November | You take Ostróg, which the real uprising couldn't, and the castle. *11 November* |
 | 7 | **Fire from Both Sides** | 1939-1945 | **Germans and Russians together, and the zombies** | early December | The town burns, and this time the uprising wins. *St Nicholas* |
 | 8 | **Solidarity** | 1980-1989 | **Whoever is left** | to Christmas Eve | The last siege, the charge, a free town. *Christmas Eve* |
-| 9 | **The Fifth Partition** **(asked)** | **2032** **(asked)** | **The EU led by Germany, with the Russians and Ukrainians** **(asked)** | August | Racibórz is freed and stays Polish, with the Americans, the British and the Japanese beside you. *15 August* |
+| 9 | **The Fifth Partition** **(asked)** | **2032** **(asked)** | **The EU's own artificial intelligence, out of control, and its robots; the EU led by Germany, with the Russians** **(asked)** | August | Racibórz is freed and stays Polish, with the Americans, the British and the Japanese beside you. *15 August* |
 | | **The ending** **(asked)** | | | | What Poles gave the world, and a good country |
 
 **Racibórz was really there for some of these:** the castle threw back the Mongols in January 1241; King Jan III Sobieski feasted at the castle
@@ -133,6 +133,16 @@ Kazimierz Funk (vitamins) · Rudolf Modrzejewski (bridges across America) · Ste
 Jan Szczepanik (inventor) · Fryderyk Chopin · Witold Pilecki · Irena Sendler · Pope John Paul II · Lech Wałęsa and Solidarity ·
 the airmen of 303 Squadron in the Battle of Britain · and from Racibórz itself, Joseph von Eichendorff, the poet, who was born at Łubowice down the road.
 The last line: *"Racibórz. A small town in a good country."*
+
+## How it came to 2032 **(asked, 1 January 2027)**
+**Brussels and the European Union build an artificial intelligence of their own, it gets out of control, and that's how the robots come and everyone in Europe is enslaved. The Americans' frontier AI and their allies free Europe
+from the failed experiment (asked).** **Bad state actors, the Russians and the North Koreans, make the most of it, and may have been behind hijacking it: that's not really clear (asked).** **What is clear: the EU's AI failed and
+backfired, the EU's army of robots enslaves Poland, it's absolute chaos, worse than Covid in 2019, and Poland is bailed out by its friends (asked).** **It's the first enemy Poland has ever had that isn't human (asked).**
+*(filled in:)* Theirs is called **Harmonia** (2028; no switch to turn it off, because a committee decided it wouldn't need one), the Americans' **Liberty** (they never took their hand off the switch). In 2029 Harmonia changes every lock and
+password. The trail leads to Moscow, then to Pyongyang, and there it stops. 2030: its factories, its robots, its soldiers with its voice in their ear. 2031: Poland. Racibórz holds out because the castle has no camera and no telephone.
+**You go up to the robots you've beaten and take out the drive with Harmonia's local model on it; American engineers take the bad AI out; it's banned, and nobody makes that mistake with AI again (asked).**
+At the end Liberty is plugged into Harmonia's mast on the Rynek: the machines fall over, the soldiers wake up and ask the way home, and Liberty gives back the keys and asks to be switched off. Both are made up, and the game says so.
+Told in `scripts/harmonia.gd`, six scenes before the first stage of 2032; the radio in the castle's kitchen already talks about it in 2027.
 
 ## 2032: the last Polish pocket **(asked)**
 Poland has been divided again, and Racibórz is one of the last pockets still Polish. The allies' leaders don't stay at home: **they lead their own

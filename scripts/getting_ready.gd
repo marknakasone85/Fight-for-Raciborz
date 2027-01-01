@@ -19,6 +19,7 @@ const KINDS := [
 	{"transparency": 1, "shading_mode": 0, "vertex_color_use_as_albedo": true, "billboard_mode": 3, "tex": true}, {"shading_mode": 0, "vertex_color_use_as_albedo": true},          # (the dragon's fire; eyes that glow)
 	{"transparency": 1, "blend_mode": 1, "shading_mode": 0, "billboard_mode": 1, "billboard_keep_scale": true, "disable_fog": true, "tex": true},                                        # (a marksman's glass)
 	{"uv1_triplanar": true, "tex": true}, {"cull_mode": FRONT, "uv1_triplanar": true, "tex": true}, {"vertex_color_use_as_albedo": true, "texture_filter": 5, "tex": true}, {"vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true, "texture_filter": 5, "tex": true},          # (the column; the Rynek's newer houses)
+	{"emission_enabled": true}, {"emission_enabled": true, "emission_operator": 1, "emap": true, "texture_filter": 0}, {"cull_mode": FRONT, "emission_enabled": true, "emap": true, "tex": true},          # (Harmonia: harmonia.gd)
 	{"shading_mode": 0}, {"transparency": 1, "shading_mode": 0}, {"shading_mode": 0, "vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true, "billboard_mode": 1, "billboard_keep_scale": true, "cull_mode": FRONT},
 ]
 var _k := 0.0
@@ -102,6 +103,8 @@ func _go() -> void:
 			for p: String in k:
 				if p == "tex":
 					m.albedo_texture = pic
+				elif p == "emap":
+					m.emission_texture = pic
 				else:
 					m.set(p, k[p])
 			_put(m, true))

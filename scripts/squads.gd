@@ -11,7 +11,7 @@ const Tag := preload("res://scripts/nametag.gd")
 const Fighter := preload("res://scripts/fighter.gd")
 const OFF := ["1981", "1983", "teams", "ages", "maze"]                                # nobody fights in squads here
 const OURS := ["trooper", "operator", "seal", "marine", "ally", "guard", "bowman", "hajduk", "hussar", "kosynier", "polonais", "legion", "insurgent", "partisan", "indigene", "maroon"]
-const FLAGS := ["pl", "haiti", "us", "gb", "ru", "de", "eu", "red", "cross", "kaiser", "fr", "pr", "turk", "sky", "mongol"]          # (1943's band and GROM's have none: they aren't a country)
+const FLAGS := ["pl", "haiti", "us", "gb", "ru", "de", "eu", "kp", "red", "cross", "kaiser", "fr", "pr", "turk", "sky", "mongol"]          # (1943's band and GROM's have none: they aren't a country)
 const BIG := 5                       # in one of yours
 const THEIRS := 7                    # in one of theirs
 
