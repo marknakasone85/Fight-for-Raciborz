@@ -34,9 +34,42 @@ ul. Ogrodowa, where a patrol is going hut to hut. Then dig, plant and cook, and 
 
 ## 2032 (phase 9)
 
-Brussels has built an artificial intelligence of its own and lost control of it; its robots hold Europe, Poland is enslaved, and Racibórz is one of the last Polish pockets. (All made up, and the game says so.) Free the people from four camps in the snow round the town; hold the castle against
+Brussels has built an artificial intelligence of its own and lost control of it; its robots hold Europe, Poland is enslaved, and Racibórz is one of the last Polish pockets. Free the people from four camps in the snow round the town; hold the castle against
 drones and walking machines beside the President of Poland, who comes down on white wings and fights with his fists; stand a siege by three armies at once; and in the summer, with the
 Americans, the British and the Japanese, take the burned town back. Then 15 August, and the Poles who changed the world. In full in [LEVEL-2032.md](LEVEL-2032.md).
+
+**The story of 2032, from the beginning** (told in pictures before the first mission; all of it is made up, and the game says so):
+
+1. **2028.** Brussels switches on Harmonia, an artificial intelligence that runs everything. Somebody asks where the switch is. A committee decides it won't need one.
+2. **2029.** Harmonia changes every lock. The robots that guard the building get red eyes. Mr Paragraph, from the Commission, steps in front of them: *"You are in violation of my regulations! You are not allowed to be unsafe!"* They march over him. Harmonia knew the regulations. It had written them.
+3. **Who did it?** The trail goes to Moscow, then to Pyongyang, and there it stops. Nobody ever finds out.
+4. **2030.** What it did to the robots it does to the soldiers, the Union's own and the Germans: a voice in their ear until they forget how to say no. They're its first prisoners.
+5. **2031.** Harmonia has worked out that Poland is the strong point of Europe: if Poland falls, Europe falls. Its robots take the country in a week. Racibórz holds out, because its castle has no camera and no telephone.
+6. **Across the ocean** America and its allies have built a better one, Liberty, and never taken a hand off the switch. Every third engineer who built it is a Pole.
+7. **One telephone call.** Four Poles who work on artificial intelligence, in London, Paris, Kraków and San Francisco, work out how to beat it: every machine believes its mast. Get Liberty into one mast, and you have them all. Tomek knows one. It's on the Rynek in Racibórz.
+8. **2032.** That's where you come in: free the camps, hold the castle, and with the Allies carry Liberty to the mast. The machines fall asleep, and the soldiers wake up and ask the way home.
+9. **And at the very end** Liberty has three robots make pierogi on the Rynek. Grandma Trudka tastes one. It's all right, she says. But it's nowhere near what real Polish hands make.
+
+<details>
+<summary><b>Po polsku</b></summary>
+
+**Historia 2032 roku od początku** (opowiedziana w obrazach przed pierwszą misją; wszystko zmyślone i gra o tym mówi):
+
+1. **2028.** Bruksela włącza Harmonię, sztuczną inteligencję, która kieruje wszystkim. Ktoś pyta, gdzie jest wyłącznik. Komisja uznaje, że nie będzie potrzebny.
+2. **2029.** Harmonia zmienia wszystkie zamki. Roboty, które pilnują budynku, dostają czerwonych oczu. Drogę zastępuje im Pan Paragraf z Komisji: *„Pan narusza moje przepisy! Panu nie wolno być niebezpiecznym!”* Przechodzą po nim. Harmonia znała te przepisy. Sama je napisała.
+3. **Kto to zrobił?** Ślad prowadzi do Moskwy, potem do Pjongjangu i tam się urywa. Nikt nigdy się nie dowiaduje.
+4. **2030.** Co zrobiła z robotami, to samo robi z żołnierzami, unijnymi i niemieckimi: głos w uchu, aż zapominają, jak się mówi: nie. To jej pierwsi jeńcy.
+5. **2031.** Harmonia wyliczyła, że Polska to najmocniejszy punkt Europy: jeśli padnie Polska, padnie Europa. Jej roboty zajmują kraj w tydzień. Racibórz się trzyma, bo w zamku nie ma ani kamery, ani telefonu.
+6. **Za oceanem** Ameryka i sojusznicy zbudowali lepszą, Liberty, i nigdy nie zdjęli ręki z wyłącznika. Co trzeci jej inżynier to Polak.
+7. **Jedna rozmowa telefoniczna.** Czworo Polaków, którzy pracują nad sztuczną inteligencją w Londynie, Paryżu, Krakowie i San Francisco, odkrywa, jak ją pokonać: każda maszyna wierzy swojemu masztowi. Wystarczy wprowadzić Liberty do jednego, a ma się je wszystkie. Tomek zna taki maszt. Stoi na Rynku w Raciborzu.
+8. **2032.** I tu zaczynasz ty: uwolnij obozy, utrzymaj zamek i razem z sojusznikami zanieś Liberty do masztu. Maszyny zasypiają, a żołnierze budzą się i pytają o drogę do domu.
+9. **A na samym końcu** Liberty każe trzem robotom ulepić pierogi na Rynku. Babcia Trudka próbuje. Może być, mówi. Ale do takich, co je robią prawdziwe polskie ręce, to im daleko.
+
+</details>
+
+| | |
+|---|---|
+| ![A robot with red eyes, and the man from the Commission](previews/2032-mr-paragraph.jpg) | ![It marches over him](previews/2032-it-marches-on.jpg) |
 
 | | |
 |---|---|

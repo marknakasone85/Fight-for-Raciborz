@@ -26,7 +26,7 @@ const KINDS := {
 	"priest": {"side": 0, "hp": 60, "speed": 2.5, "dmg": 0, "reach": 0.0, "every": 9.0, "how": "", "gold": 0},
 	# ---- 2032 (phase 9): their machines; our heroes and allies
 	"drone": {"side": 1, "hp": 40, "speed": 8.0, "dmg": 6, "reach": 45.0, "every": 2.0, "how": "gun", "gold": 6},
-	"robot": {"side": 1, "hp": 520, "speed": 2.2, "dmg": 8, "reach": 60.0, "every": 2.4, "how": "mg", "gold": 20, "armour": 0.35},
+	"robot": {"side": 1, "hp": 440, "speed": 2.2, "dmg": 8, "reach": 60.0, "every": 2.4, "how": "mg", "gold": 20, "armour": 0.35},
 	"hero": {"side": 0, "hp": 6000, "speed": 7.0, "dmg": 140, "reach": 2.6, "every": 0.75, "how": "punch", "gold": 0, "wind": 0.2},
 	"leader": {"side": 0, "hp": 4000, "speed": 4.0, "dmg": 26, "reach": 60.0, "every": 1.1, "how": "gun", "gold": 0},
 	"pmuk": {"side": 0, "hp": 3000, "speed": 4.2, "dmg": 30, "reach": 45.0, "every": 0.8, "how": "gun", "gold": 0, "sound": "pistol"},

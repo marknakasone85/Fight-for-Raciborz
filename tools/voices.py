@@ -192,8 +192,10 @@ def lines():
     how = bare(read("scripts/harmonia.gd"))                           # how it came to 2032
     for m in re.finditer(r'\bshot\(', how):
         a = parts(how[m.end():closing(how, m.end() - 1)])
-        if len(a) > 2 and re.fullmatch(STR, a[1]):
-            add("pocket", "", plain(a[1][1:-1]))
+        if len(a) > 2 and re.fullmatch(STR, a[1]) and a[1] != '""':
+            add("pocket", plain(re.search(r'const PARAGRAPH := ' + STR, how)[1]) if a[0] == "PARAGRAPH" else "", plain(a[1][1:-1]))
+    for m in re.finditer(r'^\t\[' + STR + ', ' + STR + r', "[^"]*", "today', how, re.M):      # the Poles on the telephone
+        add("pocket", plain(m[1]), plain(m[2]))
     heroes = show[show.index("const HEROES := ["):]
     for ln in heroes[:heroes.index("\n]")].split("\n"):
         t = re.findall(STR, ln)
@@ -233,6 +235,7 @@ VOICES = {
     "holy":     ["dark", -1.8, 0.35, 0.90, ""],
     "king":     ["dark", -4.0, 0.60, 0.97, ""],
     "villain":  ["mc", -4.5, 0.65, 0.97, ""],
+    "clerk":    ["mc", 2.6, 0.85, 1.05, ""],
     "leader":   ["mc", -1.5, 0.55, 1.0, ""],
     "woman":    ["gosia", 0.0, 0.55, 1.0, ""],
     "woman2":   ["gosia", -1.5, 0.60, 1.0, ""],
@@ -262,7 +265,7 @@ WHO = {
     "Tadeusz, the master brewer": "old", "Mr Zenek": "old", "Your neighbour, pushing the handcart": "old", "Mrs Jadwiga": "granny", "The old woman on the bridge": "granny", "Baba Jaga": "witch",
     "The południca": "noon", "The bies": "devil", "The President of the United States": "leader", "The President, on the station's loudspeakers": "tannoy", "A voice on a loudspeaker": "tannoy",
     "The radio on the handcart": "radio", "The radio in the castle kitchen": "radio", "A German soldier": "soldier2", "Doctor Lis": "woman2", "A neighbour, from under a bed": "granny", "A mushroom picker": "woman2", "A letter, in with the American flour": "woman2",
-    "Ania, an engineer": "woman", "Somebody on the bridge": "woman", "Uncle's hut": "teller", "At the bottom of the well": "teller", "A French drummer, on the wall": "young", "A young ZOMO man": "young", "A voice in the crowd": "woman2",
+    "Ania, an engineer": "woman", "Mr Paragraph, from the Commission": "clerk", "Kuba, from London": "soldier2", "Ola, from Paris": "woman2", "Professor Halina, from Kraków": "granny", "Tomek, from San Francisco": "young", "Grandma Trudka, from ul. Długa": "granny", "Mr Alojz, from the allotments": "old", "Somebody on the bridge": "woman", "Uncle's hut": "teller", "At the bottom of the well": "teller", "A French drummer, on the wall": "young", "A young ZOMO man": "young", "A voice in the crowd": "woman2",
     "An old man by the well": "old2", "The blacksmith of Dąbrowa": "sergeant", "The smith": "sergeant", "The driver": "old", "The man with the accordion": "old", "Everybody": "captain",
 }
 GUESS = [("grandmother", "granny"), ("old man", "old2"), ("woman", "woman"), ("wife", "woman2"), ("Mrs", "granny"), ("captain", "captain"), ("officer", "soldier2"), ("sergeant", "sergeant"), ("guard", "soldier3"),

@@ -1,5 +1,5 @@
 extends Node
-## Machines and things from close by, in good light (--test=things --what=scout:ru,tank,... [--far=6] [--high=1.6] [--fov=45] [--turn=35] [--out=], a window): one picture each from in front and one from behind, shots/thing_<out><what>_a.jpg, _b.jpg
+## Machines and things from close by, in good light (--test=things --what=scout:ru,tank,... [--far=6] [--high=1.6] [--fov=45] [--turn=35] [--look=1.05: how high it looks] [--out=], a window): one picture each from in front and one from behind, shots/thing_<out><what>_a.jpg, _b.jpg
 var town: Node3D
 
 func _ready() -> void:
@@ -56,7 +56,7 @@ func _ready() -> void:
 				if n.has_meta("go"):
 					load("res://scripts/machines.gd").move(n, 1.6, 0.0, 0.05)
 				await get_tree().process_frame
-			w.look_from(o + Vector3(0, high, -far), PI, -atan2(high - 1.05, far))
+			w.look_from(o + Vector3(0, high, -far), PI, -atan2(high - float(Settings.arg("look", "1.05")), far))
 			await get_tree().create_timer(0.35).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_jpg("res://shots/thing_%s%s_%s.jpg" % [Settings.arg("out", ""), q.replace(":", "-"), "ab"[side]], 0.92)

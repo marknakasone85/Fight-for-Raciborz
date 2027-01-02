@@ -8,7 +8,7 @@ const WOMEN := ["you1", "sheriff", "jo", "ruth", "maya"]
 const DARK := ["ben", "you2"]
 const NOT := ["utopek", "strzyga", "skrzat", "witch"]                     # not people
 const BARE := ["woman", "guard", "bowman", "hwoman", "babajaga"]           # a cloth or mail over all of the hair
-const OWN := {"pope": "silas", "babajaga": "nell", "king": "hank", "captain": "earl", "monk": "silas", "priest": "wade", "hero": "you0", "president": "you0", "leader": "hank", "pmuk": "leo", "pmjp": "dell", "pasha": "earl", "ataman": "hank", "colonel": "wade"}
+const OWN := {"pope": "silas", "babajaga": "nell", "king": "hank", "captain": "earl", "monk": "silas", "priest": "wade", "hero": "you0", "president": "you0", "clerk": "earl", "leader": "hank", "pmuk": "leo", "pmjp": "dell", "pasha": "earl", "ataman": "hank", "colonel": "wade"}
 
 static var _mats := {}
 static var _meshes := {}

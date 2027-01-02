@@ -17,7 +17,7 @@ const COLOURS := {"pl": [WHITE, RED], "ru": [WHITE, BLUE, RED], "de": [BLACK, RE
 const WHO := {"guardsman": "black", "gunman": "black", "bodyguard": "black", "kingpin": "black", "soldier": "", "bolshevik": "red", "soviet": "red", "wehr": "cross", "freikorps": "kaiser", "french": "fr", "frofficer": "fr", "grenadier": "ru", "prussian": "pr", "janissary": "turk", "akinji": "turk",
 	"sipahi": "turk", "pasha": "turk", "cossack": "sky", "musketeer": "sky", "ataman": "sky", "raider": "mongol", "archer": "mongol", "heavy": "mongol", "rider": "mongol", "chief": "mongol", "tatar": "mongol",
 	"zomo": "zomo", "colonel": "zomo", "upa": "black", "kruk": "black",
-	"trooper": "pl", "operator": "pl", "seal": "us", "marine": "gb", "ally": "pl", "guard": "pl", "bowman": "pl", "captain": "pl", "hajduk": "pl", "hussar": "pl", "kosynier": "pl", "polonais": "pl", "legion": "pl", "insurgent": "pl", "partisan": "pl", "striker": "pl", "hero": "pl", "president": "pl", "leader": "us", "pmuk": "gb", "pmjp": "jp",
+	"trooper": "pl", "operator": "pl", "seal": "us", "marine": "gb", "ally": "pl", "guard": "pl", "bowman": "pl", "captain": "pl", "hajduk": "pl", "hussar": "pl", "kosynier": "pl", "polonais": "pl", "legion": "pl", "insurgent": "pl", "partisan": "pl", "striker": "pl", "hero": "pl", "president": "pl", "leader": "us", "pmuk": "gb", "pmjp": "jp", "clerk": "eu",
 	"indigene": "haiti", "maroon": "haiti", "capois": "haiti", "player": "pl"}
 ## The armies of 2027 and 2032 (North Korea's only in 2032: asked, 1 January 2027): [coat, helmet, the flag's name]
 const ARMY := {"ru": [Color(0.24, 0.29, 0.17), Color(0.20, 0.25, 0.14)], "de": [Color(0.42, 0.43, 0.40), Color(0.33, 0.34, 0.32)], "eu": [Color(0.20, 0.29, 0.47), Color(0.13, 0.24, 0.58)],

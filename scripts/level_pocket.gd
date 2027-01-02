@@ -15,15 +15,15 @@ const YARD := Vector2(60, -405)
 ## The camps: where, how big, which way the gate is, who guards it, how many are inside, which stage it's freed in, where more of theirs come from once it's open, and who says something then.
 ## Places found with tests/campsites.gd: open ground, joined to the castle on foot
 const CAMPS := [
-	{"at": Vector2(300, -600), "w": 100.0, "d": 80.0, "north": false, "name": "The camp by St John's", "stage": 1, "people": 42, "guards": {"soldier": 10, "robot": 1, "drone": 2}, "more": Vector2(300, -670),
+	{"at": Vector2(300, -600), "w": 100.0, "d": 80.0, "north": false, "name": "The camp by St John's", "stage": 1, "people": 42, "guards": {"soldier": 10, "robot": 2, "drone": 2}, "more": Vector2(300, -670),
 		"say": [["A woman from the camp", "We heard you shooting and we didn't dare hope. ... Which way? Which way is home?"]]},
-	{"at": Vector2(-162, -612), "w": 92.0, "d": 56.0, "north": false, "name": "The stadium", "stage": 1, "people": 48, "guards": {"soldier": 10, "robot": 1, "drone": 3}, "more": Vector2(-60, -690),
+	{"at": Vector2(-162, -612), "w": 92.0, "d": 56.0, "north": false, "name": "The stadium", "stage": 1, "people": 48, "guards": {"soldier": 10, "robot": 2, "drone": 3}, "more": Vector2(-60, -690),
 		"say": [["An old man from the stadium", "Fifty years I've come here for the football. I never thought I'd be so glad to leave before the end."]]},
-	{"at": Vector2(414, -192), "w": 64.0, "d": 46.0, "north": false, "name": "The meadow by the Oder", "stage": 1, "people": 34, "guards": {"soldier": 9, "scout": 1, "drone": 2}, "more": Vector2(470, -70),
+	{"at": Vector2(414, -192), "w": 64.0, "d": 46.0, "north": false, "name": "The meadow by the Oder", "stage": 1, "people": 34, "guards": {"soldier": 9, "scout": 1, "robot": 1, "drone": 2}, "more": Vector2(470, -70),
 		"say": [["A boy from the meadow", "Run, Grandma! Run! ... Wait for me! She's faster than I am!"]]},
-	{"at": Vector2(150, -206), "w": 52.0, "d": 34.0, "north": true, "name": "The roundabout by the bridge", "stage": 1, "people": 32, "guards": {"soldier": 9, "robot": 1, "drone": 2}, "more": Vector2(60, -150),
+	{"at": Vector2(150, -206), "w": 52.0, "d": 34.0, "north": true, "name": "The roundabout by the bridge", "stage": 1, "people": 32, "guards": {"soldier": 9, "robot": 2, "drone": 2}, "more": Vector2(60, -150),
 		"say": [["A nurse from the roundabout", "Eleven days on a roundabout, and nobody gave way. Thank you for being the first."]]},
-	{"at": Vector2(24, 192), "w": 58.0, "d": 44.0, "north": true, "name": "The car park by the Assumption", "stage": 4, "people": 44, "guards": {"soldier": 11, "robot": 2, "drone": 2}, "more": Vector2(40, 280),
+	{"at": Vector2(24, 192), "w": 58.0, "d": 44.0, "north": true, "name": "The car park by the Assumption", "stage": 4, "people": 44, "guards": {"soldier": 11, "robot": 3, "drone": 2}, "more": Vector2(40, 280),
 		"say": [["A woman from the last camp", "They put us in sight of our own church, and they locked it. ... Go on, somebody! Ring that bell!"]]},
 ]
 const SEEN := 195.0                                # this near, and there's somebody in it (all of them at once would be two hundred people)
@@ -464,6 +464,9 @@ func _view_changed(was: Dictionary) -> void:
 		_mast_body.collision_layer = 0 if view["party"] else 1
 		if mast_ == 2 and not view["party"]:
 			Harmonia.dark(_mast, int(was.get("stage", 0)) == 0)
+			for id: int in fighters:                           # (and the red light goes out in the soldiers' ears, on every computer)
+				if is_instance_valid(fighters[id]) and fighters[id].folk != null:
+					fighters[id].folk.ear(false)
 			if int(was.get("stage", 0)) != 0:
 				sound("scrap", _mast.position + Vector3.UP * 11.0)
 				sound("faraway", _mast.position + Vector3.UP * 11.0)
@@ -475,6 +478,7 @@ func _view_changed(was: Dictionary) -> void:
 # ------------------------------------------------------------------ the host: the story
 func _story(dt: float) -> void:
 	_pull(dt)
+	_walk_about(dt)
 	match int(view["stage"]):
 		1: _winter(dt)
 		2: _machines(dt)
@@ -681,16 +685,62 @@ func _winter(dt: float) -> void:
 		_begin(2)
 
 
+# ------------------------------------------------------------------ robots that walk the streets (asked, 2 January 2027: "add more robots around")
+## Between the castle and the camps, each one round and round its own corner of the town until it sees you (the host)
+var _walkers := []                                 # [whose number, round which place]
+var _walk_t := 0.0
+func _prowlers() -> void:
+	super()
+	_walkers.clear()
+	if not int(view["stage"]) in [1, 4]:
+		return
+	var home := _home()
+	for c: Dictionary in CAMPS:
+		if c["stage"] != int(view["stage"]) and int(view["stage"]) == 1:
+			continue
+		var to := paths.place(paths.nearest(Vector3(c["at"].x, 0, c["at"].y)))
+		var way := paths.find(home, to)
+		for i in range(way.size() - 1, 0, -1):             # the last stretch of the way to it that's out of both their sights
+			var mid := way[i].lerp(way[i - 1], 0.5)
+			if mid.distance_to(home) > 75.0 and mid.distance_to(to) > 70.0 and not _walkers.any(func(q: Array) -> bool: return (q[1] as Vector3).distance_to(mid) < 60.0):
+				var p := paths.place(paths.nearest(mid))
+				if not paths.open(p) or not paths.joined(p, home):
+					continue
+				var f := _spawn("robot", Vector2(p.x, p.z), 0.5)
+				f.hunt = false
+				f.post = f.global_position
+				_walkers.append([f.id, p])
+				break
+
+
+func _walk_about(dt: float) -> void:
+	_walk_t -= dt
+	if _walk_t > 0.0 or _walkers.is_empty():
+		return
+	_walk_t = 7.0
+	for q: Array in _walkers.duplicate():
+		var f: Fighter = fighters.get(q[0])
+		if f == null or f.down:
+			_walkers.erase(q)
+		elif not f.hunt and f.target == 0:
+			var a := randf() * TAU
+			var g: Vector3 = q[1] + Vector3(cos(a), 0, sin(a)) * randf_range(8.0, 22.0)
+			if paths.knows(g):
+				var p := paths.place(paths.nearest(g))
+				if paths.open(p) and paths.joined(p, q[1]):
+					f.post = p
+
+
 # ------------------------------------------------------------------ the siege (the host)
 ## Everything they have, wave after wave: Russians, Germans and the Union's soldiers together, drones, walking robots, armoured cars. A moment to breathe between two of them, and something dropped over the wall.
 const NORTH := Vector2(112, -520)
 const SOUTH := Vector2(120, -330)
 const WAVES := [
 	{"say": [["Captain Sowa", "Here they come, across the roundabout! Machine guns! Short bursts!"]], "who": [[{"soldier": 14}, 0]]},
-	{"say": [["Captain Sowa", "Robots, from the north! Rockets! That's what they're for!"]], "who": [[{"robot": 2, "soldier": 7}, 1], [{"soldier": 7}, 0]]},
-	{"say": [["Captain Sowa", "Drones! Look up! And here comes their armour, on ul. Bosacka!"]], "who": [[{"drone": 7}, 0], [{"scout": 2, "soldier": 10}, 0]]},
-	{"say": [["President Karol Nawrocki", "Three armies for one castle. I'm flattered. ... Let them come."]], "who": [[{"robot": 2, "soldier": 9}, 1], [{"soldier": 9, "drone": 4}, 2], [{"scout": 1}, 0]]},
-	{"say": [["Captain Sowa", "This is all of them, from every side! Everything you've got left, now! For Racibórz!"]], "who": [[{"scout": 1, "soldier": 11}, 0], [{"robot": 2, "soldier": 9}, 1], [{"drone": 6, "soldier": 8}, 2]]},
+	{"say": [["Captain Sowa", "Robots, from the north! Rockets! That's what they're for!"]], "who": [[{"robot": 4, "soldier": 6}, 1], [{"soldier": 7}, 0]]},
+	{"say": [["Captain Sowa", "Drones! Look up! And here comes their armour, on ul. Bosacka!"]], "who": [[{"drone": 7}, 0], [{"scout": 2, "robot": 1, "soldier": 9}, 0]]},
+	{"say": [["President Karol Nawrocki", "Three armies for one castle. I'm flattered. ... Let them come."]], "who": [[{"robot": 3, "soldier": 8}, 1], [{"soldier": 9, "drone": 4}, 2], [{"scout": 1}, 0]]},
+	{"say": [["Captain Sowa", "This is all of them, from every side! Everything you've got left, now! For Racibórz!"]], "who": [[{"scout": 1, "soldier": 11}, 0], [{"robot": 4, "soldier": 7}, 1], [{"drone": 6, "soldier": 8}, 2]]},
 ]
 
 
@@ -860,14 +910,14 @@ func _machines(_dt: float) -> void:
 		_step = 1
 		_t = 0.0
 		_show({"goal": "Hold the castle with him", "mark": null})
-		_wave({"drone": 4, "robot": 1, "soldier": 4}, BOSACKA, 9.0)
+		_wave({"drone": 4, "robot": 2, "soldier": 4}, BOSACKA, 9.0)
 	elif _step == 1 and (_t > 120.0 or (_t > 10.0 and _foes() <= 1)):
 		_step = 2
 		_t = 0.0
 		_show({"wall": 1, "goal": "They've walled off ul. Zamkowa. Hold on", "mark": [WALL.x, WALL.y]})
 		paths.add(WALL_CELLS, true)
 		_everyone("President Karol Nawrocki", "A wall? On a Polish street? ... Stand back.")
-		_wave({"robot": 1, "soldier": 5}, WALL + Vector2(0, -60), 8.0)
+		_wave({"robot": 2, "soldier": 4}, WALL + Vector2(0, -60), 8.0)
 		_spawn("scout", BOSACKA, 2.0)
 		_wave({"drone": 3}, BOSACKA + Vector2(-60, 0), 8.0)
 	elif _step == 2:
@@ -897,12 +947,12 @@ func _counter(_dt: float) -> void:                    # (the summer: over the br
 	if _step == 0:
 		_step = 1
 		_show({"goal": "Over the bridge, and take back the Rynek", "mark": [RYNEK.x, RYNEK.y]})
-		_wave({"soldier": 5, "robot": 1}, Vector2(170, -240), 8.0)
+		_wave({"soldier": 5, "robot": 2}, Vector2(170, -240), 8.0)
 	elif _step == 1 and (_foes() <= 1 or _t > 150.0):
 		_step = 2
 		_t = 0.0
 		_everyone("The President of the United States", "Bridge is ours. Rynek next. Polish friends first, please. It's your town.")
-		_wave({"soldier": 5, "robot": 1, "drone": 3}, RYNEK, 14.0)
+		_wave({"soldier": 5, "robot": 2, "drone": 3}, RYNEK, 14.0)
 		if not _perch("soldier", RYNEK, 2).is_empty():
 			get_tree().create_timer(9.0, false).timeout.connect(func() -> void: _everyone("The President of the United States", "Marksmen on the rooftops. When you see a flash, move. Or get up that church tower and flash right back."))
 		_posts_begin([[RYNEK + Vector2(-20, -8), "The west side", {"soldier": 3}], [Vector2(14, -34), "St James's", {"soldier": 3, "robot": 1}], [Vector2(11, 60), "The south side", {"soldier": 3}]])
@@ -929,8 +979,8 @@ func _counter(_dt: float) -> void:                    # (the summer: over the br
 			_step = 5
 			_t = 0.0
 			_everyone("Captain Sowa", "It's seen you! Everything that still walks or flies is coming for that mast!")
-			_wave({"robot": 2, "soldier": 4}, Vector2(-70, 20), 8.0)
-			_wave({"robot": 1, "drone": 4, "soldier": 2}, Vector2(14, -50), 8.0)
+			_wave({"robot": 3, "soldier": 4}, Vector2(-70, 20), 8.0)
+			_wave({"robot": 2, "drone": 4, "soldier": 2}, Vector2(14, -50), 8.0)
 	elif _step == 5:
 		_plug(_dt)
 	elif _step == 6:
@@ -1153,4 +1203,5 @@ func end_words(e: Dictionary) -> String:
 		+ (W.of("You pulled %d of Harmonia's drives out with your own hands.\n\n" % int(e["drives"])) if int(e.get("drives", 0)) > 0 else "")
 		+ W.of("WHAT'S TRUE\nNone of this war has happened, and Harmonia and Liberty are made up: nobody in Brussels, Moscow or Pyongyang has done what they do in this story. The people at the end are real: Copernicus, Skłodowska-Curie, Łukasiewicz, Funk, Modrzejewski, Rejewski, Chopin, Banach, Pilecki, Sendler, John Paul II, Solidarity, and Eichendorff, born at Łubowice near Racibórz. So are the Polish Americans, the Polish British and 303 Squadron.\n\n")
 		+ W.of("Nobody has counted how many of America's engineers are Poles, so \"every third\" is made up too. But there are many. At the end of 1932 Rejewski, Różycki and Zygalski broke Enigma. Henryk Magnuski helped to build the American army's walkie-talkie. A Pole was one of the founders of OpenAI, and in 2024 another became its chief scientist.\n\n")
+		+ W.of("Poles and artificial intelligence: that's true as well. In 1964 Jacek Karpiński built a machine that learnt to recognise shapes. One of the eight authors of the paper of 2017 that all of today's chatbots come from studied in Wrocław. Two Poles started ElevenLabs, the firm of talking machines, in London in 2022. And Bielik, a model that thinks in Polish, was made by volunteers together with the supercomputers in Kraków. The four on the telephone are made up.\n\n")
 		+ W.of("F: the end of the story. Stay at the table as long as you like. Esc to leave."))

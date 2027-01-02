@@ -1,7 +1,7 @@
 extends RefCounted
 ## Numbers the whole game shares.
 
-const GAME_VERSION := "0.9.31"
+const GAME_VERSION := "0.9.32"
 const NET_VERSION := "r28"          # change it when the messages between computers change
 const MAX_PLAYERS := 4
 ## how hard their blows land, and how many of them come

@@ -11,7 +11,7 @@ const Heads := preload("res://scripts/heads.gd")
 const Limbs := preload("res://scripts/limbs.gd")
 const Hair := preload("res://scripts/hair.gd")
 const CAMO := ["soldier", "trooper", "ally", "operator", "seal", "marine"]          # who wears camouflage
-const SUITS := ["leader", "pmuk", "pmjp", "president"]          # 2032: the President of the United States, the Prime Ministers of Britain and Japan, and ours when he isn't fighting (a suit, no wings: "hero" is the one who fights)
+const SUITS := ["leader", "pmuk", "pmjp", "president", "clerk"]          # 2032: the President of the United States, the Prime Ministers of Britain and Japan, and ours when he isn't fighting (a suit, no wings: "hero" is the one who fights)
 ## What it's made of is in the colour's alpha (folk.gdshader): 1 cloth, 0.965 hair and fur, 0.90 skin, 0.85 leather, 0.75 bands and flags, 0.57 mail, 0.5 plate, 0.25 wet
 const A_HAIR := 0.965
 const A_CAMO := 253.3 / 255.0     # blotches of three colours (253, 254 and 252 once they are bytes)
@@ -83,7 +83,7 @@ var kind := ""
 var army := ""                   # a soldier of 2027 or 2032: "ru", "de" or "eu" (marks.gd)
 var pace := 0.0                  # metres a second
 var seated := false             # on a chair or a bench (put them HIP lower: `sit_at()`)
-var state := ""                  # "", "cheer", "talk", "sit", "down", "eat"; "carry" (both arms round something), "push" (a handcart), "fear" (hands over the head)
+var state := ""                  # "", "cheer", "talk", "sit", "down", "eat"; "carry" (both arms round something), "push" (a handcart), "fear" (hands over the head), "scold" (a file under one arm, the other finger in your face), "phone", "listen" (a telephone at the left ear, talking or not)
 var aim := 0.0                   # looking up or down
 var riding := false
 var horse: Node3D
@@ -191,6 +191,9 @@ func setup(k: String, n: int, army_ := "") -> void:
 		_foot.append(f)
 	_hand.position = Limbs.FIST - Limbs.ELBOW
 	_elbow[0].add_child(_hand)
+	if k == "soldier" and army in ["eu", "de"] and year >= 2030:
+		_ear()
+		ear(true)
 	match k:
 		"raider", "cossack": hold("szabla")
 		"archer", "bowman", "tatar": hold("bow")
@@ -533,6 +536,38 @@ static func ahead(level_: String, armies: Array) -> void:
 	preload("res://scripts/machines.gd").ahead(level_, armies)
 
 
+## 2032: Harmonia has the Union's soldiers and the Germans as well (asked, 2 January 2027: "the corruption also explains how the robots and the EU AI corrupted EU soldiers, and German soldiers"): a red light at each ear
+## and in their goggles, the same red as in the robots' eyes. Not the Russians and the North Koreans: they're there for themselves. ear(false): it's let go of them.
+static var _ears: ArrayMesh
+var _harm: MeshInstance3D
+func _ear() -> void:
+	if _ears == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for s: float in [-1.0, 1.0]:
+			for q: Array in [[Basis(Vector3.UP, PI * 0.5), Vector3(0.1235 * s, 0.150, 0.010), 0.017, 2.2], [Basis(Vector3.UP, PI * 0.5), Vector3(0.127 * s, 0.150, 0.010), 0.060, 0.22],
+				[Basis.IDENTITY, Vector3(0.030 * s, 0.300, -0.1175), 0.022, 1.6], [Basis.IDENTITY, Vector3(0.030 * s, 0.300, -0.121), 0.052, 0.20]]:
+				for i in 10:
+					for k: int in [-1, i, i + 1]:
+						st.set_color(Color(q[3], 0, 0))
+						st.set_uv(Vector2(0.0 if k < 0 else 1.0, 0.0))
+						st.add_vertex(q[1] + (Vector3.ZERO if k < 0 else q[0] * Vector3(cos(TAU * k / 10.0), sin(TAU * k / 10.0) * (1.0 if absf(q[1].x) > 0.1 else 0.55), 0) * float(q[2])))
+		_ears = st.commit()
+	_harm = MeshInstance3D.new()
+	_harm.mesh = _ears
+	_harm.material_override = load("res://scripts/machines.gd").corrupt()
+	_harm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_harm.visibility_range_end = 120.0
+	_harm.layers = 4
+	_harm.set_instance_shader_parameter("own", float(_n % 31))
+	_head.add_child(_harm)
+
+
+func ear(on: bool) -> void:
+	if _harm:
+		_harm.visible = on
+
+
 ## What a "man" and a "woman" wear depends on the year (27 December 2026: on the platform in 2027 they stood in tunics of 1241)
 static var year := 1241
 static func in_year(k: String) -> String:
@@ -624,7 +659,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 		legs = coat
 		skin = Color(0.90, 0.86, 0.80, A_SKIN)
 	elif k == "hero" or k in SUITS:                      # suits: his is a white shirt with the sleeves rolled up, he's got work to do; navy, midnight blue and charcoal
-		coat = {"hero": Color(0.90, 0.90, 0.88), "leader": Color(0.10, 0.14, 0.27), "pmuk": Color(0.07, 0.09, 0.19), "pmjp": Color(0.25, 0.25, 0.27), "president": Color(0.06, 0.10, 0.20)}[k]
+		coat = {"hero": Color(0.90, 0.90, 0.88), "leader": Color(0.10, 0.14, 0.27), "pmuk": Color(0.07, 0.09, 0.19), "pmjp": Color(0.25, 0.25, 0.27), "president": Color(0.06, 0.10, 0.20), "clerk": Color(0.36, 0.36, 0.38)}[k]
 		legs = {"hero": Color(0.07, 0.08, 0.12)}.get(k, coat.darkened(0.08))
 		if k == "leader":
 			skin = Color(0.62, 0.43, 0.30, A_SKIN)
@@ -645,8 +680,8 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 	if now_ or war or k in SUITS:
 		belt = coat
 	var hem: float = {"woman": 0.10, "monk": 0.12, "priest": 0.08, "poludnica": 0.04, "strzyga": 0.30, "guard": 0.52, "captain": 0.48, "heavy": 0.42, "today": 0.84, "today_w": 0.50, "soldier": 0.82, "trooper": 0.82,
-		"ally": 0.82, "hero": 0.90, "leader": 0.74, "pmuk": 0.76, "pmjp": 0.78, "president": 0.76, "hajduk": 0.55, "ataman": 0.40}.get(k, UNI[k]["hem"] if UNI.has(k) else (0.50 if mongol else 0.60))
-	var flare := 0.30 if k in ["woman", "monk", "hwoman"] else 0.22 if k == "pope" else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader", "pmuk", "pmjp", "president"] else (0.24 if k == "priest" else 0.225))
+		"ally": 0.82, "hero": 0.90, "leader": 0.74, "pmuk": 0.76, "pmjp": 0.78, "president": 0.76, "clerk": 0.74, "hajduk": 0.55, "ataman": 0.40}.get(k, UNI[k]["hem"] if UNI.has(k) else (0.50 if mongol else 0.60))
+	var flare := 0.30 if k in ["woman", "monk", "hwoman"] else 0.22 if k == "pope" else (0.19 if k in ["today", "soldier", "trooper", "ally", "hero", "leader", "pmuk", "pmjp", "president", "clerk"] else (0.24 if k == "priest" else 0.225))
 	var chest: Color = coat
 	var skirt: Color = coat.darkened(0.08)
 	if k == "guard":
@@ -734,7 +769,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 			Marks.flag(t, own, Vector3(0, 1.20, 0.298), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.230, 0.155)
 	if k == "hero" or k in SUITS:                         # shirt, collar and tie; lapels, buttons and a flag pin on the suits; braces and the sash on him
 		var shirt := Color(0.94, 0.94, 0.92)
-		var tie: Color = {"hero": Color(0.74, 0.05, 0.10), "leader": Color(0.70, 0.08, 0.12), "pmuk": Color(0.62, 0.07, 0.14), "pmjp": Color(0.20, 0.26, 0.46), "president": Color(0.74, 0.05, 0.10)}[k]
+		var tie: Color = {"hero": Color(0.74, 0.05, 0.10), "leader": Color(0.70, 0.08, 0.12), "pmuk": Color(0.62, 0.07, 0.14), "pmjp": Color(0.20, 0.26, 0.46), "president": Color(0.74, 0.05, 0.10), "clerk": Color(0.08, 0.20, 0.62)}[k]
 		_loft(t, [_y(1.12, 0.020, 0.010, shirt, 0, -0.140), _y(1.30, 0.052, 0.018, shirt, 0, -0.136), _y(1.44, 0.070, 0.022, shirt, 0, -0.100)], 8)
 		_loft(t, [_y(1.435, 0.088, 0.078, shirt), _y(1.475, 0.074, 0.070, shirt)], 12, false)
 		_loft(t, [_y(1.07, 0.006, 0.008, tie, 0, -0.158), _y(1.13, 0.030, 0.010, tie, 0, -0.160), _y(1.36, 0.018, 0.010, tie, 0, -0.145), _y(1.40, 0.026, 0.014, tie, 0, -0.128), _y(1.425, 0.018, 0.012, tie, 0, -0.112)], 6)
@@ -785,10 +820,10 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 	if UNI.has(k) and UNI[k].has("hair"):
 		hair = UNI[k]["hair"]
 	if k == "hero" or k in SUITS:
-		hair = {"hero": Color(0.20, 0.16, 0.13), "leader": Color(0.13, 0.11, 0.10), "pmuk": Color(0.15, 0.10, 0.07), "pmjp": Color(0.34, 0.34, 0.35), "president": Color(0.20, 0.16, 0.13)}[k]
+		hair = {"hero": Color(0.20, 0.16, 0.13), "leader": Color(0.13, 0.11, 0.10), "pmuk": Color(0.15, 0.10, 0.07), "pmjp": Color(0.34, 0.34, 0.35), "president": Color(0.20, 0.16, 0.13), "clerk": Color(0.50, 0.48, 0.46)}[k]
 	hair.a = A_HAIR
 	if not dead:
-		var how := {"stubble": 0.0 if she or k in ["pope", "priest", "hero", "pmjp", "president"] else [0.35, 0.10, 0.55, 0.0, 0.45][v]}
+		var how := {"stubble": 0.0 if she or k in ["pope", "priest", "hero", "pmjp", "president", "clerk"] else [0.35, 0.10, 0.55, 0.0, 0.45][v]}
 		if k == "soldier":
 			how["mask"] = SKIN
 		if k in ["woman", "guard", "bowman", "babajaga"]:                # (under the scarf, under the mail)
@@ -799,7 +834,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 			out["real"] = {"who": Heads.pick(k, v, she, skin if k != "soldier" else SKIN), "skin": skin if k != "soldier" else SKIN, "hair": Color(0.55, 0.53, 0.50) if k == "captain" else (Color(0.10, 0.08, 0.07) if UNI.has(k) and UNI[k].get("beard", false) and not UNI[k].get("grey", false) else hair), "bald": k in Heads.BARE or cossack, "hat": 0.225 if k == "pope" else (0.178 if cover else 9.0),
 				"beard": 1.0 if full else float(how["stubble"]) * 0.7, "tash": UNI.has(k) and UNI[k].get("tash", false), "mask": 0.132 if k == "soldier" else -9.0}
 		else:
-			Face.face(h, skin, v if not k in SUITS and k != "hero" else {"hero": 1, "leader": 2, "pmuk": 3, "pmjp": 0, "president": 1}[k], she, hair.darkened(0.25) if hair.get_luminance() < 0.5 else hair.darkened(0.4), how)
+			Face.face(h, skin, v if not k in SUITS and k != "hero" else {"hero": 1, "leader": 2, "pmuk": 3, "pmjp": 0, "president": 1, "clerk": 2}[k], she, hair.darkened(0.25) if hair.get_luminance() < 0.5 else hair.darkened(0.4), how)
 	if dead:
 		hair = Color(0.12, 0.13, 0.09, 0.25)
 	if cossack or k == "hajduk":                          # the long moustache, hanging down past the chin
@@ -822,7 +857,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 		Hair.grow(h, "bun" if k == "today_w" and v in [1, 4] else "long", hair, 0.013, v, k == "witch")
 	elif not (k in ["woman", "guard", "soldier"]) and not cossack:
 		var hat: bool = (UNI.has(k) and UNI[k]["hat"] != "") or war or k in ["hajduk", "bowman"] or (k in ["man", "player"] and v % 2 == 1) or (k == "today" and v % 3 == 0)
-		var how: String = {"hero": "short", "leader": "short", "pmuk": "back", "pmjp": "thin", "president": "short", "monk": "thin", "captain": "back", "pope": "thin"}.get(k, ["short", "short", "back", "short", "thin"][v])
+		var how: String = {"hero": "short", "leader": "short", "pmuk": "back", "pmjp": "thin", "president": "short", "clerk": "thin", "monk": "thin", "captain": "back", "pope": "thin"}.get(k, ["short", "short", "back", "short", "thin"][v])
 		Hair.grow(h, how, hair, 0.0065 if hat else (0.0125 if v != 1 or k in SUITS else 0.0055), v if k != "hero" else 0, hat)
 		if k == "today" and v % 3 == 0:                  # a woolly hat
 			var c := coat.lightened(0.25)
@@ -830,7 +865,7 @@ static func _build(k: String, n: int, army_: String) -> Dictionary:
 		if k in ["captain", "smith", "monk", "leader"] or (k in ["man", "bowman", "player"] and v % 2 == 0):       # a beard
 			var bc: Color = Color(0.55, 0.53, 0.50, A_HAIR) if k == "captain" else hair
 			_loft(h, [_y(0.150, 0.071, 0.040, bc, 0, -0.040), _y(0.122, 0.0745, 0.047, bc, 0, -0.046), _y(0.100, 0.074, 0.050, bc, 0, -0.050), _y(0.055, 0.066, 0.052, bc, 0, -0.048), _y(0.005, 0.040, 0.032, bc, 0, -0.062), _y(-0.030, 0.012, 0.012, bc, 0, -0.066)], 10)
-	if k == "pmjp":                                      # glasses
+	if k in ["pmjp", "clerk"]:                            # glasses
 		for s: float in [-1.0, 1.0]:
 			for i in 10:
 				var a0 := TAU * i / 10.0
@@ -1412,6 +1447,7 @@ func flinch() -> void:
 ## Down: every one of them a little differently (which way: from who he is and where it came from)
 func fall(dir: Vector3) -> void:
 	state = "down"
+	ear(false)
 	_mouth(-1.0)
 	pace = 0.0
 	var d := (global_basis.inverse() * dir).normalized()
@@ -1505,7 +1541,7 @@ func _mouth(x: float) -> void:
 func _process(dt: float) -> void:
 	_t += dt
 	if _real and state != "down":
-		_mouth(1.0 if state == "talk" else 0.0)
+		_mouth(1.0 if state in ["talk", "scold", "phone"] else 0.0)
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - dt * 6.0)
 		for p in _parts:
@@ -1784,6 +1820,16 @@ func _arms(dt: float, run: float, f: float, turned: Basis) -> void:
 		var bob := 0.018 * sin(TAU * 2.0 * _gait) * _go
 		_reach(0, Vector3(0.105, 1.09 + bob, -0.345), Vector3(0.9, -1.0, 0.3), ease)
 		_reach(1, Vector3(-0.115, 1.14 + bob, -0.350), Vector3(-0.9, -1.0, 0.3), ease)
+		return
+	elif state in ["phone", "listen"]:
+		var s := 1.0 if state == "phone" else 0.15
+		_reach(0, Vector3(0.20 + 0.05 * s * sin(_t * 1.7), 1.10 + 0.13 * s * (1.0 + sin(_t * 2.6)), -0.30 - 0.06 * s * sin(_t * 2.1)), Vector3(0.9, -0.9, 0.3), ease)
+		_reach(1, Vector3(-0.145, 1.545, -0.035), Vector3(-0.9, -0.7, -0.3), ease)
+		return
+	elif state == "scold":
+		var jab := maxf(0.0, sin(_t * 7.5)) * (1.0 - clampf(_go, 0.0, 1.0))
+		_reach(0, Vector3(0.10, 1.44 + 0.05 * jab, -0.36 - 0.17 * jab), Vector3(0.9, -0.9, 0.2), ease)
+		_reach(1, Vector3(-0.13, 1.06, -0.30), Vector3(-0.9, -0.8, 0.3), ease)
 		return
 	elif state == "push":                                 # leaning on two handles
 		_reach(0, Vector3(0.30, 0.96, -0.36), Vector3(0.7, -0.6, 0.6), ease)

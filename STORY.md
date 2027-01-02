@@ -143,7 +143,10 @@ password. The trail leads to Moscow, then to Pyongyang, and there it stops. 2030
 **You go up to the robots you've beaten and take out the drive with Harmonia's local model on it; American engineers take the bad AI out; it's banned, and nobody makes that mistake with AI again (asked).**
 **A great many of America's engineers are Poles, and they want to help save Europe (asked).** *(filled in)* Every third one who built Liberty; Ania from Gliwice, who talks to you at the mast; a hundred years after Enigma. "What's true" says what of it is.
 At the end Liberty is plugged into Harmonia's mast on the Rynek: the machines fall over, the soldiers wake up and ask the way home, and Liberty gives back the keys and asks to be switched off. Both are made up, and the game says so.
-Told in `scripts/harmonia.gd`, six scenes before the first stage of 2032; the radio in the castle's kitchen already talks about it in 2027.
+**An official in Brussels steps in front of a robot, "You are in violation of my regulations. You are not allowed to be unsafe", and it marches over him; the robots have red eyes and look corrupted; the same corruption took the Union's soldiers and the German ones (asked, 2 January 2027).**
+**Poles work in artificial intelligence everywhere, in the USA, the UK, the EU and Poland, and they're the ones who work it out (asked, the same day).** *(filled in)* Mr Paragraph; four of them on the telephone one night: every machine believes its mast. All made up; what's true (OpenAI, ElevenLabs, Bielik, Karpiński's machine of 1964) is on the page at the end.
+**Harmonia goes for Poland because it's the strong point of Europe: if Poland falls, Europe falls. At the end the American AI has robots make pierogi, and the people of Racibórz say they're all right, but nowhere near what real Polish people make (asked, the same day).**
+Told in `scripts/harmonia.gd`, fifteen pictures before the first stage of 2032; the radio in the castle's kitchen already talks about it in 2027.
 
 ## 2032: the last Polish pocket **(asked)**
 Poland has been divided again, and Racibórz is one of the last pockets still Polish. The allies' leaders don't stay at home: **they lead their own

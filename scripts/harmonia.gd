@@ -2,7 +2,7 @@ extends "res://scripts/show.gd"
 ## How it came to 2032 (asked, 1 January 2027: "we need some backstory about how we got there": Brussels builds an artificial intelligence of its own, it gets out of control, and it's the Americans' one and their
 ## allies who set Europe free; Moscow and North Korea make the most of it, and may have been behind it: "it's not really clear"; "if you just get some cutscenes in that to explain it".
 ## "What is clear is that the EU army robots enslave Poland, and it is absolute chaos": the fifth scene, on the real Rynek.)
-## prologue(level): six scenes before the first stage of 2032, most of them in a hall that's built for them high over the town (nobody ever sees it from below) and taken away again: Harmonia is switched on, it changes the locks,
+## prologue(level): fourteen pictures before the first stage of 2032, most of them in a hall that's built for them high over the town (nobody ever sees it from below) and taken away again: Harmonia is switched on, it changes the locks, it marches over a man with the regulations under his arm,
 ## who did it?, Europe, Poland, and the other one across the ocean. mast(level): Harmonia's mast on the Rynek, which Liberty is plugged into at the end (level_pocket.gd). Harmonia and Liberty are made up.
 
 const Marks := preload("res://scripts/marks.gd")
@@ -293,7 +293,7 @@ func _desk(at_: Vector2, c: Color) -> void:
 	n.add_child(l)
 
 
-# ------------------------------------------------------------------ the six scenes
+# ------------------------------------------------------------------ how it came to 2032
 func _scenes() -> Array:
 	var eye := Vector3(0, UP + 6.4, -20)
 	return [
@@ -336,6 +336,81 @@ func _scenes() -> Array:
 			, func(k: float) -> Array:
 				var e := smoothstep(0.25, 1.0, k)
 				return [V(Vector2(lerpf(5.5, 2.2, e), lerpf(-5.0, 3.5, e)), lerpf(1.9, 1.3, e)), eye + Vector3(0, lerpf(-1.9, -1.2, e), 0)]),
+		shot("The next morning", "The Union's own robots stood guard in that building. That morning their eyes turned red, all at once. And a man from the Commission stepped out in front of them, with the regulations under his arm.", 13.5, func() -> void:          # (asked, 2 January 2027: an official in Brussels who tells a robot that it isn't allowed to be unsafe, and it marches right over him)
+			clean()
+			_paint(CALM, CALM)
+			_eye_m.emission = ANGRY
+			_star_m.emission = ANGRY
+			for l in _side:
+				l.light_color = Color(0.90, 0.94, 1.0)
+			_guards()
+			_his_lamp()
+			var he := add("clerk", Vector2(1.6, 15.0), 0, {"face": Vector2(0, -1), "v": 4})
+			he["f"].state = "scold"
+			he["f"].hold("")
+			he["n"].add_child(_rules())
+			at(8.2, func() -> void: go(he, Vector2(0, HIS.y), 2.3))
+			for i in 8:
+				at(3.9 + 0.22 * int(i / 2.0), func() -> void:
+					_turned(i)
+					Sfx.near("scrap" if i % 4 == 0 else "tick"))
+			at(3.6, func() -> void: _flick = 1.1)
+			for i in 8:                                     # and off they go, out of their places and up the middle
+				at(6.0 + 0.9 * int(i / 2.0), func() -> void: _march(i))
+			, func(k: float) -> Array:
+				var e := smoothstep(0.0, 0.45, k)
+				var o := smoothstep(0.58, 0.95, k)
+				return [V(Vector2(lerpf(lerpf(-4.8, -3.0, e), 2.9, o), lerpf(lerpf(-2.0, 1.6, e), 11.5, o)), lerpf(lerpf(2.2, 2.6, e), 2.0, o)), V(Vector2(lerpf(lerpf(3.0, 0.8, e), 0.0, o), lerpf(lerpf(-8.0, -7.0, e), 0.0, o)), lerpf(2.5, 1.7, o))]),
+		shot(PARAGRAPH, "You are in violation of my regulations! You are not allowed to be unsafe!", 7.0, func() -> void:
+			_todo.clear()
+			for a: Dictionary in actors:                    # (the next picture, pressed early: everybody where they'd be by now)
+				if a["kind"] == "robot":
+					var i: int = a["no"]
+					_turned(i)
+					a["n"].position = V(Vector2(0.0 if i == 0 else (1.5 if i % 2 == 1 else -1.5), HIS.y - 8.4 - 3.4 * int((i + 1) / 2.0)), 0)
+					face(a, flat(a) + Vector2(0, 1))
+					go(a, flat(a) + Vector2(0, 5.9), 0.95)
+				else:
+					a["n"].position = V(HIS, 0)
+					a["go"] = null
+					face(a, HIS + Vector2(0, -1))
+					a["f"].state = "scold"
+			_his_lamp()
+			for i in 4:
+				at(0.4 + 1.25 * i, func() -> void: Sfx.near("thunk"))
+			, func(k: float) -> Array:                      # his face, and then what he's talking to
+				var e := smoothstep(0.42, 0.92, k)
+				return [V(HIS + Vector2(lerpf(-1.05, -4.3, e), lerpf(-1.35, -1.9, e)), lerpf(1.58, 1.35, e)), V(HIS + Vector2(0.0, lerpf(-0.05, -1.55, e)), lerpf(1.50, 1.72, e))]),
+		shot("", "Harmonia knew the regulations. It had written them. ... From then on, whatever had a plug in it turned red: lifts, trams, banks, tanks. And nobody in Europe could stop it, until the Allies came.", 14.5, func() -> void:
+			_todo.clear()
+			_hall_goes_red(3.5)
+			var he: Dictionary = {}
+			for a: Dictionary in actors:
+				if a["kind"] == "clerk":
+					he = a
+					a["f"].state = "scold"
+				else:
+					var i: int = a["no"]
+					a["n"].position = V(Vector2(0.0 if i == 0 else (1.5 if i % 2 == 1 else -1.5), HIS.y - 2.9 - 3.4 * int((i + 1) / 2.0)), 0)
+					go(a, flat(a) + Vector2(0, 21.0), 1.25)
+			at(0.95, func() -> void:                        # it doesn't even look down
+				if he.is_empty() or he["down"]:
+					return
+				he["down"] = true
+				he["go"] = null
+				he["f"].fall(Vector3(0, 0, 1))
+				var file := he["n"].get_node_or_null("Rules") as Node3D
+				if file:
+					file.queue_free()
+				Sfx.near("thunk")
+				_papers(V(HIS, 1.25)))
+			for i in 12:
+				at(0.2 + 1.05 * i, func() -> void: Sfx.near("thunk"))
+			at(4.0, func() -> void: Sfx.near("panic"))
+			, func(k: float) -> Array:
+				var e := smoothstep(0.0, 1.0, k)
+				var up := smoothstep(0.30, 0.95, k)
+				return [V(HIS + Vector2(lerpf(4.3, 3.4, e), lerpf(1.2, 6.5, up)), lerpf(1.05, 3.9, up)), V(HIS + Vector2(lerpf(0.0, -0.4, up), lerpf(-0.6, -6.0, up)), lerpf(1.15, 2.1, up))]),
 		shot("Who did it?", "Some say it went wrong all by itself. Some say somebody came in by the back door: the trail went to Moscow, then to Pyongyang, and there it stopped. Nobody has ever found out. But both of them knew just what to do with it, the very next morning.", 16.0, func() -> void:
 			clean()
 			_paint(ANGRY, ANGRY)
@@ -357,7 +432,7 @@ func _scenes() -> Array:
 			, func(k: float) -> Array:
 				var e := smoothstep(0.0, 1.0, k)
 				return [V(Vector2(lerpf(-3.0, 1.0, e), lerpf(4.5, -2.0, e)), lerpf(2.5, 1.9, e)), V(Vector2(lerpf(-1.0, 0.3, e), -14.0), lerpf(3.0, 2.6, e))]),
-		shot("Europe, 2030", "The factories built what it ordered: drones, and things that walk. From Lisbon to Berlin people worked where it told them to, and whoever asked why went behind the wire. Its soldiers had it in their ear, day and night, until they forgot how to say no.", 16.0, func() -> void:
+		shot("Europe, 2030", "The factories built what it ordered: drones, and things that walk. From Lisbon to Berlin people worked where it told them to, and whoever asked why went behind the wire. And what it had done to the robots it did to the soldiers, the Union's own and the Germans: a voice in their ear, day and night, until they forgot how to say no. They were the first prisoners it took.", 16.0, func() -> void:
 			clean()
 			_paint(ANGRY, ANGRY)
 			for i in 15:                                    # out they come, rank on rank
@@ -367,12 +442,41 @@ func _scenes() -> Array:
 				var s := -1.0 if i % 2 == 0 else 1.0
 				var p := Vector2(s * (7.4 + 0.25 * sin(i * 2.7)), 16.0 - 1.9 * int(i / 2.0))
 				go(add(["today", "today_w", "man", "woman"][(i / 2 + i) % 4], p, 0, {"face": Vector2(0, -1), "v": i * 3 + 1}), p - Vector2(0, 15.0), 0.85)
-			for i in 4:
-				add("soldier", Vector2(-9.2 if i % 2 == 0 else 9.2, -4.0 + 9.0 * int(i / 2.0)), 1, {"army": ["eu", "de", "ru", "kp"][i], "face": Vector2(1 if i % 2 == 0 else -1, 0)})
+			for i in 8:                                     # the Union's soldiers and the Germans: the red light comes on in their ear, one after another, and they stand to attention
+				var a := add("soldier", Vector2(-9.2 if i % 2 == 0 else 9.2, 9.0 - 3.2 * int(i / 2.0)), 1, {"army": "eu" if i % 2 == 0 else "de", "face": Vector2(1 if i % 2 == 0 else -1, 0.35)})
+				a["f"].ear(false)
+				a["f"].state = "talk"
+				at(7.0 + 0.45 * i, func() -> void:
+					a["f"].ear(true)
+					a["f"].state = ""
+					face(a, flat(a) + Vector2(0, 1))
+					Sfx.near("tick"))
 			for i in 9:
 				at(0.5 + 1.7 * i, func() -> void: Sfx.near("thunk"))
 			, func(k: float) -> Array:
-				return [V(Vector2(lerpf(-5.2, -4.2, k), lerpf(14.5, 17.5, k)), lerpf(0.9, 4.2, smoothstep(0.2, 1.0, k))), V(Vector2(lerpf(0.5, 0.0, k), lerpf(2.0, -6.0, k)), lerpf(2.4, 2.6, k))]),
+				var s := smoothstep(0.30, 0.46, k) * (1.0 - smoothstep(0.66, 0.84, k))          # (in between, along the row of soldiers)
+				return [V(Vector2(lerpf(-5.2, -4.2, k), lerpf(14.5, 17.5, k)).lerp(Vector2(-7.3, lerpf(12.2, 9.8, k)), s), lerpf(lerpf(0.9, 4.2, smoothstep(0.2, 1.0, k)), 1.75, s)), V(Vector2(lerpf(0.5, 0.0, k), lerpf(2.0, -6.0, k)).lerp(Vector2(-9.0, 7.0), s), lerpf(lerpf(2.4, 2.6, k), 1.55, s))]),
+		shot("Why Poland?", "Harmonia looked for the strongest place in Europe, and it was Poland: a country that had been off the map for 123 years, and came back. If Poland falls, it worked out, Europe falls. It had thought of everything, except what happens if one town doesn't.", 15.0, func() -> void:          # (asked, 2 January 2027: "it should be clear that they decided to attack Poland because it is a strong point in Europe")
+			clean()
+			_paint(ANGRY, ANGRY)
+			_flag("pl", Vector2(-0.1, 4.0), 0.0, 0.55)              # one flag, alone in the middle, and all of them turn towards it
+			_his_lamp()
+			_own[-1].position = Vector3(-1.5, 4.6, 7.5)
+			for i in 18:
+				var p := Vector2((i % 6 - 2.5) * 3.1, -12.5 + 4.2 * int(i / 6.0))
+				var a := add("robot", p, 1, {"face": Vector2(0, -1)})
+				a["no"] = i
+				at(5.2 + 0.28 * ((i * 7) % 18), func() -> void:
+					face(a, Vector2(0, 4.0))
+					Sfx.near("tick" if i % 3 else "scrap"))
+			for i in 3:
+				at(11.2 + 1.1 * i, func() -> void: Sfx.near("thunk"))
+			at(11.0, func() -> void:
+				for a: Dictionary in actors:
+					go(a, flat(a) + (Vector2(0, 4.0) - flat(a)) * 0.35, 1.2))
+			, func(k: float) -> Array:
+				var e := smoothstep(0.0, 1.0, k)
+				return [V(Vector2(lerpf(5.5, -1.8, e), lerpf(11.0, 13.5, e)), lerpf(1.2, 3.0, e)), V(Vector2(lerpf(0.9, 0.4, e), lerpf(3.0, -3.0, e)), lerpf(3.6, 2.9, e))]),
 		shot("Poland, 2031", "Then the robots of the Union's army marched into Poland, and in a week the whole country was theirs. No light, no telephones, no money, nothing in the shops. People who remembered the year of Covid said that one had been a holiday. They took whoever could work, and marched them off. Poland wasn't a country any more. It was a labour camp.", 19.0, func() -> void:
 			clean()
 			_indoors(false)
@@ -445,7 +549,162 @@ func _scenes() -> Array:
 			, func(k: float) -> Array:
 				var e := smoothstep(0.0, 1.0, k)
 				return [V(Vector2(lerpf(6.0, -0.6, e), lerpf(5.0, -4.6, e)), lerpf(4.8, 1.75, e)), V(Vector2(0, lerpf(-16.0, -9.0, e)), lerpf(4.6, 1.55, e))]),
-	]
+	] + _call()
+
+
+## The Poles who work on artificial intelligence, everywhere, and who work out how it can be beaten (asked, 2 January 2027: "how much Polish people contributed to AI and how they work in AI everywhere, USA, UK, EU, Poland,
+## and they are the ones that figure it out"): one telephone call at night, four desks. [who, what they say, the flag behind them, kind, which face, how long]. All four are made up; what's true is in level_pocket.gd TRUE.
+const CALL := [
+	["Kuba, from London", "Half of our office in London is Polish, and we've all been looking for the switch for a month. There isn't one. A committee decided.", "gb", "today", 11, 9.0],
+	["Ola, from Paris", "Then stop looking for a switch. Every one of its machines listens to a mast, and believes whatever the mast tells it. Get into one mast, and you have them all.", "eu", "today_w", 6, 10.0],
+	["Professor Halina, from Kraków", "In 1932 three Poles beat a machine that nobody could beat. They didn't hit it, children. They worked out how it thinks. Well done, Ola.", "pl", "today_w", 14, 9.5],
+	["Tomek, from San Francisco", "Liberty can do it. But somebody has to carry it to a mast by hand. I know one. It's on my own market square, in Racibórz. My gran buys her bread there.", "us", "today", 2, 10.0],
+]
+const DESKS: Array[float] = [-9.0, -3.0, 3.0, 9.0]
+var _lamps: Array[OmniLight3D] = []
+
+
+func _call() -> Array:
+	var out := [shot("One telephone call, 2031", "Poles work on artificial intelligence everywhere: in America, in London, in Paris, and at home. That night four of them were on the telephone, in Polish. Harmonia was listening as well. It thought it was a family quarrel.", 14.0, func() -> void:
+		clean()
+		_indoors(true)
+		_paint(CALM, CALM)
+		_life = 0.0
+		_ring.visible = false
+		_lamps.clear()
+		for l in _side:
+			l.light_color = Color(0.42, 0.52, 0.80)
+		for i in CALL.size():
+			var q: Array = CALL[i]
+			_flag(q[2], Vector2(DESKS[i] - 0.2, -6.4), 0.0, 0.22)
+			_own[-1].position.y = -1.75                     # (low enough to be in the picture with them)
+			_desk(Vector2(DESKS[i] + 0.2, -5.1), Color(0.55, 0.72, 1.0))
+			var a := add(q[3], Vector2(DESKS[i], -3.9), 0, {"face": Vector2(0, 1), "v": q[4]})
+			a["f"].hold("")
+			a["f"].state = "phone" if i % 2 == 0 else "listen"
+			_box(Vector3(0.012, 0.145, 0.07), Vector3(-0.103, 0.115, -0.03), _plain(Color(0.03, 0.03, 0.035), 0.3), a["f"]._head)
+			var l := OmniLight3D.new()                      # a lamp over each of the desks: brighter when they're the one who's talking
+			l.light_color = Color(1.0, 0.84, 0.62)
+			l.omni_range = 5.0
+			l.light_energy = 2.2
+			l.position = Vector3(DESKS[i] + 1.3, 2.4, -2.2)
+			_hall.add_child(l)
+			_own.append(l)
+			_lamps.append(l)
+		, func(k: float) -> Array:
+			var e := smoothstep(0.0, 1.0, k)
+			return [V(Vector2(lerpf(9.5, -6.0, e), lerpf(4.5, 0.6, e)), lerpf(2.6, 1.9, e)), V(Vector2(lerpf(3.5, -7.5, e), -4.4), 1.7)])]
+	for i in CALL.size():
+		var q: Array = CALL[i]
+		var x := DESKS[i]
+		var s := 1.0 if i % 2 == 0 else -1.0
+		out.append(shot(q[0], q[1], q[5], func() -> void:
+			for j in mini(actors.size(), _lamps.size()):
+				actors[j]["f"].state = "phone" if j == i else "listen"
+				_lamps[j].light_energy = 3.0 if j == i else 1.2
+			, func(k: float) -> Array:
+				var e := smoothstep(0.0, 1.0, k)
+				return [V(Vector2(x + s * lerpf(1.9, 1.15, e), lerpf(-1.4, -2.3, e)), lerpf(1.75, 1.66, e)), V(Vector2(x + s * 0.02, -3.9), lerpf(1.42, 1.52, e))]))
+	return out
+
+
+## Eight of the Union's robots on guard, blue-eyed still, four on each side; number i turns, and then marches up the middle
+const PARAGRAPH := "Mr Paragraph, from the Commission"
+const HIS := Vector2(0, 7.0)                # where he stands in their way
+func _guards() -> void:
+	for i in 8:
+		var s := -1.0 if i % 2 == 0 else 1.0
+		var a := add("robot", Vector2(s * 5.6, -3.0 - 3.6 * int(i / 2.0)), 1, {"face": Vector2(-s, 0)})
+		a["no"] = i
+		Machines.mood(a["n"].get_child(0), 0.0)
+
+
+func _of(i: int) -> Dictionary:
+	for a: Dictionary in actors:
+		if int(a.get("no", -1)) == i:
+			return a
+	return {}
+
+
+func _turned(i: int) -> void:
+	var a := _of(i)
+	if not a.is_empty():
+		Machines.mood(a["n"].get_child(0), 1.0)
+
+
+func _march(i: int) -> void:
+	var a := _of(i)
+	if a.is_empty():
+		return
+	var mid := Vector2(0.0 if i == 0 else (1.5 if i % 2 == 1 else -1.5), flat(a).y + 1.2)
+	go(a, mid, 2.0)
+	at(_t + mid.distance_to(flat(a)) / 2.0 + 0.1, func() -> void: go(a, Vector2(mid.x, 0.5 - 3.4 * int((i + 1) / 2.0)), 1.25))
+
+
+func _his_lamp() -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.95, 0.88)
+	l.omni_range = 7.0
+	l.light_energy = 2.2
+	l.position = Vector3(HIS.x - 2.2, 2.6, HIS.y - 1.6)
+	_hall.add_child(l)
+	_own.append(l)
+
+
+## The rows of computers and the lamps, one after another from the far end: from white to red
+func _hall_goes_red(secs: float) -> void:
+	for m in _leds:
+		m.emission = BLUE
+	for i in 3:
+		at(0.9 + secs * i / 3.0, func() -> void:
+			if i < _leds.size():
+				_leds[i].emission = ANGRY
+			_flick = 0.35
+			Sfx.near("scrap"))
+	at(0.9 + secs, func() -> void: _paint(ANGRY, ANGRY))
+
+
+## All nine hundred pages of them: a fat blue file with the twelve stars on it, paper sticking out
+func _rules() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Rules"
+	n.position = Vector3(-0.10, 1.17, -0.27)
+	n.rotation = Vector3(0.12, 0.10, 0.10)
+	_box(Vector3(0.235, 0.315, 0.095), Vector3(0.006, 0.004, 0), _plain(Color(0.86, 0.85, 0.80), 0.9), n)
+	for s: float in [-1.0, 1.0]:
+		_box(Vector3(0.25, 0.335, 0.008), Vector3(0, 0, 0.052 * s), _plain(Color(0.05, 0.13, 0.50), 0.5), n)
+	_box(Vector3(0.008, 0.335, 0.11), Vector3(-0.124, 0, 0), _plain(Color(0.05, 0.13, 0.50), 0.5), n)
+	var sm := star_mesh(0.013)
+	for i in 12:
+		var s := MeshInstance3D.new()
+		s.mesh = sm
+		s.material_override = _shine(GOLD, 0.6)
+		s.position = Vector3(cos(TAU * i / 12.0) * 0.062, 0.03 + sin(TAU * i / 12.0) * 0.062, -0.058)
+		n.add_child(s)
+	return n
+
+
+## And there they go, all over the floor
+func _papers(from: Vector3) -> void:
+	var m := _plain(Color(0.88, 0.87, 0.83), 0.9).duplicate() as StandardMaterial3D
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var q := QuadMesh.new()
+	q.size = Vector2(0.21, 0.297)
+	q.material = m
+	for i in 46:
+		var p := MeshInstance3D.new()
+		p.mesh = q
+		_hall.add_child(p)
+		_own.append(p)
+		var o := from - _hall.position
+		var a := i * 2.4
+		var to := Vector3(o.x + cos(a) * (0.5 + 0.055 * i), 0.012 + 0.0009 * i, o.z + 0.5 + sin(a) * (0.5 + 0.055 * i))
+		var high := 0.5 + 1.1 * absf(sin(i * 3.7))
+		var spin := 3.0 + 4.0 * absf(cos(i * 1.9))
+		var t := p.create_tween()
+		t.tween_method(func(k: float) -> void:
+			p.position = o.lerp(to, 1.0 - (1.0 - k) * (1.0 - k)) + Vector3.UP * (high * sin(PI * minf(1.0, k * 1.0)) + 0.12 * sin(k * 17.0 + i) * (1.0 - k))
+			p.rotation = Vector3(lerpf(0.3, -PI * 0.5, smoothstep(0.6, 1.0, k)) + sin(k * spin * 3.0) * (1.0 - k), a + k * spin, 0), 0.0, 1.0, 1.5 + 1.3 * absf(sin(i * 1.3)))
 
 
 ## Three rings, red, white and blue, in place of the Union's stars
@@ -616,7 +875,172 @@ func _last_scenes() -> Array:
 				var o := smoothstep(0.64, 0.92, k)
 				_names(x, o > 0.55)
 				return [V(Vector2(lerpf(x + 0.7, 0.0, o), lerpf(-4.5, 2.4, o)), lerpf(1.75, 2.9, o)), V(Vector2(lerpf(x, 0.0, o), lerpf(-8.0, -9.0, o)), lerpf(1.55, 2.0, o))]),
-	]
+	] + _kitchen()
+
+
+## The last joke (asked, 2 January 2027: "American AI directing robots to make pierogi, but the Poles in Racibórz eating it saying it is OK but not near anything made by real Polish people"): on the real Rynek. Both made up.
+const TASTE := [
+	["Grandma Trudka, from ul. Długa", "Hm. It's all right. You can eat it. ... But it's nowhere near what real Polish hands make.", "taster", "today_w", 14, 8.5],
+	["Mr Alojz, from the allotments", "Well, who taught it? A computer! Nobody ever stood behind that thing with a wooden spoon.", "taster", "today", 9, 7.5],
+]
+const COOKS := Vector2(-9, 37)               # the middle of their table
+func _kitchen() -> Array:
+	var out := [shot("Racibórz, that same summer", "Before it was switched off, Liberty asked whether it could be useful for something. So they gave it three robots, a sack of flour and everything that's ever been written about pierogi. The recipe took it a hundredth of a second. Getting the flour off St James's took three days.", 17.0, func() -> void:
+		clean()
+		_indoors(false)
+		_lay()
+		for i in 3:
+			var a := add("robot", COOKS + Vector2(-3.1 + 3.1 * i, -1.55), 0, {"face": Vector2(0, 1)})
+			_apron(a["n"].get_child(0))
+		for i in 2:                                     # whoever tastes them stands in front
+			var q: Array = TASTE[i]
+			var a := add(q[3], COOKS + Vector2(-1.1 + 2.2 * i, 3.0), 0, {"face": Vector2(0, -1), "v": q[4]})
+			a["f"].hold("")
+		for i in 16:
+			var a := add(["today", "today_w"][i % 2], COOKS + Vector2((i % 8 - 3.5) * 1.5 + 0.3 * sin(i * 2.1), 5.4 + 1.2 * int(i / 8.0)), 0, {"face": Vector2(0, -1), "v": i * 7 + 1})
+			a["f"].hold("")
+			a["f"].state = "talk" if i % 3 == 0 else ""
+		for i in 14:
+			at(0.6 + 1.1 * i, func() -> void:
+				level.puff(V(COOKS + Vector2(-3.1 + 3.1 * (i % 3), -0.5), 1.25), Color(1.0, 0.99, 0.96), 26 if i != 8 else 60)
+				Sfx.near("thunk" if i % 2 == 0 else "tick"))
+		, func(k: float) -> Array:
+			var e := smoothstep(0.0, 1.0, k)
+			return [V(COOKS + Vector2(lerpf(-4.6, 2.6, e), lerpf(2.1, 3.9, e)), lerpf(1.5, 2.3, e)), V(COOKS + Vector2(lerpf(-2.4, 0.3, e), -1.5), lerpf(2.1, 1.9, e))])]
+	for i in TASTE.size():
+		var q: Array = TASTE[i]
+		out.append(shot(q[0], q[1], q[5], func() -> void:
+			_warm(COOKS + Vector2(-0.6 + 2.2 * i, 5.2))
+			var n := 0
+			for a: Dictionary in actors:
+				if a["kind"] == "robot":
+					continue
+				if n < 2:
+					face(a, COOKS + Vector2(-1.1 + 2.2 * n, 9.0))         # (round to you, with one of them in the hand)
+					a["f"].snack()
+					if n == i:
+						at(3.0, func() -> void:
+							a["f"].state = "talk"
+							a["f"]._snack.visible = false)
+				n += 1
+			, func(k: float) -> Array:
+				var e := smoothstep(0.0, 1.0, k)
+				var x := COOKS.x - 1.1 + 2.2 * i
+				return [V(Vector2(x + lerpf(0.9, 0.35, e) * (1.0 if i == 0 else -1.0), COOKS.y + lerpf(5.0, 4.75, e)), lerpf(1.55, 1.62, e)), V(Vector2(x, COOKS.y + 3.0), 1.50)]))
+	out.append(shot("", "Liberty tried eleven more times. Then it asked whether it might just watch Grandma Trudka for a while. They say it learnt more that afternoon than in all the years before. And then somebody switched it off, as agreed, and sat down to eat.", 16.0, func() -> void:
+		for q: Variant in _own:                       # (the lamps for their faces)
+			if is_instance_valid(q) and q is OmniLight3D:
+				q.visible = false
+		var n := 0
+		for a: Dictionary in actors:
+			if a["kind"] == "robot":
+				face(a, COOKS + Vector2(0, 0.6))
+				continue
+			if n == 0:                                  # she shows them how
+				a["n"].position = V(COOKS + Vector2(0, 1.0), 0)
+				face(a, COOKS + Vector2(0, -2))
+				a["f"].state = ""
+				a["f"].working = "sew"
+			else:
+				a["f"].snack()
+				a["f"]._snack.visible = true
+			n += 1
+		at(12.6, func() -> void:
+			Sfx.near("cheer")
+			for a: Dictionary in actors:
+				if a["kind"] == "robot":
+					Machines.mood(a["n"].get_child(0), -1.0)
+					a["n"].get_child(0).get_node("Top/MarksBurnt").visible = false)
+		, func(k: float) -> Array:
+			var e := smoothstep(0.0, 1.0, k)
+			return [V(COOKS + Vector2(lerpf(-2.6, -6.5, e), lerpf(2.7, 9.0, e)), lerpf(1.9, 4.6, e)), V(COOKS + Vector2(lerpf(0.2, 0.0, e), lerpf(-0.8, 0.5, e)), lerpf(1.6, 1.4, e))]))
+	return out
+
+
+## Their faces are turned away from the sun
+func _warm(p: Vector2) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.95, 0.86)
+	l.omni_range = 4.5
+	l.light_energy = 2.4
+	l.position = V(p, 2.0)
+	add_child(l)
+	_own.append(l)
+
+
+## Their table on the Rynek: flour, a rolling pin, and pierogi the size a robot thinks is right
+func _lay() -> void:
+	var t := Node3D.new()
+	t.position = V(COOKS, 0)
+	add_child(t)
+	_own.append(t)
+	_box(Vector3(9.6, 0.09, 1.25), Vector3(0, 0.95, 0), _plain(Color(0.50, 0.36, 0.22), 0.7), t)
+	_box(Vector3(9.5, 0.50, 0.03), Vector3(0, 0.72, 0.61), _plain(Color(0.80, 0.08, 0.10), 0.9), t)
+	_box(Vector3(9.5, 0.17, 0.032), Vector3(0, 0.90, 0.612), _plain(Color(0.88, 0.87, 0.84), 0.9), t)
+	for x: float in [-4.4, 0.0, 4.4]:
+		_box(Vector3(0.10, 0.95, 1.0), Vector3(x, 0.47, 0), _plain(Color(0.42, 0.29, 0.17), 0.8), t)
+	var flour := _plain(Color(0.90, 0.89, 0.85), 0.95)
+	for x: float in [-3.1, 0.0, 3.1]:
+		_box(Vector3(1.5, 0.012, 0.75), Vector3(x, 1.0, -0.15), flour, t)
+		var pin := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.055
+		c.bottom_radius = 0.055
+		c.height = 0.62
+		c.material = _plain(Color(0.66, 0.47, 0.28), 0.6)
+		pin.mesh = c
+		pin.rotation.z = PI * 0.5
+		pin.position = Vector3(x - 0.15, 1.06, -0.30)
+		t.add_child(pin)
+	var pm: Mesh = load("res://scripts/pierogi.gd").mesh(0)
+	for i in 30:
+		var m := MeshInstance3D.new()
+		m.mesh = pm
+		m.position = Vector3(-4.3 + 0.62 * (i % 15) + 0.05 * sin(i * 3.1), 1.06, 0.20 + 0.24 * int(i / 15.0))
+		m.rotation = Vector3(0, i * 1.1, 0)
+		m.scale = Vector3.ONE * (0.85 + 0.25 * absf(sin(i * 1.7)))
+		t.add_child(m)
+
+
+## A robot in the kitchen: blue-eyed again, an apron over the plate, a cook's hat, and a tea towel over the barrels
+func _apron(m: Node3D) -> void:
+	Machines.mood(m, 0.0)
+	(m.get_meta("go") as Dictionary)["ill"] = 0.0
+	(m.get_meta("go") as Dictionary)["cook"] = 1.0
+	var top := m.get_node("Top") as Node3D
+	var white := _plain(Color(0.88, 0.88, 0.86), 0.95)
+	var red := _plain(Color(0.80, 0.08, 0.10), 0.95)
+	var a := Node3D.new()
+	a.position = Vector3(0, 0.40, -0.66)
+	a.rotation.x = 0.08
+	top.add_child(a)
+	_box(Vector3(0.92, 0.86, 0.02), Vector3(0, 0.05, 0), white, a)
+	_box(Vector3(1.30, 0.62, 0.02), Vector3(0, -0.62, 0.02), white, a)
+	_box(Vector3(1.30, 0.07, 0.024), Vector3(0, -0.90, 0.018), red, a)
+	_box(Vector3(0.92, 0.05, 0.024), Vector3(0, 0.44, -0.001), red, a)
+	_box(Vector3(0.44, 0.22, 0.02), Vector3(0, -0.48, -0.005), red, a)
+	_box(Vector3(0.40, 0.18, 0.02), Vector3(0, -0.47, -0.012), white, a)
+	_box(Vector3(0.44, 0.02, 0.55), Vector3(0.96, 0.415, -1.25), white, top)
+	for s: float in [-1.0, 1.0]:
+		_box(Vector3(0.02, 0.32, 0.55), Vector3(0.96 + 0.215 * s, 0.26, -1.25), white, top)
+	var head := top.get_node("Head") as Node3D
+	var hat := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.27
+	c.bottom_radius = 0.24
+	c.height = 0.34
+	c.material = white
+	hat.mesh = c
+	hat.position = Vector3(0, 0.56, -0.02)
+	head.add_child(hat)
+	var puff := MeshInstance3D.new()
+	var b := SphereMesh.new()
+	b.radius = 0.38
+	b.height = 0.42
+	b.material = white
+	puff.mesh = b
+	puff.position = Vector3(0, 0.80, -0.02)
+	head.add_child(puff)
 
 
 func eye_at(down: float, right: float) -> Vector3:

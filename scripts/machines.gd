@@ -96,7 +96,7 @@ static func _dress(n: Node, camo: String) -> void:
 
 
 ## Flags and stars, on a mesh of their own in the colours people wear (they shine a little: marks.gd)
-static func _marked(root: Node3D, draw: Callable) -> void:
+static func _marked(root: Node3D, draw: Callable) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	draw.call(st)
@@ -104,6 +104,7 @@ static func _marked(root: Node3D, draw: Callable) -> void:
 	var mi := K.mesh_node(root, "Marks", st.commit())
 	mi.material_override = load("res://scripts/folk.gd").paint()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 # ------------------------------------------------------------------ moving
@@ -124,6 +125,10 @@ static func _know(m: Node3D, kind: String) -> void:
 		a["tr"] = m.get_node("TrackR")
 		a["link"] = float((a["tl"] as MeshInstance3D).mesh.get_meta("link", 0.165))
 		a["ends"] = [sk.find_bone("SprocketL"), sk.find_bone("IdlerL"), sk.find_bone("SprocketR"), sk.find_bone("IdlerR")]
+	if kind == "robot":
+		a["own"] = randf() * 3.4
+		for q: String in ["Top/Head/Eye", "Top/EyeCracks"]:
+			(m.get_node(q) as GeometryInstance3D).set_instance_shader_parameter("own", float(a["own"]) * 7.0)
 	m.set_meta("go", a)
 
 
@@ -176,8 +181,17 @@ static func _walk(m: Node3D, a: Dictionary, speed: float, dt: float) -> void:
 		(hip.get_node("Knee/Foot") as Node3D).rotation.x = -hip.rotation.x - (hip.get_node("Knee") as Node3D).rotation.x
 	top.position.y = 1.66 - absf(sin(f)) * 0.09 * k + sin(a["t"] * 1.7) * 0.008
 	top.rotation = Vector3(-0.05 * k, sin(f) * -0.08 * k, cos(f) * 0.045 * k)
-	(top.get_node("Head") as Node3D).rotation.y = sin(a["t"] * 0.7) * 0.30 * (1.0 - k)
+	var tic := 0.0                                                     # something in it pulls: now and then its head jerks to one side, and it shudders
+	if a.get("ill", 1.0) > 0.0:
+		var when := fmod(float(a["t"]) + float(a.get("own", 0.0)), 3.4)
+		if when < 0.55:
+			tic = signf(sin(float(a.get("own", 0.0)) * 9.0)) * (1.0 if fmod(when, 0.16) < 0.09 else 0.35) * (1.0 - when / 0.55)
+	(top.get_node("Head") as Node3D).rotation = Vector3(0, sin(a["t"] * 0.7) * 0.30 * (1.0 - k) + tic * 0.42, tic * 0.30)
+	top.rotation.y += tic * 0.035
 	(top.get_node("Claw") as Node3D).rotation.x = 0.15 - sin(f) * 0.28 * k
+	if a.get("cook", 0.0) > 0.0:                                       # (harmonia.gd: pierogi)
+		(top.get_node("Claw") as Node3D).rotation.x = -0.35 + 0.32 * sin(float(a["t"]) * 4.3 + float(a.get("own", 0.0)))
+		top.rotation.x = -0.06 - 0.04 * sin(float(a["t"]) * 4.3 + float(a.get("own", 0.0)))
 
 
 static func burnt(m: Node3D) -> void:
@@ -902,7 +916,7 @@ static func _robot() -> Node3D:
 		c.cyl(p1, p2, 0.034, 9, true, 0.008)
 	c.pop()
 	K.mesh_node(claw, "Arm", c.commit("robot_claw"))
-	# the head: small, set low between the shoulders, one red slit of an eye, a mast
+	# the head: small, set low between the shoulders, two red eyes in a dark visor, a mast
 	var head := K.node(top, "Head", Vector3(0, 1.18, -0.06))
 	var hd := MB.new()
 	hd.ground = 2.8
@@ -928,28 +942,109 @@ static func _robot() -> Node3D:
 		hd.cyl(Vector3(0.32 * s, 0.22, 0.03), Vector3(0.335 * s, 0.22, 0.03), 0.05, 12)
 	G.antenna(hd, Vector3(0.20, 0.36, 0.14), 0.62)
 	K.mesh_node(head, "Skull", hd.commit("robot_head"))
-	var eye := MeshInstance3D.new()                              # its eye burns, so you see it in the dark
-	eye.name = "Eye"
-	var em := BoxMesh.new()
-	em.size = Vector3(0.34, 0.040, 0.012)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.16, 0.08)
-	em.material = m
-	eye.mesh = em
-	eye.position = Vector3(0, 0.222, -0.325)
-	head.add_child(eye)
+	var ey := SurfaceTool.new()                                  # its eyes burn, so you see them in the dark and from across the square (asked, 2 January 2027: red eyes)
+	ey.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for s: float in [-1.0, 1.0]:
+		_blot(ey, Vector3(0.100 * s, 0.222, -0.322), Vector2(0.066, 0.048), -0.38 * s, 2.3)
+		_blot(ey, Vector3(0.100 * s, 0.222, -0.327), Vector2(0.15, 0.12), 0.0, 0.16)          # (the shine round it)
+	_burn(ey, PackedVector2Array([Vector2(-0.16, 0), Vector2(0.0, -0.006), Vector2(0.16, 0)]), 0.010, 0.10, Transform3D(Basis.IDENTITY, Vector3(0, 0.222, -0.320)), 0.0)
+	var eye := K.mesh_node(head, "Eye", ey.commit())
+	eye.material_override = corrupt()
+	eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marked(top, func(mk: SurfaceTool) -> void:
 		var b := Basis.from_euler(Vector3(tilt, 0, 0))
 		var o := Vector3(0, 0.68, -0.44) + b * Vector3(0, 0, -0.106)
-		for i in 12:
+		for i in 12:                                           # the Union's stars, one hanging loose
 			var a := TAU * i / 12.0
-			Marks.star(mk, o + b * Vector3(-cos(a) * 0.37, sin(a) * 0.37, 0), b * Vector3.LEFT, b * Vector3.UP, 0.088, Marks.GOLD)
+			var turn := 0.5 if i == 7 else 0.0
+			Marks.star(mk, o + b * Vector3(-cos(a) * 0.37, sin(a) * 0.37 - turn * 0.09, 0), (b * Vector3.LEFT).rotated(b.z, turn), (b * Vector3.UP).rotated(b.z, turn), 0.088, Marks.GOLD)
 		for s: float in [-1.0, 1.0]:
 			var up := Vector3(-0.10 * s, 1, 0).normalized()
 			Marks.flag(mk, "eu", Vector3(1.195 * s, 0.95, 0.02), Vector3(0, 0, s), up, Vector3(s, 0.10, 0).normalized(), 0.44, 0.24)
 		Marks.flag(mk, "eu", Vector3(0, 0.84, 0.722), Vector3.RIGHT, Vector3.UP, Vector3.BACK, 0.58, 0.38))
+	_marked(top, func(mk: SurfaceTool) -> void:                  # what Harmonia has done to it: burnt through from the inside, black at the edges, and two of the stars with it (mood() hides it)
+		var b := Basis.from_euler(Vector3(tilt, 0, 0))
+		var o := Vector3(0, 0.68, -0.44) + b * Vector3(0, 0, -0.108)
+		for i: int in [4, 5]:
+			var a := TAU * i / 12.0
+			Marks.star(mk, o + b * Vector3(-cos(a) * 0.37, sin(a) * 0.37, 0), b * Vector3.LEFT, b * Vector3.UP, 0.096, Color(0.10, 0.075, 0.07))
+		for q: Array in CRACKS:
+			_char_line(mk, q[0], q[1] * 2.3, Transform3D(b, o + b * Vector3(0, 0, -0.001)))).name = "MarksBurnt"
+	var cr := SurfaceTool.new()                                  # and red in the middle
+	cr.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pb := Basis.from_euler(Vector3(tilt, 0, 0))
+	for q: Array in CRACKS:
+		_burn(cr, q[0], q[1], 1.5, Transform3D(pb, Vector3(0, 0.68, -0.44) + pb * Vector3(0, 0, -0.1105)), 1.0)
+	_blot(cr, Vector3(0.235, 0.84, -0.585), Vector2(0.20, 0.17), 0.3, 0.13, 1.0)
+	for s: float in [-1.0, 1.0]:                                 # the seams of its back glow too
+		_burn(cr, PackedVector2Array([Vector2(-0.10, 0), Vector2(0.10, 0)]), 0.012, 1.1, Transform3D(Basis(Vector3.UP, PI), Vector3(0.44 * s, 0.77, 0.733)), 1.0)
+	var cm := K.mesh_node(top, "EyeCracks", cr.commit())
+	cm.material_override = corrupt()
+	cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cm.visibility_range_end = 150.0
 	return root
+
+
+## Harmonia in a robot: the cracks in its chest plate, seen from in front (x to its left, y up, from the middle of the plate), and how wide
+const CRACKS := [
+	[[Vector2(0.235, 0.16), Vector2(0.17, 0.10), Vector2(0.15, 0.02), Vector2(0.06, -0.03), Vector2(0.05, -0.13), Vector2(-0.06, -0.20), Vector2(-0.07, -0.31), Vector2(-0.16, -0.44)], 0.015],
+	[[Vector2(0.235, 0.16), Vector2(0.33, 0.20), Vector2(0.39, 0.15), Vector2(0.52, 0.19), Vector2(0.63, 0.13)], 0.013],
+	[[Vector2(0.235, 0.16), Vector2(0.21, 0.27), Vector2(0.26, 0.34), Vector2(0.22, 0.45)], 0.012],
+	[[Vector2(0.235, 0.16), Vector2(0.28, 0.04), Vector2(0.37, -0.03), Vector2(0.36, -0.16), Vector2(0.47, -0.25)], 0.012],
+	[[Vector2(0.15, 0.02), Vector2(0.03, 0.08), Vector2(-0.07, 0.05), Vector2(-0.18, 0.11)], 0.009],
+	[[Vector2(0.05, -0.13), Vector2(0.14, -0.20), Vector2(0.16, -0.31)], 0.008],
+]
+static var _corrupt: ShaderMaterial
+static func corrupt() -> ShaderMaterial:
+	if _corrupt == null:
+		_corrupt = ShaderMaterial.new()
+		_corrupt.shader = load("res://shaders/corrupt.gdshader")
+	return _corrupt
+
+
+## An oval that shines from its middle outwards: where, how wide and high, how far tipped, how bright
+static func _blot(st: SurfaceTool, at: Vector3, r: Vector2, turn: float, how: float, crack := 0.0) -> void:
+	var b := Basis(Vector3.BACK, turn)
+	for i in 14:
+		for q: Vector3 in [Vector3.ZERO, Vector3(cos(TAU * i / 14.0) * r.x, sin(TAU * i / 14.0) * r.y, 0), Vector3(cos(TAU * (i + 1) / 14.0) * r.x, sin(TAU * (i + 1) / 14.0) * r.y, 0)]:
+			st.set_color(Color(how, crack, 0))
+			st.set_uv(Vector2(0.0 if q == Vector3.ZERO else 1.0, 0.0))
+			st.add_vertex(at + b * q)
+
+
+## A jagged line that glows: brightest along its middle, thinner towards its end
+static func _burn(st: SurfaceTool, pts: PackedVector2Array, w: float, how: float, t: Transform3D, crack: float) -> void:
+	for i in pts.size() - 1:
+		var side := (pts[i + 1] - pts[i]).orthogonal().normalized()
+		var w0 := w * (1.0 - 0.6 * i / pts.size())
+		var w1 := w * (1.0 - 0.6 * (i + 1) / pts.size())
+		for s: float in [-1.0, 1.0]:
+			for q: Array in [[pts[i], 0.0, i], [pts[i + 1], 0.0, i + 1], [pts[i + 1] + side * w1 * s, 1.0, i + 1], [pts[i], 0.0, i], [pts[i + 1] + side * w1 * s, 1.0, i + 1], [pts[i] + side * w0 * s, 1.0, i]]:
+				st.set_color(Color(how, crack, 0))
+				st.set_uv(Vector2(q[1], 0.11 * q[2]))
+				st.add_vertex(t * Vector3(q[0].x, q[0].y, 0))
+
+
+static func _char_line(st: SurfaceTool, pts: PackedVector2Array, w: float, t: Transform3D) -> void:
+	st.set_smooth_group(-1)
+	st.set_color(Color(0.022, 0.018, 0.018))
+	for i in pts.size() - 1:
+		var on := (pts[i + 1] - pts[i]).normalized() * w * 0.4
+		var side := on.orthogonal().normalized()
+		var a := side * w * (1.0 - 0.6 * i / pts.size())
+		var b := side * w * (1.0 - 0.6 * (i + 1) / pts.size())
+		for q: Vector2 in [pts[i] - on - a, pts[i + 1] + on + b, pts[i] - on + a, pts[i] - on - a, pts[i + 1] + on - b, pts[i + 1] + on + b]:
+			st.add_vertex(t * Vector3(q.x, q.y, 0))
+
+
+## Whose it is: 0 as it left the factory (blue eyes, nothing burnt), 1 Harmonia's; -1 switched off
+static func mood(m: Node3D, k: float) -> void:
+	for q: String in ["Top/Head/Eye", "Top/EyeCracks"]:
+		var n := m.get_node_or_null(q) as GeometryInstance3D
+		if n:
+			n.visible = k >= 0.0 and (k > 0.0 or q.ends_with("Eye"))
+			n.set_instance_shader_parameter("hue", Color(1.0, 0.035, 0.012, k) if k > 0.0 else Color(0.10, 0.45, 1.0, 0.0))
+	(m.get_node("Top/MarksBurnt") as Node3D).visible = k != 0.0
 
 
 # ------------------------------------------------------------------ a drone: a shell, four arms with a ring round each rotor, a camera that looks down

@@ -1701,6 +1701,8 @@ func _topple(f: Fighter, dir: Vector3) -> void:
 		town.fx.cloud(chest + Vector3.UP * 0.4, Color(1.0, 0.75, 0.25), 18)
 	if m == null:
 		return
+	if off_:
+		Fighter.Machines.mood(m, -1.0)                                  # (and its eyes go out)
 	var later := func(secs: float, what: Callable) -> void:             # (tied to it: swept away, and nothing more happens)
 		var w := f.create_tween()
 		w.tween_interval(secs)
